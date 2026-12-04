@@ -2,7 +2,7 @@
   "schemaVersion": 4,
   "project": "OpenWrt Performance Manager",
   "version": "1.1.2",
-  "generatedAt": "2026-12-04T11:45:00+08:00",
+  "generatedAt": "2026-12-04T11:55:00+08:00",
   "predecessorAudit": {
     "schemaVersion": 3,
     "pmCommitSha": "ad109e894769fa7350a3190ff388a64df7bc2bf3",
@@ -19,6 +19,7 @@
   "snapshotIdentity": "worktree-fingerprint",
   "snapshotCommitPolicy": "pmCommitSha is HEAD; sourceFingerprintSha256 is the canonical worktree identity computed by scripts/source_identity.py with generated evidence/plan paths excluded. Evidence is bound to the fingerprint, not to a clean commit.",
   "evidenceRoot": "docs/evidence/pm2-m9-878a9d65-2026-12-04/",
+  "cleanupEvidence": "docs/evidence/pm2-m9-878a9d65-2026-12-04/cleanup-20261204/cleanup-manifest.json",
   "predecessorEvidenceRoot": "docs/evidence/pm2-current-8a70c1e3-2026-12-01/",
   "identity": {
     "sourcePayload": {
@@ -232,7 +233,7 @@
       "FINAL_AUDIT describes an intentionally dirty worktree; final_audit.py requires a clean tree and cannot run until this snapshot is committed elsewhere.",
       "The predecessor evidence root pm2-current-8a70c1e3-2026-12-01 is retained for provenance, which duplicates some files; the authoritative frozen root is pm2-m9-878a9d65-2026-12-04.",
       "The root SHA256SUMS under docs/evidence is matched by .gitignore's sha256sums rule and must be force-added.",
-      "VM cleanup is pending: 4.295 GB reclaimable images, 1.176 GB reclaimable build cache, and ~19 GB free on the 96 GB root before cleanup."
+      "VM deep cleanup completed 2026-12-04: about 6.32 GB measured deletion (SDK build tree 4.39 GB, duplicate image archive 0.66 GB, predecessor container exports 0.11 GB, 3 dangling images 13 MB, unused build cache 1.14 GB, predecessor soak dir). Root usage went 77G/81% to 71G/74% with free space 19G to 26G. 4.282 GB reclaimable image space remains because it is the eight PM backups plus base images used by other projects; 2.476 GB shared build cache and the 285 MB SDK tarball were retained for reproducible rebuilds."
     ]
   },
   "decision": "1.1.2 at fingerprint 878a9d65: x86_64 package/payload identity PASS, unit tests PASS (313), transactions PARTIAL (rollback PASS, positive Verified Plan not achieved), autonomy/Rill feedback NOT SAME-SHA. The 12 h resource soak PASS is recorded. M8 and M9 remain IN_PROGRESS and are not closed by the soak."

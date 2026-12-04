@@ -1,0 +1,2 @@
+46M	/home/ubuntu/pm-build/build/logs
+4.4G	/home/ubuntu/pm-build/build/sdk

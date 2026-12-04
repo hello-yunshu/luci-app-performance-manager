@@ -1,0 +1,62 @@
+=== dangling images ===
+Deleted Images:
+untagged: sha256:ea04b34fd9232577b47f0633c6124d2900249b82d7a782f90cbf1da55a1a4262
+deleted: sha256:ea04b34fd9232577b47f0633c6124d2900249b82d7a782f90cbf1da55a1a4262
+untagged: sha256:206ee3a426a080bdf4e959613b27afec96d97825685d1afc86a6fd4cd8f8cf24
+deleted: sha256:206ee3a426a080bdf4e959613b27afec96d97825685d1afc86a6fd4cd8f8cf24
+untagged: sha256:2dea97a48e36f00d50cb2bb9dda99384da355affd1e2041e85dcf20321d9cc83
+deleted: sha256:2dea97a48e36f00d50cb2bb9dda99384da355affd1e2041e85dcf20321d9cc83
+deleted: sha256:568297b25f9e6906a07566e1758d7dcece54caecfc143fc3c2a7f454df4e646f
+deleted: sha256:47b3e9a5e2cd8a44d54aad50cfd8f354587c4eed128f1cd23cd90bffb7465ef8
+
+Total reclaimed space: 13.12MB
+=== build cache ===
+ID						RECLAIMABLE	SIZE		LAST ACCESSED
+szppoy147q2jnnn8vitxytvhx*              	true 		8.192kB   	31 hours ago
+rf2t5v70dyn39a8nyiiqs7irp*              	true 	19.1MB    	34 hours ago
+va0bp02cp5zw12psw0e6art00*              	true 	12.29kB   	34 hours ago
+i9w8m8gndzyyr7wgfuj2qtk05               	true 	12.38kB   	33 hours ago
+5378fu0b59x3n8dmrqqmyoyfv*              	true 	57.44MB   	31 hours ago
+hsk5riy3vnbpdi0bm6hgtavye*              	true 	2.363MB   	33 hours ago
+ermp0lvw56xusu2wcp1x1trpq*              	true 	168.1MB   	34 hours ago
+xeu5xqm7zfi56m463iehdumu7*              	true 	12.29kB   	31 hours ago
+vl8va1jcxgi6fnary5dx0fvk3*              	true 	8.192kB   	34 hours ago
+4ptb7jbyfyjny064ch2x7qpf4*              	true 	2.363MB   	31 hours ago
+mjtgne4bpmjipqj7kq7644jrz               	true 	45.75MB   	Less than a second ago
+ky86hq3mog31k5xilfl53m54u               	true 	2.933MB   	Less than a second ago
+gpb9vzvnpym29svn7gq8dcpbi               	true 	45.75MB   	Less than a second ago
+jx6s6ewoihkboozgxazibq9ya               	true 	38.02kB   	Less than a second ago
+tqadfvrkvis9e6ldcb86yni32               	true 	204.2MB   	Less than a second ago
+sb3aanmfaso90hqhjas25x3lv               	true 	263.7kB   	Less than a second ago
+2uelg14k5hagkzbpl889aa9f9               	true 	40.96kB   	Less than a second ago
+bu1m587iml21atcft5gg46eg2               	true 	204.2MB   	Less than a second ago
+vxrss08q2r64irg0rs27s3873               	true 	45.06kB   	Less than a second ago
+m218tzsetotdnayei765vqoe2               	true 	45.06kB   	Less than a second ago
+6yvai4zx0yumzauaixmzawpna               	true 	14.19MB   	Less than a second ago
+kbb3fl2on8nnkyldpexggfi64               	true 	49.41kB   	Less than a second ago
+35zrz2hc754e141kd3fb3t0rz               	true 	1.025MB   	Less than a second ago
+d07ngbs0w1lhtcqwfkqzevnph               	true 	876.5kB   	Less than a second ago
+3de7bufv8ahjqpa6dlw7ryeg9               	true 	876.5kB   	Less than a second ago
+g3mjkuwew6w3l585uczofaelj               	true 	16.38kB   	Less than a second ago
+slpvs8ekrdqk0wlxvsmdtxxza               	true 	8.192kB   	Less than a second ago
+qeccnm3jeccqb77ll8qoh7cob               	true 	17.25MB   	Less than a second ago
+2njvgtmilk6ha3pz32ksq1bcd               	true 	4.342MB   	Less than a second ago
+orjjj9jy68pbnn8ag9gssa952               	true 	16.38kB   	Less than a second ago
+pulqw7lq7ysyn4ces36n3n1nf               	true 	1.155MB   	Less than a second ago
+ji9aa5x0iofghxucekz7m79gq               	true 	98.3kB    	Less than a second ago
+1i8lo5pcvs009vd3qttyelxnt               	true 	8.192kB   	Less than a second ago
+7pxnyrs84kq2wawfxtr5r3fsv               	true 	20.93kB   	Less than a second ago
+u9df733xd2mxwmij8aldyetxp               	true 	234.3MB   	Less than a second ago
+ifgvnebyxcagrvr9cc5vfdyb6               	true 	72.94kB   	Less than a second ago
+gy3mkb7s484dv0qz2ohfm35wf               	true 	113.5MB   	Less than a second ago
+Total:	1.141GB
+=== remove duplicate tar exports ===
+removed '/home/ubuntu/images.tar'
+removed '/home/ubuntu/ctr-pm2-soak-1e8.tar'
+removed '/home/ubuntu/ctr-pm2-autonomy-87.tar'
+=== remove generated SDK build tree (reproducible from sdk-cache tarball) ===
+removed /home/ubuntu/pm-build/build
+=== remove empty predecessor soak dir ===
+rmdir: failed to remove '/home/ubuntu/pm-build/soak-8a70': Directory not empty
+=== remove predecessor soak data (byte-identical copy already archived) ===
+removed /home/ubuntu/pm-build/soak-8a70 (progress sha256 e139dbbc...) 

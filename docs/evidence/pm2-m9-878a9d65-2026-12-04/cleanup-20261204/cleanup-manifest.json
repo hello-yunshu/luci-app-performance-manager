@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "gate": "vm-deep-cleanup",
+  "capturedAt": "2026-12-04T11:49:19+08:00",
+  "host": {
+    "alias": "windows-ubuntu",
+    "address": "192.168.3.223"
+  },
+  "policy": "archive inventory/checksums first, then delete; preserve all PM backups, current soak state, and other projects",
+  "dfRoot": {
+    "before": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        96G   77G   19G  81% /",
+    "after": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        96G   71G   26G  74% /"
+  },
+  "dockerSystemDf": {
+    "before": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          23        4         6.038GB   4.295GB (71%)\nContainers      9         8         147.5MB   9.13MB (6%)\nLocal Volumes   6         1         331.6kB   302B (0%)\nBuild Cache     125       0         3.616GB   1.176GB",
+    "after": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          20        4         6.024GB   4.282GB (71%)\nContainers      9         8         147.5MB   9.13MB (6%)\nLocal Volumes   6         1         331.6kB   302B (0%)\nBuild Cache     88        0         2.476GB   35.76MB"
+  },
+  "removed": [
+    {
+      "item": "/home/ubuntu/pm-build/build (extracted SDK build tree + logs; 92232 files; reproducible from sdk-cache tarball)",
+      "bytes": 4393355663
+    },
+    {
+      "item": "/home/ubuntu/images.tar (duplicate OCI image archive)",
+      "bytes": 660583424,
+      "sha256": "b2a1458980ae6e96ccd23e0dbf798fada422c79232aa7914f06914d8e49592e5"
+    },
+    {
+      "item": "/home/ubuntu/ctr-pm2-soak-1e8.tar (predecessor container export)",
+      "bytes": 68671488,
+      "sha256": "038afcffdf8c67d4b238d9badbb2cca144ead676aa62aa7c690412d5a206f1cb"
+    },
+    {
+      "item": "/home/ubuntu/ctr-pm2-autonomy-87.tar (predecessor container export)",
+      "bytes": 43085312,
+      "sha256": "0efc385953569bc4797e4591f1a2fb093e3aa166cdb888ec98cc5bf89db76d2d"
+    },
+    {
+      "item": "/home/ubuntu/pm-build/soak-8a70 (predecessor soak 48K; progress.jsonl byte-identical to archived copy e139dbbc...)",
+      "bytes": 33097
+    },
+    {
+      "item": "docker image prune (3 dangling images)",
+      "bytes": 13120000
+    },
+    {
+      "item": "docker builder prune (unused build cache)",
+      "bytes": 1141000000
+    }
+  ],
+  "totalFreedBytesApprox": 6319848984,
+  "totalFreedHumanApprox": "6.32 GB",
+  "removedContainers": [],
+  "removedContainerNote": "No PM leftover containers existed. The only exited container is instdebug, which was explicitly preserved; all idleleo-*/classcore-* containers were untouched.",
+  "preserved": {
+    "pmBackupImages": [
+      "pm2-autonomy-87:prepared",
+      "pm2-soak-1e8:prepared",
+      "pm2-autonomy-87:restore",
+      "pm2-soak-1e8:restore",
+      "pm-m5-verified-plan-3775-base:20261130",
+      "pm-owrt2410-win-x86-r29-preupgrade-backup:20261129",
+      "pm-openwrt-official-rootfs:24.10.8-x86_64-audit",
+      "pm-sdk-helper:openwrt-24.10.8-x86_64-audit-20261129"
+    ],
+    "currentSoak": {
+      "container": "pm2-soak-878a9d65-20261203",
+      "data": "/home/ubuntu/pm-build/soak-878a9d65/ (final.json/state.json/progress.jsonl)"
+    },
+    "otherProjects": [
+      "idleleo-* containers",
+      "instdebug container",
+      "classcore-* container and /tmp/classcore-*",
+      "r3-*/xray-* work dirs",
+      "tagged base images (alpine/debian/golang/ubuntu/pebble/openwrt)"
+    ],
+    "evidence": "docs/evidence/** (local repo) retained"
+  },
+  "intentionallyNotRemoved": [
+    "4.282 GB reclaimable image space: the eight PM backups plus base images used by other projects; deleting tagged images would violate the preserve rule",
+    "2.476 GB shared build cache that Docker reports as non-reclaimable (35.76 MB reclaimable)",
+    "/tmp PM artifacts: none found; /tmp only contains other-project classcore/r3 files",
+    "/home/ubuntu/pm-build/sdk-cache (285 MB SDK tarball kept for reproducible rebuilds)"
+  ],
+  "verification": {
+    "soakFilesStillPresent": true,
+    "currentSoakContainerRunning": true,
+    "pmBackupImagesPresent": 8
+  },
+  "actionsLog": "cleanup-20261204/delete/actions.log"
+}

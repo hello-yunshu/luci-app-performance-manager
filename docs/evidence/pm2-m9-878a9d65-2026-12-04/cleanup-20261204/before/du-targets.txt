@@ -1,0 +1,5 @@
+4.5G	/home/ubuntu/pm-build/build
+630M	/home/ubuntu/images.tar
+66M	/home/ubuntu/ctr-pm2-soak-1e8.tar
+42M	/home/ubuntu/ctr-pm2-autonomy-87.tar
+48K	/home/ubuntu/pm-build/soak-8a70
