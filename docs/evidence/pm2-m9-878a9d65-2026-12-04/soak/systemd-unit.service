@@ -1,0 +1,20 @@
+[Unit]
+Description=PM 2.0 resumable 12h resource soak (fingerprint 878a9d65)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/sbin/pm-soak-878a9d65-prepare.sh
+ExecStart=/usr/local/sbin/pm-soak-878a9d65-run.sh
+Restart=always
+RestartSec=5
+KillMode=process
+TimeoutStartSec=300
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

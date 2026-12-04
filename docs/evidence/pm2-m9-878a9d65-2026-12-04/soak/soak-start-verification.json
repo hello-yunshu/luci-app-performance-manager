@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "gate": "resource-soak-start",
+  "fingerprint": "878a9d65275297a615d466065aa78cb352c8c7300d289c7fb4eb6a777d92f2cb",
+  "pmCommitSha": "878a9d65275297a615d466065aa78cb352c8c7300d289c7fb4eb6a777d92f2cb",
+  "container": {
+    "name": "pm2-soak-878a9d65-20261203",
+    "image": "pm2-soak-1e8:prepared",
+    "networkMode": "bridge",
+    "hostNetwork": false,
+    "privileged": false,
+    "restartPolicy": "unless-stopped",
+    "binds": [
+      "/home/ubuntu/pm-build/soak-878a9d65:/host/soak",
+      "/home/ubuntu/pm-build/out/retryfix-20261202:/host/apks:ro"
+    ]
+  },
+  "installedPackages": {
+    "luci-app-performance-manager-all": "1.1.2-r38",
+    "performance-manager-loopback-endpoint": "1.1.2-r6",
+    "rill-runtime-manager": "1.0.0-r4",
+    "rill-runtime": "1.5.6-r8"
+  },
+  "aioNotes": "The AIO package carries the Core payload. The standalone performance-manager Core package and luci-app-performance-manager conflict with the AIO deployment, so they were not installed.",
+  "retryFixVerification": {
+    "BENCHMARK_TERMINAL_STATES_count": 3,
+    "reconcile_orphaned_benchmark_sessions_count": 2,
+    "expected": {
+      "BENCHMARK_TERMINAL_STATES_count": 3,
+      "reconcile_orphaned_benchmark_sessions_count": 2
+    }
+  },
+  "soakConfig": {
+    "durationSeconds": 43200,
+    "intervalSeconds": 60,
+    "automation": "smart_approval",
+    "authorization": "not-granted",
+    "autonomyIntervalSeconds": 1800,
+    "goal": "balanced",
+    "stateDir": "/tmp/performance-manager (cold-reset)",
+    "persistentDir": "/etc/performance-manager (authorization/history/rill state cold-reset)"
+  },
+  "systemd": {
+    "unit": "/etc/systemd/system/pm-soak-878a9d65.service",
+    "enabled": true,
+    "type": "simple",
+    "restart": "always",
+    "after": "docker.service network-online.target",
+    "execStartPre": "/usr/local/sbin/pm-soak-878a9d65-prepare.sh",
+    "execStart": "/usr/local/sbin/pm-soak-878a9d65-run.sh"
+  },
+  "startedCst": "2026-12-03T23:29:48+08:00",
+  "firstSampleEpoch": 1796311788,
+  "firstSampleFacts": {
+    "corePid": 1702,
+    "rssKiB": 3144,
+    "running": true,
+    "sampleOk": true
+  },
+  "runnerAlive": true,
+  "progressEverySeconds": 60,
+  "verdict": "PASS"
+}

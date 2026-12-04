@@ -1,0 +1,93 @@
+{
+  "transactions": [
+    {
+      "schemaVersion": 2,
+      "transactionId": "tx-a8530aa2-12810900-1",
+      "state": "rolled_back",
+      "actionId": "tcp.cc",
+      "candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+      "businessActionId": "tcp.cc",
+      "executionSource": "manual",
+      "rillDecision": null,
+      "applyScope": "system",
+      "applyTarget": "system:kernel",
+      "evaluationPaths": [
+        "path:local-endpoint"
+      ],
+      "owner": "performance_manager",
+      "topologyGeneration": 1,
+      "bootId": "a8530aa2-5e44-42c9-a5ff-05cd2b6ea126",
+      "before": {
+        "benchmark": {
+          "ok": true,
+          "kind": "sysctl",
+          "resource": "sysctl:net.ipv4.tcp_congestion_control",
+          "path": "/proc/sys/net/ipv4/tcp_congestion_control",
+          "before": "cubic",
+          "candidate": "reno"
+        },
+        "health": {
+          "schemaVersion": 2,
+          "capturedMonotonicMs": 12810940,
+          "bootId": "a8530aa2-5e44-42c9-a5ff-05cd2b6ea126",
+          "lan": null,
+          "wan": null,
+          "dns": true,
+          "ipv4": null,
+          "ipv6": null,
+          "proxy": null,
+          "vpn": null,
+          "route": false,
+          "evaluationPath": "path:local-endpoint",
+          "memAvailableKiB": 3198180,
+          "load1": 0.07,
+          "cpu": {
+            "stealPct": 0,
+            "busyPct": 0,
+            "total": 5097066,
+            "idle": 4697830,
+            "count": 4
+          },
+          "recentOom": false,
+          "stateStorageWritable": true,
+          "persistentStorageWritable": true,
+          "thermal": {
+            "available": false,
+            "maxMilliCelsius": null,
+            "throttleCount": 0
+          }
+        }
+      },
+      "applied": {
+        "benchmark": {
+          "ok": true,
+          "kind": "sysctl",
+          "resource": "sysctl:net.ipv4.tcp_congestion_control",
+          "path": "/proc/sys/net/ipv4/tcp_congestion_control",
+          "before": "cubic",
+          "candidate": "reno"
+        },
+        "candidate": "reno",
+        "benchmarkSessionId": "bench-a8530aa2-12799800"
+      },
+      "requiredLocks": [
+        "sysctl:net.ipv4.tcp_congestion_control"
+      ],
+      "deadlineMonotonicMs": null,
+      "commitPolicy": "rollback_after_benchmark",
+      "requiresCommitConfirm": true,
+      "pendingMarker": null,
+      "verification": {
+        "readBack": "pass",
+        "healthRegression": "none",
+        "commitConfirm": "pending",
+        "rollbackReadBack": "pass"
+      },
+      "result": {
+        "reason": "benchmark-complete",
+        "benchmarkSessionId": "bench-a8530aa2-12799800"
+      },
+      "updatedMonotonicMs": 12822130
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# docker system df on 2026-12-03 after cleanup, reboot drill and soak start.
+# NOTE: idleleo-r2-visual-* and classcore-test containers are unrelated to PM and
+# are not part of the cleanup accounting. The cleanup-time before/after numbers
+# are recorded in runtime/cleanup-20261203-summary.json.
+
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          22        3         5.97GB    4.295GB (71%)
+Containers      5         3         99.7MB    53.6MB (53%)
+Local Volumes   6         1         331.6kB   302B (0%)
+Build Cache     125       0         3.616GB   1.176GB

@@ -1,0 +1,9 @@
+{
+  "ok": false,
+  "error": "benchmark-evidence-does-not-meet-promotion-gates",
+  "gates": {
+    "minimumReward": 0.03,
+    "throughputImproved": false,
+    "p95LatencyWithinTenPercent": true
+  }
+}

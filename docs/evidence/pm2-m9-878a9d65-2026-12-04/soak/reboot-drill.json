@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "drill": "real-host-reboot",
+  "performedAtCst": "2026-12-03T23:31:41+08:00",
+  "host": "ubuntu-lts (192.168.3.223)",
+  "service": "pm-soak-878a9d65.service",
+  "container": "pm2-soak-878a9d65-20261203",
+  "fingerprint": "878a9d65275297a615d466065aa78cb352c8c7300d289c7fb4eb6a777d92f2cb",
+  "preReboot": {
+    "bootTimeCst": "2026-12-03T03:05:54+08:00",
+    "bootId": "0d038588-c04a-4ea8-a8c5-47616858f3e2",
+    "serviceState": "active",
+    "serviceEnabled": true,
+    "containerState": "running",
+    "progressLines": 2,
+    "state": {
+      "accumulatedSeconds": 61,
+      "samples": 2,
+      "segments": 1,
+      "restarts": 0,
+      "segmentIndex": 1,
+      "downtimeSeconds": 0,
+      "coreRestarts": 0,
+      "corePid": 1702
+    }
+  },
+  "reboot": {
+    "previousBootEndedCst": "2026-12-03T23:31:41+08:00",
+    "newBootTimeCst": "2026-12-03T23:31:45+08:00",
+    "newBootId": "d71bdd09-26d3-4601-ae8a-0480959bf03a",
+    "containerRestartPolicy": "unless-stopped",
+    "serviceStartedAutomaticallyAtCst": "2026-12-03T23:31:59+08:00",
+    "serviceStartDelayAfterBootSeconds": 14
+  },
+  "resume": {
+    "firstResumeSampleEpoch": 1796311919,
+    "firstResumeSampleCst": "2026-12-03T23:31:59+08:00",
+    "segmentIndex": 2,
+    "restarts": 1,
+    "accumulatedSecondsAtResume": 61,
+    "accumulatedReset": false,
+    "downtimeSeconds": 70,
+    "corePidBefore": 1702,
+    "corePidAfter": 511,
+    "coreRestartsFalsePositive": false,
+    "note": "The Core pid changed across the boot boundary; the runner resets its per-segment baseline, so this is a segment boundary and not a PM Core restart."
+  },
+  "postResumeSamples": [
+    {
+      "epoch": 1796311919,
+      "cst": "2026-12-03T23:31:59+08:00",
+      "accumulatedSeconds": 61,
+      "corePid": 511,
+      "restarts": 1,
+      "sampleOk": true
+    },
+    {
+      "epoch": 1796311980,
+      "cst": "2026-12-03T23:33:00+08:00",
+      "accumulatedSeconds": 122,
+      "corePid": 511,
+      "restarts": 1,
+      "sampleOk": true
+    },
+    {
+      "epoch": 1796312041,
+      "cst": "2026-12-03T23:34:01+08:00",
+      "accumulatedSeconds": 183,
+      "corePid": 511,
+      "restarts": 1,
+      "sampleOk": true
+    }
+  ],
+  "verdict": "PASS",
+  "verdictMeaning": "The host rebooted for real; systemd and the container restart policy brought the soak back automatically, accumulated time was preserved, and only the boot gap (70 s) was excluded."
+}
