@@ -1,0 +1,4 @@
+5975fc0fc11f84d7ecff1247a61b80fd10d20708a3f9aa063fe5208a75660805  pm-packages/luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a53.ipk
+825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5  pm-packages/performance-manager_1.1.2-r38_all.ipk
+47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977  pm-packages/rill-runtime-manager_1.0.0-r4_all.ipk
+0bbe6dd80c4b4870fa2ef0ce8d377df020cebfcc8b010693926710fa9a96e4f9  pm-packages/rill-runtime-v24.10.8-aarch64_cortex-a53.ipk

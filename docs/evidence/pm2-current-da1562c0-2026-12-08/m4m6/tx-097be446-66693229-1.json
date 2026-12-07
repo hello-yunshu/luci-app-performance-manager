@@ -1,0 +1,107 @@
+{
+	"schemaVersion": 2,
+	"transactionId": "tx-097be446-66693229-1",
+	"state": "rolled_back",
+	"actionId": "network.buffers",
+	"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+	"businessActionId": "network.buffers",
+	"executionSource": "benchmark-rill",
+	"rillDecision": {
+		"schemaVersion": 2,
+		"decisionId": "obs-66607130",
+		"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:64fe1661;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=6d193180;goal=balanced",
+		"actionId": "network.buffers@target=c89df72b|path=867afd4b",
+		"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+		"businessActionId": "network.buffers",
+		"goal": "balanced",
+		"modelGeneration": 2,
+		"topologyGeneration": 1,
+		"selectorMode": "assisted",
+		"advisory": true,
+		"confidence": 0.5,
+		"bootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+		"atMs": 66615750,
+		"executionAuthority": "benchmark",
+		"ownerType": "benchmark",
+		"ownerId": "bench-097be446-66619810"
+	},
+	"applyScope": "system",
+	"applyTarget": "system:kernel",
+	"evaluationPaths": [
+		"path:local-endpoint"
+	],
+	"owner": "performance_manager",
+	"topologyGeneration": 1,
+	"bootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+	"before": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"health": {
+			"schemaVersion": 2,
+			"capturedMonotonicMs": 66693570,
+			"bootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+			"lan": null,
+			"wan": true,
+			"dns": true,
+			"ipv4": true,
+			"ipv6": false,
+			"proxy": null,
+			"vpn": null,
+			"route": true,
+			"evaluationPath": "path:local-endpoint",
+			"memAvailableKiB": 1391376,
+			"load1": 0.93,
+			"cpu": {
+				"stealPct": 0,
+				"busyPct": 0,
+				"total": 13329638,
+				"idle": 12195402,
+				"count": 2
+			},
+			"recentOom": false,
+			"stateStorageWritable": true,
+			"persistentStorageWritable": true,
+			"thermal": {
+				"available": false,
+				"maxMilliCelsius": null,
+				"throttleCount": 0
+			}
+		}
+	},
+	"applied": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"candidate": "4194304",
+		"benchmarkSessionId": "bench-097be446-66619810"
+	},
+	"requiredLocks": [
+		"sysctl:net.core.rmem_max"
+	],
+	"deadlineMonotonicMs": null,
+	"commitPolicy": "rollback_after_benchmark",
+	"requiresCommitConfirm": true,
+	"pendingMarker": null,
+	"verification": {
+		"readBack": "pass",
+		"healthRegression": "none",
+		"commitConfirm": "pending",
+		"rollbackReadBack": "pass"
+	},
+	"result": {
+		"reason": "benchmark-complete",
+		"benchmarkSessionId": "bench-097be446-66619810"
+	},
+	"updatedMonotonicMs": 66737830
+}

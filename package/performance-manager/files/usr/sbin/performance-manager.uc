@@ -382,8 +382,14 @@ function runtime_dir_diagnosis() {
 	return { euid: proc_euid(), paths: unwritable, socket: ubus_socket_info() };
 }
 
+let cached_boot_id = null;
 function boot_id() {
-	return trimstr(read('/proc/sys/kernel/random/boot_id')) || 'unknown-boot';
+	/* The boot id cannot change while this process lives, and every RPC that
+	 * reports authorization or task state needs it.  Caching it removes a
+	 * per-call /proc read from the hottest read-only paths. */
+	if (cached_boot_id == null)
+		cached_boot_id = trimstr(read('/proc/sys/kernel/random/boot_id')) || 'unknown-boot';
+	return cached_boot_id;
 }
 
 function monotonic_ms() {
@@ -4729,10 +4735,7 @@ function loopback_endpoint_worker_stop(session_id, reason) {
 }
 loopback_endpoint_worker_stop_hook=loopback_endpoint_worker_stop;
 
-function loopback_endpoint_worker_start(session_id) {
-	if (loopback_endpoint_workers[session_id]) return {ok:true,alreadyRunning:true};
-	if (!match(session_id ?? '', /^[A-Za-z0-9_.:-]{8,128}$/) || !core_instance_identity)
-		return {ok:false,error:'invalid-loopback-worker-binding'};
+function loopback_endpoint_worker_spawn(session_id, entry) {
 	let process=uloop.process('/usr/sbin/performance-manager-loopback-endpoint',
 		[ session_id, core_instance_identity, `${run_pid()}` ], null, function(code) {
 			let entry=loopback_endpoint_workers[session_id], stop_requested=entry?.stopping===true;
@@ -4764,9 +4767,49 @@ function loopback_endpoint_worker_start(session_id) {
 				}
 			}
 		});
-	if (!process) return {ok:false,error:'loopback-worker-spawn-failed'};
-	loopback_endpoint_workers[session_id]={process:process,pid:process.pid,stopping:false};
-	return {ok:true,pid:process.pid};
+	if (!process) {
+		if (loopback_endpoint_workers[session_id] === entry) delete loopback_endpoint_workers[session_id];
+		benchmark_stop(session_id);
+		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+		if (task?.benchmarkSessionId==session_id && task.status!='stopping' && autonomy_task_save_hook) {
+			task.status='blocked'; task.stage='plan_exploration';
+			task.blockers=[{code:'loopback_endpoint_worker_start_failed',reason:'loopback-worker-spawn-failed'}];
+			task.summary='The local measurement worker could not start; no benchmark mutation was retained.';
+			autonomy_task_save_hook(task);
+		}
+		return;
+	}
+	entry.process=process; entry.pid=process.pid; entry.pending=false;
+}
+
+function loopback_endpoint_worker_start(session_id) {
+	if (loopback_endpoint_workers[session_id]) return {ok:true,alreadyRunning:true};
+	if (!match(session_id ?? '', /^[A-Za-z0-9_.:-]{8,128}$/) || !core_instance_identity)
+		return {ok:false,error:'invalid-loopback-worker-binding'};
+	/* Spawn only after this handler returns to the uloop event loop.  Starting
+	 * the worker inline let its first guard RPC (status) race the single-threaded
+	 * Core while autonomy inspection was still running; on a slow/emulated host
+	 * that guard exhausted its bounded retries, the worker aborted, and a valid
+	 * session was stopped with no candidate mutation.  The registry entry stays
+	 * pending so stop requests are honoured before the process exists. */
+	let entry={process:null,pid:0,stopping:false,pending:true};
+	loopback_endpoint_workers[session_id]=entry;
+	uloop.timer(50,function() {
+		if (loopback_endpoint_workers[session_id] !== entry) return;
+		if (entry.stopping===true) {
+			delete loopback_endpoint_workers[session_id];
+			benchmark_stop(session_id);
+			if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
+			return;
+		}
+		let session=json_read(benchmark_path(session_id),null);
+		if (!session || index(['awaiting_control','candidate_applied'],session.state)<0 || session.endpointStopRequested===true) {
+			delete loopback_endpoint_workers[session_id];
+			return;
+		}
+		loopback_endpoint_worker_spawn(session_id,entry);
+	});
+	return {ok:true,pending:true};
 }
 
 function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision) {
@@ -6076,6 +6119,17 @@ function verified_plan_create(msg) {
 	let session=json_read(benchmark_path(sid),null);
 	if (!session || session.state != 'completed' || session.result?.validated !== true || session.result?.health?.pass !== true)
 		return {ok:false,error:'benchmark-evidence-not-eligible'};
+	/* Reconcile re-entry must be idempotent before any environment comparison:
+	 * once an Autopilot plan is applied the live provider value *is* the plan's
+	 * candidate, so a second environment check would report drift and mark a
+	 * perfectly healthy task blocked.  Apply still revalidates the environment
+	 * at verified_plan_apply time, so returning the existing plan here cannot
+	 * bypass the drift gate. */
+	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
+		let prior=json_read(p,null);
+		if (prior?.content?.evidence?.benchmarkSessionId == sid && index(['awaiting_approval','approved','applied','restored'],prior.status)>=0)
+			return {ok:true,idempotent:true,plan:prior};
+	}
 	let reward=smart_num(session.result.reward, null), c0=smart_num(session.result.controlBitsPerSecond, null), c1=smart_num(session.result.candidateBitsPerSecond, null);
 	let l0=smart_num(session.controlEvidence?.latencyP95Ms, -1), l1=smart_num(session.candidateEvidence?.latencyP95Ms, -1);
 	if (reward == null || c0 == null || c1 == null || reward < 0.03 || c1 <= c0 || l0 < 0 || l1 > l0 * 1.10)
@@ -6089,11 +6143,6 @@ function verified_plan_create(msg) {
 		integrationFingerprint:session.integrationFingerprint,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)
 	}});
 	if (!env.ok) return {ok:false,error:env.reason,detail:env.actual ?? null};
-	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
-		let prior=json_read(p,null);
-		if (prior?.content?.evidence?.benchmarkSessionId == sid && index(['awaiting_approval','approved','applied'],prior.status)>=0)
-			return {ok:true,idempotent:true,plan:prior};
-	}
 	let auth=authorization_status(), now=monotonic_ms(), content={
 		schemaVersion:1,actionId:session.actionId,targetRef:provider.targetRef?.stableId ?? provider.resource,
 		provider:{kind:provider.kind,resource:provider.resource,path:provider.path ?? null,key:provider.key ?? null,service:provider.service ?? null,targetRef:provider.targetRef ?? null,rows:provider.rows ?? null,before:provider.before,candidate:provider.candidate},
@@ -6442,6 +6491,16 @@ function autonomy_reconcile_benchmark_task(session_id) {
 			if (!created.ok) {
 				task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
 				task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
+			} else if (created.plan?.status == 'restored') {
+				/* This evidence already produced a plan that ran its full
+				 * apply/restore lifecycle.  Reconciling it again must not restart
+				 * the experiment or overwrite the final plan record. */
+				task.status='completed'; task.stage='plan_ready';
+				task.verifiedPlanId=created.plan.planId ?? null;
+				task.planContentDigest=created.plan.contentDigest ?? null;
+				task.verifiedPlanStatus='restored'; task.verifiedPlanRevision=created.plan.revision ?? 1;
+				task.summary='The Verified Plan for this evidence already completed its apply and restore lifecycle; no further policy action was taken.';
+				task.blockers=[];
 			} else {
 				task.status='plan_ready'; task.stage='plan_ready'; task.verifiedPlanId=created.plan?.planId ?? null;
 				task.planContentDigest=created.plan?.contentDigest ?? null;
@@ -7079,7 +7138,7 @@ let obj = conn.publish(UBUS_NAME, {
 	/* Lightweight observability surface: callers that only need bounded
 	 * process/Rill counters must not pay for the full synchronous topology,
 	 * profile, benchmark and analysis recomputation in diagnostics(). */
-	resources: { args: rpc_args(), call: function(req, msg) { reply(req, { resources: resource_usage() }); } },
+	resources: { args: rpc_args(), call: function(req, msg) { reply(req, { resources: resource_usage(), coreInstanceId: core_instance_identity, running: true }); } },
 	diagnostics: { args: rpc_args(), call: function(req, msg) { reply(req, diagnostics()); } },
 	cleanup: { args: rpc_args({ reason: 'string' }), call: function(req) { reply(req, cleanup_owned(req.args?.reason ?? 'package-remove')); } },
 	refresh: { args: rpc_args({ reason: 'string' }), call: function(req) { reply(req, refresh(req.args?.reason ?? 'manual')); } }

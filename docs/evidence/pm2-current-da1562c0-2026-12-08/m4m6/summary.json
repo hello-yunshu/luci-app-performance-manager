@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "kind": "m4-m6-autonomous-loop",
+  "capturedAt": "2026-12-08T02:10:00+0800",
+  "device": {
+    "guest": "OpenWrt 25.12.6 x86_64",
+    "vm": "pm32 QEMU TCG",
+    "packages": {
+      "luci-app-performance-manager-all": "31fab76ca6b25e02d4a5ddc2a6d07e1d8354d80e462090c7c5a6cccb06671e7b",
+      "performance-manager-loopback-endpoint": "91010d33b206592bce8856914c8d94bc020dcf4738364b57cd55cb79ec294af4",
+      "rill-runtime": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+      "rill-runtime-manager": "3c756e14dc5c10730c73e0d9e5f7377d5ee0684db4a04d9f04f24ef9e747633e"
+    }
+  },
+  "authorization": {
+    "grantId": "grant-00000000-50",
+    "revision": 50,
+    "mode": "smart_autopilot",
+    "scopes": ["temporary_experiments", "policy_auto_apply"],
+    "actionIds": ["network.buffers"],
+    "targetRefs": ["sysctl:net.core.rmem_max"],
+    "durationSeconds": 10800,
+    "note": "The first 1800 s grant expired; this grant was issued with the exact action and target taken from recommendations and benchmarkActions, not guessed."
+  },
+  "rill": {
+    "decisionId": "obs-66607130",
+    "modelGeneration": 2,
+    "selectorMode": "assisted",
+    "advisory": true,
+    "ownerType": "benchmark",
+    "executionAuthority": "benchmark",
+    "contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:64fe1661;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=6d193180;goal=balanced",
+    "action": "network.buffers@target=c89df72b|path=867afd4b",
+    "feedback": {
+      "event": "rill.outcome.accepted",
+      "accepted": true,
+      "reward": 0.037874989865529,
+      "measurementQuality": "controlled_ab"
+    }
+  },
+  "session": {
+    "sessionId": "bench-097be446-66619810",
+    "executionSource": "autonomy",
+    "evaluationPath": "path:local-endpoint",
+    "measurementClass": "controlled_ab",
+    "controlBitsPerSecond": 10122212.028936,
+    "candidateBitsPerSecond": 10123991.386417,
+    "controlLatencyP95Ms": 0.555,
+    "candidateLatencyP95Ms": 0.515,
+    "reward": 0.037874989865529,
+    "validated": true,
+    "oneVariable": true,
+    "healthPass": true,
+    "rollbackReadBack": "pass",
+    "candidateTransactionId": "tx-097be446-66693229-1",
+    "timelineMonotonicMs": {
+      "started": 66638289,
+      "controlClaimed": 66657970,
+      "controlEvidence": 66684380,
+      "candidateApplied": 66695080,
+      "candidateClaimed": 66706280,
+      "candidateEvidence": 66736140,
+      "rollback": 66737960,
+      "completed": 66739160
+    }
+  },
+  "verifiedPlan": {
+    "planId": "plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a",
+    "contentDigest": "67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a",
+    "actionId": "network.buffers",
+    "targetRef": "sysctl:net.core.rmem_max",
+    "providerBefore": "212992",
+    "providerCandidate": "4194304",
+    "created": 66751470,
+    "approved": 66769979,
+    "appliedTransactionId": "tx-097be446-66792509-2",
+    "applied": 66794750,
+    "leaseSeconds": 1800,
+    "finalStatus": "restored",
+    "finalRevision": 4,
+    "restoreReason": "package-remove",
+    "restoreRollback": "verified",
+    "restoreTransactionRollbackAt": 67401820,
+    "liveReadBackAfterRestore": "212992"
+  },
+  "idempotencyVerification": {
+    "request": {"sessionId": "bench-097be446-66619810"},
+    "response": {"ok": true, "idempotent": true, "planStatus": "restored", "planRevision": 4},
+    "build": "da1562c0",
+    "note": "Repeated Verified Plan creation for the same evidence returns the existing restored plan instead of failing plan-environment-drift."
+  },
+  "scope": {
+    "path": "loopback path:local-endpoint",
+    "notCovered": ["LAN-to-WAN", "physical NIC/driver", "hardware offload"],
+    "emulation": "QEMU TCG; 10 Mbps endpoint ceiling"
+  },
+  "buildBoundary": {
+    "measurementBuild": "core build immediately preceding da1562c0 (same measurement, endpoint and timeouts; plan-create idempotency fix not yet present)",
+    "finalBuild": "da1562c0 (adds only the Verified Plan idempotency ordering and restored-plan reconcile branch)",
+    "finalBuildChecks": "restored plan readback verified (212992); idempotent create verified; host suite 327 OK"
+  },
+  "files": [
+    "history.jsonl",
+    "session-bench-097be446-66619810.json",
+    "tx-097be446-66693229-1.json",
+    "tx-097be446-66792509-2.json",
+    "plan-67b6c1f0.json",
+    "autonomy-task.json",
+    "rill-status.json",
+    "logread.txt"
+  ]
+}

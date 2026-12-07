@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "kind": "ci-build-matrix-package-provenance",
+  "capturedAt": "2026-12-08T00:40:00+0800",
+  "workflow": {
+    "name": "Build OpenWrt (remote SDK)",
+    "runId": 47763813945,
+    "head": "9d3e95978281033a2ee74cf60fc21eec5d251ca4",
+    "branch": "verify/bfc5a272-2026-12-07",
+    "conclusion": "success",
+    "evidenceJob": "final-release-evidence",
+    "evidenceJobId": 146456309642,
+    "aggregateVerdict": "PASS",
+    "evidenceSourceFingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "note": "Small pm-packages artifacts downloaded from the run and re-hashed locally; the multi-hundred-MB packages-and-evidence artifacts could not be downloaded reliably from this host (repeated truncated zips), so the per-row aggregate provenance is taken from the final-release-evidence job log archived beside this file.",
+  "targets": [
+    {
+      "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_aarch64_generic.ipk": {
+          "sha256": "428c0400dc143222c183ed5034b7f5f0657e86ea6bc1e882ec9f12019b61a002",
+          "size": 181170,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-aarch64_generic.ipk": {
+          "sha256": "46e3b5c5a2a892f26d13523c6624f8b2e80bb641d300d0651c5cea7d09a202fd",
+          "size": 2924719,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a72.ipk": {
+          "sha256": "304d41cdbcedcdbf78f3adb5243c50e1f1587fff23543d35edfd43547e51a837",
+          "size": 181171,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-aarch64_cortex-a72.ipk": {
+          "sha256": "e6b2f14c7007ad705bb3a44e8c77b9b29a3b93f4e4455a8d7e0a3118ccf5b6a7",
+          "size": 2925438,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a76.ipk": {
+          "sha256": "1429bc01145730a3bfab6d3bbde41e61642b910d6d7d2efc34832a4a1bf07bdc",
+          "size": 181171,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-aarch64_cortex-a76.ipk": {
+          "sha256": "2e32d88a8e4120e6fed35ccb5859dca33dfdac3ee7943b76454e1be9a93ec56a",
+          "size": 2925501,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_arm_cortex-a7_neon-vfpv4.ipk": {
+          "sha256": "f0b1979fea050df5ec189a73deb5b4bfb085efda6a57b2c7161e090045d206ed",
+          "size": 181176,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-arm_cortex-a7_neon-vfpv4.ipk": {
+          "sha256": "af4fd5952ac92e505ea9e376c32511355dc2047f26ab92a8b70d5be6d8537221",
+          "size": 2606741,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a53.ipk": {
+          "sha256": "5975fc0fc11f84d7ecff1247a61b80fd10d20708a3f9aa063fe5208a75660805",
+          "size": 181171,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-aarch64_cortex-a53.ipk": {
+          "sha256": "0bbe6dd80c4b4870fa2ef0ce8d377df020cebfcc8b010693926710fa9a96e4f9",
+          "size": 2925480,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-24.10.8-x86-64-x86_64-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all_1.1.2-r38_x86_64.ipk": {
+          "sha256": "14fc961f5e7e67695c5ba00963bbb3fdc0f5593323d56212ffd5851c6e18421e",
+          "size": 181165,
+          "matchesRecorded": true
+        },
+        "performance-manager_1.1.2-r38_all.ipk": {
+          "sha256": "825289755fa0a9a85a2f02ec9802a0581ac278c99f359947d8b021f02d34b7b5",
+          "size": 120261,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager_1.0.0-r4_all.ipk": {
+          "sha256": "47a474d2e82345a46387b39fab693ca3613048e59a740dc8c3d97a045475c977",
+          "size": 7523,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v24.10.8-x86_64.ipk": {
+          "sha256": "b23b182e68b195b3e09ac2c18539055ebb78dede3ee99a6626e0099f83203750",
+          "size": 3279419,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-armsr-armv8-aarch64_generic-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "d365ecf040cfbe255fb11f0e5e4cf12e5c737760847c25f21faee40a75a697ff",
+          "size": 182283,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-aarch64_generic.apk": {
+          "sha256": "7e4b3a7f5c94b0d31caf5ea30a25918b2b984b8d3bc259bca8c30e7d55591617",
+          "size": 2939097,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "f40b8941823f49a5be81f57d39ac22af729c251d6d51e6c966a333483ff6926f",
+          "size": 182303,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-aarch64_cortex-a72.apk": {
+          "sha256": "aba6ecd24d2ebe5054a96c4830657c03670214accff16affaf99157fd6cd9f4b",
+          "size": 2939575,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "b030fd975c9ce98166d461b96661901dae36a14f2168d67c25380609a752e766",
+          "size": 182304,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-aarch64_cortex-a76.apk": {
+          "sha256": "78db75a683dda003ef64afa222b30a3937fa647cfa9d8afe890390f68d159033",
+          "size": 2939578,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "d0c7305f1fd875073bd7c15bfe860efadb6c3cc5a84f6d1eaa6091a0a25ccc00",
+          "size": 182296,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-arm_cortex-a7_neon-vfpv4.apk": {
+          "sha256": "25504c989c45e49591214c08a1feb886bb85e8d4b7a1aa66931ce16b85df6d06",
+          "size": 2616191,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "files": {
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "2e8f9801523abb1fa740e55e576b5505e489ad7ab0c7eeda6a9a32b5222563b5",
+          "size": 182304,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-aarch64_cortex-a53.apk": {
+          "sha256": "373df7f5f4781ae77512d4358040d029bef8daac8ce20df99a28ee374355b37a",
+          "size": 2939683,
+          "matchesRecorded": true
+        }
+      }
+    },
+    {
+      "artifact": "openwrt-25.12.6-x86-64-x86_64-pm-packages",
+      "files": {
+        "luci-app-performance-manager-1.1.2-r16.apk": {
+          "sha256": "a53575fe622193371cdcdd9f805e97cb95de957a7b4071bd1f567b1669d6b379",
+          "size": 56247,
+          "matchesRecorded": true
+        },
+        "luci-app-performance-manager-all-1.1.2-r38.apk": {
+          "sha256": "a1ef5481ee007096061a5c95291670d3c75f95b5dd77bbc9f7b86420151edf5f",
+          "size": 182276,
+          "matchesRecorded": true
+        },
+        "performance-manager-1.1.2-r38.apk": {
+          "sha256": "8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac",
+          "size": 121191,
+          "matchesRecorded": true
+        },
+        "performance-manager-rill-1.1.2-r1.apk": {
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309",
+          "size": 1088,
+          "matchesRecorded": true
+        },
+        "rill-runtime-manager-1.0.0-r4.apk": {
+          "sha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+          "size": 7359,
+          "matchesRecorded": true
+        },
+        "rill-runtime-v25.12.6-x86_64.apk": {
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+          "size": 3272338,
+          "matchesRecorded": true
+        }
+      }
+    }
+  ]
+}

@@ -20,7 +20,11 @@ MAX_BANDWIDTH_MBPS = 10
 PARALLEL = 1
 LATENCY_SAMPLES = 8
 LATENCY_INTERVAL_MS = 1000
-RUN_TIMEOUT_SECONDS = 90
+# Bounded orchestration budget, not a measurement budget: the measurement
+# itself is always 3 s at ≤10 Mbps.  A full run crosses four Core RPCs that
+# each revalidate state and one that commits/restores a transaction; on an
+# emulated host those guards can each take seconds.
+RUN_TIMEOUT_SECONDS = 240
 POLL_SECONDS = 0.5
 
 children: list[subprocess.Popen[str]] = []
@@ -96,6 +100,52 @@ def rpc_guarded(method: str, payload: dict | None = None, timeout: float = 3.0,
                 raise
             time.sleep(0.5 * (attempt + 1))
     raise RuntimeError(f"ubus-{method}-timeout")
+
+
+def await_core(instance_id: str, core_pid: int, timeout: float = 30.0) -> None:
+    """Wait for the daemon to answer a light RPC before heavy guard reads.
+
+    A boot-time analysis can keep the single-threaded Core busy longer than one
+    guard retry window on an emulated host.  `resources` carries the identity
+    and is cheap, so readiness is checked there instead of failing a valid
+    session with a transport timeout.
+    """
+    deadline = time.monotonic() + timeout
+    last: Exception | None = None
+    while time.monotonic() < deadline:
+        if os.getppid() != core_pid:
+            raise RuntimeError("core-parent-exited")
+        try:
+            identity = rpc("resources", timeout=5.0)
+        except RuntimeError as exc:
+            last = exc
+            if "timeout" not in str(exc):
+                raise
+            time.sleep(1.0)
+            continue
+        if identity.get("coreInstanceId") != instance_id:
+            raise RuntimeError("core-instance-changed-before-start")
+        return
+    raise RuntimeError(f"core-not-ready:{last}")
+
+
+def assert_binding_live(session_id: str, core_pid: int) -> None:
+    """Per-poll liveness check for the measurement loop.
+
+    Authorization and task revalidation stay with the Core at claim/submit;
+    measurement itself is a read-only loopback run, so the hot poll only needs
+    the session to still be active and the Core to still be its parent.
+    """
+    if os.getppid() != core_pid:
+        raise RuntimeError("core-parent-exited")
+    reply = rpc_guarded("benchmark_status", {"sessionId": session_id})
+    session = reply.get("session")
+    if not isinstance(session, dict) or session.get("sessionId") != session_id:
+        raise RuntimeError("benchmark-session-missing")
+    if session.get("state") not in ("awaiting_control", "candidate_applied"):
+        raise RuntimeError("benchmark-session-ended")
+    if session.get("endpointStopRequested") is True:
+        raise RuntimeError("endpoint-stop-requested")
 
 
 def terminate_children() -> None:
@@ -199,16 +249,22 @@ def authorization_allows_measurement(auth: dict, session: dict) -> None:
             raise RuntimeError("autopilot-target-not-granted")
 
 
-def current_binding(session_id: str, instance_id: str, core_pid: int, initial: dict) -> tuple[dict, dict, dict]:
+def current_binding(session_id: str, instance_id: str, core_pid: int, initial: dict) -> dict:
+    """Revalidate identity, task and grant at a phase boundary.
+
+    Only phase boundaries call this (never the 0.5 s poll): on an emulated host
+    a single authorization/task read can take seconds, so the two heavy guards
+    get a wider transport timeout while identity uses the cheap `resources` RPC.
+    """
     if os.getppid() != core_pid:
         raise RuntimeError("core-parent-exited")
-    status = rpc_guarded("status")
-    task = unwrap_task(rpc_guarded("autonomy_task"))
-    auth = rpc_guarded("authorization_status")
+    identity = rpc_guarded("resources")
+    if identity.get("coreInstanceId") != instance_id:
+        raise RuntimeError("core-restarted")
+    task = unwrap_task(rpc_guarded("autonomy_task", timeout=10.0))
+    auth = rpc_guarded("authorization_status", timeout=10.0)
     session_reply = rpc_guarded("benchmark_status", {"sessionId": session_id})
     session = session_reply.get("session")
-    if status.get("coreInstanceId") != instance_id:
-        raise RuntimeError("core-restarted")
     if task.get("taskId") != initial.get("autonomyTaskId") or task.get("benchmarkSessionId") != session_id:
         raise RuntimeError("autonomy-task-session-drift")
     if task.get("status") in ("paused", "cancelled", "intervention_required", "blocked", "waiting_permission"):
@@ -225,7 +281,7 @@ def current_binding(session_id: str, instance_id: str, core_pid: int, initial: d
         raise RuntimeError("benchmark-not-autonomous-session")
     if session.get("evaluationSemantics") != "local" or session.get("evaluationPath") != "path:local-endpoint":
         raise RuntimeError("unsupported-measurement-semantics")
-    return task, auth, session
+    return session
 
 
 def measure(session: dict, phase: str, session_id: str, instance_id: str, core_pid: int, deadline: float) -> dict:
@@ -251,7 +307,7 @@ def measure(session: dict, phase: str, session_id: str, instance_id: str, core_p
         while client.poll() is None:
             if stopping or time.monotonic() >= deadline or time.monotonic() >= phase_deadline:
                 raise RuntimeError("endpoint-measurement-timeout-or-stop")
-            current_binding(session_id, instance_id, core_pid, session)
+            assert_binding_live(session_id, core_pid)
             time.sleep(POLL_SECONDS)
         stdout, stderr = client.communicate(timeout=1)
         if client.returncode != 0:
@@ -281,12 +337,11 @@ def measure(session: dict, phase: str, session_id: str, instance_id: str, core_p
 
 def stop_session(session_id: str, instance_id: str) -> None:
     try:
-        if rpc("status").get("coreInstanceId") == instance_id:
-            rpc("benchmark_stop", {"sessionId": session_id})
-        else:
-            # A restarted Core may have recovered the same active journal. Its
-            # exact-session stop restores only that transaction, if present.
-            rpc("benchmark_stop", {"sessionId": session_id})
+        # Both branches issued the same exact-session stop: a restarted Core may
+        # have recovered the journal, and benchmark_stop restores only that
+        # transaction when present.  The former status pre-check cost a full
+        # topology refresh on every worker exit.
+        rpc("benchmark_stop", {"sessionId": session_id})
     except Exception:
         pass
 
@@ -295,9 +350,7 @@ def run(session_id: str, instance_id: str, core_pid: int) -> int:
     if stopping:
         raise RuntimeError("endpoint-stopped-before-run")
     deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
-    status = rpc_guarded("status")
-    if status.get("coreInstanceId") != instance_id:
-        raise RuntimeError("core-instance-changed-before-start")
+    await_core(instance_id, core_pid)
     session_reply = rpc_guarded("benchmark_status", {"sessionId": session_id})
     session = session_reply.get("session")
     if not isinstance(session, dict):
@@ -309,13 +362,13 @@ def run(session_id: str, instance_id: str, core_pid: int) -> int:
         raise RuntimeError("session-not-awaiting-control")
     current_binding(session_id, instance_id, core_pid, session)
 
-    control_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"control"})
+    control_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"control"}, timeout=60)
     if control_claim.get("ok") is not True or not control_claim.get("leaseId"):
         raise RuntimeError(f"control-claim-rejected:{control_claim.get('error','unknown')}")
     control = measure(session, "control", session_id, instance_id, core_pid, deadline)
     current_binding(session_id, instance_id, core_pid, session)
     response = rpc("benchmark_endpoint_submit", {"phase": "control", "sessionId": session_id,
-                    "leaseId": control_claim["leaseId"], "evidence": control}, timeout=15)
+                    "leaseId": control_claim["leaseId"], "evidence": control}, timeout=75)
     if response.get("ok") is not True:
         raise RuntimeError(f"control-evidence-rejected:{response.get('error', 'unknown')}")
     candidate_session = response.get("session", {})
@@ -325,13 +378,13 @@ def run(session_id: str, instance_id: str, core_pid: int) -> int:
     if candidate_session.get("state") != "candidate_applied":
         raise RuntimeError("candidate-not-applied-under-core-transaction")
 
-    candidate_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"candidate"})
+    candidate_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"candidate"}, timeout=60)
     if candidate_claim.get("ok") is not True or not candidate_claim.get("leaseId"):
         raise RuntimeError(f"candidate-claim-rejected:{candidate_claim.get('error','unknown')}")
     candidate = measure(candidate_session, "candidate", session_id, instance_id, core_pid, deadline)
     current_binding(session_id, instance_id, core_pid, candidate_session)
     response = rpc("benchmark_endpoint_submit", {"phase": "candidate", "sessionId": session_id,
-                    "leaseId": candidate_claim["leaseId"], "evidence": candidate}, timeout=15)
+                    "leaseId": candidate_claim["leaseId"], "evidence": candidate}, timeout=75)
     if response.get("ok") is not True:
         raise RuntimeError(f"candidate-evidence-rejected:{response.get('error', 'unknown')}")
     result_session = response.get("session", {})

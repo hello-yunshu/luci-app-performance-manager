@@ -2,10 +2,12 @@
   "schemaVersion": 1,
   "capturedAt": "2026-12-07T13:00:00+0800",
   "source": {
-    "head": "e5c2cd20b4d877779a0e61b5756ef399f3c94b62",
+    "m7DeviceRunHead": "e5c2cd20b4d877779a0e61b5756ef399f3c94b62",
+    "packageRebuildHead": "34de832e53e82dc07f934017a64c6f5ee698572f",
+    "ciPipelineHead": "d35cff2898f379c30863f86221c1d3393aa349c2",
     "worktreeDirty": false,
     "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "note": "Clean canonical identity: sha256 of an empty worktree diff. All M7 artifacts in this directory were produced from this package and source identity."
+    "note": "All three commits differ only in docs/evidence, .gitignore, one test and the CI workflow; no shipped package input changed. Rebuilding at 34de832 reproduced the same unified AIO APK SHA-256 4b2c8d16... and the same Core/endpoint/glue/runtime/manager hashes as e5c2cd2. The device M7 runs used that exact AIO APK. d35cff2 only adds a small CI artifact upload."
   },
   "packages": {
     "buildRoot": "/home/ubuntu/pm-build/out/e5c2cd2/SHA256SUMS",

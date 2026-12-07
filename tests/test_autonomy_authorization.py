@@ -350,6 +350,15 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("tx.state != 'rolled_back'", create)
         self.assertIn("rollbackReadBack != 'pass'", create)
         self.assertIn("provider:provider", create)
+        # Reconcile re-entry after an Autopilot apply must return the existing
+        # plan before comparing the (now candidate) live provider value.
+        self.assertIn("idempotent:true", create)
+        self.assertLess(create.index("benchmarkSessionId == sid"),
+                        create.index("verified_plan_environment_ok"))
+        self.assertIn("'restored'", create)
+        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        self.assertIn("created.plan?.status == 'restored'", reconcile)
+        self.assertIn("task.status='completed'", reconcile)
         self.assertIn("sha256_json(value)", CORE)
         self.assertIn("verified_plan_read(id)", change)
         self.assertIn("verified-plan-content-digest-mismatch", change)

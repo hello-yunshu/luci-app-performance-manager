@@ -1,0 +1,81 @@
+{
+	"schemaVersion": 1,
+	"revision": 4,
+	"status": "restored",
+	"content": {
+		"schemaVersion": 1,
+		"actionId": "network.buffers",
+		"targetRef": "sysctl:net.core.rmem_max",
+		"provider": {
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"key": null,
+			"service": null,
+			"targetRef": null,
+			"rows": null,
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"evaluationPath": "path:local-endpoint",
+		"context": {
+			"capabilityHash": "fnv1a32:64fe1661",
+			"topologyGeneration": 1,
+			"routeIdentity": "route-v3:7fa903c9",
+			"integrationFingerprint": "integ-v1:cac000c6",
+			"goal": "balanced",
+			"workloadHash": "workload:2ddc772c"
+		},
+		"evidence": {
+			"benchmarkSessionId": "bench-097be446-66619810",
+			"transactionId": "tx-097be446-66693229-1",
+			"measurementClass": "controlled_ab",
+			"reward": 0.037874989865529,
+			"controlBitsPerSecond": 10122212.028936,
+			"candidateBitsPerSecond": 10123991.386417,
+			"controlLatencyP95Ms": 0.555,
+			"candidateLatencyP95Ms": 0.515,
+			"healthPass": true,
+			"rollbackReadBack": "pass"
+		},
+		"authorization": {
+			"grantId": "grant-00000000-50",
+			"revision": 50
+		},
+		"generatedBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+		"generatedMonotonicMs": 66744170,
+		"expiresMonotonicMs": 68544170,
+		"runtimeLeaseSeconds": 1800,
+		"risk": "caution",
+		"rollback": "restore exact captured provider value if current value remains PM-owned",
+		"impact": {
+			"actionId": "network.buffers",
+			"target": "sysctl:net.core.rmem_max",
+			"pathId": "path:local-endpoint"
+		}
+	},
+	"contentDigest": "67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a",
+	"createdBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+	"createdMonotonicMs": 66744170,
+	"updatedMonotonicMs": 67402010,
+	"requestHistory": [
+		"plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a.autopilot-approve",
+		"plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a.autopilot-apply"
+	],
+	"approval": {
+		"approvedMonotonicMs": 66769750,
+		"grantId": "grant-00000000-50",
+		"authorizationRevision": 50,
+		"requestId": "plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a.autopilot-approve"
+	},
+	"transactionId": "tx-097be446-66792509-2",
+	"result": {
+		"reason": "package-remove",
+		"rollback": "verified"
+	},
+	"planId": "plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a",
+	"lastRequestId": "plan-67b6c1f07e929b08872d6b36b8db9aafc542ea79ac8dbfb4e01498205097aa6a.autopilot-apply",
+	"appliedBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+	"appliedMonotonicMs": 66794530,
+	"leaseExpiresMonotonicMs": 68594530
+}

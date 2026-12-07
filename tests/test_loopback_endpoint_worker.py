@@ -110,9 +110,52 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
             worker.rpc = original
         source = WORKER_PATH.read_text()
         binding = source[source.index("def current_binding("):source.index("def measure(")]
-        self.assertIn('rpc_guarded("status")', binding)
+        self.assertIn('rpc_guarded("resources")', binding)
         self.assertIn('rpc_guarded("benchmark_status"', binding)
-        self.assertNotIn('rpc("status")', binding)
+        self.assertNotIn('rpc_guarded("status")', binding)
+        # Phase-boundary-only guards must tolerate a slow emulated daemon.
+        self.assertIn('rpc_guarded("autonomy_task", timeout=10.0)', binding)
+        self.assertIn('rpc_guarded("authorization_status", timeout=10.0)', binding)
+
+    def test_core_defers_worker_spawn_until_after_the_rpc_handler_returns(self):
+        # The worker's first guard RPC (status) must not race the single-threaded
+        # Core while the autonomy handler is still running.  Starting it inline
+        # made a slow host exhaust the guard retries and abort a valid session.
+        core = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+        start = core[core.index("function loopback_endpoint_worker_start("):
+                   core.index("function benchmark_apply_candidate(")]
+        self.assertIn("uloop.timer(50", start)
+        self.assertNotIn("uloop.process(", start)
+        self.assertIn("pending:true", start)
+        spawn = core[core.index("function loopback_endpoint_worker_spawn("):
+                     core.index("function loopback_endpoint_worker_start(")]
+        self.assertIn("uloop.process(", spawn)
+
+    def test_lightweight_resources_rpc_carries_core_identity(self):
+        # `status` runs the full topology/Rill refresh (seconds on an emulated
+        # host).  Worker guards only need identity, so the cheap RPC must expose
+        # it, and boot_id must not be re-read from /proc on every call.
+        core = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+        start = core.index("resources: { args: rpc_args()")
+        handler = core[start:start + 260]
+        self.assertIn("coreInstanceId", handler)
+        self.assertIn("running: true", handler)
+        self.assertIn("cached_boot_id", core)
+
+    def test_measurement_waits_for_core_and_polls_a_light_binding(self):
+        # A boot-time analysis keeps the single-threaded Core busy; the worker
+        # must wait for a cheap identity answer instead of failing on a heavy
+        # guard, and the 0.5 s measurement poll must not run full status.
+        source = WORKER_PATH.read_text()
+        measure_body = source[source.index("def measure("):source.index("def stop_session(")]
+        self.assertIn("assert_binding_live(", measure_body)
+        self.assertNotIn("current_binding(", measure_body)
+        self.assertIn("def await_core(", source)
+        self.assertIn("await_core(instance_id, core_pid)", source)
+        self.assertIn('rpc("resources", timeout=5.0)', source)
+        run_body = source[source.index("def run("):]
+        self.assertGreaterEqual(run_body.count("timeout=60)"), 2)
+        self.assertGreaterEqual(run_body.count("timeout=75)"), 2)
 
     def test_worker_accepts_smart_autopilot_but_requires_exact_binding(self):
         # The worker used to refuse every mode except smart_approval, so the

@@ -1,0 +1,227 @@
+{
+  "verdict": "PASS",
+  "targets": [
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-armsr-armv8_gcc-13.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "5f430f5b30c9ea6dc472710356c139abf916b7ebd5de14e108e9cc204f40a2a4",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "b3908826df0c29f9767c5afe905569815ea878ce7a1b80015ff0bf6658b6df24",
+      "verificationSha256": "3fb0154717728da7d83a6d9dbf620bcd83b1009caf2434d8d961c4e1d6217c5f"
+    },
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "bcm27xx/bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-bcm27xx-bcm2711_gcc-13.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "d97df62039b38cfea152de7c4c8981178dd3d078187f0cb00f95c0e86fb07ea0",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "68a3a4481803f416bd287dc627a66720020d28748c74e1cc13eab2213eefb656",
+      "verificationSha256": "b3c3f483b950fa31466fe8264876bfcd3fe77044cac9fe9f96d7788468d945e4"
+    },
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "bcm27xx/bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-bcm27xx-bcm2712_gcc-13.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "7b5fd1f72047c09986c1c24191971bb7caebf276406c7ea6281d62a1931593c1",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "70a064879c0e6f2ab73ec8c5752bfe1b4d44afa3416f9eb58e92c5980b2955c1",
+      "verificationSha256": "838c29fe5cff7e143a54819399e6c6f854d6bbc9d8e5a452e062974e3819dc6e"
+    },
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "ipq40xx/generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "rustTarget": "armv7-unknown-linux-musleabihf",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-ipq40xx-generic_gcc-13.3.0_musl_eabi.Linux-x86_64",
+      "sdkArchiveSha256": "b1b6a4a0d18305431c005af5b3750bedcdc4f5578eb757c53a4ce5956337f9f2",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "98bbce0773a36972220187a6023cac8cbdd0c1fb7389d4e094e57f8910211e35",
+      "verificationSha256": "3357f9e947dbcfd35d05801e45818043649e4ce328ab2718a179f8ca519a8a45"
+    },
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "mediatek/filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "d9fd074f281823a3023e8f6a73aaac598018c898ec9ac4d1c507b596930d7482",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "2576eaeb1768cd1390be45a36fd1e9e7bb1b352a1c7ba0a9bfa599a67ab88498",
+      "verificationSha256": "814cc0ac5c77a1c35b4d637686c4400b18d029f672389b2ac0a0d28c247cbf6a"
+    },
+    {
+      "openwrtVersion": "24.10.8",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": "x86_64-unknown-linux-musl",
+      "packageManagerFormat": "ipk",
+      "sdkIdentity": "openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "ac4a0405d2eea821b06f93c14ba13ffa90ad0457648903df7dde02570027ab21",
+      "feedsCommits": {
+        "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+        "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+        "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+        "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+        "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+      },
+      "metadataSha256": "cd4c8e4fe7b482ab2d93fbd7c7d029115bd5ef43ef0e2eb34af8457b7bd850c2",
+      "verificationSha256": "8c133e915a0e1764cd952291024233aa5132ee86524d7a6984f232959a24eb9c"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "cbf3343bc3d6dc6180fc84077b966c13596a79904adaadbfe68409d563b0b596",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "ec8887840db1a0036a367834613037e6bcb4101eca424c41f34e6cf6b619fdd6",
+      "verificationSha256": "82091f12896e8f2f6a1d7793c93ac49b2ba4069b3fc20e4cb5c0e98a30dd702f"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "bcm27xx/bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-bcm27xx-bcm2711_gcc-14.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "d5faf36e92bc7311f138607606e8dd9fc4a6bda3fcf5277b0a5647515758df8e",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "9f3a534b60072c6f1dcb73644a606714d3590788019317d7d1d1bfa490dc0fbd",
+      "verificationSha256": "2ff34c5ec07bbbc5915beff0238cda5c67a41b7d9561bc9f25915ebbc5a993d2"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "bcm27xx/bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-bcm27xx-bcm2712_gcc-14.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "9edc70b7bd3714ec31512af91c0152be40f029e7ea3ef626eef26d42433bd1ce",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "2faed9bcba260136951e58a88ad440af19ecea13d9bffec634d401f2bde3a989",
+      "verificationSha256": "2f86be4160bae18b6fe0c4b938cc45416be53c63fe592270f9b05139173d95fc"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "ipq40xx/generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "rustTarget": "armv7-unknown-linux-musleabihf",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-ipq40xx-generic_gcc-14.3.0_musl_eabi.Linux-x86_64",
+      "sdkArchiveSha256": "72b2a064190a46b8026e192e29b8ff357dc040850eb3309573124509acbb8a05",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "a6f28c8c54a54d64d4ac54d8e99f211d6c34f63a4b464639bd0ca12351d3e3e9",
+      "verificationSha256": "4f3e301b56aa37f889e1028fc02966742a54a46ea5b60fef092e91373aa09235"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "mediatek/filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "rustTarget": "aarch64-unknown-linux-musl",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "1c04ac47bdfc361d6aab299eb520d570e368013dedcb8d29cf39dc7168ae642e",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "7bd5408ac7e37d39624478859ca9541ad6b5c320d865c91864d909df03b6b8c7",
+      "verificationSha256": "0bf7377d993cbdd3599d31acc017b6521230b59bba1d1b4bcd1d48859903a156"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": "x86_64-unknown-linux-musl",
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64",
+      "sdkArchiveSha256": "1864152619092e781fa36a401960c8e9ae42d6a364c44ee5f0b197ca5f3c0fcc",
+      "feedsCommits": {
+        "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+        "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+        "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+        "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+        "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+        "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+      },
+      "metadataSha256": "37eb7c83be1dee775da7b87c9a757d6ec4604827ca7ee304c5cfb0bbf53353fa",
+      "verificationSha256": "315d1c1c123b9d9d1f5060212f5c5a0912b9a5d84006916f0cea81395723fe0f"
+    }
+  ]
+}
