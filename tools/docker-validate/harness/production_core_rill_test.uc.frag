@@ -194,7 +194,7 @@ if (_production_observed.ok === true && _production_observed.decisionId) {
 	let _saved_authorization_allows = authorization_allows;
 	_production_goal = 'latency';
 	benchmark_provider_plan = function() { return { ok: true, kind: 'sysctl', resource: 'sysctl:test', path: '/proc/sys/net/core/test', before: '1', candidate: '2' }; };
-	authorization_record = function() { return { grantId: 'fixture-grant', revision: 1, status: 'active', bootId: boot_id(), expiresMonotonicMs: monotonic_ms() + 60000, scopes: [ 'temporary_experiments' ] }; };
+	authorization_record = function() { return { grantId: 'fixture-grant', revision: 1, mode: 'smart_approval', status: 'active', bootId: boot_id(), expiresMonotonicMs: monotonic_ms() + 60000, scopes: [ 'temporary_experiments' ] }; };
 	authorization_allows = function() { return true; };
 	let _stale_sessions_before = benchmark_list();
 	let _stale_locks_before = lock_list();
@@ -292,7 +292,7 @@ let _saved_autonomy_endpoint = benchmark_endpoint_capability;
 let _saved_autonomy_auth_record = authorization_record;
 let _saved_autonomy_auth_allows = authorization_allows;
 _production_goal = 'balanced';
-authorization_record = function() { return { grantId:'fixture-autonomy-grant', revision:4, status:'active',
+authorization_record = function() { return { grantId:'fixture-autonomy-grant', revision:4, mode:'smart_approval', status:'active',
 	bootId:boot_id(), expiresMonotonicMs:monotonic_ms()+60000, scopes:['temporary_experiments'] }; };
 authorization_allows = function(scope) { return scope=='temporary_experiments'; };
 benchmark_endpoint_capability = function() { return {ok:false,reason:'loopback-endpoint-package-or-tools-missing'}; };
@@ -309,7 +309,7 @@ production_check(_unavailable_endpoint_task.status == 'waiting_endpoint' &&
 	'autonomy stays waiting before Observe/session/lock when no endpoint runner is installed', _unavailable_endpoint_task);
 benchmark_provider_plan = function() { return { ok: true, kind: 'sysctl', resource: 'sysctl:autonomy-test', path: '/proc/sys/net/ipv4/tcp_congestion_control', before: 'cubic', candidate: 'bbr' }; };
 benchmark_endpoint_capability = function(semantics, path_id) { return semantics == 'local' && path_id == 'path:local-endpoint' ? { ok:true, kind:'loopback' } : { ok:false, state:'unavailable' }; };
-authorization_record = function() { return { grantId: 'fixture-autonomy-grant', revision: 4, status: 'active', bootId: boot_id(), expiresMonotonicMs: monotonic_ms() + 60000, scopes: [ 'temporary_experiments' ] }; };
+authorization_record = function() { return { grantId: 'fixture-autonomy-grant', revision: 4, mode: 'smart_approval', status: 'active', bootId: boot_id(), expiresMonotonicMs: monotonic_ms() + 60000, scopes: [ 'temporary_experiments' ] }; };
 authorization_allows = function() { return true; };
 let _autonomy_contract = benchmark_action_contract('network.buffers', 'path:local-endpoint', benchmark_provider_plan());
 let _autonomy_identity = smart_candidate_identity(_autonomy_contract);
