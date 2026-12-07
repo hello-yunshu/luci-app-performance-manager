@@ -226,9 +226,12 @@ class LocalValidationTests(unittest.TestCase):
         # untracked evidence as tracked would fail this clone on predecessor
         # output rather than on the source delta being tested.  Evidence that
         # is already tracked at HEAD remains in the clone and is still scanned.
+        # .trae/ is the editor's per-workspace agent metadata; it is not
+        # shippable source and must not be staged into the synthetic clone.
         changed = [relative for relative in changed
                    if not relative.startswith("docs/plans/")
-                   and not relative.startswith("docs/evidence/")]
+                   and not relative.startswith("docs/evidence/")
+                   and not relative.startswith(".trae/")]
         for relative in changed:
             source = ROOT / relative
             destination = repo / relative

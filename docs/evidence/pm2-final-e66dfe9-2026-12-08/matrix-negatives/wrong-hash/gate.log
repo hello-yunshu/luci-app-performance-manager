@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 303, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 205, in main
+    raise RuntimeError(f"{name} SHA mismatch for {metadata.get('architecture')}")
+RuntimeError: performance-manager SHA mismatch for x86_64

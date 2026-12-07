@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-release-final-evidence",
+  "generatedAt": "2026-12-07T18:36:39.111326+00:00",
+  "aggregationRule": "ANY FAIL -> FAIL; ALL PASS -> PASS; otherwise BLOCKED (combine_required); evidence chain must match PM commit and non-docs source fingerprint else FAIL",
+  "scope": "build",
+  "outOfScope": [
+    "rillArtifactProvenanceVerdict",
+    "rillRuntimeCompatibilityVerdict",
+    "rillFunctionalIntegrationVerdict",
+    "wireHarnessVerdict"
+  ],
+  "expectedCommitSha": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+  "expectedSourceFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "evidenceCommits": {
+    "build-metadata.json": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+    "apk-verification.json": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd"
+  },
+  "evidenceSourceFingerprints": {
+    "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "evidenceSources": {
+    "build-metadata.json": "docs/build-metadata.json",
+    "apk-verification.json": "docs/apk-verification.json",
+    "rill-wire-harness.json": "docs/rill-wire-harness.json"
+  },
+  "missingEvidence": [],
+  "rillRelease": {
+    "releaseVersion": null,
+    "releaseTag": null,
+    "releaseCommitSha": null,
+    "protocolContract": null,
+    "protocolVersion": null,
+    "artifactSha256": null
+  },
+  "rillPin": {
+    "source": "contracts/rill-runtime.json",
+    "available": true,
+    "schemaVersion": 2,
+    "commit": "9ef47d6e372677a256afbde534bc1964bfd8990f",
+    "packageRelease": 8,
+    "qualification": {
+      "runId": 45174192577,
+      "verdict": "PASS"
+    },
+    "upstreamCommit": "1e962a82443088229714877eee98617f1596eee8",
+    "resolvedVersion": "1.5.6"
+  },
+  "verdicts": {
+    "evidenceChainVerdict": "PASS",
+    "apkPackagesBuildVerdict": "PASS",
+    "apkExactVerificationVerdict": "PASS",
+    "rillArtifactProvenanceVerdict": "OUT_OF_SCOPE",
+    "rillRuntimeCompatibilityVerdict": "OUT_OF_SCOPE",
+    "rillFunctionalIntegrationVerdict": "OUT_OF_SCOPE",
+    "wireHarnessVerdict": "OUT_OF_SCOPE"
+  },
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "overallVerdict": "PASS",
+  "errors": [],
+  "reasons": {
+    "evidenceChain": null,
+    "provenance": "OUT_OF_SCOPE",
+    "runtimeCompatibility": null,
+    "functionalIntegration": null,
+    "coreRoundtrip": null,
+    "apkVerification": null,
+    "wireHarness": "historical-wire-snapshot"
+  }
+}

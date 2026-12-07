@@ -16,9 +16,16 @@
     "grantId": "grant-00000000-50",
     "revision": 50,
     "mode": "smart_autopilot",
-    "scopes": ["temporary_experiments", "policy_auto_apply"],
-    "actionIds": ["network.buffers"],
-    "targetRefs": ["sysctl:net.core.rmem_max"],
+    "scopes": [
+      "temporary_experiments",
+      "policy_auto_apply"
+    ],
+    "actionIds": [
+      "network.buffers"
+    ],
+    "targetRefs": [
+      "sysctl:net.core.rmem_max"
+    ],
     "durationSeconds": 10800,
     "note": "The first 1800 s grant expired; this grant was issued with the exact action and target taken from recommendations and benchmarkActions, not guessed."
   },
@@ -84,14 +91,25 @@
     "liveReadBackAfterRestore": "212992"
   },
   "idempotencyVerification": {
-    "request": {"sessionId": "bench-097be446-66619810"},
-    "response": {"ok": true, "idempotent": true, "planStatus": "restored", "planRevision": 4},
+    "request": {
+      "sessionId": "bench-097be446-66619810"
+    },
+    "response": {
+      "ok": true,
+      "idempotent": true,
+      "planStatus": "restored",
+      "planRevision": 4
+    },
     "build": "da1562c0",
     "note": "Repeated Verified Plan creation for the same evidence returns the existing restored plan instead of failing plan-environment-drift."
   },
   "scope": {
     "path": "loopback path:local-endpoint",
-    "notCovered": ["LAN-to-WAN", "physical NIC/driver", "hardware offload"],
+    "notCovered": [
+      "LAN-to-WAN",
+      "physical NIC/driver",
+      "hardware offload"
+    ],
     "emulation": "QEMU TCG; 10 Mbps endpoint ceiling"
   },
   "buildBoundary": {
@@ -108,5 +126,13 @@
     "autonomy-task.json",
     "rill-status.json",
     "logread.txt"
-  ]
+  ],
+  "managerQualification": {
+    "measurementManagerApkSha256": "3c756e14dc5c10730c73e0d9e5f7377d5ee0684db4a04d9f04f24ef9e747633e",
+    "authoritativeManagerApkSha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+    "authoritativeCommit": "6a0ba13ec8e8f216aa75510b16bbc59397b24401",
+    "authoritativeScriptSha256": "ca90b014fc0ce76fb447da39618ff027630748720f319f11d89de30736c19e90",
+    "measurementScriptSha256": "5166490d55ca8ffc82767df4738d012e411d35af9c24f4a5bf6fc37f814c3e88",
+    "note": "The M4/M6 measurements ran with a locally built manager package (3c756e14) that is not the artifact of the pinned commit 6a0ba13; it contained unreleased apk-list parsing changes. The manager is a package-lifecycle helper and is not on the measurement write path. After measurement the device was switched to the CI-pinned manager 9bba100f built from 6a0ba13; rill-runtime-manager status (version 1.5.6-r8, compatible, feed-not-configured) and the Core rill_status handshake (Runtime available, protocol 3) both pass with it. See pm2-final-e66dfe9-2026-12-08/manager-qualification/."
+  }
 }

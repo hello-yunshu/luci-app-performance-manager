@@ -434,5 +434,9 @@ class PerformanceManagerAccessibilityTests(unittest.TestCase):
         self.assertIn("button:focus-visible", css)
         self.assertIn("select:focus-visible", css)
         self.assertIn("outline: 2px solid", css)
+        # The narrow English settings labels truncate inside the theme's
+        # single-line CBI title cell unless PM's page lets them wrap.
+        self.assertIn(".pm-settings-page .cbi-value-title", css)
+        self.assertIn("overflow-wrap: anywhere", css)
 
 if __name__=='__main__': unittest.main()

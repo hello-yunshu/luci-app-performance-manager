@@ -215,6 +215,19 @@
 /* Plugin-owned action groups use the theme spacing scale. Native
  * .cbi-page-actions remain controlled by the active LuCI theme. */
 #maincontent { --ys-action-gap: calc(var(--spacing, .25rem) * 3); }
+
+/* LuCI themes render CBI value titles as single-line table cells. The longer
+ * English settings labels then overflow their column at phone widths instead
+ * of wrapping, which hides text from the user. Let PM's own settings page
+ * wrap its labels and descriptions below the phone breakpoint. */
+@media (max-width: 600px) {
+	.pm-settings-page .cbi-value-title,
+	.pm-settings-page .cbi-section-descr,
+	.pm-settings-page .cbi-value-description {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
 .ys-actions {
 	display: flex;
 	flex-wrap: wrap;

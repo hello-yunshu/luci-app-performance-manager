@@ -18,16 +18,16 @@
 
 | # | 门禁 | 状态 | 证据 / 缺口 |
 |---|---|---|---|
-| 1 | B01–B07 逐项核实 | **PARTIAL** | 见第 2 节；版本解析、staging、矩阵、生命周期大部分有当前或近期证据；B03/B05 需最终指纹重建，B01 真实 feed/归档相对链接、B07 真实 SDK RC 元数据仍缺。 |
+| 1 | B01–B07 逐项核实 | **PARTIAL** | 见第 2 节。B03/B05 最终提交 `e66dfe9` 的 12 目标矩阵、50 包本地 hash 复核、独立聚合 PASS 与 8 类负例拒绝已归档；B07 已用官方归档 RC SDK 元数据验证；B01 仍需真实 feed/源码归档的最终产物对账，B02 三 staging 变体、B04/B06 剩余项仍开。 |
 | 2 | 初装即只读分析、未授权不产生副作用 | **PASS（当前包）** | 25.12 初装后 Core/procd 启动并生成只读 profile；无授权时 UI/RPC 拒绝且无 session/worker/transaction/lock（`pm2-current-e5c2cd2-2026-12-07/m7/m7-ui-matrix.json`）。 |
 | 3 | 双智能模式共享后端，Core 强制授权且可撤销 | **PASS（功能）** | `authorization_grant` 精准 action/target 绑定、CAS/revision、pause/resume/revoke、过期/重启；本轮 autopilot 以精确目标启动；证据 `m4m6/summary.json`。 |
 | 4 | 自动准备→检测→测试→证据→决策→方案→正式应用→持续验证 | **PASS（loopback 当前包，跨一个 core 构建边界）** | `bench-097be446-66619810`：Rill `obs-66607130` → endpoint claim/control → candidate apply `tx-…66693229-1` → rollback → plan `plan-67b6c1f0…` → autopilot approve → apply `tx-…66792509-2` → 包移除 restore（verified）→ live `212992` 读回。最终构建补充验证 idempotent create 与 restore 读回。 |
 | 5 | 非 Hyper-V 动作在真实/隔离 OpenWrt 完成合法自动测试到正式策略闭环 | **PASS（隔离 VM，loopback）** | 同上；`network.buffers` 在 25.12.6 隔离 VM 上完成。**未覆盖**：LAN→WAN、物理 NIC；能力矩阵逐动作限制见第 2/3 节。 |
 | 6 | 无端点/无收益/证据不足/Rill 不可用/健康失败/计划变化/撤权/重启/并发安全降级 | **PARTIAL** | 无端点、无收益、证据不足、健康失败、rollback 失败、撤权/重启在既有与本轮证据中有覆盖；最终构建上的并发/计划变化/Rill 不可用组合未逐一重跑。 |
 | 7 | 普通用户无需 SSH/对比 Core-Rill/手贴 JSON/逐动作批准 | **PARTIAL** | LuCI 授权之旅 + autopilot 自动应用已实测；本轮 M4 操作由 ubus 驱动，未重新走完整浏览器授权旅程；最终构建无新 UI 证据。 |
-| 8 | 概览为主入口、IA 简化、专家功能完整、状态一致 | **PASS（e5c2cd2 包）** | `menu.d` 四一级入口 + expert 子项；M7 18 张截图、键盘焦点、窄屏/横屏、中英文；`m7-plan/journey/settings/ui-matrix` 全 PASS。最终构建未重跑浏览器矩阵。 |
+| 8 | 概览为主入口、IA 简化、专家功能完整、状态一致 | **PARTIAL** | `menu.d` 四一级入口 + expert 子项；e5c2cd2 包 18 张截图 PASS。最终构建 Run 47887226479 的 zh_cn 2460 行 PASS，en 在 320/568 宽度 Settings 因主题单行 CBI 标题截断失败；已在 `ui.css` 增加窄屏换行规则与回归断言，待新构建重跑。 |
 | 9 | 安全不变量/所有权/事务/共享 Runtime/主题/既有测试无退化 | **PASS（主机）** | host suite `327 tests OK`；Runtime/manager 在每轮 PM 安装/卸载中保留；事务 rollback 读回；原生主题 bootstrap 覆盖（其他主题未安装）。 |
-| 10 | IPK/APK 正式包安装及关键任务有当前 SHA 证据 | **PARTIAL** | IPK/APK x86 实装与生命周期、aarch64 armsr 实装完成；最终指纹的包尚未重跑生命周期与 M7；非 x86 实机安装仍缺。 |
+| 10 | IPK/APK 正式包安装及关键任务有当前 SHA 证据 | **PARTIAL** | IPK/APK x86 实装与生命周期、aarch64 armsr 实装完成；最终提交 `e66dfe9` 的 12 目标包与 x86 设备 AIO 逐字节一致并已归档；非 x86 实机安装、最终构建升级/降级与故障注入仍缺。 |
 | 11 | 全部必须门禁达到最新契约；未覆盖项显式标注；不发布 Stable | **PASS（未发布）** | 本文件显式列出未覆盖项；未打 tag/未发布/未合并 main。 |
 
 ## 2. B01–B07
@@ -36,11 +36,11 @@
 |---|---|---|---|---|
 | B01 | 版本解析仅主机片段，四 recipe 相对链接未在真实产物核对 | `package-version.mk`、四 recipe；`tests/test_package_version_rule.py` 用真实 Make 子进程覆盖 repo/feed symlink/SDK staging/tar 四上下文 | 测试通过；`pm2-ci-9d3e959-2026-12-08/target-24.10.8-x86-64.log` 的 Python SDK staging 成功 | **PARTIAL**：真实 feed/源码归档的最终文件命名与相对链接仍需同源报告；fixture 与真实构建需继续分栏。 |
 | B02 | Runtime/manager staging 可能误用 PM 解析器；manager 食谱来自错误树 | 工作流 `git archive manager_commit` + fail-closed release 比较；`audit_rill_sdk_staging.py` | `rill-sdk-staging` PASS：runtime `9ef47d6…`、manager `6a0ba13…`，`usesPmResolver=false`，qualification run `45174192577` | **PARTIAL**：契约要求的三 staging 变体（literal legacy、root VERSION legacy、adjacent helper）仍需逐项产物化；二进制/包 hash 已在 manifest 记录。 |
-| B03 | 矩阵 split 省略规则与负例 | `verify_apks.py`、`build_evidence.py`、aggregate | run 47763813945：12 目标 success + `final-release-evidence` PASS；12 行 `pm-packages` 本地重算 hash 全部一致；x86_64 APK split composition 保留 | **PARTIAL**：矩阵绑 `9d3e959`，最终 `da1562c0` 需重建；stale/duplicate/错架构/跨 SHA 负例矩阵未在本轮重跑。 |
+| B03 | 矩阵 split 省略规则与负例 | `verify_apks.py`、`build_evidence.py`、aggregate | run 47887226626（head `e66dfe9`）：12/12 success；`docs/evidence/pm2-final-e66dfe9-2026-12-08/` 归档 12 行 raw metadata/verification、50 包本地重算 hash 全一致、独立聚合 PASS；`matrix-negatives/summary.json`：stale/cross-SHA/duplicate/missing-target/wrong-arch/missing-package/wrong-hash/dirty 全部拒绝；x86_64 split composition 规则保留 | **PASS（构建/聚合门禁）**；非 x86 实机运行仍属 M8/M9 缺口。 |
 | B04 | 仅非 booted/合成 consumer 验证 | 真实 apk/opkg + 包脚本 | APK 生命周期（split→unified 文档化迁移、卸载/重装、截断拒绝、Runtime/manager 保留、UCI/history 保留）；IPK 安装/移除/重装/conffile 保留/截断拒绝；aarch64 armsr 实装 | **PARTIAL**：最终指纹未重跑；升级/降级、独立 Runtime/manager consumer 共存、注入 postinst/prerm 故障恢复仍缺。 |
-| B05 | 证据跨 SHA/同 HEAD 不同 fingerprint | `scripts/source_identity.py`、aggregate 拒绝规则 | CI 每行 `worktreeDirty=false`、fingerprint=`e3b0c442…`（clean 树空 diff）；`ci-package-provenance.json` 记录 run/head/artifact 与逐文件 hash | **PARTIAL**：最终源码改动后必须重建矩阵；聚合拒绝负例需在最终矩阵上再验证。 |
+| B05 | 证据跨 SHA/同 HEAD 不同 fingerprint | `scripts/source_identity.py`、aggregate 拒绝规则 | `pm2-final-e66dfe9-2026-12-08/ci-package-provenance.json`：run 47887226626、head `e66dfe9`、12 目标 50 包逐文件重算全部匹配；`build-matrix-aggregate.json` verdict PASS；负例证明 stale/跨 SHA/dirty/重复/缺失/错架构/错 hash 均被拒绝 | **PASS（最终提交绑定）**；任何新源码改动会使本矩阵降级，需重建。 |
 | B06 | README 菜单归属、版本/footer/契约/翻译不一致 | README 中英、menu.d、contracts/schema、release checklist | M7 实测页面 footer `v1.1.2-r38`；menu 与源码一致；README 不再声称顶层 Network | **PARTIAL**：最终构建的翻译缓存、发布检查表与全部文档逐项对账未完成。 |
-| B07 | resolver 接受任意非空字符串 | 单行 `MAJOR.MINOR.PATCH[-rc.N]` + RC 映射；缺失/空/非法/多行/CRLF 负例 | `tests/test_package_version_rule.py` 通过；SDK 构建元数据为 `1.1.2-r38` | **PARTIAL**：官方 SDK 对合法 RC 文件名/元数据的真实验证、feed/source archive/link failure 不产生错误发布文件名仍缺。 |
+| B07 | resolver 接受任意非空字符串 | 单行 `MAJOR.MINOR.PATCH[-rc.N]` + RC 映射；缺失/空/非法/多行/CRLF 负例 | `tests/test_package_version_rule.py` 通过；`pm2-final-e66dfe9-2026-12-08/b07/summary.json`：archive.openwrt.org 真实 RC SDK `openwrt-sdk-23.05.0-rc4-x86-64_gcc-12.3.0_musl.Linux-x86_64.tar.xz` 及其官方 SHA256 被 CI 规则解析；PM RC `2.0.0-rc.3`→`2.0.0_rc3`→公开名 `-rc.3`；缺失 VERSION/断链/归档断链全部拒绝且不产生版本 | **PASS（真元数据 + 失败负例）**；剩余仅为后续版本复核。 |
 
 ## 3. A01–A07（原始问题 → 解决 → 证据）
 
@@ -65,7 +65,7 @@
 | U05 | 组件管理/普通学习/专家决策分区 | menu + settings 页 + M7 截图 | **PASS（e5c2cd2）**。 |
 | U06 | 活动记录/恢复/原始事务展开/实时一致 | history 行与事件展开证据 | **PASS（e5c2cd2）**。 |
 | U07 | 基础设置简化、专家保留、后端强制不变量 | settings 保存（goal round trip）、expert 页 | **PASS（e5c2cd2）**。 |
-| T01 | 同 SHA 正式包安装 + 真实 RPC/事务/端到端门禁 | `pm2-current-e5c2cd2-2026-12-07/m7/`；本轮 da1562c0 实装 + autonomy | **PARTIAL**：最终构建的浏览器端到端用户任务门禁未重跑；M7 证据绑 e5c2cd2。 |
+| T01 | 同 SHA 正式包安装 + 真实 RPC/事务/端到端门禁 | `pm2-current-e5c2cd2-2026-12-07/m7/`；da1562c0 实装 + autonomy；最终矩阵 run 47887226626 | **PARTIAL**：最终提交的 Core/AIO 包已在 pm32 实装并完成 autonomy/Verified Plan 证据；最终构建浏览器矩阵 zh_cn PASS、en 截断失败已修复待重跑。 |
 
 ## 5. 本轮发现并修复的问题（原始问题 → 文件/符号 → 测试/实机证据）
 
@@ -80,13 +80,13 @@
 
 ## 6. 未完成 / 阻断项（按对 Goal 的影响排序）
 
-1. **最终指纹矩阵（B03/B05）**：12 目标构建与聚合必须在 `da1562c0` 上重建；旧 `9d3e959` 矩阵只作历史。
+1. **最终矩阵回归**：`e66dfe9` 的矩阵已 PASS 并归档；M7 en 截断修复使源码前进，必须重建 UI/AIO 包、重跑 12 目标矩阵和 LuCI Gate，旧矩阵降级为历史证据。
 2. **M4/M5/M6 单构建闭环**：正向测量 + plan create/apply/restore 跨一个 core 构建边界；最终构建只补验 restore 读回与幂等 create。Rill 在最终构建返回 NO_OP，未强制重跑（清空学习状态会改变证据含义）。
-3. **M7 最终构建浏览器矩阵**：18 张截图/键盘/主题/中英文/窄屏证据仍绑 `e5c2cd2`。
+3. **M7 最终构建浏览器矩阵**：zh_cn 2460 行 PASS；en 的 Settings 320/568 截断已由 `.pm-settings-page` 换行规则修复，需新构建重跑中英文全矩阵。
 4. **真实网络与硬件**：LAN→WAN 隔离拓扑、真实 forwarding route identity、物理 NIC/驱动/offload 未覆盖；loopback 证据严格标注。
 5. **包生命周期剩余**：最终构建的升级/降级、独立 Runtime/manager consumer、注入 postinst/prerm 故障恢复；非 x86 实机安装。
 6. **活动负载 soak 与资源**：有 878a9d65 的 12 h 空闲 soak；最终源码的活动负载/故障/CPU/内存/disk/日志增长未重跑。
-7. **B01/B07 剩余**：真实 feed/归档相对链接、真实 SDK RC 元数据与失败链接负例。
+7. **B01 剩余**：真实 feed/源码归档的最终产物对账（B07 已用官方归档 RC SDK 元数据闭合）。
 8. **主题/人工可访问性**：仅 bootstrap 主题；其他主题与人工复核未覆盖。
 9. **文档/翻译/发布检查表**：最终逐项对账未完成；未发布 Stable、未打 tag。
 
@@ -105,3 +105,12 @@ ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "ubus call performance-manager a
 ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "ubus call performance-manager verified_plan_status"'
 ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "cat /proc/sys/net/core/rmem_max"'
 ```
+
+## 8. 2026-12-08 更新：最终矩阵归档、负例、B07 与 M7 截断修复
+
+- 最终矩阵 run `47887226626`（head `e66dfe9970bca62e95f647faf9d5fda7cc6711dd`）12/12 success。`docs/evidence/pm2-final-e66dfe9-2026-12-08/` 归档：`build-matrix-aggregate.json`（verdict PASS）、12 行 `build-metadata.json`/`apk-verification.json`、`ci-package-provenance.json`（50 包本地重算全部匹配）、x86_64 AIO APK 与设备包逐字节一致（`31fab76c…`）。
+- 独立重跑 `scripts/aggregate_build_matrix_evidence.py`：PASS、12 targets、7 packages、`releaseEligible=true`。
+- 负例（`matrix-negatives/summary.json`）：baseline PASS；stale expected commit、cross-SHA splice、duplicate target、missing target、wrong architecture、missing package、wrong hash、dirty source 全部 exit≠0 并记录真实错误行。
+- B02 manager 权威性修正：M4/M6 运行时曾使用本地未提交 manager `3c756e14…`（脚本 `5166490d…`），不在测量写路径；设备已改装 CI pinned manager `9bba100f…`（脚本 `ca90b014…`，commit `6a0ba13…`），`rill-runtime-manager status` 与 Core `rill_status` 握手通过。修正写入 `pm2-current-da1562c0-2026-12-08/manifest.json` 的 `managerQualification`。
+- B07：`b07/summary.json` 使用 `archive.openwrt.org` 的真实 RC SDK 索引与 `sha256sums`（`downloads` 对已退役 RC 返回 503，已记录），CI 规则解析出 `openwrt-sdk-23.05.0-rc4-…tar.xz` 与官方 SHA256；PM RC 映射、公开文件名回转、缺失 VERSION/断链/归档断链拒绝全部记录。
+- M7：Run `47887226479` 的 `zh_cn` 成功（2460 行），`en` 在 320×900/320×568 的 Settings 页因主题 `white-space: nowrap` 的 CBI 标题截断失败。修复：`ui.css` 在 `≤600px` 对 `.pm-settings-page` 的 `.cbi-value-title/.cbi-section-descr/.cbi-value-description` 允许换行；`tests/test_contracts.py` 增加断言。源码因此前进，需重建包并重跑矩阵与 LuCI Gate。

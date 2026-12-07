@@ -1,0 +1,55 @@
+{
+  "officialRcSdk": {
+    "release": "23.05.0-rc4",
+    "index": "docs/evidence/pm2-final-e66dfe9-2026-12-08/b07/rc-sdk-index.html",
+    "sha256sums": "docs/evidence/pm2-final-e66dfe9-2026-12-08/b07/rc-sha256sums",
+    "filename": "openwrt-sdk-23.05.0-rc4-x86-64_gcc-12.3.0_musl.Linux-x86_64.tar.xz",
+    "sha256": "25b0ffa6178a61358551b6388526a169ef8b412579653b25a32941c96d247929",
+    "checksumPresent": true,
+    "resolvedByCiRule": true,
+    "sourceHost": "archive.openwrt.org",
+    "downloadsHostStatus": "downloads.openwrt.org returns 503 for this retired RC sha256sums; archive.openwrt.org serves the official file and checksum"
+  },
+  "rcVersionMapping": {
+    "input": "2.0.0-rc.3",
+    "PKG_VERSION": "2.0.0_rc3",
+    "command": "make -s -f Makefile (adjacent package-version.mk)",
+    "note": "PM uses the dotted SemVer RC form; the OpenWrt SDK layer keeps its own undotted official filename."
+  },
+  "publicFilenameRoundTrip": {
+    "publicName": "performance-manager-all-v2.0.0-rc.3-openwrt-25.12.6-x86_64.apk",
+    "rule": "expectedVersion.replace(\"_rc\", \"-rc.\")"
+  },
+  "failureModes": [
+    {
+      "case": "missing-version",
+      "exit": 2,
+      "rejected": true,
+      "stderr": [
+        "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-missing-version-dyrpq3fo/package/package-version.mk:6: *** Missing VERSION beside /var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-missing-version-dyrpq3fo/package/package-version.mk.  Stop."
+      ]
+    },
+    {
+      "case": "broken-feed-symlink",
+      "exit": 2,
+      "rejected": true,
+      "stderr": [
+        "awk: can't open file /var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-feed-symlink-2f8s9bi2/package/VERSION",
+        " source line number 1",
+        "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-feed-symlink-2f8s9bi2/package/package-version.mk:10: *** Invalid VERSION beside /var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-feed-symlink-2f8s9bi2/package/package-version.mk; expected one line matching MAJOR.MINOR.PATCH[-rc.N].  Stop."
+      ]
+    },
+    {
+      "case": "broken-source-archive-link",
+      "exit": 2,
+      "rejected": true,
+      "stderr": [
+        "awk: can't open file /var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-source-archive-link-qjnk39s4/package/VERSION",
+        " source line number 1",
+        "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-source-archive-link-qjnk39s4/package/package-version.mk:10: *** Invalid VERSION beside /var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b07-broken-source-archive-link-qjnk39s4/package/package-version.mk; expected one line matching MAJOR.MINOR.PATCH[-rc.N].  Stop."
+      ]
+    }
+  ],
+  "allFailureModesRejected": true,
+  "note": "Official archive.openwrt.org RC metadata; failure cases are controlled fixtures and are labelled as such, not device evidence."
+}
