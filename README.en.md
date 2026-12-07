@@ -71,7 +71,8 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.6 APK; verify each target against CI and release assets |
 | Current source candidate | `1.1.2` |
-| Unified PM package version | `1.1.2-r1` |
+| Unified PM package version (current source build candidate) | `1.1.2-r38` |
+| Split LuCI package version (current source build candidate) | `1.1.2-r16` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
@@ -87,7 +88,7 @@ The unified package resolves the Core and LuCI runtime dependencies above, and a
 
 ## Usage
 
-### LuCI UI (Network → Performance Manager)
+### LuCI UI (Services → Performance Manager)
 
 The UI is Simplified-Chinese-first and automatically follows the OpenWrt/LuCI system language setting: choose Chinese in LuCI "System → Language and Style" for Chinese, or English for English (English is the secondary language and the fallback for unmatched locales).
 

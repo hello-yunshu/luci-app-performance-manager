@@ -25,6 +25,11 @@ precondition. Either profile may authorize a Stable release:
 
 ## Build / package
 
+The `37750177…` snapshot and earlier r34/r37 package records are historical predecessor evidence only. They do not qualify the current source candidate; see the exact identity and candidate-only matrix evidence recorded below after current-source builds.
+
+- Current PM 1.1.2 source candidate HEAD `32def8f2b24354fcfd8b513d3a9e8b098e02bf55`, dirty fingerprint `f83c8d904f7a439d380b19fced534d17a4bacdc468b721a0e5254579b0e2694e`: Core and unified package `1.1.2-r38`, split LuCI `1.1.2-r16`; Smart Autopilot authorization and UI have just been updated. This is not a Stable or PM 2.0 release. Exact packages, installed lifecycle, full 12-target matrix, full UI acceptance, migration/ownership, and current-source fault/resource soak remain open until matching evidence is added.
+- LuCI menu root is `admin/services/performance-manager` (Services → Performance Manager); README, menu metadata, translations and installed navigation must retain this route.
+- [ ] README package version and menu path match the built package metadata and installed LuCI footer; Core `contracts.uc`, schemas, release notes and target manifests match the source candidate.
 - [ ] The official SDK builds `luci-app-performance-manager-all` and Core for every supported target. The legacy LuCI and Rill split packages are built for the x86_64 APK composition gate.
 - [ ] The unified package contains Core, LuCI, zh-cn, Rill integration, and upgrade keep rules. The separate qualified `rill-runtime` package owns the Runtime binary.
 - [ ] Exact verification checks the shared Runtime dependency and legacy package conflicts. Every APK target verifies that the unified package and a separate consumer share one Runtime.

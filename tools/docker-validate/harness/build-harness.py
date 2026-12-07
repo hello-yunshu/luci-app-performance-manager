@@ -8,7 +8,7 @@ logic, not a Python mirror.
 The shipped Core is written callee-before-caller (ucode resolves free-variable
 bindings at function-DEFINITION time and does not hoist function declarations,
 so the production source is kept forward-reference-free — no transform needed).
-The daemon's ambient `let conn = ubusmod.connect()` is neutralised and the
+The daemon's ambient `let conn = ubusmod.connect(...)` is neutralised and the
 main-entry block is stripped so the file loads as a library; the test driver
 then re-seats the data-provider seams (run, read, command_exists,
 interface_dump, device_dump, netdevs, stable_target, integration_state, etc.)
@@ -48,6 +48,7 @@ lib = '\n'.join(lines[:main_start])
 # 3. Neutralise the ambient ubus connect + guard so the library loads without
 #    a real ubus daemon (the test driver re-seats `conn` to its own fixture).
 lib = lib.replace('let conn = ubusmod.connect();', 'let conn = null;')
+lib = lib.replace('let conn = ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS);', 'let conn = null;')
 # The guard is multi-line once startup diagnostics landed (socket/euid/errno
 # reporting), so match the whole block instead of a single warn() line.
 lib = re.sub(r"if \(!conn\) \{.*?\n\}\n", '', lib, count=1, flags=re.S)

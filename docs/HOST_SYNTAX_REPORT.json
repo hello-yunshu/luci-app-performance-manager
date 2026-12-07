@@ -59,6 +59,14 @@
       "status": "pass"
     },
     {
+      "name": "py_compile scripts/audit_rill_sdk_staging.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/authorization_runtime_test.py",
+      "status": "pass"
+    },
+    {
       "name": "py_compile scripts/build_evidence.py",
       "status": "pass"
     },
@@ -79,6 +87,14 @@
       "status": "pass"
     },
     {
+      "name": "py_compile scripts/check_package_version_rule.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/check_release_consistency.py",
+      "status": "pass"
+    },
+    {
       "name": "py_compile scripts/check_rill_dependency.py",
       "status": "pass"
     },
@@ -87,7 +103,15 @@
       "status": "pass"
     },
     {
+      "name": "py_compile scripts/companion_rate_limit_runtime_test.py",
+      "status": "pass"
+    },
+    {
       "name": "py_compile scripts/contract_model.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/docker_runtime_executor.py",
       "status": "pass"
     },
     {
@@ -112,6 +136,18 @@
     },
     {
       "name": "py_compile scripts/make_release.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/openwrt_companion_budget_runtime_test.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/openwrt_local_benchmark_runtime_test.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/openwrt_package_runtime_acceptance.py",
       "status": "pass"
     },
     {
@@ -156,6 +192,10 @@
     },
     {
       "name": "py_compile scripts/source_gates.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/source_identity.py",
       "status": "pass"
     },
     {
@@ -244,6 +284,11 @@
     },
     {
       "name": "node --check package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/api.js",
+      "status": "pass",
+      "output": ""
+    },
+    {
+      "name": "node --check package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js",
       "status": "pass",
       "output": ""
     },

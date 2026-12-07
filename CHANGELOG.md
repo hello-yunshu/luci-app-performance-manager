@@ -1,5 +1,188 @@
 # Changelog
 
+## 1.1.2-r38
+
+- Fix Verified Plan monitor execution under OpenWrt ucode and use native array append semantics.
+- Complete Smart Autopilot's scoped controlled-experiment and Verified Plan approve/apply flow with revoke-race protection.
+- Let users select an exact supported benchmark action/provider grant; keep forwarding-test permission separate and off by default.
+- Keep dirty-source target-matrix aggregation candidate-only and explicitly ineligible for Stable release.
+
+## 1.1.2-r37
+
+- Pass the frozen provider state into verified-plan environment validation so eligible positive A/B evidence can create a plan when the live provider still matches the rolled-back snapshot.
+
+## 1.1.2-r36
+
+- Align the optional loopback endpoint package to the canonical Companion client, including current endpoint pairing proof support; bump the optional endpoint package to r4. The endpoint remains local-only and does not provide LAN-to-WAN forwarding acceptance.
+- Show a clear localized explanation when benchmark evidence fails the verified-plan promotion gates.
+
+## 1.1.2-r35
+
+- Fix Core benchmark endpoint callback dispatch so autonomous local endpoint measurements can complete.
+- Fix loopback endpoint worker lookup of the OpenWrt ubus executable and bound result submission timeouts.
+
+## 1.1.2-r34
+
+- Add explicit endpoint identity pairing for LAN clients and WAN servers, with short-lived one-use tickets, Ed25519 proof verification, fingerprint confirmation and revoke controls.
+- Keep pairing separate from test authorization; endpoint identity registration alone never enables forwarding benchmarks.
+- Fix component status loading so Settings waits for both manager and Rill RPC results.
+- Require OpenSSL utilities for Core-owned endpoint proof verification.
+
+## 1.1.2-r33
+
+- Fix the installed Settings view module constructor so LuCI loads the component manager on OpenWrt 25.12.
+- Keep background task summaries localized in LuCI instead of displaying raw English Core messages in Chinese sessions.
+- Increment package releases for the current-source runtime-fix candidate; this is not a Stable or v2.0 release.
+
+## 1.1.2-r32
+
+- Retry the bounded startup package-readiness check while the package manager commits installed state, so a fresh install can recover without waiting for the periodic autonomy cycle.
+
+## 1.1.2-r31
+
+- Guard autonomous benchmark path selection against malformed or missing evaluation paths so the Core reports a safe endpoint blocker instead of restarting.
+
+## 1.1.2-r30
+
+- Keep Core responsive when netifd interface or device snapshots are slow by refreshing them asynchronously and serving the last bounded snapshot.
+- Show the installed Rill handshake version when package metadata parsing fails, and explain when the signed Runtime feed is not configured.
+
+## 1.1.2-r29
+
+- Render the shipped Smart Approval and Smart Autopilot modes with their translated names in Overview.
+
+## 1.1.2-r28
+
+- Skip the retrying `logread` probe when OpenWrt has no `log` ubus service, keeping health and Overview status responsive on minimal systems.
+- Explain missing temporary experiment and active network test grants directly in the benchmark UI.
+
+## 1.1.2-r27
+
+- Bind Core-to-Rill qualification to the current task, benchmark session, and authorization revision; reject stale goal/context evidence before accepting outcomes and hide advisories invalidated by selector-mode drift.
+- Synchronize Core and all-in-one package releases at r27, and increment the changed split LuCI payload to r10 so package managers install the updated files.
+
+## 1.1.2-r26
+
+- Re-evaluate no-op tasks as capabilities and workloads change; scope missing optional tools to candidate preparation.
+- Align autonomy blocker payloads with the shipped task schema.
+- Use deterministic NO_OP when Rill lacks a validated recommendation, except for the explicitly defined Hyper-V ring repair.
+
+## 1.1.2-r25
+
+- Keep intervention-required autonomy tasks locked until an explicit retry or recovery action.
+
+## 1.1.2-r24
+
+- Re-probe waiting/blocked autonomy tasks on the bounded worker interval and keep revisions stable when no material state changes.
+- Prioritize task and verified-plan recovery in Optimize; place legacy direct actions under Expert tools.
+
+## 1.1.2-r23
+
+- Put the Core task and verified plans first on Smart optimization; keep legacy direct actions and Rill advisories under Expert tools.
+- Show transaction confirmation state accurately and refresh the page after direct action updates.
+- Keep task and plan status visible when recommendation loading fails.
+- Validate r22 on an isolated real LAN-to-WAN forwarding path; the negative result was not promoted to a policy.
+
+## 1.1.2-r22
+
+- Roll back an applied benchmark transaction when candidate Companion evidence is rejected, and report intervention-required when rollback cannot be verified.
+- Use the same local iperf3 port for control and candidate legs so the real A/B methodology remains identical.
+
+## 1.1.2-r21
+
+- Use ucode's `int()` conversion when validating non-negative Companion byte budgets; the invalid `Math.floor` reference caused runtime failure on control evidence.
+- Verify the exact installed APK package version with `apk list --installed` in the isolated OpenWrt runtime gate.
+
+## 1.1.2-r20
+
+- Cap Companion TCP benchmark traffic at 10 Mbps by default and 20 Mbps maximum across all parallel streams.
+- Include aggregate and per-stream rate limits in endpoint evidence and the Core measurement fingerprint so mismatched A/B legs are rejected.
+
+## 1.1.2-r19
+
+- Include endpoint-backed service-scope benchmark candidates in the autonomy task planner even when the host has no tunable physical NIC target; report the correct permission or endpoint wait state without observing or applying a policy.
+
+## 1.1.2-r18
+
+- Limit new Smart Approval grants to 30 minutes and state the expiry in the Overview UI. Keep the separate Smart Autopilot grant at its documented 30-day maximum.
+- Reject longer Smart Approval durations in Core so direct RPC calls cannot bypass the shorter UI default.
+
+## 1.1.2-r17
+
+- Synchronize the Core and all-in-one package release at r17.
+- Grant the PM LuCI page read-only access to the `luci` UCI package required by LuCI's updated session access check; keep all PM configuration write access unchanged.
+
+## 1.1.2-r16
+
+- Restart the Core daemon after package installation and upgrade so the running service immediately loads the installed version.
+- Keep the health and passive benchmark session recovery fix from r15.
+
+## 1.1.2-r15
+
+- Recover the latest saved health-only and passive benchmark sessions after reload, including across device restarts, by persisting epoch and monotonic creation timestamps and deriving display order for older saved sessions without rewriting them.
+- Describe timestamp fields in the benchmark-session schema and example while keeping older saved sessions valid.
+
+## 1.1.2-r14
+
+- Restore the saved benchmark session after page reload or return, with a Core-backed refresh action.
+- Add a cancel action that routes through Core and verifies the session's rollback result.
+- Keep health-only and passive measurements available when the device has no active benchmark candidate.
+
+## 1.1.2-r13
+
+- Keep the four primary LuCI destinations while restoring bookmark-compatible aliases for the four nested expert routes.
+- Keep aliases out of visible navigation and direct legacy URLs to the matching expert views.
+
+## 1.1.2-r12
+
+- Reshape the LuCI menu into four primary destinations and nest benchmark, capability, Rill, and advanced views under Optimize → Expert tools.
+- Keep all expert views and their RPCs available while reducing first-level navigation.
+
+## 1.1.2-r11
+
+- Add a render-level regression for Verified Plan approval CAS revision handoff and distinct idempotency keys.
+- Rebuild and re-verify the signed official APKs against the updated source identity.
+
+## 1.1.2-r10
+
+- Add a LuCI path to prepare a Verified Plan from completed controlled A/B evidence, review and explicitly approve it, reject it, and restore an active plan.
+- Implement Core-owned transactional plan application, read-back and health verification, a bounded runtime lease, user restore, and periodic drift/health monitoring. Real positive-promotion and apply qualification remains open.
+
+## 1.1.2-r8
+
+- Keep integration fingerprints stable when benchmark-masked UCI options move from absent to present, while preserving detection of all other config changes.
+- Record real r7 proof that this masked-row absence caused the remaining fastpath context rollback.
+
+## 1.1.2-r7
+
+- Include exact per-field context drift diagnostics in safely rolled back benchmark failures.
+
+## 1.1.2-r6
+
+- Normalize only the dynamic firewall fastpath capability availability in the benchmark context hash, while preserving exact nftables drift validation.
+- Record the r5 real device rollback caused by the candidate's own UCI value changing that capability from unknown to available.
+
+## 1.1.2-r5
+
+- Accept the exact firewall4 fastpath rule when nftables emits its protocol match before the flow add expression.
+- Record a real candidate rollback caused by the previous expression-order mismatch and verify the repaired OpenWrt 25.12.6 runtime.
+
+## 1.1.2-r4
+
+- Recognize the exact OpenWrt firewall4 flow-offload rule structure during fastpath A/B attribution; unrelated or modified nftables rules still fail closed.
+- Keep the unified package version, README and installed LuCI footer aligned at `1.1.2-r4`.
+
+## 1.1.2-r3
+
+- Fix controlled fastpath attribution so the control leg must match the frozen nftables baseline and only the candidate leg accepts the expected flowtable/rule delta.
+- Add real ICMP median/P95 endpoint measurements for balanced and latency goals, and bind the probe/sample methodology across both experiment legs.
+- Keep the unified package version, README and installed LuCI footer aligned at `1.1.2-r3`.
+
+## 1.1.2-r2
+
+- Make package removal tolerate valid whitespace in ubus JSON responses, retry cleanup if APK has stopped the service, and report cleanup failure when the daemon cannot restore its owned runtime state.
+- Keep the package release, README package information, and the installed LuCI footer aligned at `1.1.2-r2`; document the actual Services menu location.
+
 ## 1.1.2-r1
 
 - Clarify the complete Core/LuCI dependency list and optional profile tools, and make the target gate compatible with BusyBox sleep.

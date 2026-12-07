@@ -2,23 +2,23 @@
   "schemaVersion": 2,
   "areas": {
     "core": {
-      "files": 42,
-      "sourceBytes": 327717,
-      "knownStaticPayloadBytes": 324182
+      "files": 48,
+      "sourceBytes": 489159,
+      "knownStaticPayloadBytes": 484348
     },
     "luci": {
-      "files": 18,
-      "sourceBytes": 404931,
-      "knownStaticPayloadBytes": 402718
+      "files": 21,
+      "sourceBytes": 709481,
+      "knownStaticPayloadBytes": 706700
     },
     "rill": {
-      "files": 2,
-      "sourceBytes": 1830,
+      "files": 4,
+      "sourceBytes": 2397,
       "knownStaticPayloadBytes": 31
     },
     "allInOne": {
-      "files": 2,
-      "sourceBytes": 5591,
+      "files": 4,
+      "sourceBytes": 6773,
       "knownStaticPayloadBytes": 0
     }
   },

@@ -72,7 +72,8 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本 | `1.1.2-r1` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r38` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r16` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |
@@ -88,7 +89,7 @@ ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop u
 
 ## 使用指南
 
-### LuCI 界面（网络 → Performance Manager）
+### LuCI 界面（服务 → Performance Manager）
 
 界面默认以简体中文呈现，并跟随 OpenWrt/LuCI 的系统语言设置自动切换：在 LuCI「系统 → 语言和界面」中选择中文即显示中文，选择英文即显示英文（英文为次要语言，作为未匹配语言时的回退）。
 

@@ -35,7 +35,7 @@ let _core_read = read;
 read = function(path, limit) {
 	if (path == '/proc/sys/kernel/random/boot_id') return '11111111-2222-3333-4444-555555555555';
 	if (path == '/proc/uptime') return '12345.6 99999.0';
-	return null;
+	return _core_read(path, limit);
 };
 
 /* command_exists(): advertise ip + nft so route/nft paths are exercised. */
@@ -43,6 +43,68 @@ command_exists = function(name) {
 	if (index(['ip', 'nft'], name) >= 0) return true;
 	return false;
 };
+
+/* Exercise the production netifd snapshot refreshes with real Core logic and a
+ * deferred-call seam. A synchronous provider call is an explicit test failure:
+ * it would reintroduce event-loop starvation when netifd is slow. */
+let _harness_conn = conn;
+let _deferred_provider_calls = [];
+let _sync_provider_calls = 0;
+conn = {
+	call: function() { _sync_provider_calls++; return null; },
+	defer: function(object, method, args, callback) {
+		push(_deferred_provider_calls, { object: object, method: method, args: args, callback: callback });
+		return {};
+	}
+};
+interface_dump_cache = null;
+interface_dump_cache_ms = 0;
+interface_dump_pending = false;
+interface_dump_retry_after_ms = 0;
+interface_dump_generation = 0;
+device_dump_cache = null;
+device_dump_cache_ms = 0;
+device_dump_pending = false;
+device_dump_retry_after_ms = 0;
+device_dump_generation = 0;
+let _provider_empty = interface_dump();
+check(length(_provider_empty.interface) == 0 && interface_dump_pending && _deferred_provider_calls[0]?.object == 'network.interface',
+	'interface dump starts an async request and returns without waiting');
+interface_dump();
+check(length(_deferred_provider_calls) == 1,
+	'interface dump coalesces a pending provider request');
+let _interface_result = { interface: [{ interface: 'wan', up: true }] };
+_deferred_provider_calls[0].callback(0, _interface_result);
+check(interface_dump_cache == _interface_result && interface_dump_pending == false,
+	'interface dump callback publishes the returned snapshot');
+interface_dump_cache_ms = monotonic_ms() - TOPOLOGY_PROVIDER_CACHE_MS;
+let _stale_interface = interface_dump();
+check(_stale_interface == _interface_result && _deferred_provider_calls[1]?.object == 'network.interface',
+	'expired interface snapshot stays available while a refresh runs');
+invalidate_topology_provider_cache();
+_deferred_provider_calls[1].callback(0, { interface: [{ interface: 'stale', up: true }] });
+check(interface_dump_cache == null,
+	'interface callback from before invalidation cannot repopulate stale state');
+let _device_empty = device_dump();
+check(length(_device_empty.device) == 0 && device_dump_pending && _deferred_provider_calls[2]?.object == 'network.device',
+	'device dump starts an async request and returns without waiting');
+_deferred_provider_calls[2].callback(0, { device: [{ name: 'eth0', type: 'ethernet' }] });
+check(device_dump_cache?.device?.[0]?.name == 'eth0' && device_dump_pending == false,
+	'device dump callback publishes the returned snapshot');
+check(_sync_provider_calls == 0,
+	'topology provider snapshots never use synchronous ubus calls');
+device_dump_cache_ms = monotonic_ms() - TOPOLOGY_PROVIDER_CACHE_MS;
+device_dump();
+_deferred_provider_calls[3].callback(7, null);
+let _failed_provider_call_count = length(_deferred_provider_calls);
+device_dump();
+check(!device_dump_pending && device_dump_request == null && length(_deferred_provider_calls) == _failed_provider_call_count,
+	'device provider timeout clears the pending request and enters retry backoff');
+device_dump_retry_after_ms = 0;
+device_dump();
+check(device_dump_pending && length(_deferred_provider_calls) == _failed_provider_call_count + 1,
+	'device provider refresh retries after backoff');
+conn = _harness_conn;
 
 /* interface_dump(): netifd-shape runtime interfaces.  Custom WANs (isp-b,
  * fiber) are present and reached via route/rule evidence, not wan[0-9]+ names. */
@@ -67,11 +129,21 @@ let _KNOWN_CMDS = [
 	'ip -j -6 rule show',
 	'nft -j list ruleset'
 ];
+let _UCI_FIREWALL = "firewall.@defaults[0]=defaults\nfirewall.@defaults[0].forward='REJECT'\n";
 
 let _core_run = run;
+let _log_service_present = false;
+let _logread_invocations = 0;
 run = function(argv) {
 	let cmd = join(' ', map(argv ?? [], shell_quote));
 	if ((argv ?? [])[0] == 'mkdir' || (argv ?? [])[0] == 'mv') return _core_run(argv);
+	if ((argv ?? [])[0] == 'sha256sum') return _core_run(argv);
+	if (cmd == 'ubus -S list log') return _log_service_present ? { rc: 0, out: 'log\n' } : { rc: 4, out: '' };
+	if ((argv ?? [])[0] == 'logread') {
+		_logread_invocations++;
+		return { rc: 0, out: 'Out of memory: Killed process 123 (example)\n' };
+	}
+	if (cmd == 'uci -q show firewall' || cmd == 'uci show firewall') return { rc: 0, out: _UCI_FIREWALL };
 	if (cmd == 'ip -j -4 route show table all default') {
 		return { rc: 0, out: jstr([
 			{ dst: 'default', dev: 'eth1', table: 254 },
@@ -106,6 +178,20 @@ run = function(argv) {
 	if (cmd == 'uname -m') return { rc: 0, out: 'x86_64\n' };
 	return { rc: 1, out: '' };
 };
+
+/* A missing logging ubus object makes the real logread client retry for
+ * several seconds on minimal/container images.  Verify the production Core
+ * short-circuits only that exact absent-object result, while the normal path
+ * still queries and records OOM evidence when logging is available. */
+let _oom_absent_log = recent_oom_state();
+check(_oom_absent_log === false && _logread_invocations == 0,
+	'recent_oom_state skips logread when ubus reports absent log service',
+	{ recentOom: _oom_absent_log, logreadInvocations: _logread_invocations });
+_log_service_present = true;
+let _oom_present_log = recent_oom_state();
+check(_oom_present_log === true && _logread_invocations == 1,
+	'recent_oom_state preserves logread OOM detection when log service exists',
+	{ recentOom: _oom_present_log, logreadInvocations: _logread_invocations });
 
 /* device_dump(): netifd device topology with parent relations + types.  A PPPoE
  * (ppp0) rides over a VLAN (eth1.100) which rides over a physical NIC (eth1);
@@ -206,10 +292,13 @@ _NFT_RULESET = '{"nftables":[{"metainfo":{}},{"chain":{"family":"inet","table":"
 nft_snapshot_invalidate();
 let snap_ctl = nft_snapshot();
 let fp_ctl = nft_ruleset_fingerprint([ 'fastpath-mask-nft' ]);
+check(nft_unchanged(snap_ctl, snap_ctl).comparable, 'nft_unchanged(control,control) == true');
 /* Candidate: fastpath offload enabled -> PM flowtable `ft` + `flow add @ft`. */
 _NFT_RULESET = '{"nftables":[{"metainfo":{}},{"chain":{"family":"inet","table":"fw4","name":"forward"}},' +
 	'{"flowtable":{"family":"inet","table":"fw4","name":"ft"}},' +
-	'{"rule":{"family":"inet","table":"fw4","chain":"forward","flow":{"add":"@ft"}}}]}';
+	'{"rule":{"family":"inet","table":"fw4","chain":"forward","expr":[' +
+	'{"match":{"left":{"meta":{"key":"l4proto"}},"op":"==","right":{"set":["tcp","udp"]}}},' +
+	'{"flow":{"flowtable":"@ft","op":"add"}}]}}]}';
 nft_snapshot_invalidate();
 let snap_cand = nft_snapshot();
 let fp_cand = nft_ruleset_fingerprint([ 'fastpath-mask-nft' ]);
@@ -217,11 +306,37 @@ let fp_cand = nft_ruleset_fingerprint([ 'fastpath-mask-nft' ]);
 check(fp_ctl != fp_cand, 'candidate-only PM flow offload changes the unmasked fingerprint', { fp_ctl, fp_cand });
 /* ... and expected-delta accepts EXACTLY the PM flowtable + flow-rule toggle. */
 check(nft_comparable(snap_ctl, snap_cand).comparable, 'nft_comparable(control,candidate-only-flowoffload) == true');
+check(!nft_unchanged(snap_ctl, snap_cand).comparable, 'nft_unchanged(control,candidate-only-flowoffload) == false');
+
+let _cap_unknown = { capabilities: [
+	{ id: 'fastpath.firewall', targetRef: null, provider: 'firewall4/external', availability: 'unknown', adjustable: false, dynamic: true },
+	{ id: 'network.test', targetRef: null, provider: 'linux', availability: 'available', adjustable: false, dynamic: false }
+] };
+let _cap_candidate = { capabilities: [
+	{ id: 'fastpath.firewall', targetRef: null, provider: 'firewall4/external', availability: 'available', adjustable: false, dynamic: true, active: true },
+	{ id: 'network.test', targetRef: null, provider: 'linux', availability: 'available', adjustable: false, dynamic: false }
+] };
+let _cap_external_drift = { capabilities: [
+	{ id: 'fastpath.firewall', targetRef: null, provider: 'firewall4/external', availability: 'available', adjustable: false, dynamic: true },
+	{ id: 'network.test', targetRef: null, provider: 'linux', availability: 'unavailable', adjustable: false, dynamic: false }
+] };
+check(capability_hash(_cap_unknown) == capability_hash(_cap_candidate), 'dynamic fastpath availability does not drift on its authorized candidate');
+check(capability_hash(_cap_unknown) != capability_hash(_cap_external_drift), 'unrelated capability availability drift remains visible');
+let _masked_fastpath_keys = [ 'firewall.@defaults[0].flow_offloading', 'firewall.@defaults[0].flow_offloading_hw', 'fastpath-expected-delta' ];
+_UCI_FIREWALL = "firewall.@defaults[0]=defaults\nfirewall.@defaults[0].forward='REJECT'\n";
+let _uci_without_fastpath = masked_uci_digest('firewall', _masked_fastpath_keys);
+_UCI_FIREWALL += "firewall.@defaults[0].flow_offloading='1'\n";
+let _uci_with_fastpath = masked_uci_digest('firewall', _masked_fastpath_keys);
+check(_uci_without_fastpath == _uci_with_fastpath, 'absent-to-present action-masked UCI value preserves integration identity');
+_UCI_FIREWALL += "firewall.@defaults[0].input='DROP'\n";
+check(_uci_without_fastpath != masked_uci_digest('firewall', _masked_fastpath_keys), 'unmasked UCI drift remains visible');
 
 /* Unrelated external drift (a different chain rule) must invalidate. */
 let _NFT_EXTERNAL = '{"nftables":[{"metainfo":{}},{"chain":{"family":"inet","table":"fw4","name":"forward"}},' +
 	'{"flowtable":{"family":"inet","table":"fw4","name":"ft"}},' +
-	'{"rule":{"family":"inet","table":"fw4","chain":"forward","flow":{"add":"@ft"}}},' +
+	'{"rule":{"family":"inet","table":"fw4","chain":"forward","expr":[' +
+	'{"match":{"left":{"meta":{"key":"l4proto"}},"op":"==","right":{"set":["tcp","udp"]}}},' +
+	'{"flow":{"flowtable":"@ft","op":"add"}}] }},' +
 	'{"rule":{"family":"inet","table":"fw4","chain":"forward","dnat":{"to":["1.2.3.4"]}}}]}';
 _NFT_RULESET = _NFT_EXTERNAL;
 nft_snapshot_invalidate();
@@ -238,32 +353,67 @@ let cand = measurement_methodology(cand_raw);
 check(!methodology_matches(ctl_raw, cand_raw), 'methodology mismatch detected (host/reverse/parallel/duration)', { ctl, cand });
 let twin_raw = { methodology: { host: 'server-A', port: 5201, reverse: false, parallel: 1, duration: 10 }, endpoint: { host: 'server-A', tool: 'iperf3' } };
 check(methodology_matches(ctl_raw, twin_raw), 'identical methodology matches');
+let latency_changed = { methodology: { host: 'server-A', port: 5201, reverse: false, parallel: 1, duration: 10,
+	latencyProbe: 'icmp-echo', latencySamples: 40, latencyIntervalMs: 100 }, endpoint: { host: 'server-A', tool: 'iperf3' } };
+check(!methodology_matches(ctl_raw, latency_changed), 'latency sampling methodology drift is detected');
 
 print('== [6] Conservative semantics: real conservative_auto_tick gating ==\n');
+/* Authorization is now explicit in production. Seed a bounded, valid grant
+ * through the real Core API before exercising the safe-direct path. */
+let _autonomy_grant = authorization_grant({
+	mode: 'smart_autopilot',
+	scopes: [ 'policy_auto_apply', 'temporary_experiments' ],
+	actionIds: [ 'nic.ring.floor' ],
+	targetRefs: [ 'nic:pci:0000:00:01.0' ],
+	durationSeconds: 600,
+	expectedRevision: 0,
+	requestId: 'harness-autonomy-grant-001'
+});
+check(_autonomy_grant.ok === true, 'explicit smart-autopilot grant authorizes only its scoped candidate', _autonomy_grant);
 /* health guard blocks first. */
 system_guard = function() { return { pass: false, faults: ['thermal'] }; };
-let c1 = conservative_auto_tick();
+in_maintenance_window = function() { return true; };
+let _auto_sample = {
+	bootId: boot_id(), topologyGeneration: topology_generation, monotonicMs: monotonic_ms() + 1000,
+	interfaces: { eth1: { rxBytes: 1000, txBytes: 1000 } }
+};
+let c1 = conservative_auto_tick(_auto_sample);
 check(c1.state == 'health-guard', 'conservative_auto_tick blocked by health guard', c1);
 /* healthy + safe candidate -> applies via apply_ring. */
 system_guard = function() { return { pass: true }; };
 let _applied = null;
 apply_ring = function(action, opts) { _applied = action; return { ok: true, actionId: action.id }; };
-candidate_actions = function() { return [{ id: 'nic.ring.floor', applyTarget: 'nic:pci:0000:00:01.0', risk: 'safe', params: { rxFloor: 1024 } }]; };
+candidate_actions = function() { return [{ id: 'nic.ring.floor', applyTarget: 'nic:pci:0000:00:01.0', risk: 'safe', requiresBenchmark: false, persistenceClass: 'pm_policy_replay', commitPolicy: 'policy_replay_on_accept', reason: 'Hyper-V hv_netvsc ring is below the conservative 1024 floor while hardware maximum supports it.', params: { rxFloor: 1024 } }]; };
 let _hist = null;
 history = function(ev, data) { if (ev == 'conservative.action') _hist = data; };
-let c2 = conservative_auto_tick();
+_auto_sample.monotonicMs += 1000;
+json_write(`${state_dir()}/telemetry/assisted-previous-eth1.json`, {
+	bootId: _auto_sample.bootId, topologyGeneration: _auto_sample.topologyGeneration,
+	monotonicMs: _auto_sample.monotonicMs - 1000,
+	interfaces: { eth1: { rxBytes: 1000, txBytes: 1000 } }
+});
+let c2 = conservative_auto_tick(_auto_sample);
 check(c2.state == 'applied', 'conservative_auto_tick applies a safe candidate', c2);
 check(_applied != null && _applied.id == 'nic.ring.floor', 'apply_ring called with the SAFE_ACTIONS candidate', _applied);
 check(_hist != null && _hist.ok == true, 'conservative applied event recorded to history', _hist);
+fs.unlink(`${state_dir()}/conservative-last-attempt.json`);
+/* General safe candidates are NOT auto-applied without a validated Rill choice. */
+candidate_actions = function() { return [{ id: 'nic.ring.floor', applyTarget: 'nic:pci:0000:00:01.0', risk: 'safe', params: { rxFloor: 1024 } }]; };
+_auto_sample.monotonicMs += 1000;
+let c_generic = conservative_auto_tick(_auto_sample);
+check(c_generic.state == 'noop' && c_generic.selection?.selectedActionId == 'pm.noop', 'generic safe candidate falls back to NOOP without a validated Rill choice', c_generic);
+check(_applied?.id == 'nic.ring.floor', 'apply_ring not called for generic safe candidate', _applied);
 /* benchmark/unsafe/unknown candidates are NEVER auto-applied. */
 candidate_actions = function() { return [{ id: 'network.backlog', risk: 'benchmark' }]; };
-let c3 = conservative_auto_tick();
+_auto_sample.monotonicMs += 1000;
+let c3 = conservative_auto_tick(_auto_sample);
 check(c3.state == 'noop' && c3.selection?.selectedActionId == 'pm.noop', 'benchmark-flagged candidate falls back to NOOP', c3);
 check(_applied?.id == 'nic.ring.floor', 'apply_ring not called for non-safe candidate', _applied);
 /* never races an active benchmark experiment. */
 benchmark_active = function() { return true; };
 candidate_actions = function() { return [{ id: 'nic.ring.floor', risk: 'safe' }]; };
-let c4 = conservative_auto_tick();
+_auto_sample.monotonicMs += 1000;
+let c4 = conservative_auto_tick(_auto_sample);
 check(c4.state == 'benchmark-active', 'conservative_auto_tick defers while benchmark active', c4);
 benchmark_active = function() { return false; };
 
@@ -276,7 +426,7 @@ check(!r1.ok && r1.state == 'not-provisioned' && r1.connected === false && r1.fu
 print('== [8] Exact Rill decision reservation: single production owner ==\n');
 read=_core_read;
 let _decision='0123456789abcdef0123456789abcdef';
-rill_bindings[_decision]={schemaVersion:RILL_BINDINGS_SCHEMA_VERSION,decisionId:_decision,actionId:'nic.ring.floor',candidateId:'nic.ring.floor',businessActionId:'nic.ring.floor',contextKey:'ctx-v1:harness',goal:'balanced',modelGeneration:2,advisory:true,confidence:0.8,executionAuthority:'safe-direct',bootId:boot_id(),atMs:monotonic_ms()};
+rill_bindings[_decision]={schemaVersion:RILL_BINDINGS_SCHEMA_VERSION,decisionId:_decision,actionId:'nic.ring.floor',candidateId:'nic.ring.floor',businessActionId:'nic.ring.floor',contextKey:'ctx-v1:harness',goal:'balanced',modelGeneration:2,topologyGeneration:topology_generation,selectorMode:'conservative',advisory:true,confidence:0.8,executionAuthority:'safe-direct',bootId:boot_id(),atMs:monotonic_ms()};
 let reserved=rill_binding_reserve(_decision,'nic.ring.floor','safe-direct','transaction','tx-harness-a');
 check(reserved != null && reserved.ownerId == 'tx-harness-a', 'first exact decision reservation succeeds', reserved);
 let duplicate=rill_binding_reserve(_decision,'nic.ring.floor','safe-direct','transaction','tx-harness-b');
@@ -299,6 +449,12 @@ check(outcome_row.executionState == 'retired-no-valid-outcome' && outcome_row.ma
 	'no-outcome terminal state is durable', outcome_row);
 fs.unlink(rill_execution_path(_decision));
 fs.unlink(tx_path('tx-harness-a'));
+
+print('== [9] Verified plan digest: SHA-256 content binding ==\n');
+let digest_a=sha256_json({actionId:'network.backlog',candidate:'2000'});
+let digest_b=sha256_json({actionId:'network.backlog',candidate:'3000'});
+check(match(digest_a ?? '', /^[a-f0-9]{64}$/), 'verified plan digest is full SHA-256', digest_a);
+check(digest_a != digest_b, 'verified plan digest changes with plan content', {digestA:digest_a,digestB:digest_b});
 
 print('HARNESS-COMPLETE failures=' + _failures + '\n');
 if (_failures > 0) exit(1);
