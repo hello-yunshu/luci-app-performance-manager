@@ -421,11 +421,14 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         for path in ("package/performance-manager/Makefile",
                      "package/luci-app-performance-manager-all/Makefile"):
             script = (ROOT / path).read_text()
-            self.assertIn("cleanup && exit 0", script)
+            self.assertIn("cleanup && { stop_daemon; exit 0; }", script)
             self.assertIn("grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'", script)
             self.assertIn("/etc/init.d/performance-manager start", script)
+            self.assertIn("stop_daemon", script)
+            self.assertIn("/etc/init.d/performance-manager stop", script)
+            self.assertIn("/etc/init.d/performance-manager disable", script)
             self.assertIn('while [ "$$attempt" -lt 10 ]', script)
-            self.assertIn("cleanup && exit 0", script[script.index("attempt=0"):])
+            self.assertIn("cleanup && { stop_daemon; exit 0; }", script[script.index("attempt=0"):])
 
 
 if __name__ == "__main__":
