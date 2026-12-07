@@ -50,7 +50,8 @@ function load(overrides = {}) {
   };
   const ui = { addNotification: (level, node, type) => notices.push({ text: node && node.text || String(node), type }) };
   const body = source.replace(/^return \{/m, 'const moduleObject = {') + '\nreturn moduleObject;';
-  const module = new Function('ui', 'pm', 'pu', 'labels', 'E', '_', 'L', 'window', body)(ui, pm, pu, labels, E, x => x, { env: { rpctimeout: 20 } }, { setTimeout });
+  const baseclass = { extend: definition => definition };
+  const module = new Function('ui', 'pm', 'pu', 'labels', 'E', '_', 'L', 'window', 'baseclass', body)(ui, pm, pu, labels, E, x => x, { env: { rpctimeout: 20 } }, { setTimeout }, baseclass);
   return { module, calls, notices, manager };
 }
 (async () => {
