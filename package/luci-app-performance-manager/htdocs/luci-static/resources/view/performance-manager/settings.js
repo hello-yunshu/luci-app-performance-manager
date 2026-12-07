@@ -5,6 +5,19 @@
 'require performance-manager.components as components';
 
 return view.extend({
+	map: null,
+	/* This view wraps the CBI map in a custom page, so LuCI cannot discover
+	 * the map itself. Wire the standard Save/Save & Apply buttons to the map
+	 * explicitly; otherwise the footer buttons render but never persist. */
+	handleSave: function(ev) {
+		if (ev) ev.preventDefault();
+		return this.map ? this.map.save() : Promise.resolve();
+	},
+	handleSaveApply: function(ev) {
+		if (ev) ev.preventDefault();
+		if (!this.map) return Promise.resolve();
+		return this.map.save().then(function() { window.location.reload(); });
+	},
 	load: function() {
 		return components.load().then(function(state) { return [ state ]; });
 	},
@@ -43,6 +56,7 @@ return view.extend({
 		o = s.taboption('expert', form.Value, 'performance_drift_threshold', _('Performance drift threshold (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('Pause automatic Rill decisions when performance changes by more than this value. 0.20 = 20%.');
 		o = s.taboption('expert', form.Value, 'action_cooldown_base_seconds', _('Action cooldown (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('Minimum time between repeated applications of the same action.');
 		const rendered = m.render();
+		this.map = m;
 		if (rendered && typeof rendered.then === 'function') return rendered.then(function(form) {
 			return pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot on Overview. Legacy automation settings do not grant permission.'), [ components.render(data && data[0]), form ]);
 		});

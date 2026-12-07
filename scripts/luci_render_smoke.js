@@ -797,7 +797,12 @@ await expect('default install Rill page explains the missing runtime', () => {
 await expect('Settings owns component operations and low-level options are routed to Expert tabs', () => {
 	const settingsSource = fs.readFileSync(path.join(VIEW_DIR, 'settings.js'), 'utf8');
 	const componentsSource = fs.readFileSync(path.join(RES, 'performance-manager/components.js'), 'utf8');
-	const rendered = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals).render(undefined);
+	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
+	const rendered = settingsModule.render(undefined);
+	if (typeof settingsModule.handleSave !== 'function' || typeof settingsModule.handleSaveApply !== 'function')
+		throw new Error('settings view must wire Save/Save & Apply to its CBI map');
+	if (/const rendered = m\.render\(\);(?!\s*this\.map = m;)/.test(settingsSource))
+		throw new Error('settings view must expose its CBI map to the save handlers');
 	if (!visibleText(rendered).includes(_('System components'))) throw new Error('Settings page does not expose the Components section');
 	if (!componentsSource.includes("'require baseclass';") || !/return\s+baseclass\.extend\(\s*\{/.test(componentsSource))
 		throw new Error('component manager module must return a LuCI baseclass constructor');
