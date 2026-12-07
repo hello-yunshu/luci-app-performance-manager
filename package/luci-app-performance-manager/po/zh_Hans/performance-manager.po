@@ -4124,3 +4124,15 @@ msgstr "请选择 NIC 队列下限目标或一个基准测试操作/提供方目
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
 msgid "Authorized action IDs: %s"
 msgstr "已授权操作：%s"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Save settings"
+msgstr "保存设置"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Settings saved and applied."
+msgstr "设置已保存并应用。"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Save failed: "
+msgstr "保存失败："
