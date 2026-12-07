@@ -34,10 +34,11 @@ def main() -> int:
             source = source.replace("import * as rtnl from 'rtnl';\n", "")
             harness.write_text(source)
 
-        cmd = ["docker", "run", "--rm", "--volume", f"{harness}:/tmp/authorization-runtime.uc:ro"]
+        cmd = ["docker", "run", "--rm", "--entrypoint", "/usr/bin/ucode",
+               "--volume", f"{harness}:/tmp/authorization-runtime.uc:ro"]
         if args.contract_dir:
             cmd += ["--volume", f"{args.contract_dir.resolve()}:/usr/share/performance-manager:ro"]
-        cmd += [args.docker_image, "ucode", "/tmp/authorization-runtime.uc"]
+        cmd += [args.docker_image, "/tmp/authorization-runtime.uc"]
         result = subprocess.run(cmd, text=True, capture_output=True, cwd=ROOT)
         print(result.stdout, end="")
         if result.stderr:
