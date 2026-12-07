@@ -1,0 +1,34 @@
+{
+	"ok": true,
+	"idempotent": false,
+	"cleanupPending": false,
+	"authorization": {
+		"schemaVersion": 1,
+		"grantId": "grant-00000000-52",
+		"revision": 52,
+		"mode": "smart_autopilot",
+		"status": "active",
+		"scopes": [
+			"temporary_experiments",
+			"policy_auto_apply"
+		],
+		"grantedMonotonicMs": 69242780,
+		"expiresMonotonicMs": 72842780,
+		"actionIds": [
+			"network.buffers"
+		],
+		"targetRefs": [
+			"sysctl:net.core.rmem_max"
+		],
+		"constraints": {
+			"durationSeconds": 3600,
+			"source": "luci-explicit-user-grant"
+		},
+		"legacyConfigurationDetected": false,
+		"legacyConfiguration": "smart_approval",
+		"reason": null
+	},
+	"abortedExperiments": [
+		
+	]
+}

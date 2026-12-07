@@ -2,10 +2,11 @@
   "schemaVersion": 1,
   "capturedAt": "2026-12-08T02:10:00+0800",
   "source": {
-    "head": "9d3e95978281033a2ee74cf60fc21eec5d251ca4",
-    "worktreeDirty": true,
-    "worktreeFingerprintSha256": "da1562c0d992601e8f37fffbc5a0cd1157adcafe14dbcc87511f9644b0ffecb9",
-    "note": "Four uncommitted source changes were made during this run: deferred loopback worker spawn, lightweight core identity RPC, wider phase-boundary/claim/submit timeouts, and Verified Plan idempotency ordering. The exact fingerprint is recomputed by scripts/source_identity.py; the first 8 hex characters name the build and evidence directories."
+    "head": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+    "worktreeDirty": false,
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dirtyBuildFingerprint": "da1562c0d992601e8f37fffbc5a0cd1157adcafe14dbcc87511f9644b0ffecb9",
+    "note": "Packages were built from the dirty worktree whose content is byte-identical to commit e66dfe9 (the commit adds only these source/test/doc/evidence files). The dirty fingerprint da1562c0 names the build and evidence directories; the committed tree is clean at e66dfe9."
   },
   "packages": {
     "buildRoot": "/home/ubuntu/pm-build/out/da1562c0/SHA256SUMS",
@@ -28,7 +29,9 @@
   "tests": {
     "hostSuite": "327 tests OK (python3 -m unittest discover -s tests, venv with jsonschema+pyyaml)",
     "workerSuite": "tests.test_loopback_endpoint_worker OK",
-    "autonomySuite": "tests.test_autonomy_authorization OK"
+    "autonomySuite": "tests.test_autonomy_authorization OK",
+    "hostChecks": "checks/host-checks.log: release consistency PASS, 5 VERSION recipes PASS, 82 syntax checks PASS, action refs PASS",
+    "authorizationLifecycle": "m1m2/summary.json: pause -> resume -> revoke -> regrant PASS; no workers/locks after revoke; rmem unchanged"
   },
   "verifiedFixes": [
     {

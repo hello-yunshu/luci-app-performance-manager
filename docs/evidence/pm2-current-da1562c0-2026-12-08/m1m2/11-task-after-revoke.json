@@ -1,0 +1,71 @@
+{
+	"found": true,
+	"task": {
+		"schemaVersion": 1,
+		"taskId": "task-00000000-16838220",
+		"revision": 149,
+		"status": "waiting_permission",
+		"stage": "plan_exploration",
+		"trigger": "authorization-revoked",
+		"createdBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+		"createdMonotonicMs": 16838220,
+		"updatedBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+		"updatedMonotonicMs": 69224990,
+		"topologyGeneration": 1,
+		"topologySignature": "topology-v2:36f93ede",
+		"authorizationRevision": 51,
+		"authorizationSignature": "authorization-v1:e6e8c6fa",
+		"authorizationStatus": "revoked",
+		"authorizationGrantId": "grant-00000000-50",
+		"summary": "An explicit temporary experiment grant is required before any candidate test.",
+		"blockers": [
+			{
+				"code": "temporary_experiment_permission_required"
+			}
+		],
+		"discovery": {
+			"targetCount": 1,
+			"pathCount": 2,
+			"candidateCount": 8,
+			"confidence": "high"
+		},
+		"requestHistory": [
+			"pm2-m7-setup-pause-1796615178242",
+			"pm2-m7-setup-pause-1796615771583",
+			"pm2-m7-setup-pause-1796616760760",
+			"pm2-m7-setup-pause-1796618798904",
+			"pm2-m4-autonomy-resume-20261208",
+			"pm2-m4-autonomy-retry-20261208",
+			"pm2-m4-autonomy-retry-20261208b",
+			"pm2-m1-pause-20261208",
+			"pm2-m1-resume-20261208"
+		],
+		"lastRequestId": "pm2-m1-resume-20261208"
+	},
+	"authorization": {
+		"schemaVersion": 1,
+		"grantId": "grant-00000000-50",
+		"revision": 51,
+		"mode": "smart_autopilot",
+		"status": "revoked",
+		"scopes": [
+			"temporary_experiments",
+			"policy_auto_apply"
+		],
+		"grantedMonotonicMs": 65290950,
+		"expiresMonotonicMs": 76090950,
+		"actionIds": [
+			"network.buffers"
+		],
+		"targetRefs": [
+			"sysctl:net.core.rmem_max"
+		],
+		"constraints": {
+			"durationSeconds": 10800,
+			"source": "luci-explicit-user-grant"
+		},
+		"legacyConfigurationDetected": false,
+		"legacyConfiguration": "smart_approval",
+		"reason": null
+	}
+}

@@ -1,0 +1,5 @@
+PASS: source, Core schemas, package releases, README, changelog, release checklist, and LuCI footer metadata agree
+shared VERSION rule passed for 5 package recipes
+HOST SYNTAX CHECK PASSED: 82 checks
+PASS: all GitHub Actions refs are readable and non-dynamic
+NOTE: package_composition_gate.py requires rootfs/package arguments and is run by the CI matrix job, not as a host CLI here.

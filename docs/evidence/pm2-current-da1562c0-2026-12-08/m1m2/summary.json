@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "m1-m2-authorization-task-lifecycle",
+  "capturedAt": "2026-12-08T02:12:00+0800",
+  "device": "pm32 OpenWrt 25.12.6 x86_64 QEMU TCG; AIO 31fab76c..., core /usr/sbin/performance-manager.uc 41cba772...",
+  "steps": [
+    {"step": "baseline", "authorization": {"grantId": "grant-00000000-50", "revision": 50, "status": "active", "mode": "smart_autopilot"}, "task": {"revision": 146, "status": "waiting_endpoint"}, "workers": [], "locks": [], "rmem": "212992"},
+    {"step": "pause", "result": "ok", "task": {"revision": 147, "status": "paused", "trigger": "boot"}},
+    {"step": "resume", "result": "processed; ubus client timed out at 30 s while the synchronous inspection ran", "task": {"revision": 148, "status": "waiting_endpoint", "trigger": "user-resume", "summary": "The Runtime selected NO_OP; no experiment was started."}},
+    {"step": "revoke", "result": "ok", "authorization": {"revision": 51, "status": "revoked"}, "abortedExperiments": []},
+    {"step": "after-revoke", "task": {"status": "waiting_permission", "stage": "plan_exploration", "authorizationStatus": "revoked", "blockers": ["temporary_experiment_permission_required"]}, "workers": [], "locks": [], "rmem": "212992"},
+    {"step": "regrant", "result": "ok", "authorization": {"grantId": "grant-00000000-52", "revision": 52, "status": "active", "mode": "smart_autopilot", "scopes": ["temporary_experiments", "policy_auto_apply"], "actionIds": ["network.buffers"], "targetRefs": ["sysctl:net.core.rmem_max"], "durationSeconds": 3600}}
+  ],
+  "verdict": "PASS",
+  "assertions": [
+    "pause and resume move the durable task through paused -> waiting_endpoint without creating a worker or transaction",
+    "revoke increments authorization revision, aborts nothing because none was active, and immediately moves the task to waiting_permission",
+    "after revoke there are no endpoint workers and no locks, and the kernel value is unchanged at 212992",
+    "regrant binds only the exact action and target from recommendations"
+  ],
+  "caveats": [
+    "The resume ubus reply exceeded the 30 s client timeout although the task revision advanced to 148; this is the same slow synchronous inspection noted in the M4 evidence, now removed from the endpoint's hot path.",
+    "No revoke-during-active-measurement race was exercised in this set."
+  ],
+  "files": [
+    "01-authorization-baseline.json", "02-task-baseline.json", "03-workers-baseline.json", "04-locks-baseline.json",
+    "05-rmem-baseline.txt", "06-pause.json", "07-resume.json", "08-task-after-resume.json", "09-revoke.json",
+    "10-authorization-revoked.json", "11-task-after-revoke.json", "12-workers-after-revoke.json",
+    "13-locks-after-revoke.json", "14-rmem-after-revoke.txt", "15-regrant.json"
+  ]
+}
