@@ -62,6 +62,9 @@ class UpgradeOwnershipTests(unittest.TestCase):
         self.assertIn('exit 1',body)
         self.assertNotIn('|| true\nexit 0',body)
         self.assertIn('start the service and retry removal',body)
+        self.assertIn('stop_daemon',body)
+        self.assertIn('/etc/init.d/performance-manager stop',body)
+        self.assertIn('/etc/init.d/performance-manager disable',body)
 
     def test_cleanup_requires_current_owned_runtime_lease(self):
         body=function_body(CORE,'cleanup_owned')

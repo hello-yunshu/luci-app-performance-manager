@@ -54,14 +54,20 @@ cleanup() {
 	out=$$(ubus call performance-manager cleanup '{"reason":"package-remove"}' 2>/dev/null) || return 1
 	printf '%s' "$$out" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true'
 }
+stop_daemon() {
+	# Removal must not leave an orphaned control plane holding a ubus object
+	# and an open state directory after the package files disappear.
+	/etc/init.d/performance-manager stop >/dev/null 2>&1 || true
+	/etc/init.d/performance-manager disable >/dev/null 2>&1 || true
+}
 # APK may stop the service before running package removal hooks. Bring the
 # daemon back while its files and dependencies are still present so it can
 # restore only leases it still owns before the package manager removes them.
-cleanup && exit 0
+cleanup && { stop_daemon; exit 0; }
 /etc/init.d/performance-manager start >/dev/null 2>&1 || true
 attempt=0
 while [ "$$attempt" -lt 10 ]; do
-	cleanup && exit 0
+	cleanup && { stop_daemon; exit 0; }
 	attempt=$$((attempt + 1))
 	sleep 1
 done
