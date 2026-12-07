@@ -22,9 +22,11 @@ into the explicit rcVerdict.
 """
 from __future__ import annotations
 import hashlib, json, os, subprocess, sys
+import re
 from datetime import datetime, timezone
 from pathlib import Path
-from verify_apks import SHARED_DEPENDENCIES, expected_packages
+from verify_apks import OPTIONAL_PM_PACKAGES, SHARED_DEPENDENCIES, expected_packages
+from source_identity import source_identity
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -63,6 +65,26 @@ def payload_digest(payload):
             or payload.get('apkSha256') or payload.get('sha256'))
 
 
+def optional_package_record(name, report_record, makefile_sha256):
+    """Preserve target-level optional package evidence without requiring it."""
+    if report_record is None:
+        return {'optional': True, 'status': 'unreported',
+                'makefileSha256': makefile_sha256}
+    rec = report_record
+    if rec.get('status') == 'optional-not-built':
+        return {'optional': True, 'status': 'optional-not-built',
+                'makefileSha256': makefile_sha256}
+    entry = {'optional': True, 'status': rec.get('status'),
+             'makefileSha256': makefile_sha256}
+    for source, target in (('filename', 'apkFilename'), ('filename', 'packageFilename'),
+                           ('sha256', 'apkSha256'), ('sha256', 'packageSha256'),
+                           ('pkgver', 'pkgver'), ('arch', 'arch'), ('depends', 'depends'),
+                           ('requiredDepends', 'requiredDepends'), ('missingDepends', 'missingDepends')):
+        if rec.get(source) is not None:
+            entry[target] = rec[source]
+    return entry
+
+
 def feeds_commits(sdk_dir):
     """Record the pinned feed commit from each feed directory's .git origin, if
     the SDK retains feed metadata (fresh SDKs do)."""
@@ -71,12 +93,27 @@ def feeds_commits(sdk_dir):
     if not feeds.exists():
         return result
     for f in sorted(feeds.iterdir()):
-        if not f.is_dir():
+        if not f.is_dir() or f.name.endswith('.tmp') or not (f / '.git').exists():
             continue
-        rev = sh(['git', '-C', str(f), 'rev-parse', '--short', 'HEAD'])
-        if rev:
+        rev = sh(['git', '-C', str(f), 'rev-parse', '--verify', 'HEAD'])
+        if rev and re.fullmatch(r'[0-9a-f]{40}', rev):
             result[f.name] = rev
     return result
+
+
+def evidence_matches_source(data, expected_commit, expected_source_tree):
+    """Accept per-job evidence only for this exact PM commit and worktree."""
+    if not isinstance(data, dict):
+        return False
+    actual_commit = data.get('pmCommitSha') or ((data.get('pm') or {}).get('commitSha'))
+    source = data.get('sourceTree')
+    return (
+        actual_commit == expected_commit
+        and isinstance(source, dict)
+        and source.get('head') == expected_commit
+        and source.get('worktreeFingerprintSha256')
+        == expected_source_tree.get('worktreeFingerprintSha256')
+    )
 
 
 def main(argv):
@@ -122,6 +159,7 @@ def main(argv):
     _rt_job = _read_json('rill-runtime.json')
     _core_job = _read_json('rill-core-integration.json')
     _ev = _read_json('rill-integration-evidence.json')
+    current_source_tree = source_identity(ROOT)
 
     # Tracked reports are documentation snapshots, not current-run evidence.
     # Consume them only when their embedded PM commit matches this exact SDK
@@ -132,10 +170,10 @@ def main(argv):
             return None
         return data.get('pmCommitSha') or ((data.get('pm') or {}).get('commitSha'))
 
-    _prov_job = _prov_job if _evidence_commit(_prov_job) == commit else {}
-    _rt_job = _rt_job if _evidence_commit(_rt_job) == commit else {}
-    _core_job = _core_job if _evidence_commit(_core_job) == commit else {}
-    _ev = _ev if _evidence_commit(_ev) == commit else {}
+    _prov_job = _prov_job if _evidence_commit(_prov_job) == commit and evidence_matches_source(_prov_job, commit, current_source_tree) else {}
+    _rt_job = _rt_job if _evidence_commit(_rt_job) == commit and evidence_matches_source(_rt_job, commit, current_source_tree) else {}
+    _core_job = _core_job if _evidence_commit(_core_job) == commit and evidence_matches_source(_core_job, commit, current_source_tree) else {}
+    _ev = _ev if _evidence_commit(_ev) == commit and evidence_matches_source(_ev, commit, current_source_tree) else {}
     _ril = (_ev.get('rill', {}) or {}) if isinstance(_ev, dict) else {}
     _relidx = (_ev.get('releaseIndex', {}) or {}) if isinstance(_ev, dict) else {}
     _art = (_ev.get('artifact', {}) or {}) if isinstance(_ev, dict) else {}
@@ -182,8 +220,9 @@ def main(argv):
         return _rt.get('pmCoreRoundtripVerdict')
 
     packages = [*expected_packages(arch, pkg_manager), *sorted(SHARED_DEPENDENCIES)]
+    optional_packages = sorted(OPTIONAL_PM_PACKAGES)
     package_shas = {}
-    for name in packages:
+    for name in [*packages, *optional_packages]:
         mk = ROOT / 'package' / name / 'Makefile'
         if mk.exists():
             package_shas[name] = hashlib.sha256(mk.read_bytes()).hexdigest()
@@ -283,10 +322,22 @@ def main(argv):
                 entry['depends'] = rec['depends']
         packages_meta[name] = entry
 
+    for name in optional_packages:
+        packages_meta[name] = optional_package_record(
+            name, report_packages.get(name), package_shas.get(name))
+
+    produced_packages = [produced[n] for n in packages if produced[n]]
+    produced_packages.extend(
+        (report_packages.get(name) or {}).get('filename')
+        for name in optional_packages
+        if (report_packages.get(name) or {}).get('status') == 'ok'
+    )
+
     metadata = {
         'schemaVersion': 1,
         'repository': repo,
         'repositoryCommitSha': commit,
+        'sourceTree': current_source_tree,
         'openwrtVersion': openwrt_version,
         'architecture': arch,
         'target': target,
@@ -303,7 +354,7 @@ def main(argv):
         'packageManagerFormat': pkg_manager,
         'packages': packages_meta,
         'expectedApkPackages': list(packages),
-        'producedApkPackages': [produced[n] for n in packages if produced[n]],
+        'producedApkPackages': produced_packages,
         'apkExactVerificationVerdict': apk_exact_verdict,
         'apkVerificationReport': str(apk_report_path) if apk_report is not None else None,
         'rillUpstreamRepository': rill_repo,

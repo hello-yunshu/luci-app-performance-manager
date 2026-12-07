@@ -20,11 +20,12 @@ const routes = [
 	{ path: 'optimize', id: 'optimize', title: ['Smart optimization', '智能优化'] },
 	{ path: 'benchmark', id: 'benchmark', title: ['Performance test', '性能测试'] },
 	{ path: 'capabilities', id: 'capabilities', title: ['Capabilities', '能力'] },
-	{ path: 'rill', id: 'rill', title: ['Rill smart decisions', 'Rill 智能决策'] },
+	{ path: 'rill', id: 'rill', title: ['Rill decisions', 'Rill 决策'] },
 	{ path: 'history', id: 'history', title: ['History and rollback', '历史与回滚'] },
 	{ path: 'settings', id: 'settings', title: ['Settings', '设置'] },
 	{ path: 'advanced', id: 'advanced', title: ['Advanced', '高级'] }
 ];
+const expertRouteIds = new Set(['benchmark', 'capabilities', 'rill', 'advanced']);
 const commonWidths = [320, 360, 375, 390, 430, 640, 768, 1024, 1280, 1440, 1920];
 const breakpoints = [600, 700, 768, 900, 991, 1048, 1100, 1200, 1280, 1319];
 const allWidths = [...new Set([...commonWidths, ...breakpoints.flatMap(w => [w - 1, w, w + 1])])].sort((a, b) => a - b);
@@ -50,7 +51,7 @@ const selectedWidths = smoke ? [320, 1280] : allWidths;
 const report = {
 	schemaVersion: 1,
 	sha: process.env.GITHUB_SHA || 'unknown',
-	environment: 'OpenWrt 24.10.8 rootfs with LuCI, uhttpd, rpcd, Performance Manager and Chromium',
+	environment: process.env.PM_UI_ENVIRONMENT || 'OpenWrt 24.10.8 rootfs with LuCI, uhttpd, rpcd, Performance Manager and Chromium',
 	language, mode: smoke ? 'local-smoke-only' : 'full-matrix',
 	routes: routes.map(r => r.path), widths: selectedWidths, shortViewports,
 	themeSet, themes: selectedThemes.map(t => t.id),
@@ -84,6 +85,29 @@ async function login(page) {
 	if (await page.locator('input[name="luci_password"]').count()) throw new Error('LuCI login failed');
 }
 
+async function waitForOptimizeReadiness(page) {
+	try {
+		const handle = await page.waitForFunction(() => {
+			const main = document.querySelector('#maincontent');
+			const map = main && main.querySelector('.cbi-map');
+			if (!map) return null;
+			const placeholder = map.querySelector(':scope > .cbi-section > p[role="status"]');
+			if (placeholder) return null;
+			const fatal = map.querySelector(':scope > .cbi-section > p[role="alert"]');
+			if (fatal) return { state: 'error', message: fatal.innerText.trim() };
+			if (!map.querySelector(':scope > .pm-grid')) return null;
+			const warnings = Array.from(map.querySelectorAll('.alert-message.warning'))
+				.map(node => node.innerText.trim()).filter(Boolean);
+			return { state: warnings.length ? 'degraded' : 'ready', message: warnings.join(' | ').slice(0, 240) };
+		}, null, { timeout: 20000 });
+		const readiness = await handle.jsonValue();
+		await handle.dispose();
+		return readiness;
+	} catch (error) {
+		return { state: 'timeout', message: error.message };
+	}
+}
+
 async function capture(page, theme, route, width, height, viewId) {
 	const suffix = height === 900 ? `${width}` : `${width}x${height}`;
 	const fileName = `${theme.id}-${suffix}-${viewId}.png`;
@@ -92,7 +116,7 @@ async function capture(page, theme, route, width, height, viewId) {
 	const onConsole = m => { if (m.type() === 'error') browserErrors.push(m.text()); };
 	const onPageError = e => browserErrors.push('PAGE_ERROR ' + e.message);
 	page.on('console', onConsole); page.on('pageerror', onPageError);
-	let metrics = null, navigationError = null;
+	let metrics = null, navigationError = null, optimizeReadiness = null;
 	try {
 		await page.setViewportSize({ width, height });
 		await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/' + route.path, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -100,8 +124,19 @@ async function capture(page, theme, route, width, height, viewId) {
 			const main = document.querySelector('#maincontent');
 			return main && main.innerText.trim().length > 10 && !/Loading view|加载视图/.test(main.innerText);
 		}, null, { timeout: 20000 });
+		if (route.id === 'optimize') {
+			// The recommendation view intentionally lazy-loads when its status placeholder intersects.
+			// A 568x320 landscape viewport leaves it just below the fold, so trigger that normal user path.
+			await page.evaluate(() => {
+				const placeholder = document.querySelector('#maincontent .cbi-map > .cbi-section > p[role="status"]');
+				if (placeholder) placeholder.scrollIntoView({ block: 'center' });
+			});
+			await page.waitForTimeout(100);
+			optimizeReadiness = await waitForOptimizeReadiness(page);
+			await page.evaluate(() => window.scrollTo(0, 0));
+		}
 		await page.waitForTimeout(350);
-		metrics = await page.evaluate(({ media, viewId }) => {
+		metrics = await page.evaluate(({ media, viewId, expectedRoutePath, optimizeReadiness }) => {
 			const root = document.documentElement, main = document.querySelector('#maincontent');
 			const heading = main && main.querySelector('h2[name="content"], .view h2, h2');
 			const resources = Array.from(document.querySelectorAll('link[href],script[src]')).map(el => el.href || el.src);
@@ -125,6 +160,7 @@ async function capture(page, theme, route, width, height, viewId) {
 				heading: heading ? heading.textContent.trim() : '',
 				hasMain: !!main, mainLength: (main && main.innerText || '').trim().length,
 				loading: !!(main && /Loading view|加载视图/.test(main.innerText)),
+				optimizeReadiness,
 				darkMode: root.getAttribute('data-darkmode'), scrollWidth: root.scrollWidth, width: innerWidth,
 				overflow: root.scrollWidth > innerWidth + 1,
 				benchmarkSelectFits,
@@ -136,11 +172,15 @@ async function capture(page, theme, route, width, height, viewId) {
 					if (!menu) return null;
 					const items = Array.from(menu.querySelectorAll('a')).map(a => {
 						const r = a.getBoundingClientRect();
-						return { label: a.textContent.trim(), active: !!a.closest('li.active, [aria-current="page"]'), left: Math.round(r.left), right: Math.round(r.right),
+						return { label: a.textContent.trim(), path: new URL(a.href, location.href).pathname,
+							active: !!a.closest('li.active, [aria-current="page"]'), left: Math.round(r.left), right: Math.round(r.right),
 							visible: r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 };
 					});
+					const currentRouteItems = items.filter(x => x.path === expectedRoutePath);
 					return { count: items.length, visibleCount: items.filter(x => x.visible).length, items,
 						activeItems: items.filter(x => x.active),
+						currentRouteLinkCount: currentRouteItems.length,
+						activeCurrentRouteLinkCount: currentRouteItems.filter(x => x.active).length,
 						clientWidth: menu.clientWidth, scrollWidth: menu.scrollWidth,
 						horizontalOverflow: menu.scrollWidth > menu.clientWidth + 1 };
 				})(),
@@ -149,7 +189,12 @@ async function capture(page, theme, route, width, height, viewId) {
 				})) : null,
 				truncated
 			};
-		}, { media: theme.media, viewId });
+		}, {
+			media: theme.media, viewId,
+			optimizeReadiness,
+			expectedRoutePath: '/cgi-bin/luci/admin/services/performance-manager/' +
+				(expertRouteIds.has(route.id) ? 'optimize/expert/' + route.id : route.path)
+		});
 		await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
 		if (height < 900) {
 			const viewportFile = file.replace(/\.png$/, '-viewport.png');
@@ -166,9 +211,17 @@ async function capture(page, theme, route, width, height, viewId) {
 		if (!metrics.pluginCssLoaded) failures.push('plugin-css-not-loaded');
 		if (metrics.overflow) failures.push('horizontal-overflow');
 		if (route.id === 'benchmark' && width <= 600 && !metrics.benchmarkSelectFits) failures.push('benchmark-action-select-exceeds-available-width');
+		if (route.id === 'optimize' && (!metrics.optimizeReadiness || metrics.optimizeReadiness.state === 'timeout'))
+			failures.push('optimize-readiness-timeout-20s');
+		if (route.id === 'optimize' && metrics.optimizeReadiness && metrics.optimizeReadiness.state === 'error')
+			failures.push('optimize-terminal-load-error: ' + metrics.optimizeReadiness.message);
 		if (!metrics.overviewBadgesIntact) failures.push('overview-status-badge-split-across-lines');
+		const expectedTabCount = expertRouteIds.has(route.id) ? 9 : route.id === 'optimize' ? 5 : 4;
 		if (metrics.tabMenu && metrics.tabMenu.activeItems.some(x => !x.visible)) failures.push('active-tab-outside-visible-strip');
-		if (!metrics.tabMenu || metrics.tabMenu.count !== routes.length || metrics.tabMenu.visibleCount !== metrics.tabMenu.count) failures.push('route-tab-outside-visible-strip');
+		if (!metrics.tabMenu || metrics.tabMenu.count !== expectedTabCount || metrics.tabMenu.visibleCount !== metrics.tabMenu.count || metrics.tabMenu.items.some(x => !x.visible))
+			failures.push('visible-route-tabs-invalid-or-outside-strip');
+		if (!metrics.tabMenu || metrics.tabMenu.currentRouteLinkCount !== 1 || metrics.tabMenu.activeCurrentRouteLinkCount !== 1)
+			failures.push('current-route-tab-missing-or-inactive');
 		// The feedback table is mounted only after its collapsed details section opens.
 		if (route.id === 'rill' && (!metrics.rillHeaders || metrics.rillHeaders.length < 1 || metrics.rillHeaders.length > 2 || metrics.rillHeaders.some(row => !row.native) || (width <= 600 && metrics.rillHeaders.some(row => row.visible)))) failures.push('rill-table-headers-not-native-or-count-unexpected');
 		if (metrics.truncated.length) failures.push('truncated-non-dropdown-text');
@@ -246,7 +299,7 @@ async function captureBenchmarkScenario(page, theme, mode, scenarioId, width, he
 		if (width <= 600 && !metrics.benchmarkSelectFits) failures.push('benchmark-action-select-exceeds-available-width');
 	}
 	const row = {
-		theme: theme.id, language, route: 'admin/services/performance-manager/benchmark', view: 'benchmark', scenario: scenarioId,
+		theme: theme.id, language, route: 'admin/services/performance-manager/optimize/expert/benchmark', view: 'benchmark', scenario: scenarioId,
 		viewport: `${width}x${height}`, result: failures.length ? 'FAIL' : 'PASS', failures, metrics, screenshot: fileName
 	};
 	report.rows.push(row);
@@ -257,7 +310,7 @@ async function captureBenchmarkScenario(page, theme, mode, scenarioId, width, he
 
 async function runBenchmarkScenario(page, theme, mode, scenarioId) {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/benchmark', { waitUntil: 'domcontentloaded', timeout: 30000 });
+	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/optimize/expert/benchmark', { waitUntil: 'domcontentloaded', timeout: 30000 });
 	await page.waitForFunction(() => {
 		const main = document.querySelector('#maincontent');
 		return main && main.innerText.trim().length > 10 && !/Loading view|加载视图/.test(main.innerText);
@@ -281,7 +334,8 @@ async function runBenchmarkScenario(page, theme, mode, scenarioId) {
 		for (const theme of selectedThemes) {
 			shell(`uci set luci.main.mediaurlbase='/luci-static/${theme.media}'; uci set luci.main.theme='${theme.theme}'; uci commit luci; rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache*; /etc/init.d/uhttpd restart >/dev/null 2>&1`);
 			await new Promise(resolve => setTimeout(resolve, 800));
-			const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme.colorScheme });
+			const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme.colorScheme,
+				locale: language === 'zh_cn' ? 'zh-CN' : 'en-US' });
 			if (theme.aurora) await context.addInitScript(mode => localStorage.setItem('aurora.theme', mode), theme.aurora);
 			const page = await context.newPage();
 			try {

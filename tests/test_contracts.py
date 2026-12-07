@@ -36,6 +36,11 @@ class ResourceBudgetTests(unittest.TestCase):
                         core.index("let dir_issue = runtime_dir_diagnosis()"))
         self.assertLess(core.index("if (dir_issue)"), core.index("let obj = conn.publish("))
 
+    def test_core_ubus_provider_calls_have_a_bounded_timeout(self):
+        core = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+        self.assertIn("const UBUS_CALL_TIMEOUT_SECONDS = 2;", core)
+        self.assertIn("ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS)", core)
+
     def test_ci_aggregator_resolves_unique_artifact_layouts(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("rill-runtime-v3:", workflow)
@@ -395,6 +400,13 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertIn("function history_summary_row(row)", core)
         self.assertIn("rill_feedback", acl["luci-app-performance-manager"]["read"]["ubus"]["performance-manager"])
         self.assertIn("history_summary", acl["luci-app-performance-manager"]["read"]["ubus"]["performance-manager"])
+        self.assertIn("get", acl["luci-app-performance-manager"]["read"]["ubus"]["uci"])
+        self.assertIn("set", acl["luci-app-performance-manager"]["write"]["ubus"]["uci"])
+
+    def test_openwrt_runtime_acceptance_uses_a_valid_rpc_session(self):
+        harness = (ROOT / "scripts/openwrt_package_runtime_acceptance.py").read_text()
+        self.assertIn('"session", "login"', harness)
+        self.assertIn('arguments["ubus_rpc_session"] = session', harness)
 
 
     def test_harness_strips_multiline_ubus_startup_guard(self):

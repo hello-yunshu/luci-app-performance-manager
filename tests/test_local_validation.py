@@ -19,6 +19,22 @@ SCHEMA = ROOT / "contracts/evidence/portable-macos-docker.schema.json"
 
 
 class LocalValidationTests(unittest.TestCase):
+    def test_luci_navigation_has_four_primary_destinations_and_nested_expert_tools(self):
+        menu = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/luci/menu.d/luci-app-performance-manager.json").read_text())
+        root = "admin/services/performance-manager/"
+        primary = {key.removeprefix(root) for key, node in menu.items() if key.startswith(root) and "/" not in key[len(root):] and node.get("title")}
+        self.assertEqual(primary, {"overview", "optimize", "history", "settings"})
+        for old_path in ("benchmark", "capabilities", "rill", "advanced"):
+            node = menu[root + old_path]
+            self.assertNotIn("title", node)
+            self.assertEqual(node["action"], {
+                "type": "alias",
+                "path": root + "optimize/expert/" + old_path,
+            })
+        expert = [key for key in menu if key.startswith(root + "optimize/expert/")]
+        self.assertEqual({key.rsplit("/", 1)[-1] for key in expert}, {"benchmark", "capabilities", "rill", "advanced"})
+        self.assertEqual(menu[root + "optimize/expert"]["title"], "Expert tools")
+
     def test_mac_validation_script_exists_and_checks_docker(self):
         text = SCRIPT.read_text()
         self.assertTrue(SCRIPT.is_file())
@@ -128,6 +144,14 @@ class LocalValidationTests(unittest.TestCase):
             "docs/rill-integration-status.json",
             "package/luci-app-performance-manager-all/files/usr/share/performance-manager/rill-runtime-compat.json",
             "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json",
+            "package/performance-manager/files/usr/sbin/performance-manager.uc",
+            "package/performance-manager/files/etc/config/performance-manager",
+            "package/performance-manager/files/usr/share/performance-manager/schemas/authorization.schema.json",
+            "contracts/authorization.schema.json",
+            "schemas/authorization.example.json",
+            "scripts/authorization_runtime_test.py",
+            "scripts/check_package_version_rule.py",
+            "package-version.mk",
             "scripts/validate_contracts.py",
             "scripts/check_rill_dependency.py",
             "scripts/rill_contract_check.py",
@@ -148,6 +172,10 @@ class LocalValidationTests(unittest.TestCase):
             ".github/workflows/stable-release.yml",
             "tests/fixtures/apk-negative-dependency.apk",
             "tests/test_local_validation.py",
+            "tests/test_autonomy_authorization.py",
+            "tests/test_package_version_rule.py",
+            "tests/test_phase7_12.py",
+            "tests/authorization_runtime.uc.frag",
             "tests/test_pm_runtime_compat.py",
             "scripts/luci_render_smoke.js",
             "tests/real-luci-ui-provision.sh",
@@ -156,7 +184,19 @@ class LocalValidationTests(unittest.TestCase):
             "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js",
             "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/api.js",
             "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json",
+            "package/performance-manager/files/usr/sbin/performance-manager.uc",
+            "package/performance-manager/files/etc/config/performance-manager",
+            "package/performance-manager/files/usr/share/performance-manager/schemas/authorization.schema.json",
+            "contracts/authorization.schema.json",
+            "schemas/authorization.example.json",
+            "scripts/authorization_runtime_test.py",
+            "scripts/check_package_version_rule.py",
+            "package-version.mk",
             "tests/test_full_upgrade_gate.py",
+            "tests/test_autonomy_authorization.py",
+            "tests/test_package_version_rule.py",
+            "tests/test_phase7_12.py",
+            "tests/authorization_runtime.uc.frag",
             ".github/workflows/stable-target-matrix.yml",
             ".github/workflows/hardware-validation.yml",
             "scripts/package_composition_gate.py",
@@ -167,6 +207,40 @@ class LocalValidationTests(unittest.TestCase):
             destination = repo / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / relative, destination)
+        # Include the complete live source delta. The explicit list above is
+        # retained for files that this fixture historically exercised; this
+        # second pass keeps the local-validation harness honest as new source,
+        # tests, translations, and contracts are added to a development run.
+        changed = subprocess.check_output(
+            ["git", "ls-files", "--modified", "--others", "--exclude-standard", "-z"],
+            cwd=ROOT,
+        ).decode().split("\0")
+        changed = [relative for relative in changed if relative]
+        # docs/plans/ holds the operator's execution prompt and progress ledger.
+        # They are intentionally uncommitted and are not shippable source, so
+        # they must not be committed into this synthetic source-closure clone;
+        # doing so makes contract validation reject the operator prompt artifact.
+        # docs/evidence/ holds run output, not shippable source; it can contain
+        # concatenated command dumps that are not single JSON documents.  The
+        # real host-syntax gate scans only git-tracked files, so staging
+        # untracked evidence as tracked would fail this clone on predecessor
+        # output rather than on the source delta being tested.  Evidence that
+        # is already tracked at HEAD remains in the clone and is still scanned.
+        changed = [relative for relative in changed
+                   if not relative.startswith("docs/plans/")
+                   and not relative.startswith("docs/evidence/")]
+        for relative in changed:
+            source = ROOT / relative
+            destination = repo / relative
+            if source.is_file():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+        # This fixture copies the entire live source delta. A path-per-argument
+        # `git add` can exceed ARG_MAX on macOS as the delta grows; the temporary
+        # clone contains no user data, so stage its complete copied tree in one
+        # bounded command.
+        subprocess.run(["git", "add", "--all"], cwd=repo, check=True,
+                       capture_output=True, text=True)
         subprocess.run(["git", "add", "--"] + [
             ".gitignore",
             "tools/docker-validate/run-local-macos.sh",
@@ -204,6 +278,18 @@ class LocalValidationTests(unittest.TestCase):
             ".github/workflows/stable-release.yml",
             "tests/fixtures/apk-negative-dependency.apk",
             "tests/test_local_validation.py",
+            "package-version.mk",
+            "package/performance-manager/files/usr/sbin/performance-manager.uc",
+            "package/performance-manager/files/etc/config/performance-manager",
+            "package/performance-manager/files/usr/share/performance-manager/schemas/authorization.schema.json",
+            "contracts/authorization.schema.json",
+            "schemas/authorization.example.json",
+            "scripts/authorization_runtime_test.py",
+            "scripts/check_package_version_rule.py",
+            "tests/test_autonomy_authorization.py",
+            "tests/test_package_version_rule.py",
+            "tests/test_phase7_12.py",
+            "tests/authorization_runtime.uc.frag",
             "tests/test_pm_runtime_compat.py",
             "scripts/luci_render_smoke.js",
             "tests/real-luci-ui-provision.sh",
@@ -220,10 +306,67 @@ class LocalValidationTests(unittest.TestCase):
             "scripts/portable_docker_gate.py",
             "scripts/build_synthetic_prior_fixture.py",
         ], cwd=repo, check=True, capture_output=True, text=True)
+        # Source-identified docs reports are run outputs in this fixture. Keep
+        # their contents available to the audit, but do not bake parent-checkout
+        # identities into the synthetic source commit. They will be rebound to
+        # its final HEAD below and ignored via this clone's private exclude file.
+        synthetic_evidence = []
+        for relative in (
+            "docs/rill-provenance.json",
+            "docs/rill-runtime.json",
+            "docs/rill-core-integration.json",
+            "docs/apk-verification.json",
+            "docs/build-metadata.json",
+        ):
+            evidence_path = repo / relative
+            if not evidence_path.is_file():
+                continue
+            try:
+                evidence = json.loads(evidence_path.read_text())
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(evidence, dict):
+                continue
+            if evidence.get("historicalOnly") or evidence.get("evidenceStatus") == "historical-only":
+                continue
+            if not isinstance(evidence.get("sourceTree"), dict):
+                continue
+            synthetic_evidence.append(relative)
+        if synthetic_evidence:
+            subprocess.run(["git", "rm", "--cached", "--", *synthetic_evidence], cwd=repo,
+                           check=True, capture_output=True, text=True)
+            exclude_file = repo / ".git/info/exclude"
+            with exclude_file.open("a") as stream:
+                stream.write("\n# Synthetic current-run evidence for local-validation tests\n")
+                stream.writelines(f"/{relative}\n" for relative in synthetic_evidence)
         subprocess.run(["git", "-c", "user.name=portable-test", "-c",
                         "user.email=portable-test@example.invalid", "commit", "-m",
                         "test: mock portable closure", "--allow-empty"], cwd=repo, check=True,
                        capture_output=True, text=True)
+        # The temporary repository has a new HEAD after committing the copied
+        # source delta. Rebind only current, source-identified docs evidence in
+        # this synthetic clone so its evidence identity describes that exact
+        # snapshot. Historical snapshots intentionally keep their original
+        # provenance and must remain ineligible as current evidence.
+        from scripts.source_identity import source_identity
+
+        clone_identity = source_identity(repo)
+        for relative in synthetic_evidence:
+            evidence_path = repo / relative
+            if not evidence_path.is_file():
+                continue
+            try:
+                evidence = json.loads(evidence_path.read_text())
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not isinstance(evidence, dict):
+                continue
+            evidence["sourceTree"] = clone_identity
+            if "pmCommitSha" in evidence:
+                evidence["pmCommitSha"] = clone_identity["head"]
+            if "repositoryCommitSha" in evidence:
+                evidence["repositoryCommitSha"] = clone_identity["head"]
+            evidence_path.write_text(json.dumps(evidence, indent=2) + "\n")
         bin_dir = directory / "bin"
         bin_dir.mkdir()
         rootfs_sha = hashlib.sha256(b"mock-rootfs\n").hexdigest()
@@ -403,7 +546,7 @@ class LocalValidationTests(unittest.TestCase):
     def _restore_audit_outputs(self, repo: Path) -> None:
         for relative in (
             "docs/FINAL_AUDIT.json", "docs/FINAL_AUDIT.md", "docs/HOST_SYNTAX_REPORT.json",
-            "docs/RESOURCE_BUDGET.json", "docs/source-audit.json",
+            "docs/RESOURCE_BUDGET.json", "docs/source-audit.json", "docs/SOURCE_GATES.json",
             "docs/rill-integration-status.json",
         ):
             original = subprocess.check_output(["git", "show", f"HEAD:{relative}"], cwd=repo)

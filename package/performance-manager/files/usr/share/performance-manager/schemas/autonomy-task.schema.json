@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://performance-manager.invalid/contracts/autonomy-task.schema.json",
+  "title": "Performance Manager autonomous task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "taskId",
+    "revision",
+    "status",
+    "stage",
+    "trigger",
+    "createdBootId",
+    "createdMonotonicMs",
+    "updatedBootId",
+    "updatedMonotonicMs",
+    "topologyGeneration",
+    "topologySignature",
+    "authorizationRevision",
+    "authorizationSignature",
+    "authorizationStatus",
+    "summary",
+    "blockers",
+    "discovery",
+    "requestHistory",
+    "lastRequestId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "analyzing",
+        "waiting_permission",
+        "waiting_endpoint",
+        "stopping",
+        "blocked",
+        "paused",
+        "cancelled",
+        "completed",
+        "no_op",
+        "intervention_required",
+        "plan_ready"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "discover",
+        "analyze",
+        "prepare_environment",
+        "plan_exploration",
+        "baseline",
+        "candidate_apply",
+        "candidate_measure",
+        "restore_and_verify",
+        "evaluate_evidence",
+        "plan_ready",
+        "apply",
+        "verify",
+        "monitor"
+      ]
+    },
+    "trigger": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "createdBootId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "createdMonotonicMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedBootId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "updatedMonotonicMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "topologyGeneration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "topologySignature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "authorizationRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "authorizationSignature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "authorizationStatus": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "authorizationGrantId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "blockers": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "packages": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "uniqueItems": true
+          },
+          "commands": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "uniqueItems": true
+          },
+          "capabilities": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "uniqueItems": true
+          },
+          "sessionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "phase": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "actionId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetCount",
+        "pathCount",
+        "candidateCount",
+        "confidence"
+      ],
+      "properties": {
+        "targetCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pathCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidateCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confidence": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    },
+    "requestHistory": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{16,128}$"
+      }
+    },
+    "lastRequestId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_.:-]{16,128}$"
+    },
+    "benchmarkSessionId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "benchmarkTransactionId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "benchmarkSessionHistory": {
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 128
+      }
+    },
+    "candidateActionId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "candidatePathId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "verifiedPlanId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "planContentDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "verifiedPlanStatus": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 32
+    },
+    "verifiedPlanRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "verifiedPlanHistory": {
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 128
+      }
+    }
+  }
+}

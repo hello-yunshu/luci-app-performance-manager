@@ -46,7 +46,8 @@ pairs={
 'target-ref.example.json':'target-ref.schema.json','topology-path.example.json':'topology-path.schema.json','transaction.example.json':'transaction.schema.json',
 'rill-ipc.example.json':'rill-ipc.schema.json','profile.schema.example.json':'profile.schema.json','persistence.example.json':'persistence.schema.json',
 'lock.example.json':'lock.schema.json','health.example.json':'health.schema.json','benchmark-session.example.json':'benchmark-session.schema.json',
-'companion-measurement.example.json':'companion-measurement.schema.json'}
+'companion-measurement.example.json':'companion-measurement.schema.json','authorization.example.json':'authorization.schema.json',
+'verified-plan.example.json':'verified-plan.schema.json','autonomy-task.example.json':'autonomy-task.schema.json'}
 for ex,sch in pairs.items():
     obj=load(ROOT/'schemas'/ex); schema=load(ROOT/'contracts'/sch)
     if obj is not None and schema is not None:
@@ -74,7 +75,7 @@ for m in ['ucode-mod-fs','ucode-mod-ubus','ucode-mod-uci','ucode-mod-rtnl','ucod
 core_pkg=re.search(r'define Package/performance-manager\n(.*?)\nendef',make,re.S)
 for forbidden in ['+rpcd','+luci-base','+performance-manager-rill']:
     if core_pkg and forbidden in core_pkg.group(1): fail(f'Core hard dependency forbidden: {forbidden}')
-required_ubus=['status','capabilities','topology','targets','paths','analyze','recommendations','transactions','locks','history','apply','confirm','rollback','benchmark_start','benchmark_status','benchmark_stop','rill_status','rill_refresh','diagnostics']
+required_ubus=['status','autonomy_task','autonomy_control','authorization_status','authorization_grant','authorization_change','verified_plan_status','verified_plan_create','verified_plan_approve','verified_plan_reject','verified_plan_apply','verified_plan_restore','capabilities','topology','targets','paths','analyze','recommendations','transactions','locks','history','apply','confirm','rollback','benchmark_start','benchmark_status','benchmark_stop','rill_status','rill_refresh','diagnostics']
 assert "cleanup: { args: rpc_args({ reason: 'string' }), call:" in core \
        and "cleanup_owned(req.args?.reason ?? 'package-remove')" in core, \
        'root-only ownership cleanup method/payload policy missing'

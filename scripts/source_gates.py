@@ -56,7 +56,7 @@ def forbidden_api_gates():
     ]
 
 schemas={p.name for p in (ROOT/'contracts').glob('*.schema.json')}
-required_schemas={'capability.schema.json','topology-path.schema.json','target-ref.schema.json','action.schema.json','persistence.schema.json','transaction.schema.json','lock.schema.json','health.schema.json','profile.schema.json','benchmark-session.schema.json','rill-ipc.schema.json'}
+required_schemas={'capability.schema.json','topology-path.schema.json','target-ref.schema.json','action.schema.json','persistence.schema.json','transaction.schema.json','lock.schema.json','health.schema.json','profile.schema.json','benchmark-session.schema.json','rill-ipc.schema.json','autonomy-task.schema.json'}
 phases={}
 phases['0']=gate('Contract Freeze',[
  ('all required formal schemas',required_schemas<=schemas),
@@ -64,7 +64,7 @@ phases['0']=gate('Contract Freeze',[
  ('full transaction states',all_tokens((ROOT/'contracts/transaction.schema.json').read_text(),['planned','locked','snapshotted','awaiting_confirm','rolled_back']))])
 phases['0'].update({'evidence':'structural: schema files + frozen contract fields present'})
 phases['1']=gate('Bootstrap',[(f'package {x}',(ROOT/'package'/x/'Makefile').exists()) for x in ['performance-manager','luci-app-performance-manager','performance-manager-rill','luci-app-performance-manager-all']]+[
- ('Core ubus daemon wiring','ubusmod.connect()' in CORE and 'conn.publish(UBUS_NAME' in CORE and 'rpc_args()' in CORE and 'call: function' in CORE),
+ ('Core ubus daemon wiring','const UBUS_CALL_TIMEOUT_SECONDS = 2;' in CORE and 'ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS)' in CORE and 'conn.publish(UBUS_NAME' in CORE and 'rpc_args()' in CORE and 'call: function' in CORE),
  ('full package is architecture-specific','PKGARCH:=all' not in BUNDLE_MAKE),
  ('full package depends on shared qualified Stable Runtime','+rill-runtime' in BUNDLE_MAKE and '$(1)/usr/bin/rill-runtime' not in BUNDLE_MAKE),
  ('full package does not embed Runtime','RILL_RUNTIME_BINARY' not in BUNDLE_MAKE),
@@ -85,7 +85,7 @@ phases['4']=gate('Policy / Compatibility',[
  ('integration detectors present',all_tokens(CORE,['openclash','sqm','qosify','mwan3','pbr','wireguard'])),('packet steering respect wiring',all_tokens(CORE,['packet_steering_capability','observe-respect'])),('compatibility function defined','function compatibility(' in CORE)])
 phases['4'].update({'evidence':'structural: detectors + compatibility function present'})
 phases['5']=gate('Transactions / Locks / Commit-confirm',[
- ('durable pending marker wiring',all_tokens(CORE,['pending_marker_path','pendingMarker'])),('deadline armed','deadlineMonotonicMs = monotonic_ms()' in CORE),('commit-confirm timer wiring',all_tokens(CORE,['arm_tx_timer','confirm-timeout'])),('same-boot crash rollback marker','core-crash-recovery' in CORE),('cross-boot no stale replay marker','boot-recovery-runtime-reset-no-stale-replay' in CORE),('stale rollback refusal marker','live-state-drift-refuses-stale-rollback' in CORE),('lock functions defined',all_tokens(CORE,['function acquire_locks','function release_locks'])),('ownership-safe cleanup wiring',all_tokens(CORE,['function cleanup_owned','runtimeLease','live-drift-preserved-intent-removed','runtime-restored-and-intent-removed'])),('fail-closed prerm on remove',all_tokens((ROOT/'package/performance-manager/Makefile').read_text(),['[ -x /usr/sbin/performance-manager.uc ] || exit 0',"grep -q '\"ok\":true'",'exit 1','start the service and retry removal'])),('stale benchmark lock recovery wiring',all_tokens(CORE,['function clean_stale_benchmark_locks('])),('benchmark lock release wiring',all_tokens(CORE,['release_benchmark_lock(','benchmark_fail_session(']))])
+ ('durable pending marker wiring',all_tokens(CORE,['pending_marker_path','pendingMarker'])),('deadline armed','deadlineMonotonicMs = monotonic_ms()' in CORE),('commit-confirm timer wiring',all_tokens(CORE,['arm_tx_timer','confirm-timeout'])),('same-boot crash rollback marker','core-crash-recovery' in CORE),('cross-boot no stale replay marker','boot-recovery-runtime-reset-no-stale-replay' in CORE),('stale rollback refusal marker','live-state-drift-refuses-stale-rollback' in CORE),('lock functions defined',all_tokens(CORE,['function acquire_locks','function release_locks'])),('ownership-safe cleanup wiring',all_tokens(CORE,['function cleanup_owned','runtimeLease','live-drift-preserved-intent-removed','runtime-restored-and-intent-removed'])),('fail-closed prerm on remove',all_tokens((ROOT/'package/performance-manager/Makefile').read_text(),['[ -x /usr/sbin/performance-manager.uc ] || exit 0',"grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'",'exit 1','start the service and retry removal'])),('stale benchmark lock recovery wiring',all_tokens(CORE,['function clean_stale_benchmark_locks('])),('benchmark lock release wiring',all_tokens(CORE,['release_benchmark_lock(','benchmark_fail_session(']))])
 phases['5'].update({'evidence':'structural: transaction/lock/cleanup wiring present; real transaction semantics are exercised by the runtime harness and uninstall/migration gates'})
 phases['6']=gate('Conservative',[
  ('safe allowlist ring declared',"SAFE_ACTIONS = [ 'nic.ring.floor' ]" in CONTRACTS),('ring readback/rollback wiring',all_tokens(CORE,['ring_restore','ring_matches','verification-failed'])),('policy replay ownership wiring',all_tokens(CORE,['pm_policy_replay','ownerTransactionId','replay_policies'])),('conservative auto-tick defined','function conservative_auto_tick(' in CORE)])
@@ -109,14 +109,40 @@ phases['9']=gate('Recommend',[
  ('learned advisory wiring',all_tokens(CORE,['learnedAdvisory','rill_advisory_get']))])
 phases['9'].update({'evidence':'structural: advisory wiring present; generate-advice behavior is gated by Rill availability (fail-closed when external runtime blocked).'})
 phases['10']=gate('Assisted Auto',[
- ('default off',"option assisted_auto '0'" in CFG),('double opt-in',all_tokens(CORE,["!= 'assisted'","bool_cfg('main.assisted_auto', false)"])),('maintenance + health gates wiring',all_tokens(CORE,['in_maintenance_window()','system_guard()'])),('unified smart selector before traffic gate',CORE.index("select_smart_action('assisted', actions, context)")<CORE.index('assisted_low_traffic(current, target_ref?.runtimeName ?? null)')),('target-specific low-traffic gate wiring',all_tokens(CORE,['assisted_low_traffic(current, runtime)','assisted-previous-','resolve_target(action.applyTarget)'])),('safe allowlist only','index(SAFE_ACTIONS, action.id)' in CORE)])
-phases['10'].update({'evidence':'structural: opt-in + traffic-gate wiring present'})
+ ('legacy defaults do not grant authority',"option assisted_auto '0'" in CFG and "option conservative_auto '0'" in CFG),
+ ('all autonomous side effects require scoped authorization',all_tokens(CORE,["authorization_allows('policy_auto_apply', 'smart_autopilot')","authorization_allows('temporary_experiments', 'smart_autopilot')"])),
+ ('legacy assisted scheduler is disabled',"state: 'superseded-by-autonomy-controller'" in CORE),
+ ('autopilot keeps maintenance and health gates',all_tokens(CORE,['function conservative_auto_tick(current)','in_maintenance_window()','system_guard()'])),
+ ('autopilot binds action and target',all_tokens(CORE,['authorization_allows(\'policy_auto_apply\', \'smart_autopilot\', action.id, action.applyTarget)','function authorization_allows(']))])
+phases['10'].update({'evidence':'structural: versioned explicit authorization gates all autonomous paths; OpenWrt authorization behavior is exercised by scripts/authorization_runtime_test.py'})
 phases['11']=gate('Platforms',[
  ('generic/hyperv/kvm detection',all_tokens(CORE,['hyperv','kvm','generic','hv_netvsc'])),('KVM/Proxmox compatibility guidance','kvmProxmoxCompatible' in CORE)])
 phases['11'].update({'evidence':'structural: platform detection present; real target hotplug/forwarding is target-only evidence'})
 phases['12']=gate('Companion',[
  ('v2 context envelope wiring',all_tokens(COMP,['pm-companion/v2','sessionId','phase','actionId','pathId','topologyGeneration','routeIdentity','capabilityHash'])),('no router mutation',all_tokens(COMP,['routerMutation','shell=False']) and 'shell=True' not in COMP),('Core ingest wiring',all_tokens(CORE,['pm-companion/v2','companion_evidence_valid','controlEvidence','candidateEvidence']))])
 phases['12'].update({'evidence':'structural: companion envelope + ingest wiring present'})
+phases['13']=gate('Autonomy Controller',[
+ ('durable current task schema and bounded request history',all_tokens(CORE,['AUTONOMY_TASK_SCHEMA_VERSION','autonomy_task_path()','requestHistory','while (length(task.requestHistory)>32) shift(task.requestHistory)'])),
+ ('Core-owned event and periodic scheduling',all_tokens(CORE,['function schedule_autonomy(reason)','autonomy_refresh_hook=schedule_autonomy','autonomy_interval=max(900,int_cfg(\'main.autonomy_interval\',1800))*1000'])),
+ ('telemetry and autonomy worker are decoupled',all_tokens(CORE,['function autonomy_worker_tick(reason)','function schedule_autonomy_worker()','schedule_autonomy_worker();']) and 'conservative_auto_tick(' not in CORE[CORE.index('function schedule_telemetry('):CORE.index('function rill_pending_outcome_count()')]),
+ ('read and CAS control RPCs',all_tokens(CORE,['autonomy_task: { args: rpc_args()','autonomy_control: { args: rpc_args','stale-autonomy-task-revision','authorizationSignature'])),
+ ('task control ACL is explicit',all_tokens((ROOT/'package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json').read_text(),['"autonomy_task"','"autonomy_control"'])),
+ ('candidate testing still requires scoped grants',all_tokens(CORE,["authorization_allows('temporary_experiments')","active_network_test_permission_required"]))])
+phases['13'].update({'evidence':'structural only: durable task/control wiring; runtime behavior needs OpenWrt package acceptance'})
+phases['14']=gate('Pinned Rill SDK staging',[
+ ('B02 audit is executed by the official SDK workflow',all_tokens((ROOT/'.github/workflows/build-openwrt.yml').read_text(),['audit_rill_sdk_staging.py','docs/rill-sdk-staging.json'])),
+ ('audit stages four PM recipes beside canonical VERSION/helper',all_tokens((ROOT/'scripts/audit_rill_sdk_staging.py').read_text(),['PM_RECIPES','package/VERSION','package/package-version.mk','recipe_version(stage'])),
+ ('pinned Rill recipes preserve literal versions and release',all_tokens((ROOT/'scripts/audit_rill_sdk_staging.py').read_text(),['parse_literal(runtime_make)','parse_literal(manager_make)','usesPmResolver']))])
+phases['14'].update({'evidence':'structural wiring; current pinned commit staging is exercised by scripts/audit_rill_sdk_staging.py against the external repository'})
+# B06 is a deterministic metadata gate, not runtime evidence. Keep it on the
+# source-gate path so version/schema/footer drift fails the same CI/local gate
+# that checks package wiring.
+release_consistency = subprocess.run(
+    [sys.executable, str(ROOT/'scripts/check_release_consistency.py'), '--repo', str(ROOT)],
+    cwd=ROOT, capture_output=True, text=True)
+phases['15']=gate('Release / Version / Schema Consistency',[
+ ('B06 source metadata consistency checker passes',release_consistency.returncode == 0)])
+phases['15'].update({'evidence':release_consistency.stdout.strip() or release_consistency.stderr.strip()})
 for n in phases:
     phases[n]['verificationLayer']='structural-source'
 report={'planningBaseline':'external Rill Runtime v3 migration','scope':'structural-source-only','forbiddenApi':forbidden_api_gates(),'phases':phases,'allPassed':all(x['status']=='pass' for x in phases.values()) and all(ok for _,ok in forbidden_api_gates()),'note':'These gates are STRUCTURAL evidence only: file/schema/function-wiring presence plus ownership/tooling policy guards. They do NOT prove complex behavior is correct. Real behavior is verified by the generic Runtime v3 subprocess integration, LuCI render smoke, Remote OpenWrt SDK build, and exact APK metadata validation. Target build/runtime/virtualization/forwarding/soak gates are tracked separately.'}

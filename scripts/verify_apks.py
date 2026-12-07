@@ -32,12 +32,20 @@ Usage:
   python3 scripts/verify_apks.py <sdk_dir> <expected_version> <arch> [rill_runtime_version]
 """
 from __future__ import annotations
-import gzip, hashlib, io, json, os, struct, subprocess, sys, tarfile, tempfile, zlib
+import gzip, hashlib, io, json, os, re, struct, subprocess, sys, tarfile, tempfile, zlib
 from pathlib import Path
+from source_identity import source_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY_SPLIT_PACKAGES = ('luci-app-performance-manager', 'performance-manager-rill')
 ALL_IN_ONE = 'luci-app-performance-manager-all'
+VERSIONED_PM_PACKAGES = frozenset((
+    'performance-manager', 'luci-app-performance-manager',
+    'performance-manager-rill', ALL_IN_ONE,
+))
+NATIVE_TARGET_POLICY = json.loads(
+    (ROOT / 'contracts/openwrt-native-targets.json').read_text()
+).get('targets', [])
 EXPECTED = (
     'performance-manager',
     'rill-runtime',
@@ -45,13 +53,152 @@ EXPECTED = (
 )
 
 
-def expects_legacy_split(arch, pkgtype):
-    """The OpenWrt x86/64 APK composition gate still exercises old split installs."""
-    return arch == 'x86_64' and pkgtype == 'apk'
+def expects_legacy_split(arch, pkgtype, openwrt_version=None):
+    """Read split-package applicability from the checked-in target contract."""
+    matching = [row for row in NATIVE_TARGET_POLICY
+                if row.get('packageArch') == arch
+                and row.get('packageManagerFormat') == pkgtype
+                and (openwrt_version is None or row.get('openwrtVersion') == openwrt_version)]
+    if not matching:
+        raise ValueError(f'no native-target policy for {openwrt_version or "any release"}:{arch}:{pkgtype}')
+    policies = {row.get('legacySplitComposition') for row in matching}
+    if len(policies) != 1 or not policies <= {'required', 'not-required-by-target-contract'}:
+        raise ValueError(f'invalid or ambiguous legacy split policy for {arch}:{pkgtype}')
+    return policies == {'required'}
 
 
-def expected_packages(arch, pkgtype):
-    return EXPECTED + (LEGACY_SPLIT_PACKAGES if expects_legacy_split(arch, pkgtype) else ())
+def expected_packages(arch, pkgtype, openwrt_version=None):
+    return EXPECTED + (LEGACY_SPLIT_PACKAGES
+                       if expects_legacy_split(arch, pkgtype, openwrt_version) else ())
+
+
+# Optional PM artifacts are explicitly recognized and verified when staged,
+# but are not part of the canonical package set for every target. In
+# particular, the local loopback endpoint is an opt-in package and must not
+# silently become a requirement for unrelated architectures or package feeds.
+OPTIONAL_PM_PACKAGES = {
+    'performance-manager-loopback-endpoint': {
+        'depends': {'performance-manager-core', 'python3-light', 'python3-ctypes', 'iperf3', 'iputils-ping'},
+        'architectures': {'noarch', 'all'},
+        'payloads': {
+            '/usr/sbin/performance-manager-loopback-endpoint': ROOT / 'package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint',
+            '/usr/libexec/performance-manager-loopback/pm_companion_agent.py': ROOT / 'package/performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py',
+        },
+    },
+}
+
+
+def expected_optional_pkgver(name, expected_version):
+    recipe = ROOT / 'package' / name / 'Makefile'
+    text = recipe.read_text(encoding='utf-8')
+    releases = re.findall(r'(?m)^PKG_RELEASE:=(\d+)\s*$', text)
+    if len(releases) != 1:
+        raise ValueError(f'{name}: expected exactly one numeric PKG_RELEASE in {recipe}')
+    return f'{expected_version}-r{releases[0]}'
+
+
+def expected_pm_pkgver(name, expected_version):
+    """Resolve the exact package release from the checked-out PM recipe."""
+    if name not in VERSIONED_PM_PACKAGES:
+        raise ValueError(f'{name}: no repository-owned PM package recipe')
+    recipe = ROOT / 'package' / name / 'Makefile'
+    text = recipe.read_text(encoding='utf-8')
+    releases = re.findall(r'(?m)^PKG_RELEASE:=(\d+)\s*$', text)
+    if len(releases) != 1:
+        raise ValueError(f'{name}: expected exactly one numeric PKG_RELEASE in {recipe}')
+    return f'{expected_version}-r{releases[0]}'
+
+
+def verify_optional_pm_artifacts(by_name, pkgtype, expected_version):
+    """Verify recognized optional PM artifacts without making them required."""
+    records, failures = {}, []
+    for name, contract in OPTIONAL_PM_PACKAGES.items():
+        found = by_name.get(name, [])
+        if not found:
+            records[name] = {'status': 'optional-not-built', 'optional': True}
+            continue
+        if len(found) > 1:
+            files = [item[0].name for item in found]
+            failures.append(f'{name}: multiple {pkgtype.upper()}s resolve to pkgname=={name}: {", ".join(files)}')
+            records[name] = {'status': 'duplicate', 'optional': True, 'files': files}
+            continue
+
+        package, meta = found[0]
+        name_ok = meta.get('pkgname') == name
+        pkgver = meta.get('pkgver', '')
+        pkgarch = meta.get('arch', '')
+        deps = meta.get('depend', [])
+        if not isinstance(deps, list):
+            deps = [deps]
+        missing_deps = sorted(contract['depends'] - set(deps))
+        expected_pkgver = expected_optional_pkgver(name, expected_version)
+        version_ok = pkgver == expected_pkgver
+        arch_ok = pkgarch in contract['architectures']
+        deps_ok = not missing_deps
+        package_sha = sha256(package)
+        hash_ok = valid_sha256(package_sha)
+        payloads = {}
+        payloads_ok = True
+        for install_path, source_path in contract.get('payloads', {}).items():
+            payload = package_file_content(package, install_path)
+            source_sha = sha256(source_path) if source_path.is_file() else None
+            payload_sha = hashlib.sha256(payload).hexdigest() if payload is not None else None
+            matches = payload is not None and source_sha is not None and payload_sha == source_sha
+            payloads[install_path] = {
+                'status': 'match' if matches else ('missing' if payload is None else 'mismatch'),
+                'sourceSha256': source_sha,
+                'packageSha256': payload_sha,
+            }
+            if not matches:
+                payloads_ok = False
+                failures.append(f'{name}: {install_path} does not match current repository payload')
+        if not name_ok:
+            failures.append(f'{name}: pkgname {meta.get("pkgname")!r} != expected {name!r}')
+        if not version_ok:
+            failures.append(f'{name}: pkgver {pkgver!r} != expected {expected_pkgver!r}')
+        if not arch_ok:
+            failures.append(f'{name}: arch {pkgarch!r} is not package independent')
+        if missing_deps:
+            failures.append(f'{name}: required dependencies missing: {", ".join(missing_deps)}')
+        if not hash_ok:
+            failures.append(f'{name}: artifact SHA256 could not be computed')
+        records[name] = {
+            'status': 'ok' if name_ok and version_ok and arch_ok and deps_ok and hash_ok and payloads_ok else 'mismatch',
+            'optional': True,
+            'filename': package.name,
+            'sha256': package_sha,
+            'pkgname': name,
+            'pkgver': pkgver,
+            'arch': pkgarch,
+            'depends': deps,
+            'requiredDepends': sorted(contract['depends']),
+            'missingDepends': missing_deps,
+            'installedPayload': payloads,
+        }
+    return records, failures
+
+
+def unexpected_prefix_packages(by_name, expected):
+    """Return unknown PM-prefix package artifacts; exact optional names pass."""
+    expected = set(expected)
+    collisions = []
+    for name, entries in by_name.items():
+        if name in expected or name in SHARED_DEPENDENCIES or name in OPTIONAL_PM_PACKAGES:
+            continue
+        if any(name.startswith(prefix + '-') or name.startswith(prefix + '_') for prefix in expected):
+            collisions.extend(package.name for package, _meta in entries)
+    return sorted(collisions)
+
+
+def has_pm_artifact_prefix(filename, expected):
+    stem = Path(filename).stem
+    prefixes = set(expected) | set(OPTIONAL_PM_PACKAGES)
+    return any(stem.startswith(prefix + '-') or stem.startswith(prefix + '_')
+               for prefix in prefixes)
+
+
+def valid_sha256(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
 
 # Built from the pinned Rill repository as the all-in-one glue dependency. It
 # is not a PM-owned package but the Stable gate installs it from the same build
@@ -639,18 +786,24 @@ def main(argv):
         print(f'FAIL: no .{pkgtype} files found in SDK tree', file=sys.stderr)
         return 1
 
+    openwrt_version = os.environ.get('OPENWRT_VERSION')
+    expected = expected_packages(arch, pkgtype, openwrt_version)
     # Index each package format by its authoritative control metadata.
     by_name = {}
+    unidentified_prefix_artifacts = []
     for apk in packages:
         meta = package_pkginfo(apk)
         name = (meta or {}).get('pkgname')
         if not name:
             print(f'WARN: {apk.name} has no usable package identity; treating as non-package', file=sys.stderr)
+            if has_pm_artifact_prefix(apk.name, expected):
+                unidentified_prefix_artifacts.append(apk)
             continue
         by_name.setdefault(name, []).append((apk, meta))
 
     report = {'schemaVersion': 2, 'contract': f'{pkgtype}-exact-verification',
               'pmCommitSha': _pm_commit(),
+              'sourceTree': source_identity(ROOT),
               'openwrtVersion': os.environ.get('OPENWRT_VERSION'),
               'expectedVersion': expected_version,
               'rillRuntimeVersion': rill_runtime_version,
@@ -658,7 +811,6 @@ def main(argv):
     failures = []
 
     split_runtime_sha = None
-    expected = expected_packages(arch, pkgtype)
     for name in expected:
         found = by_name.get(name, [])
         if not found:
@@ -677,20 +829,26 @@ def main(argv):
         if not isinstance(deps, list):
             deps = [deps]
         _, missing_deps = dependency_check(name, deps)
-        # pkgver is "<version>-r<release>"; the version part must equal the repo
-        # version (e.g. 1.0.0_rc10) so a stale candidate can never pass.
-        ver_part = pkgver.split('-r')[0]
-        package_version = rill_runtime_version if name == 'rill-runtime' else expected_version
+        # The full PM pkgver, including the release suffix, must match its
+        # checked-out recipe. Checking only the semantic version allowed stale
+        # split packages (for example r15 while the recipe was r16) to pass.
+        expected_pkgver = (expected_pm_pkgver(name, expected_version)
+                           if name in VERSIONED_PM_PACKAGES else rill_runtime_version)
+        # The external Stable Runtime has its own independent package release
+        # cadence; the caller pins its semantic Runtime version and the report
+        # binds the selected artifact by SHA256.
+        pkgver_ok = (pkgver == expected_pkgver if name in VERSIONED_PM_PACKAGES
+                     else pkgver.split('-r', 1)[0] == expected_pkgver)
         # Core and the legacy split packages are noarch. The full package
         # keeps the architecture of the SDK target used for distribution.
         arch_ok = (pkgarch in ('noarch', 'all') if name in ARCH_INDEPENDENT else pkgarch == arch)
-        if ver_part != package_version:
-            failures.append(f'{name}: pkgver {pkgver!r} != expected {package_version!r}')
+        if not pkgver_ok:
+            failures.append(f'{name}: pkgver {pkgver!r} does not match expected {expected_pkgver!r}')
         if not arch_ok:
             failures.append(f'{name}: arch {pkgarch!r} != expected {arch!r}')
         if missing_deps:
             failures.append(f'{name}: required dependencies missing: {", ".join(missing_deps)}')
-        identity_ok = ver_part == package_version and arch_ok and not missing_deps
+        identity_ok = pkgver_ok and arch_ok and not missing_deps
         report['packages'][name] = {
             'status': 'ok' if identity_ok else 'mismatch',
             'filename': apk.name,
@@ -750,7 +908,7 @@ def main(argv):
                         installed_bytes = apk_payload.replace(
                             b'@PKG_FULL_VERSION@', pkgver.encode('utf-8'))
                         installed_bytes = installed_bytes.replace(
-                            b'@PKG_VERSION@', ver_part.encode('utf-8'))
+                            b'@PKG_VERSION@', expected_pkgver.split('-r', 1)[0].encode('utf-8'))
                         payload_rec['expectedPostInstallSha256'] = hashlib.sha256(
                             installed_bytes).hexdigest()
                         payload_rec['postInstallTransform'] = (
@@ -823,6 +981,22 @@ def main(argv):
                 failures.append(f'{name}: must not own the shared Runtime payload')
         print(f"OK {name}: {apk.name} pkgver={pkgver} arch={pkgarch} sha256={report['packages'][name]['sha256']}")
 
+    # Optional PM packages do not change the target's canonical package list,
+    # but any staged instance must be the exact package contract for this
+    # source/version. This also records its immutable artifact hash.
+    optional_records, optional_failures = verify_optional_pm_artifacts(
+        by_name, pkgtype, expected_version)
+    report['packages'].update(optional_records)
+    failures.extend(optional_failures)
+    for package in unidentified_prefix_artifacts:
+        failures.append(f'{package.name}: PM-prefix artifact has invalid or unreadable package metadata')
+        for optional_name in OPTIONAL_PM_PACKAGES:
+            if has_pm_artifact_prefix(package.name, (optional_name,)):
+                report['packages'][optional_name] = {
+                    'status': 'invalid-metadata', 'optional': True,
+                    'filename': package.name, 'sha256': sha256(package),
+                }
+
     for name in sorted(SHARED_DEPENDENCIES):
         found = by_name.get(name, [])
         if not found:
@@ -846,19 +1020,14 @@ def main(argv):
             'arch': meta.get('arch', ''),
         }
 
-    # Reject any stray APK that is not one of the expected packages but
-    # shares a prefix (e.g. a leftover old artifact) — better to be strict.
+    # Reject any unknown package artifact that shares a PM package prefix.
+    # Explicitly recognized optional PM artifacts are verified above and do
+    # not become part of EXPECTED or target split-composition policy.
     # rill-runtime-manager is a legitimate shared dependency staged by the
     # workflow alongside the qualified Runtime, not a PM artifact.
-    extra = []
-    for apk in sorted(packages):
-        meta = package_pkginfo(apk)
-        name = (meta or {}).get('pkgname')
-        if name and name not in expected and name not in SHARED_DEPENDENCIES \
-                and any(name.startswith(p + '-') or name.startswith(p + '_') for p in expected):
-            extra.append(apk.name)
+    extra = unexpected_prefix_packages(by_name, expected)
     if extra:
-            failures.append(f'unexpected prefix-colliding {pkgtype.upper()}s present: {", ".join(extra)}')
+        failures.append(f'unexpected prefix-colliding {pkgtype.upper()}s present: {", ".join(extra)}')
 
     report['verdict'] = 'PASS' if not failures else 'FAIL'
     report['failures'] = failures

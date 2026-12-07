@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -14,6 +15,14 @@ CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.u
 
 
 class SmartDecisionTests(unittest.TestCase):
+    def test_validated_outcome_drift_math_has_no_undeclared_globals(self):
+        # ucode has no bare sqrt() global; the stdout runtime raised
+        # "Reference error: access to undeclared variable sqrt" on the fourth
+        # validated outcome. The drift threshold must stay on pure operators.
+        self.assertIsNone(re.search(r"(?<![\w.])sqrt\s*\(", CORE))
+        drift = CORE[CORE.index("function smart_record_validated_outcome"):CORE.index("function smart_record_action_event")]
+        self.assertEqual(drift.count("** 0.5"), 2)
+
     def setUp(self):
         self.actions = [
             {"id": "pm.noop", "executionAuthority": "none", "risk": "none"},
@@ -21,11 +30,12 @@ class SmartDecisionTests(unittest.TestCase):
             {"id": "network.backlog", "executionAuthority": "benchmark", "risk": "benchmark"},
         ]
 
-    def test_unified_selector_is_in_both_auto_paths(self):
+    def test_unified_selector_is_in_authorized_auto_path_only(self):
         self.assertIn("function select_smart_action(mode, candidates, context, runtime_status)", CORE)
-        self.assertIn("select_smart_action('assisted', actions, context)", CORE)
         self.assertIn("select_smart_action('conservative', actions, context)", CORE)
-        self.assertNotIn("let action = actions[0];", CORE[CORE.index("function assisted_auto_tick"):CORE.index("function benchmark_active")])
+        assisted = CORE[CORE.index("function assisted_auto_tick"):CORE.index("function benchmark_active")]
+        self.assertIn("superseded-by-autonomy-controller", assisted)
+        self.assertNotIn("candidate_actions()", assisted)
         self.assertNotIn("let action = actions[0];", CORE[CORE.index("function conservative_auto_tick"):CORE.index("function analysis_report")])
 
     def test_ready_rill_selects_second_action_with_exact_decision(self):
@@ -101,12 +111,31 @@ class SmartDecisionTests(unittest.TestCase):
             result = select_smart_action("conservative", self.actions, rill_state="available", learning=stage,
                                          confidence=0.99, ranking=[], selected_action_id="nic.ring.floor", decision_id="d")
             self.assertEqual(result.source, "core-fallback")
+            self.assertEqual(result.selected_action_id, "pm.noop")
         result = select_smart_action("conservative", self.actions, rill_state="available", learning="ready",
                                      confidence=0.30, ranking=[], selected_action_id="nic.ring.floor", decision_id="d")
         self.assertEqual(result.reason, "confidence-below-policy")
         result = select_smart_action("conservative", self.actions, rill_state="available", learning="ready",
                                      confidence=0.90, ranking=[], selected_action_id="missing", decision_id="d")
         self.assertEqual(result.reason, "rill-selected-candidate-not-legal")
+
+    def test_cold_rill_only_uses_the_explicit_provider_backed_repair(self):
+        ring_repair = {
+            "id": "nic.ring.floor", "applyTarget": "nic:device:eth0", "evaluationPaths": ["path:lan-to-wan"],
+            "executionAuthority": "safe-direct", "risk": "safe", "requiresBenchmark": False,
+            "reason": "Hyper-V hv_netvsc ring is below the conservative 1024 floor while hardware maximum supports it.",
+            "params": {"rxFloor": 1024, "txFloor": 512},
+            "persistenceClass": "pm_policy_replay", "commitPolicy": "policy_replay_on_accept",
+        }
+        result = select_smart_action("conservative", [ring_repair], rill_state="unavailable", learning="cold",
+                                     confidence=0.0, ranking=[])
+        self.assertEqual(result.selected_action_id, "nic.ring.floor")
+        self.assertEqual(result.source, "core-fallback")
+        self.assertEqual(result.reason, "deterministic-core-fallback")
+        unsafe_generic = dict(ring_repair, reason="generic safe candidate")
+        result = select_smart_action("conservative", [unsafe_generic], rill_state="unavailable", learning="cold",
+                                     confidence=0.0, ranking=[])
+        self.assertEqual(result.selected_action_id, "pm.noop")
 
     def test_noop_and_benchmark_are_not_direct_apply(self):
         result = select_smart_action("assisted", self.actions, rill_state="available", learning="ready",
@@ -231,16 +260,51 @@ class SmartDecisionTests(unittest.TestCase):
     def test_production_core_runtime_harness_is_wired_to_real_chain(self):
         driver = (ROOT / "tools/docker-validate/harness/production_core_rill_test.uc.frag").read_text()
         runner = (ROOT / "scripts/production_core_rill_integration.py").read_text()
+        command_helper = (ROOT / "scripts/runtime_test_command.py").read_text()
+        container_executor = (ROOT / "scripts/docker_runtime_executor.py").read_text()
         for token in ["rill_observe", "select_smart_action", "apply_action", "smart_context_stats", "cpu_interval", "build_reward", "PRODUCTION_CORE_EVIDENCE"]:
             self.assertIn(token, driver)
         for token in ["preview-serve", "Runtime executable", "docker", "production_core_rill_test.uc", "pm<->rill-core-integration", "features_a", "features_b"]:
             self.assertIn(token, runner)
-        self.assertIn('state.parent}:/tmp/pm-production-runtime:rw', runner)
+
+        # Evidence hashes the exact host APK payload, while the WSL bridge runs
+        # the installed OpenWrt Runtime with a real `docker exec` call.
+        self.assertIn('"runtimeSha256": hashlib.sha256(binary.read_bytes()).hexdigest()', runner)
+        self.assertIn('RILL_TEST_DOCKER_CONTAINER', command_helper)
+        self.assertIn('"--host-runtime", str(binary)', command_helper)
+        self.assertIn('"docker", "exec", "-i", opts.container, opts.installed_runtime', container_executor)
+        self.assertIn('"--installed-runtime"', container_executor)
+
+        # State bridges through a temporary file around each real Runtime
+        # request, and the production Core harness gets a writable directory
+        # mount (atomic rename requires it) plus read-only payload mounts.
+        self.assertIn('state_path.is_file()', container_executor)
+        self.assertIn('f"cat > {container_state}"', container_executor)
+        self.assertIn('"docker", "exec", opts.container, "cat", container_state', container_executor)
+        self.assertIn('state_path.write_bytes(copy_back.stdout)', container_executor)
+        self.assertIn('f"{state.parent.resolve()}:/tmp/pm-production-runtime:rw"', runner)
+        self.assertIn('f"{harness_copy}:/tmp/production_core_rill_test.uc:ro"', runner)
+        self.assertIn('f"{runtime_binary.resolve()}:/usr/bin/rill-runtime:ro"', runner)
+        self.assertIn('"--entrypoint", "/usr/bin/ucode"', runner)
         self.assertNotIn('state}:/tmp/pm-production-runtime-state.json:rw', runner)
         self.assertIn('/tmp/pm-production-runtime/runtime-state.json', driver)
         self.assertIn('expected_unprivileged_exit', runner)
         self.assertIn('harnessExitCode', runner)
         self.assertIn('exploration', runner)
+
+        # The real Core harness must remain fail-closed at low confidence,
+        # then exercise the learned candidate through the Core transaction.
+        self.assertIn("_production_selection.selectedActionId == 'pm.noop'", driver)
+        self.assertIn("'rill-warming', 'confidence-below-policy'", driver)
+        self.assertIn("'no transaction is created without a validated Runtime decision'", driver)
+        self.assertIn("apply_action({ actionId: 'nic.ring.floor', target: 'NIC-B', executionSource: 'rill-advisory'", driver)
+        self.assertIn("'production transaction completes through Core safety path'", driver)
+        self.assertIn('"selectionReason"', runner)
+        self.assertIn('"transactionCandidateId"', runner)
+        self.assertIn('"transactionApplyTarget"', runner)
+        self.assertIn('"transactionEvaluationPaths"', runner)
+        self.assertIn('ranked_evidence.get("transactionApplyTarget") == "NIC-B"', runner)
+        self.assertIn('ranked_evidence.get("transactionEvaluationPaths") == ["WAN-B"]', runner)
 
     def test_runtime_state_generation_reads_the_performance_manager_partition(self):
         self.assertIn("type(snapshot.partitions) != 'array'", CORE)
@@ -250,6 +314,24 @@ class SmartDecisionTests(unittest.TestCase):
     def test_apply_action_can_resolve_exact_selector_context_in_ucode(self):
         self.assertLess(CORE.index("function smart_selector_context()"), CORE.index("function apply_action(msg)"))
 
+    def test_read_only_recommendations_drop_advisory_when_selector_mode_changes(self):
+        getter_start = CORE.index("function rill_advisory_get()")
+        getter_end = CORE.index("function rill_context_key_observe()", getter_start)
+        getter = CORE[getter_start:getter_end]
+        mode_guard = getter.index("a.selectorMode ?? null) != active_selector_mode()")
+        self.assertLess(mode_guard, getter.index("rill_available_actions(a.selectorMode)"))
+        self.assertIn("{ rill_advisory = null; return null; }", getter[mode_guard:])
+
+        recommendation_start = CORE.index("function recommendations(allow_observe)")
+        recommendation_end = CORE.index("/* `apk list -I`", recommendation_start)
+        projection = CORE[recommendation_start:recommendation_end]
+        self.assertIn("rill_advisory_live = rill_advisory_get()", projection)
+        self.assertIn("learnedAdvisory: rill_advisory_live ? [rill_advisory_live] : []", projection)
+        driver = (ROOT / "tools/docker-validate/harness/production_core_rill_test.uc.frag").read_text()
+        self.assertIn("let _mode_projection = recommendations(false)", driver)
+        self.assertIn("length(_mode_projection.learnedAdvisory ?? []) == 0", driver)
+        self.assertIn("_mode_projection.rillObservation == null", driver)
+
     def test_conservative_runtime_ranking_is_scoped_to_safe_actions(self):
         self.assertIn("function rill_available_actions(mode)", CORE)
         self.assertIn("if (mode == 'conservative') return out;", CORE)
@@ -257,6 +339,17 @@ class SmartDecisionTests(unittest.TestCase):
         self.assertIn("exact-decision-context-mismatch", CORE)
         gate = (ROOT / "scripts/openwrt-target-gate.sh").read_text()
         self.assertNotIn("actions[0]", gate)
+
+    def test_rill_never_ranks_benchmark_actions_without_a_trusted_endpoint(self):
+        # A single-NIC box still exposes path:lan-to-wan, so Rill could rank
+        # fastpath.* first and steer autonomy into an endpoint it can never
+        # measure. Ranking must consult endpoint capability before advertising.
+        start = CORE.index("function rill_available_actions(mode)")
+        end = CORE.index("function rill_advisory_get()", start)
+        body = CORE[start:end]
+        self.assertIn("benchmark_endpoint_capability(b.evaluationSemantics, path_id)", body)
+        self.assertLess(body.index("benchmark_endpoint_capability"), body.index("benchmark_provider_plan(b.id, path_id)"))
+        self.assertIn("if (!endpoint.ok) continue;", body)
 
     def test_current_config_has_one_runtime_binary_key(self):
         config = (ROOT / "package/performance-manager/files/etc/config/performance-manager").read_text()

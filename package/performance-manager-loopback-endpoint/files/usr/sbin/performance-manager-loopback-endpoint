@@ -1,0 +1,371 @@
+#!/usr/bin/python3
+"""One-shot, Core-bound localhost benchmark worker; no configurable target."""
+from __future__ import annotations
+
+import json
+import ctypes
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+UBUS = next((p for p in ("/sbin/ubus", "/bin/ubus", "/usr/bin/ubus") if os.path.exists(p)), "/sbin/ubus")
+COMPANION = "/usr/libexec/performance-manager-loopback/pm_companion_agent.py"
+HOST = "127.0.0.1"
+PORT = 55231
+MAX_SECONDS = 3
+MAX_BANDWIDTH_MBPS = 10
+PARALLEL = 1
+LATENCY_SAMPLES = 8
+LATENCY_INTERVAL_MS = 1000
+RUN_TIMEOUT_SECONDS = 90
+POLL_SECONDS = 0.5
+
+children: list[subprocess.Popen[str]] = []
+stopping = False
+
+
+def install_parent_death_signal(expected_parent: int) -> None:
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.restype = ctypes.c_int
+    if libc.prctl(ctypes.c_int(1), ctypes.c_ulong(signal.SIGTERM), ctypes.c_ulong(0),
+                  ctypes.c_ulong(0), ctypes.c_ulong(0)) != 0:  # PR_SET_PDEATHSIG
+        raise OSError(ctypes.get_errno(), "prctl(PR_SET_PDEATHSIG) failed")
+    if os.getppid() != expected_parent:
+        raise RuntimeError("process-parent-exited-before-child-setup")
+
+
+def child_parent_death_setup(expected_parent: int):
+    def setup() -> None:
+        signal.pthread_sigmask(signal.SIG_SETMASK, set())
+        install_parent_death_signal(expected_parent)
+    return setup
+
+
+def rpc(method: str, payload: dict | None = None, timeout: float = 3.0) -> dict:
+    argv = [UBUS, "call", "performance-manager", method]
+    if payload is not None:
+        argv.append(json.dumps(payload, separators=(",", ":")))
+    cp = spawn_tracked(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       text=True, start_new_session=True)
+    try:
+        stdout, stderr = cp.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(cp.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            stdout, stderr = cp.communicate(timeout=1)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(cp.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = cp.communicate(timeout=1)
+        raise RuntimeError(f"ubus-{method}-timeout")
+    finally:
+        if cp in children:
+            children.remove(cp)
+    if cp.returncode:
+        raise RuntimeError(f"ubus-{method}-failed:{cp.returncode}:{stderr[-256:]}")
+    value = json.loads(stdout)
+    if not isinstance(value, dict):
+        raise RuntimeError(f"ubus-{method}-invalid-response")
+    return value
+
+
+def rpc_guarded(method: str, payload: dict | None = None, timeout: float = 3.0,
+                attempts: int = 3) -> dict:
+    """Bounded retry for read-only guard calls.
+
+    The Core is a single-threaded uloop daemon and the measurement itself is
+    CPU-heavy (iperf3 + the companion agent + latency pings), so a guard read
+    can occasionally miss its deadline on a loaded or emulated host.  One
+    `ubus-...-timeout` used to abort an otherwise valid session.  Terminal
+    authorization or binding failures are never retried here: they are raised
+    by the caller's validation, not by this transport helper.
+    """
+    for attempt in range(attempts):
+        try:
+            return rpc(method, payload, timeout=timeout)
+        except RuntimeError as exc:
+            if "timeout" not in str(exc) or attempt == attempts - 1:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+    raise RuntimeError(f"ubus-{method}-timeout")
+
+
+def terminate_children() -> None:
+    for child in list(children):
+        if child.poll() is None:
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    deadline = time.monotonic() + 2
+    for child in list(children):
+        if child.poll() is None:
+            try:
+                child.wait(timeout=max(0.1, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                child.wait(timeout=1)
+        if child in children:
+            children.remove(child)
+
+
+def on_signal(_signum: int, _frame: object) -> None:
+    global stopping
+    stopping = True
+    terminate_children()
+
+
+def spawn_tracked(argv: list[str], **kwargs: object) -> subprocess.Popen[str]:
+    # Defer TERM/INT delivery across Popen+registration so the handler can
+    # never miss a just-created child between fork and children.append().
+    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
+    try:
+        kwargs.setdefault("preexec_fn", child_parent_death_setup(os.getpid()))
+        child = subprocess.Popen(argv, **kwargs)
+        children.append(child)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+    if stopping:
+        terminate_children()
+        raise RuntimeError("endpoint-stopped-during-process-launch")
+    return child
+
+
+def iperf_server_argv() -> list[str]:
+    return ["/usr/bin/iperf3", "-s", "-1", "-J", "-B", HOST, "-p", str(PORT)]
+
+
+def companion_client_argv(session: dict, phase: str, session_id: str) -> list[str]:
+    """Build the fixed local-only request; there is intentionally no target input."""
+    return [
+        "/usr/bin/python3", COMPANION, "client", "--host", HOST,
+        "--role", "router-local-client", "--session-id", session_id,
+        "--phase", phase, "--action-id", str(session.get("actionId", "")),
+        "--path-id", "path:local-endpoint",
+        "--topology-generation", str(session.get("topologyGeneration", 0)),
+        "--route-identity", str(session.get("routeIdentity", "")),
+        "--capability-hash", str(session.get("capabilityHash", "")),
+        "--port", str(PORT), "--seconds", str(MAX_SECONDS),
+        "--latency-samples", str(LATENCY_SAMPLES),
+        "--latency-interval-ms", str(LATENCY_INTERVAL_MS),
+        "--parallel", str(PARALLEL), "--max-bandwidth-mbps", str(MAX_BANDWIDTH_MBPS),
+        "--timeout-slack", "5",
+    ]
+
+
+def unwrap_task(response: dict) -> dict:
+    task = response.get("task", response)
+    if not isinstance(task, dict):
+        raise RuntimeError("autonomy-task-missing")
+    return task
+
+
+def authorization_allows_measurement(auth: dict, session: dict) -> None:
+    """Fail closed unless the active grant still authorizes this exact session.
+
+    Smart Approval is the 30-minute temporary-experiment grant.  Smart
+    Autopilot is the autonomous grant and must additionally carry
+    policy_auto_apply and name this exact action and target.  Refusing
+    Autopilot outright (the previous behaviour) killed every autonomous
+    session the controller had just legitimately started.
+    """
+    if auth.get("status") != "active":
+        raise RuntimeError("authorization-inactive")
+    session = session or {}
+    mode = auth.get("mode")
+    if mode not in ("smart_approval", "smart_autopilot"):
+        raise RuntimeError("authorization-mode-unsupported")
+    scopes = auth.get("scopes") or []
+    if "temporary_experiments" not in scopes:
+        raise RuntimeError("temporary-experiment-scope-missing")
+    if mode == "smart_autopilot":
+        if "policy_auto_apply" not in scopes:
+            raise RuntimeError("autopilot-policy-scope-missing")
+        if session.get("actionId") not in (auth.get("actionIds") or []):
+            raise RuntimeError("autopilot-action-not-granted")
+        target = session.get("authorizationTargetRef") or session.get("applyTarget")
+        if target not in (auth.get("targetRefs") or []):
+            raise RuntimeError("autopilot-target-not-granted")
+
+
+def current_binding(session_id: str, instance_id: str, core_pid: int, initial: dict) -> tuple[dict, dict, dict]:
+    if os.getppid() != core_pid:
+        raise RuntimeError("core-parent-exited")
+    status = rpc_guarded("status")
+    task = unwrap_task(rpc_guarded("autonomy_task"))
+    auth = rpc_guarded("authorization_status")
+    session_reply = rpc_guarded("benchmark_status", {"sessionId": session_id})
+    session = session_reply.get("session")
+    if status.get("coreInstanceId") != instance_id:
+        raise RuntimeError("core-restarted")
+    if task.get("taskId") != initial.get("autonomyTaskId") or task.get("benchmarkSessionId") != session_id:
+        raise RuntimeError("autonomy-task-session-drift")
+    if task.get("status") in ("paused", "cancelled", "intervention_required", "blocked", "waiting_permission"):
+        raise RuntimeError("autonomy-task-no-longer-runnable")
+    authorization_allows_measurement(auth, session)
+    if auth.get("grantId") != initial.get("authorization", {}).get("grantId") or auth.get("revision") != initial.get("authorization", {}).get("revision"):
+        raise RuntimeError("authorization-binding-drift")
+    if not isinstance(session, dict) or session.get("sessionId") != session_id:
+        raise RuntimeError("benchmark-session-missing")
+    for key in ("autonomyTaskId", "executionSource", "authorization", "evaluationSemantics", "evaluationPath"):
+        if session.get(key) != initial.get(key):
+            raise RuntimeError(f"benchmark-session-binding-drift:{key}")
+    if session.get("executionSource") != "autonomy" or session.get("userInitiated") is True:
+        raise RuntimeError("benchmark-not-autonomous-session")
+    if session.get("evaluationSemantics") != "local" or session.get("evaluationPath") != "path:local-endpoint":
+        raise RuntimeError("unsupported-measurement-semantics")
+    return task, auth, session
+
+
+def measure(session: dict, phase: str, session_id: str, instance_id: str, core_pid: int, deadline: float) -> dict:
+    if stopping:
+        raise RuntimeError("endpoint-stopped-before-server-start")
+    server = spawn_tracked(
+        iperf_server_argv(),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        text=True,
+    )
+    if stopping:
+        raise RuntimeError("endpoint-stopped-before-client-start")
+    time.sleep(0.2)
+    if server.poll() is not None:
+        raise RuntimeError("loopback-iperf-server-failed")
+    argv = companion_client_argv(session, phase, session_id)
+    client = spawn_tracked(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           text=True, start_new_session=True)
+    try:
+        if stopping:
+            raise RuntimeError("endpoint-stopped-before-client-monitor")
+        phase_deadline = time.monotonic() + 40
+        while client.poll() is None:
+            if stopping or time.monotonic() >= deadline or time.monotonic() >= phase_deadline:
+                raise RuntimeError("endpoint-measurement-timeout-or-stop")
+            current_binding(session_id, instance_id, core_pid, session)
+            time.sleep(POLL_SECONDS)
+        stdout, stderr = client.communicate(timeout=1)
+        if client.returncode != 0:
+            raise RuntimeError(f"companion-measurement-failed:{stderr[-256:]}")
+        evidence = json.loads(stdout)
+        if evidence.get("contract") != "pm-companion/v2" or evidence.get("ok") is not True:
+            raise RuntimeError("companion-evidence-invalid")
+        expected = {
+            "sessionId": session_id, "phase": phase,
+            "actionId": session.get("actionId"), "pathId": "path:local-endpoint",
+            "topologyGeneration": session.get("topologyGeneration"),
+            "routeIdentity": session.get("routeIdentity"),
+            "capabilityHash": session.get("capabilityHash"),
+        }
+        if any(evidence.get(key) != value for key, value in expected.items()):
+            raise RuntimeError("companion-context-mismatch")
+        endpoint = evidence.get("endpoint", {})
+        methodology = evidence.get("methodology", {})
+        if endpoint.get("host") != HOST or endpoint.get("port") != PORT or endpoint.get("parallel") != PARALLEL or endpoint.get("reverse"):
+            raise RuntimeError("companion-endpoint-out-of-policy")
+        if methodology.get("duration") != MAX_SECONDS or methodology.get("maxAggregateBitrateBps") != MAX_BANDWIDTH_MBPS * 1_000_000:
+            raise RuntimeError("companion-budget-out-of-policy")
+        return evidence
+    finally:
+        terminate_children()
+
+
+def stop_session(session_id: str, instance_id: str) -> None:
+    try:
+        if rpc("status").get("coreInstanceId") == instance_id:
+            rpc("benchmark_stop", {"sessionId": session_id})
+        else:
+            # A restarted Core may have recovered the same active journal. Its
+            # exact-session stop restores only that transaction, if present.
+            rpc("benchmark_stop", {"sessionId": session_id})
+    except Exception:
+        pass
+
+
+def run(session_id: str, instance_id: str, core_pid: int) -> int:
+    if stopping:
+        raise RuntimeError("endpoint-stopped-before-run")
+    deadline = time.monotonic() + RUN_TIMEOUT_SECONDS
+    status = rpc_guarded("status")
+    if status.get("coreInstanceId") != instance_id:
+        raise RuntimeError("core-instance-changed-before-start")
+    session_reply = rpc_guarded("benchmark_status", {"sessionId": session_id})
+    session = session_reply.get("session")
+    if not isinstance(session, dict):
+        raise RuntimeError("benchmark-session-not-found")
+    if (session.get("executionSource") != "autonomy" or session.get("userInitiated") is True or
+            session.get("evaluationSemantics") != "local" or session.get("evaluationPath") != "path:local-endpoint"):
+        raise RuntimeError("unsupported-session-binding")
+    if session.get("state") != "awaiting_control":
+        raise RuntimeError("session-not-awaiting-control")
+    current_binding(session_id, instance_id, core_pid, session)
+
+    control_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"control"})
+    if control_claim.get("ok") is not True or not control_claim.get("leaseId"):
+        raise RuntimeError(f"control-claim-rejected:{control_claim.get('error','unknown')}")
+    control = measure(session, "control", session_id, instance_id, core_pid, deadline)
+    current_binding(session_id, instance_id, core_pid, session)
+    response = rpc("benchmark_endpoint_submit", {"phase": "control", "sessionId": session_id,
+                    "leaseId": control_claim["leaseId"], "evidence": control}, timeout=15)
+    if response.get("ok") is not True:
+        raise RuntimeError(f"control-evidence-rejected:{response.get('error', 'unknown')}")
+    candidate_session = response.get("session", {})
+    if candidate_session.get("state") != "candidate_applied":
+        # Some ubus responses expose the session inside benchmark wrapper.
+        candidate_session = rpc_guarded("benchmark_status", {"sessionId": session_id}).get("session", {})
+    if candidate_session.get("state") != "candidate_applied":
+        raise RuntimeError("candidate-not-applied-under-core-transaction")
+
+    candidate_claim=rpc("benchmark_endpoint_claim",{"sessionId":session_id,"phase":"candidate"})
+    if candidate_claim.get("ok") is not True or not candidate_claim.get("leaseId"):
+        raise RuntimeError(f"candidate-claim-rejected:{candidate_claim.get('error','unknown')}")
+    candidate = measure(candidate_session, "candidate", session_id, instance_id, core_pid, deadline)
+    current_binding(session_id, instance_id, core_pid, candidate_session)
+    response = rpc("benchmark_endpoint_submit", {"phase": "candidate", "sessionId": session_id,
+                    "leaseId": candidate_claim["leaseId"], "evidence": candidate}, timeout=15)
+    if response.get("ok") is not True:
+        raise RuntimeError(f"candidate-evidence-rejected:{response.get('error', 'unknown')}")
+    result_session = response.get("session", {})
+    if result_session.get("state") != "completed":
+        result_session = rpc("benchmark_status", {"sessionId": session_id}).get("session", {})
+    if result_session.get("state") != "completed":
+        raise RuntimeError("benchmark-did-not-complete-and-restore")
+    result = result_session.get("result", {})
+    if result.get("rollback") not in ("restored", "verified", None) and result.get("rollbackResult", {}).get("ok") is not True:
+        raise RuntimeError("benchmark-rollback-not-verified")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) != 4:
+        return 64
+    session_id, instance_id, core_pid_text = sys.argv[1:]
+    if not session_id or not instance_id or not core_pid_text.isdigit():
+        return 64
+    core_pid = int(core_pid_text)
+    if os.getppid() != core_pid:
+        return 1
+    install_parent_death_signal(core_pid)
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+    try:
+        return run(session_id, instance_id, core_pid)
+    except Exception as exc:
+        print(f"loopback endpoint stopped: {exc}", file=sys.stderr)
+        stop_session(session_id, instance_id)
+        return 1
+    finally:
+        terminate_children()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -25,8 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import aggregate_final_evidence as agg  # noqa: E402
+from source_identity import source_identity  # noqa: E402
 
-COMMIT = "9ba659a"  # any stable-ish sentinel; only internal consistency matters
+SOURCE_TREE = source_identity(ROOT)
+COMMIT = SOURCE_TREE["head"]
 
 
 def _prov(commit=COMMIT, tag="PASS", index="PASS", artifact="PASS"):
@@ -34,6 +36,7 @@ def _prov(commit=COMMIT, tag="PASS", index="PASS", artifact="PASS"):
         "schemaVersion": 1,
         "contract": "rill-runtime-provenance",
         "pmCommitSha": commit,
+        "sourceTree": SOURCE_TREE,
         "runtimeSha256": "a" * 64,
         "runtimeOwner": "hello-yunshu/rill-ml",
         "upstreamCommit": "b" * 40,
@@ -52,6 +55,7 @@ def _runtime(commit=COMMIT, verdicts=None, top_compat=None, top_func=None):
         "schemaVersion": 2,
         "contract": "pm<->rill-runtime",
         "pmCommitSha": commit,
+        "sourceTree": SOURCE_TREE,
         "verdicts": v,
         "runtimeCompatibilityVerdict": top_compat if top_compat is not None else
             "PASS" if all(v.get(k) == "PASS" for k in
@@ -65,11 +69,12 @@ def _runtime(commit=COMMIT, verdicts=None, top_compat=None, top_func=None):
 
 def _core(commit=COMMIT, verdict="PASS"):
     return {"schemaVersion": 2, "contract": "pm<->rill-core-integration",
-            "pmCommitSha": commit, "verdict": verdict, "ok": verdict == "PASS"}
+            "pmCommitSha": commit, "sourceTree": SOURCE_TREE,
+            "verdict": verdict, "ok": verdict == "PASS"}
 
 
 def _build_meta(commit=COMMIT, build="PASS", apk="PASS"):
-    return {"schemaVersion": 1, "repositoryCommitSha": commit,
+    return {"schemaVersion": 1, "repositoryCommitSha": commit, "sourceTree": SOURCE_TREE,
             "verdicts": {"pmPackagesBuildVerdict": build,
                          "apkExactVerificationVerdict": apk, "rcVerdict": "BLOCKED"},
             "verdict": "PASS" if build == apk == "PASS" else "FAIL"}
@@ -77,7 +82,7 @@ def _build_meta(commit=COMMIT, build="PASS", apk="PASS"):
 
 def _apk(commit=COMMIT, verdict="PASS"):
     return {"schemaVersion": 1, "contract": "apk-exact-verification",
-            "pmCommitSha": commit, "verdict": verdict}
+            "pmCommitSha": commit, "sourceTree": SOURCE_TREE, "verdict": verdict}
 
 
 class EvidenceAggregationTest(unittest.TestCase):
@@ -191,6 +196,32 @@ class EvidenceAggregationTest(unittest.TestCase):
         code, r = self.run_agg("rill", files)
         self.assertEqual(code, 1)
         self.assertEqual(r["evidenceChainVerdict"], "FAIL")
+
+    def test_missing_worktree_fingerprint_fails_closed(self):
+        files = {
+            "rill-provenance.json": _prov(),
+            "rill-runtime.json": _runtime(),
+            "rill-core-integration.json": _core(),
+        }
+        del files["rill-runtime.json"]["sourceTree"]
+        code, result = self.run_agg("rill", files, expected_commit=COMMIT)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["evidenceChainVerdict"], "FAIL")
+        self.assertIn("worktree fingerprint missing/mismatch", result["reasons"]["evidenceChain"])
+
+    def test_same_commit_different_worktree_fingerprint_fails(self):
+        files = {
+            "rill-provenance.json": _prov(),
+            "rill-runtime.json": _runtime(),
+            "rill-core-integration.json": _core(),
+        }
+        files["rill-runtime.json"]["sourceTree"] = {
+            **SOURCE_TREE, "worktreeFingerprintSha256": "0" * 64,
+        }
+        code, result = self.run_agg("rill", files, expected_commit=COMMIT)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["evidenceChainVerdict"], "FAIL")
+        self.assertIn("worktree fingerprint missing/mismatch", result["reasons"]["evidenceChain"])
 
     def test_missing_required_evidence_fails(self):
         files = {"rill-provenance.json": _prov(), "rill-runtime.json": _runtime()}

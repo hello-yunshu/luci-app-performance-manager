@@ -17,6 +17,13 @@
     "packageRelease": 8,
     "binary": "/usr/bin/rill-runtime"
   },
+  "managerPackage": {
+    "repository": "hello-yunshu/rill-openwrt-packages",
+    "commit": "6a0ba13ec8e8f216aa75510b16bbc59397b24401",
+    "package": "rill-runtime-manager",
+    "packageVersion": "1.0.0",
+    "packageRelease": 4
+  },
   "qualification": {
     "required": true,
     "workflow": "qualify.yml",

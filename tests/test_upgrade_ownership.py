@@ -58,7 +58,7 @@ class UpgradeOwnershipTests(unittest.TestCase):
     def test_prerm_is_fail_closed_on_remove(self):
         body=MAKE[MAKE.index('define Package/performance-manager/prerm'):MAKE.index('define Build/Compile')]
         self.assertIn('[ -x /usr/sbin/performance-manager.uc ] || exit 0',body)
-        self.assertIn('grep -q \'"ok":true\'',body)
+        self.assertIn("grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'",body)
         self.assertIn('exit 1',body)
         self.assertNotIn('|| true\nexit 0',body)
         self.assertIn('start the service and retry removal',body)

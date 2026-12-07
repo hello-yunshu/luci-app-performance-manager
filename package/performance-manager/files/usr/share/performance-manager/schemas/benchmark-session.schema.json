@@ -39,11 +39,13 @@
         "candidate_applied",
         "completed",
         "failed",
-        "stopped"
+        "stopped",
+        "cancelled",
+        "intervention_required"
       ]
     },
     "userInitiated": {
-      "const": true
+      "type": "boolean"
     },
     "actionId": {
       "type": "string",
@@ -52,7 +54,8 @@
     "executionSource": {
       "enum": [
         "manual",
-        "benchmark-rill"
+        "benchmark-rill",
+        "autonomy"
       ]
     },
     "rillDecision": {
@@ -72,15 +75,39 @@
         "ownerId"
       ],
       "properties": {
-        "decisionId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
-        "actionId": { "type": "string", "minLength": 1 },
-        "contextKey": { "type": "string", "minLength": 1 },
-        "goal": { "type": "string", "minLength": 1 },
-        "modelGeneration": { "const": 2 },
-        "bootId": { "type": "string", "minLength": 1 },
-        "executionAuthority": {"const": "benchmark"},
-        "ownerType": {"const": "benchmark"},
-        "ownerId": {"type": "string", "minLength": 1}
+        "decisionId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contextKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelGeneration": {
+          "const": 2
+        },
+        "bootId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executionAuthority": {
+          "const": "benchmark"
+        },
+        "ownerType": {
+          "const": "benchmark"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "applyTarget": {
@@ -144,6 +171,10 @@
       "type": "integer",
       "minimum": 0
     },
+    "createdEpochMs": {
+      "type": "integer",
+      "minimum": 0
+    },
     "measurementClass": {
       "enum": [
         "controlled_ab",
@@ -179,6 +210,13 @@
         "object",
         "null"
       ]
+    },
+    "autonomyTaskId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
     }
   }
 }

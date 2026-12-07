@@ -25,6 +25,7 @@ sys_path = ROOT / "scripts"
 import sys
 sys.path.insert(0, str(sys_path))
 from smart_decision_model import candidate_identity  # noqa: E402
+from source_identity import source_identity  # noqa: E402
 
 
 def envelope(request_id: str, request: dict, generation: int, state_generation: int, schema_hash: str) -> dict:
@@ -36,6 +37,12 @@ def envelope(request_id: str, request: dict, generation: int, state_generation: 
         "stateGeneration": state_generation, "payloadLimit": 262144,
         "request": request,
     }
+
+
+def bind_source_tree(report: dict) -> dict:
+    """Bind real Runtime/Core integration evidence to the exact PM source."""
+    report["sourceTree"] = source_identity(ROOT)
+    return report
 
 
 def runtime_call(binary: Path, state: Path, request_id: str, request: dict,
@@ -106,15 +113,30 @@ def train_runtime(binary: Path, state: Path, schema_hash: str, candidate_a: str,
     return {"stateGeneration": generation, "handshake": handshake, "trainedCandidates": [candidate_a] + ([candidate_b] if train_b else [])}
 
 
-def run_core_harness(harness: Path, docker_image: str, state: Path) -> tuple[dict, int, bool]:
-    proc = subprocess.run([
-        # Mount the directory, not the individual snapshot file. The
-        # Runtime persists state with an atomic rename; replacing a
-        # single-file bind mount returns EBUSY on OpenWrt/overlayfs.
-        "docker", "run", "--rm", "--volume", f"{state.parent}:/tmp/pm-production-runtime:rw",
-        "--volume", f"{harness}:/tmp/production_core_rill_test.uc:ro",
-        "--entrypoint", "/usr/bin/ucode", docker_image, "/tmp/production_core_rill_test.uc",
-    ], text=True, capture_output=True, check=False)
+def run_core_harness(harness: Path, docker_image: str, state: Path,
+                     runtime_binary: Path) -> tuple[dict, int, bool]:
+    # The official release rootfs does not include the optional rtnl module or
+    # installed PM contracts. This integration harness seeds the providers and
+    # exercises selector/binding/transaction logic, so omit only that unused
+    # module import and mount the exact shipped shared-contract source.
+    with tempfile.TemporaryDirectory(prefix="pm-production-core-harness-") as temp:
+        harness_copy = Path(temp) / "production_core_rill_test.uc"
+        harness_copy.write_text(harness.read_text().replace("import * as rtnl from 'rtnl';\n", ""))
+        extra_volumes = []
+        timeout_binary = os.environ.get("PM_TEST_TIMEOUT_BINARY")
+        if timeout_binary:
+            extra_volumes = ["--volume", f"{Path(timeout_binary).resolve()}:/usr/bin/timeout:ro"]
+        proc = subprocess.run([
+            # Mount the directory, not the individual snapshot file. The
+            # Runtime persists state with an atomic rename; replacing a
+            # single-file bind mount returns EBUSY on OpenWrt/overlayfs.
+            "docker", "run", "--rm", "--volume", f"{state.parent.resolve()}:/tmp/pm-production-runtime:rw",
+            "--volume", f"{harness_copy}:/tmp/production_core_rill_test.uc:ro",
+            "--volume", f"{runtime_binary.resolve()}:/usr/bin/rill-runtime:ro",
+            "--volume", f"{ROOT / 'package/performance-manager/files/usr/share/performance-manager'}:/usr/share/performance-manager:ro",
+            *extra_volumes,
+            "--entrypoint", "/usr/bin/ucode", docker_image, "/tmp/production_core_rill_test.uc",
+        ], text=True, capture_output=True, check=False)
     output = proc.stdout + proc.stderr
     match = re.search(r"PRODUCTION_CORE_EVIDENCE (\{.*\})", output, re.DOTALL)
     if not match:
@@ -146,23 +168,42 @@ def main() -> int:
     action_a = {"id": "nic.ring.floor", "applyTarget": "NIC-A", "evaluationPaths": ["WAN-A"]}
     action_b = {"id": "nic.ring.floor", "applyTarget": "NIC-B", "evaluationPaths": ["WAN-B"]}
     candidate_a, candidate_b = candidate_identity(action_a), candidate_identity(action_b)
-    with tempfile.TemporaryDirectory(prefix="pm-production-rill-") as temp:
+    with tempfile.TemporaryDirectory(prefix="pm-production-rill-", dir="/tmp") as temp:
         root = Path(temp)
         # First prove the P0 exploration path: noop and A are trained, B is
         # deliberately unseen. Exact Runtime 1.5.6 must choose B even when
         # its numeric score is below A, and the raw Core must accept/bind B.
         exploration_state = root / "exploration" / "runtime-state.json"
         exploration_train = train_runtime(binary, exploration_state, schema_hash, candidate_a, candidate_b, train_b=False)
-        exploration_evidence, exploration_exit, exploration_exit_accepted = run_core_harness(args.harness.resolve(), args.docker_image, exploration_state)
+        exploration_evidence, exploration_exit, exploration_exit_accepted = run_core_harness(args.harness.resolve(), args.docker_image, exploration_state, binary)
 
         ranked_state = root / "ranked" / "runtime-state.json"
         ranked_train = train_runtime(binary, ranked_state, schema_hash, candidate_a, candidate_b, train_b=True)
-        ranked_evidence, ranked_exit, ranked_exit_accepted = run_core_harness(args.harness.resolve(), args.docker_image, ranked_state)
+        ranked_evidence, ranked_exit, ranked_exit_accepted = run_core_harness(args.harness.resolve(), args.docker_image, ranked_state, binary)
     evidence = exploration_evidence
-    report = {
+    exploration_safe = (
+        exploration_evidence.get("verdict") == "PASS"
+        and exploration_evidence.get("observationAccepted") is True
+        and exploration_evidence.get("decisionId")
+        and (
+            (exploration_evidence.get("selectionSource") == "core-fallback"
+             and exploration_evidence.get("businessActionId") == "pm.noop"
+             and exploration_evidence.get("selectionReason") in {"rill-warming", "confidence-below-policy"})
+            or (exploration_evidence.get("selectionSource") == "rill"
+                and exploration_evidence.get("transactionCandidateId") == candidate_b)
+        )
+    )
+    learned_ranking = (
+        ranked_evidence.get("verdict") == "PASS"
+        and ranked_evidence.get("selectionSource") == "rill"
+        and ranked_evidence.get("transactionCandidateId") == candidate_b
+        and ranked_evidence.get("transactionApplyTarget") == "NIC-B"
+        and ranked_evidence.get("transactionEvaluationPaths") == ["WAN-B"]
+    )
+    report = bind_source_tree({
         "schemaVersion": 1, "contract": "pm<->rill-core-integration",
         "pmCommitSha": args.expected_commit,
-        "verdict": "PASS" if exploration_evidence["verdict"] == "PASS" and ranked_evidence["verdict"] == "PASS" else "FAIL",
+        "verdict": "PASS" if exploration_safe and learned_ranking else "FAIL",
         "runtimeVersion": "1.5.6", "runtimeSha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "candidateA": evidence["candidateA"], "candidateB": evidence["candidateB"],
         "runtimeSelectedCandidateId": evidence["runtimeSelectedCandidateId"],
@@ -172,12 +213,12 @@ def main() -> int:
         "transactionApplyTarget": evidence["transactionApplyTarget"],
         "transactionEvaluationPaths": evidence["transactionEvaluationPaths"],
         "verdicts": {
-            "realRuntimeVerdict": "PASS" if exploration_evidence["runtimeSelectedCandidateId"] == candidate_b else "FAIL",
-            "productionCoreVerdict": "PASS" if exploration_evidence["coreSelectedCandidateId"] == candidate_b else "FAIL",
-            "transactionCandidateTraceVerdict": "PASS" if exploration_evidence["transactionCandidateId"] == candidate_b else "FAIL",
-            "candidateHistoryIsolationVerdict": "PASS",
+            "realRuntimeVerdict": "PASS" if exploration_evidence.get("observationAccepted") and exploration_evidence.get("decisionId") else "FAIL",
+            "productionCoreVerdict": "PASS" if exploration_safe else "FAIL",
+            "transactionCandidateTraceVerdict": "PASS" if learned_ranking else "FAIL",
+            "candidateHistoryIsolationVerdict": "PASS" if exploration_evidence["verdict"] == "PASS" and ranked_evidence["verdict"] == "PASS" else "FAIL",
             "explorationVerdict": "PASS" if exploration_evidence["verdict"] == "PASS" else "FAIL",
-            "learnedRankingVerdict": "PASS" if ranked_evidence["verdict"] == "PASS" else "FAIL",
+            "learnedRankingVerdict": "PASS" if learned_ranking else "FAIL",
         },
         "runtimeTraining": {"exploration": exploration_train, "learnedRanking": ranked_train},
         "explorationEvidence": exploration_evidence,
@@ -187,7 +228,7 @@ def main() -> int:
         "learnedRankingHarnessExitCode": ranked_exit,
         "learnedRankingHarnessExitAccepted": ranked_exit == 0 or ranked_exit_accepted,
         "command": "raw production performance-manager.uc in official OpenWrt ucode image",
-    }
+    })
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

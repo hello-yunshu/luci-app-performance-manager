@@ -45,6 +45,28 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         body=function_body(CORE,'benchmark_start')
         self.assertGreaterEqual(body.count("benchmark-session-write-failed"),2)
 
+    def test_passive_sessions_have_timestamps_for_latest_session_recovery(self):
+        body=function_body(CORE,'benchmark_start')
+        passive_session=body[body.index("let snap=telemetry_snapshot()"):]
+        controlled_session=body[body.index("let session={schemaVersion:2,sessionId:id,state:'awaiting_control'"):]
+        self.assertIn("createdEpochMs:epoch_ms()",controlled_session)
+        self.assertIn("createdMonotonicMs:monotonic_ms()",passive_session)
+        self.assertIn("createdEpochMs:epoch_ms()",passive_session)
+        import json
+        schema=json.loads((ROOT/'package/performance-manager/files/usr/share/performance-manager/schemas/benchmark-session.schema.json').read_text())
+        self.assertIn('createdMonotonicMs',schema['properties'])
+        self.assertIn('createdEpochMs',schema['properties'])
+        self.assertNotIn('createdMonotonicMs',schema['required'])
+        self.assertNotIn('createdEpochMs',schema['required'])
+        self.assertIn('createdMonotonicMs',UI)
+        self.assertIn('createdEpochMs',UI)
+
+    def test_legacy_saved_sessions_get_ordering_time_without_rewrite(self):
+        body=function_body(CORE,'benchmark_session_response')
+        self.assertIn('parts[1] == substr(boot_id(), 0, 8)',body)
+        self.assertIn('epoch_ms() - monotonic_ms() + created_monotonic',body)
+        self.assertIn('fs.stat(benchmark_path(session.sessionId))',body)
+
     def test_reward_is_not_sent_if_result_cannot_be_persisted(self):
         body=function_body(CORE,'benchmark_start')
         # The controlled-A/B result branch persists the result FIRST and returns
@@ -68,6 +90,31 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertLess(guard, body.index('let guard=system_guard()'))
         self.assertIn("missing:[ 'actionId' ]", body)
         self.assertNotIn("msg?.actionId ?? 'observe'", body)
+
+    def test_rill_benchmark_begin_rejects_stale_context_before_reserving_or_creating_session(self):
+        body=function_body(CORE,'benchmark_start')
+        guard=body.index('rill_binding_context_check(msg?.decisionId, candidate_id, current_context, cur_goal)')
+        reject=body.index("error:'rill-decision-context-mismatch'", guard)
+        reserve=body.index('rill_binding_reserve(msg?.decisionId,candidate_id', guard)
+        lock=body.index('acquire_benchmark_lock(lock_domain, id)', guard)
+        session=body.index("let session={schemaVersion:2,sessionId:id,state:'awaiting_control'", guard)
+        self.assertLess(guard, reject)
+        self.assertLess(reject, reserve)
+        self.assertLess(reject, lock)
+        self.assertLess(reject, session)
+        check=function_body(CORE,'rill_binding_context_check')
+        for key in ('candidateId', 'goal', 'contextKey', 'topologyGeneration', 'selectorMode'):
+            self.assertIn(key, check)
+        self.assertIn('binding.modelGeneration', function_body(CORE,'rill_binding_valid'))
+        self.assertIn('binding.bootId != boot_id()', function_body(CORE,'rill_binding_valid'))
+        harness=(ROOT/'tools/docker-validate/harness/production_core_rill_test.uc.frag').read_text()
+        self.assertIn("_production_goal = 'latency'", harness)
+        self.assertIn("executionSource: 'benchmark-rill'", harness)
+        self.assertIn("'rill-decision-context-mismatch'", harness)
+        self.assertIn('_stale_mismatches.goal === true', harness)
+        self.assertIn('_stale_mismatches.contextKey === true', harness)
+        self.assertIn('benchmark_list().length == _stale_sessions_before.length', harness)
+        self.assertIn('lock_list().length == _stale_locks_before.length', harness)
 
     def test_history_limit_is_rejected_not_silently_clamped(self):
         self.assertIn("error:'invalid-limit'", CORE)

@@ -24,7 +24,9 @@ const DASH = '—';
 const AUTOMATION = {
 	manual: _('Manual'),
 	conservative: _('Conservative'),
-	assisted: _('Assisted')
+	assisted: _('Assisted'),
+	smart_approval: _('Smart Approval'),
+	smart_autopilot: _('Smart Autopilot')
 };
 
 const GOAL = {
@@ -407,6 +409,8 @@ const ERROR_CODE = {
 	'runtime-version-mismatch': _('The runtime version does not match'),
 	'runtime-unavailable': _('The runtime is unavailable'),
 	'runtime-bin-invalid': _('The runtime binary is invalid'),
+	'temporary-experiment-authorization-required': _('Grant temporary experiment permission before starting a controlled test'),
+	'active-network-test-authorization-required': _('Grant separate active network test permission before starting this test'),
 	'provider-unavailable': _('The provider is unavailable on this device'),
 	'compatibility-blocked': _('The compatibility check failed'),
 	'route-unresolved': _('The route could not be resolved'),
@@ -447,6 +451,7 @@ const ERROR_CODE = {
 	'benchmark-transactions-cannot-be-manually-committed':
 		_('A performance test transaction cannot be confirmed manually'),
 	'benchmark-context-drift': _('The device context changed during the performance test'),
+	'benchmark-evidence-does-not-meet-promotion-gates': _('The test did not meet the requirements for a verified plan. Review the promotion checks below.'),
 	'invalid-companion-evidence': _('The evidence from the companion test tool is not valid'),
 	'companion-context-mismatch': _('The evidence was produced for a different test context'),
 	'companion-context-drift': _('The device context changed while the evidence was collected'),

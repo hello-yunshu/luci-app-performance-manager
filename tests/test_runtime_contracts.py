@@ -25,7 +25,9 @@ class RuntimeContractModelTests(unittest.TestCase):
 
     def _evidence(self, phase="control", role="lan-client"):
         return {"contract":"pm-companion/v2","role":role,"ok":True,"bitsPerSecond":1_000_000,"sessionId":"s1","phase":phase,
-                "actionId":"network.backlog","pathId":"path:lan-to-wan","topologyGeneration":9,"routeIdentity":"route-v2:abc","capabilityHash":"fnv1a32:def"}
+                "actionId":"network.backlog","pathId":"path:lan-to-wan","topologyGeneration":9,"routeIdentity":"route-v2:abc","capabilityHash":"fnv1a32:def",
+                "methodology":{"duration":10,"parallel":1,"maxAggregateBitrateBps":10_000_000,"streamBitrateBps":10_000_000},
+                "trafficBudget":{"maxAggregateBitrateBps":10_000_000,"streamBitrateBps":10_000_000,"maxPayloadBytes":12_500_000}}
 
     def test_companion_evidence_exact_context(self):
         ok,err=validate_companion_evidence(self._evidence(),self._session(),"control")
@@ -39,6 +41,14 @@ class RuntimeContractModelTests(unittest.TestCase):
         s=self._session("router-local-client"); e=self._evidence(role="router-local-client")
         self.assertTrue(validate_companion_evidence(e,s,"control")[0])
         e["role"]="lan-client"; self.assertFalse(validate_companion_evidence(e,s,"control")[0])
+
+    def test_companion_evidence_requires_bounded_consistent_traffic_budget(self):
+        e=self._evidence(); e["methodology"]["maxAggregateBitrateBps"]=21_000_000
+        self.assertEqual(validate_companion_evidence(e,self._session(),"control"),(False,"invalid-companion-traffic-budget"))
+        e=self._evidence(); e["trafficBudget"]["maxPayloadBytes"]+=1
+        self.assertEqual(validate_companion_evidence(e,self._session(),"control"),(False,"invalid-companion-traffic-budget"))
+        e=self._evidence(); e["bitsPerSecond"]=11_100_001
+        self.assertEqual(validate_companion_evidence(e,self._session(),"control"),(False,"invalid-companion-traffic-budget"))
 
     def test_reward(self):
         self.assertAlmostEqual(controlled_ab_reward(100,110),0.1)

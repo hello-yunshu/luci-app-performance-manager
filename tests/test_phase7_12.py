@@ -73,15 +73,20 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn("state: RILL_STATES.incompatible",CORE)
         self.assertNotIn('cargo',(ROOT/'package/performance-manager-rill/Makefile').read_text())
         self.assertNotIn('rust',(ROOT/'package/performance-manager-rill/Makefile').read_text())
-    def test_assisted_auto_is_double_opt_in(self):
-        self.assertIn("option automation 'conservative'",CFG); self.assertIn("option assisted_auto '0'",CFG)
+    def test_legacy_assisted_tick_is_superseded_by_explicit_autopilot_authorization(self):
+        self.assertIn("option automation 'smart_approval'",CFG); self.assertIn("option assisted_auto '0'",CFG)
         body=self.function('assisted_auto_tick')
-        for token in ["!= 'assisted'","bool_cfg('main.assisted_auto', false)",'in_maintenance_window()','system_guard()',"select_smart_action('assisted', actions, context)"]:
+        for token in ["authorization_allows('policy_auto_apply', 'smart_autopilot')",
+                      "authorization_allows('temporary_experiments', 'smart_autopilot')",
+                      "state: 'superseded-by-autonomy-controller'"]:
             self.assertIn(token,body)
-        self.assertLess(body.index('let action = smart_selector_action(selection, actions)'),body.index('assisted_low_traffic(current, target_ref?.runtimeName ?? null)'))
+        self.assertNotIn('candidate_actions()',body)
+        conservative=self.function('conservative_auto_tick')
+        self.assertLess(conservative.index("authorization_allows('policy_auto_apply'"),conservative.index('candidate_actions()'))
+        self.assertLess(conservative.index('let action = smart_selector_action(selection, actions)'),conservative.index('assisted_low_traffic(current, target_ref?.runtimeName ?? null)'))
         self.assertIn('assisted_low_traffic(current, runtime)',CORE)
         self.assertIn('assisted-previous-',CORE)
-        self.assertIn('resolve_target(action.applyTarget)',body)
+        self.assertIn('resolve_target(action.applyTarget)',conservative)
     def test_topology_uses_route_evidence_and_rtnl_events(self):
         route=self.function('route_context')
         self.assertIn("'-j', '-4', 'route'",route); self.assertIn("'-j', '-4', 'rule', 'show'",route)

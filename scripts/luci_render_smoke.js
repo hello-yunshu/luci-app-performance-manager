@@ -76,7 +76,7 @@ class FakeEl {
     else if (children != null)
       this.appendChild(children);
   }
-  get value() { return this._value !== undefined ? this._value : (this.options.length ? this.options[0].attrs.value : ''); }
+  get value() { return this._value !== undefined ? this._value : (this.attrs.value !== undefined ? String(this.attrs.value) : (this.options.length ? this.options[0].attrs.value : '')); }
   set value(v) { this._value = v; }
   appendChild(c) { if (c != null) this.children.push(c); return c; }
   replaceChildren(...nodes) { this.children = []; nodes.forEach((n) => this.appendChild(n)); }
@@ -84,6 +84,39 @@ class FakeEl {
     if (selector.startsWith('.')) return byClass(this, selector.slice(1));
     return null;
   }
+  querySelectorAll(selector) {
+    const matches = [];
+    const visit = (node) => {
+      if (!(node instanceof FakeEl)) return;
+      const attrs = node.attrs || {};
+      if (selector === '[data-pm-auth]' && attrs['data-pm-auth'] != null)
+        matches.push(node);
+      else if (selector === '[data-pm-task-action]' && attrs['data-pm-task-action'] != null)
+        matches.push(node);
+      else if (selector === 'input[name="pm-autopilot-target"]:checked' &&
+          node.tag === 'input' && attrs.name === 'pm-autopilot-target' && node.checked)
+        matches.push(node);
+      else if (selector === 'input[name="pm-autopilot-benchmark"]:checked' &&
+          node.tag === 'input' && attrs.name === 'pm-autopilot-benchmark' && node.checked)
+        matches.push(node);
+      else if (selector === 'input[name="pm-autopilot-benchmark"]' &&
+          node.tag === 'input' && attrs.name === 'pm-autopilot-benchmark')
+        matches.push(node);
+      else if (selector === 'input[name="pm-autopilot-active-network-tests"]' &&
+          node.tag === 'input' && attrs.name === 'pm-autopilot-active-network-tests')
+        matches.push(node);
+      else if (selector === 'input[name="pm-auth-active-network-tests"]:checked' &&
+          node.tag === 'input' && attrs.name === 'pm-auth-active-network-tests' && node.checked)
+        matches.push(node);
+      else if (selector === 'input[name="pm-autopilot-active-network-tests"]:checked' &&
+          node.tag === 'input' && attrs.name === 'pm-autopilot-active-network-tests' && node.checked)
+        matches.push(node);
+      (node.children || []).forEach(visit);
+    };
+    visit(this);
+    return matches;
+  }
+  getAttribute(name) { return this.attrs[name] == null ? null : String(this.attrs[name]); }
   addEventListener(evt, fn) { (this._listeners[evt] = this._listeners[evt] || []).push(fn); }
   setAttribute(name, value) { this.attrs[name] = String(value); }
   removeAttribute(name) { delete this.attrs[name]; }
@@ -212,9 +245,14 @@ const rpc = { declare: (d) => () => Promise.resolve({ ok: false, error: 'rpc-una
 const pm = { status: rpc.declare({}), capabilities: rpc.declare({}), topology: rpc.declare({}),
   recommendations: rpc.declare({}), transactions: rpc.declare({}), locks: rpc.declare({}),
   history: rpc.declare({}), rill: rpc.declare({}), diagnostics: rpc.declare({}), apply: rpc.declare({}),
-  rillRefresh: rpc.declare({}),
+  runtimeManagerStatus: rpc.declare({}),
+  rillRefresh: rpc.declare({}), authorizationGrant: rpc.declare({}), authorizationChange: rpc.declare({}),
+  autonomyTask: rpc.declare({}), autonomyControl: rpc.declare({}),
+  targets: rpc.declare({}),
   confirm: rpc.declare({}), rollback: rpc.declare({}), benchmarkStart: rpc.declare({}),
-  benchmarkStatus: rpc.declare({}), benchmarkStop: rpc.declare({}) };
+  benchmarkStatus: rpc.declare({}), benchmarkStop: rpc.declare({}), verifiedPlanStatus: rpc.declare({}),
+  verifiedPlanCreate: rpc.declare({}), verifiedPlanApprove: rpc.declare({}), verifiedPlanReject: rpc.declare({}),
+  verifiedPlanApply: rpc.declare({}), verifiedPlanRestore: rpc.declare({}) };
 const notifications = [];
 const ui = { addNotification: (level, node, type) => { notifications.push({ level, node, type }); } };
 const view = { extend: (o) => o };
@@ -226,6 +264,7 @@ const pu = puModule;
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
 
 const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, baseclass, labels, JSON, Object, Array, String, Number };
+baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
 
 /* ---------- mock backend payloads ---------- */
 const mockTx = {
@@ -286,11 +325,14 @@ const mockRec = {
   },
 };
 const mockPayloads = {
-  overview: [mockStatus, mockTopology, { transactions: [mockTx] }],
+  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { targets: [] }, { found: true, task: {
+    taskId: 'task-1234abcd-1000', revision: 1, status: 'blocked', summary: 'Required components are missing.',
+    blockers: [{ code: 'required_components_missing' }],
+  } }],
   optimize: mockRec,
   capabilities: [{ capabilities: mockCaps }, mockTopology],
   history: [{ transactions: [mockTx] }, { locks: [] }, { history: [mockFeedback], runtimeHistory: [] }],
-  rill: [mockRill, { history: [mockFeedback] }, mockRec],
+  rill: [mockRill, mockRec],
   benchmark: mockRec,
 };
 
@@ -462,6 +504,15 @@ await expect('errorSummary is readable and never repeats the details suffix', ()
   if (a !== _('Another operation holds the required lock')) throw new Error('lock-conflict not readable: ' + a);
   const b = labels.errorSummary({ ok: false, error: 'transaction-not-found' });
   if (b !== _('The transaction no longer exists')) throw new Error('object error not readable: ' + b);
+  const authorization = labels.errorSummary({ ok: false, error: 'temporary-experiment-authorization-required' });
+  if (authorization !== _('Grant temporary experiment permission before starting a controlled test'))
+    throw new Error('controlled-test authorization refusal is not readable: ' + authorization);
+  const activeNetwork = labels.errorSummary({ ok: false, error: 'active-network-test-authorization-required' });
+  if (activeNetwork !== _('Grant separate active network test permission before starting this test'))
+    throw new Error('active-network authorization refusal is not readable: ' + activeNetwork);
+  const promotion = labels.errorSummary({ ok: false, error: 'benchmark-evidence-does-not-meet-promotion-gates' });
+  if (promotion !== _('The test did not meet the requirements for a verified plan. Review the promotion checks below.'))
+    throw new Error('verified-plan promotion refusal is not readable: ' + promotion);
   const c = labels.errorSummary('something-unmapped: detail');
   if ((c.match(/详见技术详情/g) || []).length > 1) throw new Error('details suffix repeated: ' + c);
   for (const state of ['no-available-actions', 'invalid-observe-response', 'binding-registration-failed',
@@ -475,21 +526,24 @@ await expect('errorSummary is readable and never repeats the details suffix', ()
 
 /* ---------- render every view, including settings and advanced ---------- */
 const MOCK = {
-  overview: [mockStatus, mockTopology, { transactions: [mockTx] }],
+  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { targets: [] }, { found: true, task: {
+    taskId: 'task-1234abcd-1000', revision: 1, status: 'blocked', summary: 'Required components are missing.',
+    blockers: [{ code: 'required_components_missing' }],
+  } }],
   optimize: mockRec,
   capabilities: [{ capabilities: mockCaps }, mockTopology],
   history: [{ transactions: [mockTx] }, { locks: [] }, { history: [mockFeedback], runtimeHistory: [] }],
-  rill: [mockRill, { history: [mockFeedback] }, mockRec],
+  rill: [mockRill, mockRec],
   benchmark: mockRec,
   settings: undefined,
   advanced: [mockStatus, { capabilities: mockCaps }, mockTopology, mockRec, { transactions: [mockTx] }, { locks: [] }, { resources: {} }],
 };
 const EMPTY = {
-  overview: [{}, {}, { transactions: [] }],
+  overview: [{}, {}, { transactions: [] }, { targets: [] }, { found: false }],
   optimize: { actions: [], observations: [], learnedAdvisory: [], benchmarkActions: [], smartSelection: null },
   capabilities: [{ capabilities: [] }, { paths: [] }],
   history: [{ transactions: [] }, { locks: [] }, { history: [], runtimeHistory: [] }],
-  rill: [{}, {}, { history: [] }],
+  rill: [{}, { history: [] }],
   benchmark: { benchmarkActions: [], learnedAdvisory: [] },
   settings: undefined,
   advanced: [{}, {}, {}, {}, {}, {}, {}],
@@ -513,7 +567,115 @@ for (const name of PAGES) {
   });
 }
 
-await expect('overview explains missing recommended tools and guards ip-full install advice', () => {
+await expect('overview renders the background task state and user controls', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+  const rendered = module.render(MOCK.overview);
+  const card = byClass(rendered, 'pm-autonomy-task');
+  if (!card || !visibleText(card).includes(_('Background optimization task')))
+    throw new Error('background task card is missing');
+  if (!visibleText(card).includes(_('Required Performance Manager components are missing.')))
+    throw new Error('task blocker is not localized and visible');
+  const actions = card.querySelectorAll('[data-pm-task-action]').map((node) => node.attrs['data-pm-task-action']);
+  if (!actions.includes('retry') || !actions.includes('cancel'))
+    throw new Error('blocked task does not expose retry and cancel actions');
+});
+
+await expect('overview gives separate localized guidance for local and forwarding endpoint blockers', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+  const task = {
+    taskId: 'task-endpoint-1234', revision: 2, status: 'waiting_endpoint', summary: 'Waiting for a test endpoint.',
+    blockers: [
+      { code: 'loopback_endpoint_unavailable', reason: 'loopback-endpoint-package-or-tools-missing' },
+      { code: 'paired_forwarding_endpoint_required', reason: 'trusted-test-endpoint-not-installed-or-paired' },
+    ],
+  };
+  const rendered = module.render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+  const card = byClass(rendered, 'pm-autonomy-task');
+  const text = visibleText(card);
+  if (!text.includes(_('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.')))
+    throw new Error('local endpoint blocker lacks package-manager guidance');
+  if (!text.includes(_('Forwarding tests need an explicitly paired LAN measurement endpoint in Settings.')))
+    throw new Error('forwarding endpoint blocker lacks pairing guidance');
+  if (text.includes('loopback-endpoint-package-or-tools-missing') || text.includes('trusted-test-endpoint-not-installed-or-paired'))
+    throw new Error('raw endpoint capability details leaked into ordinary task text');
+});
+
+await expect('waiting endpoint task never leaks the raw Core summary', () => {
+	const summary = 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.';
+	const task = { taskId: 'task-waiting-endpoint-1234', revision: 2, status: 'waiting_endpoint', summary, blockers: [] };
+	const overview = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals).render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+	const optimize = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals).render(MOCK.optimize, null, { found: true, task }, { transactions: [] });
+	for (const [name, root] of [['overview', overview], ['optimize', optimize]]) {
+		const text = visibleText(root);
+		if (!text.includes(_('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.')))
+			throw new Error(name + ' does not explain the endpoint requirement in the active locale');
+		if (text.includes(summary)) throw new Error(name + ' leaked the raw Core summary');
+	}
+});
+
+await expect('overview shows restoration pending before task cancellation finalizes', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+  const task = {
+    taskId: 'task-stopping-1234', revision: 3, status: 'stopping', summary: 'restoring',
+    blockers: [{ code: 'benchmark_restore_pending' }], benchmarkSessionId: 'bench-live-session',
+  };
+  const rendered = module.render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+  const card = byClass(rendered, 'pm-autonomy-task');
+  const text = visibleText(card);
+  if (!text.includes(_('Stopping and restoring')) || !text.includes(_('Stopping the local test and verifying restoration before completing this request.')))
+    throw new Error('stopping state is not shown as pending restoration');
+  if (card.querySelectorAll('[data-pm-task-action]').length)
+    throw new Error('task actions were exposed before restoration completed');
+});
+
+await expect('overview keeps independent task state visible when one read RPC fails and provides a working retry', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const previousWindow = global.window;
+	let reloads = 0;
+	global.window = { location: { reload: () => { reloads++; } } };
+	try {
+		const task = { taskId: 'task-partial-1234', revision: 2, status: 'waiting_permission', summary: 'permission needed', blockers: [] };
+		const root = module.render([{ _loadError: new Error('status unavailable') }, mockTopology,
+			{ transactions: [] }, { targets: [] }, { found: true, task }]);
+		if (!visibleText(root).includes(_('Service status is unavailable. Other panels remain available; retry to refresh the status.')))
+			throw new Error('status RPC failure did not produce a local unavailable panel');
+		if (!visibleText(byClass(root, 'pm-autonomy-task')).includes(_('Waiting for permission')))
+			throw new Error('status RPC failure hid the independently loaded task state');
+		const retry = findByText(root, 'button', _('Retry'));
+		if (!retry) throw new Error('partial failure did not expose a Retry control');
+		retry.dispatch('click');
+		if (reloads !== 1) throw new Error('Retry did not start a fresh read');
+		const topologyFailure = module.render([mockStatus, { _loadError: new Error('topology unavailable') }, { transactions: [] }, { targets: [] }, { found: false }]);
+		if (!visibleText(topologyFailure).includes(_('Network path details are unavailable. Retry to load them.')) ||
+			!visibleText(topologyFailure).includes(_('Performance Manager is running')))
+			throw new Error('topology failure hid service health instead of staying local');
+		const taskFailure = module.render([mockStatus, mockTopology, { transactions: [] }, { targets: [] }, { _loadError: new Error('task unavailable') }]);
+		const taskCard = byClass(taskFailure, 'pm-autonomy-task');
+		if (!visibleText(taskCard).includes(_('Task status unavailable')) || visibleText(taskCard).includes(_('Starting first system check')))
+			throw new Error('unreadable task RPC was presented as an empty/starting task state');
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('overview renders Core smart automation modes without unknown fallback', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+  for (const [mode, label] of [
+    ['smart_approval', _('Smart Approval')],
+    ['smart_autopilot', _('Smart Autopilot')],
+  ]) {
+    const status = { ...mockStatus, automation: mode };
+    const rendered = module.render([status, mockTopology, { transactions: [] }, { targets: [] }, { found: false }]);
+    const text = visibleText(rendered);
+    if (!text.includes(_('Automation mode')) || !text.includes(label))
+      throw new Error('Core automation mode did not render its localized label: ' + mode);
+    if (text.includes(_('Unknown state')))
+      throw new Error('Core automation mode fell back to Unknown state: ' + mode);
+  }
+});
+
+await expect('overview explains missing recommended tools in a disclosure without shell package commands', () => {
   const view = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
   const profile = {
     ...mockStatus.profile,
@@ -526,13 +688,21 @@ await expect('overview explains missing recommended tools and guards ip-full ins
     recommendedPackages: ['iperf3', 'ethtool'],
     expectedCommands: ['iperf3'],
   };
-  const text = visibleText(view.render([{ ...mockStatus, profile }, mockTopology, { transactions: [] }]));
+  const rendered = view.render([{ ...mockStatus, profile }, mockTopology, { transactions: [] }]);
+  const text = visibleText(rendered);
+  const details = byClass(rendered, 'pm-overview-dependency-status');
+  const expandedText = allText(rendered);
   if (!text.includes(_('Recommended tools missing'))) throw new Error('overview status does not identify missing recommended tools');
   for (const name of ['iperf3', 'ethtool']) {
-    if (!text.includes(name)) throw new Error('overview did not list missing package: ' + name);
+    if (!expandedText.includes(name)) throw new Error('overview disclosure did not list missing package: ' + name);
   }
-  if (!text.includes(_('Install command')) || !text.includes('opkg install iperf3 ethtool'))
-    throw new Error('overview did not show the supported package install command');
+  if (!details) throw new Error('overview did not place optional dependencies in a disclosure');
+  if (!expandedText.includes(_('Open system settings')) || !expandedText.includes(_('Review optional packages in System settings; install only what your device needs.')))
+    throw new Error('overview did not provide the safe package-manager route');
+  if (text.includes('iperf3') || text.includes('ethtool'))
+    throw new Error('overview exposed optional package identifiers before disclosure expansion');
+  if (text.includes('opkg install') || text.includes('apk add'))
+    throw new Error('overview exposed a shell package installation command');
 
   const ipFullProfile = {
     ...profile,
@@ -542,9 +712,9 @@ await expect('overview explains missing recommended tools and guards ip-full ins
     expectedCommands: ['ip'],
   };
   const ipFullText = visibleText(view.render([{ ...mockStatus, profile: ipFullProfile }, mockTopology, { transactions: [] }]));
-  if (!ipFullText.includes('ip-full')) throw new Error('overview hid the missing ip-full package');
-  if (ipFullText.includes(_('Install command')) || ipFullText.includes('opkg install ip-full'))
-    throw new Error('overview suggested an install command that could conflict with ip-full');
+  if (!allText(view.render([{ ...mockStatus, profile: ipFullProfile }, mockTopology, { transactions: [] }])).includes('ip-full')) throw new Error('overview hid the missing ip-full package from its disclosure');
+  if (ipFullText.includes('opkg install ip-full') || ipFullText.includes('apk add ip-full'))
+    throw new Error('overview suggested a shell command for the package with replacement risk');
 });
 
 /* ---------- no raw contract value or English prose reaches the UI ---------- */
@@ -605,7 +775,6 @@ for (const name of PAGES) {
  * falling back to the generic "unknown state" label. */
 const DEFAULT_INSTALL_RILL = [
   { status: 'Runtime · Not provisioned', transport: 'unavailable' },
-  { history: [] },
   { smartSelection: { reason: 'external-runtime-not-provisioned', ranking: [] } },
 ];
 await expect('default install Rill page explains the missing runtime', () => {
@@ -621,6 +790,55 @@ await expect('default install Rill page explains the missing runtime', () => {
   /* Every absent field must read as "not recorded", never as "unknown". */
   const unknown = text.match(/未知[^\s，。]{0,4}/);
   if (unknown) throw new Error('default install shows an unknown value: ' + unknown[0]);
+	if (text.includes(_('Package management')) || text.includes(_('Install Rill Runtime')) || text.includes(_('Update Performance Manager')))
+		throw new Error('Rill decision page still owns component/package operations');
+});
+
+await expect('Settings owns component operations and low-level options are routed to Expert tabs', () => {
+	const settingsSource = fs.readFileSync(path.join(VIEW_DIR, 'settings.js'), 'utf8');
+	const componentsSource = fs.readFileSync(path.join(RES, 'performance-manager/components.js'), 'utf8');
+	const rendered = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals).render(undefined);
+	if (!visibleText(rendered).includes(_('System components'))) throw new Error('Settings page does not expose the Components section');
+	if (!componentsSource.includes("'require baseclass';") || !/return\s+baseclass\.extend\(\s*\{/.test(componentsSource))
+		throw new Error('component manager module must return a LuCI baseclass constructor');
+	for (const pattern of [
+		/\('expert', form\.ListValue, 'profile'/,
+		/\('expert', form\.Flag, 'failsafe'/,
+		/\('expert', form\.Flag, 'telemetry'/,
+		/\('expert', form\.Value, 'binary'/,
+	]) if (!pattern.test(settingsSource)) throw new Error('a low-level setting was not moved into its Expert tab: ' + pattern);
+	if (!settingsSource.includes('These settings never grant authorization.')) throw new Error('settings do not state that configuration cannot grant authority');
+});
+
+await expect('component status load awaits both asynchronous RPC results', async () => {
+	const manager = { ok: true, supported: true, installed: true, errorCode: 'feed-not-configured' };
+	const runtime = { status: 'Runtime · Available', compatibility: 'compatible' };
+	let resolveManager, resolveRill;
+	const calls = [];
+	const customPm = Object.assign({}, pm, {
+		runtimeManagerStatus: () => { calls.push('manager'); return new Promise(resolve => { resolveManager = resolve; }); },
+		rill: () => { calls.push('rill'); return new Promise(resolve => { resolveRill = resolve; }); },
+	});
+	const globals = Object.assign({}, baseGlobals, { pm: customPm });
+	const components = loadModule(path.join(RES, 'performance-manager', 'components.js'), globals);
+	const pending = components.load();
+	await new Promise(resolve => setImmediate(resolve));
+	if (calls.length !== 2 || !resolveManager || !resolveRill)
+		throw new Error('component manager did not start both status RPCs');
+	let finished = false;
+	pending.then(() => { finished = true; });
+	resolveManager(manager);
+	await new Promise(resolve => setImmediate(resolve));
+	if (finished) throw new Error('component status resolved before the Rill RPC completed');
+	resolveRill(runtime);
+	const result = await pending;
+	if (result.manager !== manager || result.rill !== runtime)
+		throw new Error('component status load did not return both RPC payloads');
+	const rendered = visibleText(components.render(result));
+	if (!rendered.includes(_('The signed Runtime package feed is not configured')))
+		throw new Error('feed-not-configured RPC result did not render its actionable warning');
+	if (rendered.includes(_('Component manager status is unavailable')))
+		throw new Error('successful asynchronous RPCs were rendered as unavailable');
 });
 
 await expect('lazy recommendation failures expose a working retry on Optimize and Rill', async () => {
@@ -638,7 +856,7 @@ await expect('lazy recommendation failures expose a working retry on Optimize an
     };
     for (const [name, payload] of [
       ['optimize', { _lazy: true }],
-      ['rill', [mockRill, { ok: true, supported: true, installed: true, compatible: true }, null]],
+      ['rill', [mockRill, null]],
     ]) {
       let attempts = 0;
       pm.recommendations = () => {
@@ -669,12 +887,12 @@ await expect('lazy recommendation failures expose a working retry on Optimize an
   }
 });
 
-await expect('PM update action follows the PM-specific availability flag', () => {
-  const view = loadModule(path.join(VIEW_DIR, 'rill.js'), baseGlobals);
-  const renderPackageControls = (manager) => visibleText(view.render([mockRill, {
+await expect('component controls follow package availability and live outside Rill decisions', () => {
+  const components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
+  const renderPackageControls = (manager, rill = mockRill) => visibleText(components.render({ manager: {
     ok: true, supported: true, installed: true, channel: 'stable', compatible: true,
     runtimeUpdateAvailable: false, ...manager,
-  }, mockRec]));
+  }, rill }));
   const noRuntime = renderPackageControls({ installed: false, channel: 'none', compatible: false });
   if (!noRuntime.includes(_('Install Rill Runtime')))
     throw new Error('missing Runtime incorrectly hid the install action');
@@ -693,13 +911,12 @@ await expect('PM update action follows the PM-specific availability flag', () =>
   });
   if (!legacyPreview.includes('rill-runtime-preview') || !legacyPreview.includes('1.5.6-r10'))
     throw new Error('legacy Runtime owner/version was not identified');
-  if (!legacyPreview.includes('opkg remove luci-app-performance-manager-all rill-runtime-preview') ||
-      !legacyPreview.includes('apk del luci-app-performance-manager-all rill-runtime-preview'))
-    throw new Error('legacy Runtime migration steps were not shown');
+  if (!legacyPreview.includes(_('The installed Preview Runtime is left untouched. Back up Performance Manager data and check other package consumers before migrating it in System > Software.')))
+    throw new Error('legacy Runtime migration safety guidance was not shown');
   if (legacyPreview.includes(_('Install Rill Runtime')) || legacyPreview.includes(_('Update Rill Runtime')) ||
       legacyPreview.includes(_('Repair Rill Runtime')))
     throw new Error('legacy Preview Runtime could be replaced without a manual migration');
-  if (!view.render.toString().includes('pm.runtimeManagerRepair(packageName)'))
+  if (!components.render.toString().includes('pm.runtimeManagerRepair(packageName)'))
     throw new Error('Runtime repair action does not call the dedicated repair RPC');
   const unknownRuntime = renderPackageControls({ installed: false, channel: 'unknown', compatible: false });
   if (unknownRuntime.includes(_('Install Rill Runtime')))
@@ -713,24 +930,33 @@ await expect('PM update action follows the PM-specific availability flag', () =>
  * raise the conflict banner, must keep the package actions enabled, and must
  * never print the unparsed description as the Runtime version. */
 await expect('a manager version-parse failure does not fake a Runtime conflict', () => {
-  const view = loadModule(path.join(VIEW_DIR, 'rill.js'), baseGlobals);
+  const view = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
   const description = 'Generic Rill Runtime packaged for OpenWrt. This distribution recipe installs only the runtime executable from an immutable upstream Git commit promoted to the Stable package channel.';
   const handshakeOk = { ...mockRill, compatibility: 'compatible' };
-  const page = visibleText(view.render([handshakeOk, {
+  const page = visibleText(view.render({ rill: handshakeOk, manager: {
     ok: true, supported: true, installed: true, channel: 'stable',
     compatible: false, version: description, runtimeUpdateAvailable: true,
-  }, mockRec]));
+  }}));
   if (page.includes(_('An incompatible Rill Runtime is installed. Resolve that package conflict before changing Runtime packages.')))
     throw new Error('handshake-compatible Runtime was reported as a package conflict');
   if (!page.includes(_('Update Rill Runtime')))
     throw new Error('Runtime update action stayed hidden after the handshake cleared the conflict');
   if (page.includes('packaged for OpenWrt'))
     throw new Error('unparsed manager version leaked the package description into the details table');
+  if (!page.includes('0.9.1'))
+    throw new Error('valid Runtime handshake version was not used when package metadata parsing failed');
+  const feedUnavailable = visibleText(view.render({ rill: handshakeOk, manager: {
+    ok: true, supported: true, installed: true, channel: 'stable',
+    compatible: false, version: description, errorCode: 'feed-not-configured',
+    runtimeUpdateAvailable: true,
+  }}));
+  if (!feedUnavailable.includes(_('The signed Runtime package feed is not configured')))
+    throw new Error('missing signed Runtime feed was not explained to the user');
   /* A real ownership conflict still wins over a passing handshake. */
-  const legacy = visibleText(view.render([handshakeOk, {
+  const legacy = visibleText(view.render({ rill: handshakeOk, manager: {
     ok: true, supported: true, installed: true, channel: 'legacy-preview',
     compatible: false, version: description, runtimeUpdateAvailable: true,
-  }, mockRec]));
+  }}));
   if (!legacy.includes('rill-runtime-preview'))
     throw new Error('handshake override silently dropped the legacy Preview conflict');
 });
@@ -765,6 +991,150 @@ await expect('optimize apply failure shows a readable reason and details', async
   if (!byClass(notifications[0].node, 'pm-disclosure')) throw new Error('notification has no collapsed technical details');
   if ((text.match(/详见技术详情/g) || []).length > 1) throw new Error('details suffix repeated: ' + text);
 });
+await expect('optimization keeps task and verified plan in the main user path', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals);
+  const root = module.render(mockRec, { plans: [] }, { found: true, task: {
+    taskId: 'task-1234abcd-1000', revision: 3, status: 'waiting_permission',
+    summary: 'An explicit temporary experiment grant is required.',
+    blockers: [{ code: 'temporary_experiment_permission_required' }],
+  } });
+  const text = visibleText(root);
+  if (!text.includes(_('Current optimization')) || !text.includes(_('Waiting for permission')))
+    throw new Error('current task state is missing from optimization page');
+  const expert = byClass(root, 'pm-expert-tools');
+  if (!expert || expert.tag !== 'details' || !allText(expert).includes(_('Smart policy')))
+    throw new Error('legacy policy details are not grouped under the expert disclosure');
+});
+await expect('optimize does not call an awaiting-confirm transaction committed', async () => {
+  const previousWindow = global.window;
+  const original = pm.apply;
+  let reloads = 0;
+  notifications.length = 0;
+  global.window = { location: { reload: () => { reloads++; } } };
+  try {
+    pm.apply = () => Promise.resolve({ ok: true, transaction: { state: 'awaiting_confirm' } });
+    const module = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals);
+    const root = module.render(mockRec);
+    const button = findByText(root, 'button', _('Apply safely'));
+    if (!button) throw new Error('expert direct action button missing');
+    button.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    if (!notifications.length || notifications[0].type !== 'warning')
+      throw new Error('awaiting-confirm state was not shown as temporary');
+    if (allText(notifications[0].node).includes(_('Action committed after verification.')))
+      throw new Error('awaiting-confirm state was misreported as committed');
+    if (reloads !== 1) throw new Error('transaction state did not trigger a refresh');
+  } finally {
+    pm.apply = original;
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
+});
+await expect('verified plan review approves with CAS then applies the returned revision', async () => {
+  const previousWindow = global.window;
+  const original = { approve: pm.verifiedPlanApprove, apply: pm.verifiedPlanApply };
+  const calls = [];
+  let reloads = 0;
+  global.window = { location: { reload: () => { reloads++; } } };
+  try {
+    pm.verifiedPlanApprove = (id, digest, revision, requestId) => {
+      calls.push(['approve', id, digest, revision, requestId]);
+      return Promise.resolve({ ok: true, plan: { planId: id, contentDigest: digest, revision: revision + 1 } });
+    };
+    pm.verifiedPlanApply = (id, digest, revision, requestId) => {
+      calls.push(['apply', id, digest, revision, requestId]);
+      return Promise.resolve({ ok: true, plan: { status: 'applied' }, transaction: { state: 'committed' } });
+    };
+    const module = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals);
+    const root = module.render(mockRec, { plans: [{
+      planId: 'plan-' + 'a'.repeat(64), contentDigest: 'a'.repeat(64), revision: 4,
+      status: 'awaiting_approval', actionId: 'nic.ring.floor', expiresMonotonicMs: 999999,
+      evidence: { reward: 0.08, benchmarkSessionId: 'bench-example' },
+    }] });
+    const button = findByText(root, 'button', _('Approve and apply verified plan'));
+    if (!button) throw new Error('verified-plan approval button is missing');
+    button.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    if (calls.length !== 2 || calls[0][0] !== 'approve' || calls[0][3] !== 4 || calls[1][0] !== 'apply' || calls[1][3] !== 5)
+      throw new Error('approval/apply did not use the CAS revision returned by approval: ' + JSON.stringify(calls));
+    if (calls[0][4] === calls[1][4]) throw new Error('approval and application reused one idempotency key');
+    if (reloads !== 1) throw new Error('successful application did not refresh the view');
+  } finally {
+    pm.verifiedPlanApprove = original.approve;
+    pm.verifiedPlanApply = original.apply;
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
+});
+await expect('verified plan awaiting-confirm is shown as temporary, never committed', async () => {
+  const previousWindow = global.window;
+  const original = { approve: pm.verifiedPlanApprove, apply: pm.verifiedPlanApply };
+  let reloads = 0;
+  notifications.length = 0;
+  global.window = { location: { reload: () => { reloads++; } } };
+  try {
+    pm.verifiedPlanApprove = () => Promise.resolve({ ok: true, plan: {
+      planId: 'plan-' + 'b'.repeat(64), contentDigest: 'b'.repeat(64), revision: 2,
+    } });
+    pm.verifiedPlanApply = () => Promise.resolve({ ok: true, awaitingConfirm: true, transaction: { state: 'awaiting_confirm' } });
+    const module = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals);
+    const root = module.render(mockRec, { plans: [{
+      planId: 'plan-' + 'b'.repeat(64), contentDigest: 'b'.repeat(64), revision: 1,
+      status: 'awaiting_approval', actionId: 'nic.ring.floor', expiresMonotonicMs: 999999,
+      evidence: { reward: 0.08, benchmarkSessionId: 'bench-example' },
+    }] });
+    findByText(root, 'button', _('Approve and apply verified plan')).dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    if (!notifications.length || notifications[0].type !== 'warning')
+      throw new Error('awaiting-confirm plan was not surfaced as temporary');
+    const message = allText(notifications[0].node);
+    if (!message.includes(_('The plan is temporary while safety checks finish. It will be restored if the checks fail.')) ||
+        message.includes(_('Plan applied after verification.')))
+      throw new Error('awaiting-confirm plan was misreported: ' + message);
+    if (reloads !== 1) throw new Error('awaiting-confirm plan did not refresh the view');
+  } finally {
+    pm.verifiedPlanApprove = original.approve;
+    pm.verifiedPlanApply = original.apply;
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
+});
+
+await expect('verified-plan timeout refetches authoritative plan, task, recommendations, and transaction state', async () => {
+	const previousWindow = global.window;
+	const originals = { approve: pm.verifiedPlanApprove, apply: pm.verifiedPlanApply, plans: pm.verifiedPlanStatus,
+		task: pm.autonomyTask, rec: pm.recommendations, transactions: pm.transactions };
+	const calls = [];
+	global.window = { location: { reload: () => {} } };
+	try {
+		pm.verifiedPlanApprove = () => Promise.resolve({ ok: true, plan: { planId: 'plan-timeout', contentDigest: 'c'.repeat(64), revision: 2 } });
+		pm.verifiedPlanApply = () => Promise.reject(new Error('RPC timed out after request dispatch'));
+		pm.verifiedPlanStatus = () => { calls.push('plan'); return Promise.resolve({ plans: [{ planId: 'plan-timeout', status: 'applied', revision: 3 }] }); };
+		pm.autonomyTask = () => { calls.push('task'); return Promise.resolve({ task: { status: 'completed' } }); };
+		pm.recommendations = () => { calls.push('recommendations'); return Promise.resolve(mockRec); };
+		pm.transactions = () => { calls.push('transactions'); return Promise.resolve({ transactions: [{ transactionId: 'tx-timeout', state: 'committed' }] }); };
+		const module = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals);
+		const root = module.render(mockRec, { plans: [{ planId: 'plan-timeout', contentDigest: 'c'.repeat(64), revision: 1,
+			status: 'awaiting_approval', actionId: 'nic.ring.floor', evidence: { reward: 0.1 } }] }, { task: { status: 'waiting_permission' } });
+		findByText(root, 'button', _('Approve and apply verified plan')).dispatch('click');
+		await new Promise(resolve => setImmediate(resolve));
+		await new Promise(resolve => setImmediate(resolve));
+		await new Promise(resolve => setImmediate(resolve));
+		for (const key of ['plan', 'task', 'recommendations', 'transactions'])
+			if (!calls.includes(key)) throw new Error('mutation timeout did not refresh authoritative ' + key + ' state');
+	} finally {
+		pm.verifiedPlanApprove = originals.approve;
+		pm.verifiedPlanApply = originals.apply;
+		pm.verifiedPlanStatus = originals.plans;
+		pm.autonomyTask = originals.task;
+		pm.recommendations = originals.rec;
+		pm.transactions = originals.transactions;
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
 await expect('benchmark start failure shows a readable reason and details', async () => {
   pm.benchmarkStart = () => Promise.resolve({ ok: false, error: 'benchmark-session-not-running' });
   const module = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);
@@ -776,6 +1146,118 @@ await expect('benchmark start failure shows a readable reason and details', asyn
   const text = visibleText(root) + ' ' + allText(root);
   if (!text.includes(_('The performance test session is not running')))
     throw new Error('blocked panel did not surface the readable reason');
+});
+
+await expect('benchmark view restores a persisted session and stops it through Core', async () => {
+  const activeSession = {
+    sessionId: 'bench-restored-123', state: 'awaiting_control', measurementClass: 'controlled_ab',
+    actionId: 'tcp.cc', evaluationPath: 'path:lan-to-wan', companion: { requiredRole: 'lan-client', metadata: {} },
+  };
+  const original = { status: pm.benchmarkStatus, stop: pm.benchmarkStop };
+  const calls = [];
+  pm.benchmarkStatus = () => Promise.resolve({ found: true, sessions: [activeSession] });
+  pm.benchmarkStop = (sessionId) => {
+    calls.push(sessionId);
+    return Promise.resolve({ ok: true, session: { ...activeSession, state: 'stopped', result: { validated: false, error: 'stopped-by-user' } } });
+  };
+  try {
+    const module = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);
+    const loaded = await module.load();
+    if (!loaded._benchmarkSessions || loaded._benchmarkSessions[0].sessionId !== activeSession.sessionId)
+      throw new Error('Core persisted session was not loaded with benchmark recommendations');
+    const root = module.render(loaded);
+    const start = findByText(root, 'button', _('Start test'));
+    const stop = findByText(root, 'button', _('Stop test and restore settings'));
+    if (!start || !start.disabled) throw new Error('new test was not disabled while a persisted test is active');
+    if (!stop) throw new Error('restored active session has no safe stop control');
+    stop.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    if (calls.length !== 1 || calls[0] !== activeSession.sessionId)
+      throw new Error('stop action did not use the restored Core session id');
+    if (!visibleText(root).includes(_('stopped-by-user')) && !allText(root).includes(_('stopped-by-user')))
+      throw new Error('stopped session state was not rendered after Core accepted cancellation');
+  } finally {
+    pm.benchmarkStatus = original.status;
+    pm.benchmarkStop = original.stop;
+  }
+});
+
+await expect('benchmark status uncertainty blocks new tests and pending stop holds the start lock until restoration', async () => {
+	const module = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);
+	const original = { status: pm.benchmarkStatus, stop: pm.benchmarkStop };
+	const previousWindow = global.window;
+	const previousConsoleError = console.error;
+	try {
+		console.error = function() {};
+		pm.benchmarkStatus = () => Promise.reject(new Error('RPC unavailable'));
+		let unknown = await module.load();
+		let unknownRoot = module.render(unknown);
+		let start = findByText(unknownRoot, 'button', _('Start test'));
+		if (!start || !start.disabled) throw new Error('Start remained enabled while saved session status was unknown');
+
+		const active = { sessionId: 'bench-stop-pending', state: 'candidate_applied', measurementClass: 'controlled_ab',
+			actionId: 'tcp.cc', evaluationPath: 'path:local-endpoint', transactionId: 'tx-pending',
+			companion: { requiredRole: 'router-local-client', metadata: {} } };
+		const timers = [];
+		global.window = { setTimeout: fn => { timers.push(fn); return timers.length; } };
+		pm.benchmarkStop = () => Promise.resolve({ ok: true, pending: true, sessionId: active.sessionId, state: active.state });
+		pm.benchmarkStatus = sessionId => {
+			if (sessionId !== active.sessionId) throw new Error('poll lost session identity');
+			return Promise.resolve({ found: true, session: { ...active, state: 'stopped', endpointStopRequested: true,
+				result: { validated: false, rollback: 'restored' } } });
+		};
+		const ready = { ...mockRec, _benchmarkSessions: [active], _benchmarkStatusLoaded: true };
+		const root = module.render(ready);
+		start = findByText(root, 'button', _('Start test'));
+		const stop = findByText(root, 'button', _('Stop test and restore settings'));
+		if (!stop) throw new Error('active test has no stop action');
+		stop.dispatch('click');
+		await new Promise(resolve => setImmediate(resolve));
+		if (!start.disabled || !visibleText(root).includes(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.')))
+			throw new Error('pending worker stop was presented as a terminal session');
+		if (findByText(root, 'button', _('Stop test and restore settings')))
+			throw new Error('pending restoration left a duplicate Stop action available');
+		if (!timers.length) throw new Error('pending worker stop did not poll authoritative session status');
+		timers.shift()();
+		await new Promise(resolve => setImmediate(resolve));
+		await new Promise(resolve => setImmediate(resolve));
+		if (start.disabled || visibleText(root).includes(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.')))
+			throw new Error('terminal restoration status did not release the test start lock');
+	} finally {
+		pm.benchmarkStatus = original.status;
+		pm.benchmarkStop = original.stop;
+		console.error = previousConsoleError;
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('health-only measurement stays available when no active candidate exists', async () => {
+  const original = pm.benchmarkStart;
+  const calls = [];
+  pm.benchmarkStart = (...args) => {
+    calls.push(args);
+    return Promise.resolve({ ok: true, session: {
+      sessionId: 'bench-health-only', state: 'completed', measurementClass: 'health_only',
+      evaluationPath: args[1], result: { validated: false, changedSystemState: false },
+    } });
+  };
+  try {
+    const module = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);
+    const root = module.render({ ...mockRec, benchmarkActions: [], _benchmarkSessions: [] });
+    const measurement = byAria(root, _('Measurement class'));
+    const start = findByText(root, 'button', _('Start test'));
+    if (!measurement || measurement.value !== 'health_only') throw new Error('empty candidate state did not default to a read-only health snapshot');
+    if (!start || start.disabled) throw new Error('health snapshot was disabled with no benchmark candidate');
+    start.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    if (!calls.length || calls[0][0] !== 'observe' || calls[0][2] !== 'health_only')
+      throw new Error('candidate-free health snapshot did not call the read-only Core measurement path');
+  } finally {
+    pm.benchmarkStart = original;
+  }
 });
 
 /* ---------- Benchmark interactive graph ---------- */
@@ -802,6 +1284,95 @@ await expect('benchmark action switch rebuilds path selector (no TDZ)', () => {
   action.value = 'qdisc.replace';
   action.dispatch('change');
   if (pathSelect.options.length !== 0) throw new Error('blocked action should yield empty path list');
+});
+
+await expect('history exposes refresh and rechecks transactions and locks after rollback outcome', async () => {
+	const original = { transactions: pm.transactions, locks: pm.locks, rollback: pm.rollback };
+	const calls = [];
+	try {
+		pm.transactions = () => { calls.push('transactions'); return Promise.resolve({ transactions: [] }); };
+		pm.locks = () => { calls.push('locks'); return Promise.resolve({ locks: [] }); };
+		pm.rollback = () => Promise.resolve({ ok: true });
+		const module = loadModule(path.join(VIEW_DIR, 'history.js'), baseGlobals);
+		const root = module.render([{ transactions: [mockTx] }, { locks: [] }]);
+		const refresh = findByText(root, 'button', _('Refresh history'));
+		if (!refresh) throw new Error('history has no refresh action');
+		refresh.dispatch('click');
+		await new Promise(resolve => setImmediate(resolve));
+		if (!calls.includes('transactions') || !calls.includes('locks')) throw new Error('manual history refresh omitted current transaction/lock reads');
+		calls.length = 0;
+		const rollback = findByText(root, 'button', _('Rollback'));
+		if (!rollback) throw new Error('pending transaction lacks rollback control');
+		rollback.dispatch('click');
+		await new Promise(resolve => setImmediate(resolve));
+		await new Promise(resolve => setImmediate(resolve));
+		if (!calls.includes('transactions') || !calls.includes('locks')) throw new Error('rollback completion did not reconcile against backend history');
+	} finally {
+		pm.transactions = original.transactions;
+		pm.locks = original.locks;
+		pm.rollback = original.rollback;
+	}
+});
+
+await expect('Autopilot grants only an explicitly selected Core-eligible action/provider pair and LAN-WAN scope', async () => {
+	const originalGrant = pm.authorizationGrant;
+	const previousWindow = global.window;
+	const calls = [];
+	pm.authorizationGrant = (...args) => { calls.push(args); return Promise.resolve({ ok: true }); };
+	global.window = { location: { reload: () => {} } };
+	try {
+		const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+		const rec = { benchmarkActions: [
+			{ id: 'network.backlog', status: 'endpoint-required', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
+				{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_max_backlog' }
+			] },
+			{ id: 'fastpath.third_party_sfe', status: 'endpoint-required', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
+				{ pathId: 'path:lan-to-wan', resource: 'service:sfe' }
+			] },
+		] };
+		const data = [...MOCK.overview.slice(0, 5), {}, rec];
+		data[3] = { targets: [{ stableId: 'nic:vmbus:hv_netvsc-0' }, { stableId: 'netdev:eth0' }] };
+		const root = module.render(data);
+		const button = root.querySelectorAll('[data-pm-auth]').find((node) => node.attrs['data-pm-auth'] === 'autopilot');
+		if (!button || !button.disabled) throw new Error('Autopilot grant must start disabled with all scopes and targets off');
+		const radios = root.querySelectorAll('input[name="pm-autopilot-benchmark"]');
+		if (radios.length !== 1 || radios[0].attrs['data-action-id'] !== 'network.backlog' || radios[0].value !== 'sysctl:net.core.netdev_max_backlog')
+			throw new Error('UI did not expose only the exact Core-allowed action/provider target pair: ' + JSON.stringify(radios.map((input) => input.attrs)));
+		if (!allText(root).includes(_('Core does not allow this action/provider target for Smart Autopilot.')))
+			throw new Error('unsupported provider candidate was hidden without an honest reason');
+		radios[0].checked = true;
+		radios[0].dispatch('change');
+		if (!button.disabled) throw new Error('forwarding benchmark became grantable without active LAN-to-WAN authorization');
+		const active = root.querySelectorAll('input[name="pm-autopilot-active-network-tests"]')[0];
+		active.checked = true;
+		active.dispatch('change');
+		if (button.disabled) throw new Error('explicit active LAN-to-WAN grant did not enable the eligible benchmark grant');
+		button.dispatch('click');
+		await new Promise((resolve) => setImmediate(resolve));
+		if (!calls.length || calls[0][0] !== 'smart_autopilot' ||
+			JSON.stringify(calls[0][1]) !== JSON.stringify(['temporary_experiments', 'policy_auto_apply', 'active_network_tests']) ||
+			JSON.stringify(calls[0][2]) !== JSON.stringify(['network.backlog']) ||
+			JSON.stringify(calls[0][3]) !== JSON.stringify(['sysctl:net.core.netdev_max_backlog']))
+			throw new Error('grant RPC did not carry the selected action, exact target and separate active-test scope');
+	} finally {
+		pm.authorizationGrant = originalGrant;
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('no candidate or noncanonical provider target can create a grantable Autopilot row', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const data = [...MOCK.overview.slice(0, 5), {}, { benchmarkActions: [
+		{ id: 'qdisc.replace', status: 'blocked', evaluationSemantics: 'forwarding', providers: [] },
+		{ id: 'network.backlog', status: 'ready', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
+			{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_budget' }
+		] },
+	] }];
+	const root = module.render(data);
+	const button = root.querySelectorAll('[data-pm-auth]').find((node) => node.attrs['data-pm-auth'] === 'autopilot');
+	if (!button || !button.disabled || root.querySelectorAll('input[name="pm-autopilot-benchmark"]').length)
+		throw new Error('empty or mismatched candidate set exposed a grantable row');
 });
 
 /* ---------- optional HTML snapshot for visual evidence ---------- */

@@ -1,0 +1,432 @@
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+ACL = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json").read_text())
+OVERVIEW = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()
+
+
+def function_body(name, source=CORE):
+    start = source.index(f"function {name}(")
+    next_function = source.find("\nfunction ", start + 1)
+    return source[start:] if next_function < 0 else source[start:next_function]
+
+
+class AutonomyAuthorizationTests(unittest.TestCase):
+    def test_legacy_automation_flags_are_not_authorization(self):
+        allows = function_body("authorization_allows")
+        self.assertNotIn("conservative_auto", allows)
+        self.assertNotIn("assisted_auto", allows)
+        self.assertIn("row.status != 'active'", allows)
+        self.assertIn("row.bootId != boot_id()", allows)
+        self.assertIn("row.expiresMonotonicMs", allows)
+
+    def test_smart_approval_cannot_grant_autonomous_policy_application(self):
+        grant = function_body("authorization_grant")
+        self.assertIn("smart-approval-cannot-grant-autonomous-policy-apply", grant)
+        self.assertIn("autopilot-requires-explicit-scopes-actions-and-targets", grant)
+        self.assertIn("unsupported-authorization-scope", grant)
+        self.assertIn("invalid-authorization-duration", grant)
+        self.assertIn("unsupported-authorization-action", grant)
+        self.assertIn("invalid-authorization-target", grant)
+        self.assertIn("authorization_request_seen(previous, request_id)", grant)
+        self.assertIn("requestHistory: previous?.requestHistory ?? []", grant)
+
+    def test_smart_approval_has_explicit_short_expiry_and_core_enforces_it(self):
+        grant = function_body("authorization_grant")
+        self.assertIn("mode == 'smart_approval' && duration > 1800", grant)
+        self.assertIn("maxSeconds: 1800", grant)
+        self.assertIn("scopes, [], [], 1800, expectedRevision", OVERVIEW)
+        self.assertIn("Smart Approval expires after 30 minutes.", OVERVIEW)
+        self.assertIn("request = pm.authorizationGrant('smart_autopilot', selectedScopes, actionIds, selected, 2592000", OVERVIEW)
+
+    def test_overview_autopilot_candidates_are_exact_core_allowlist_pairs_and_fail_closed(self):
+        target_helper = function_body("authorization_target_allowed")
+        for action, target in [
+            ("network.backlog", "sysctl:net.core.netdev_max_backlog"),
+            ("network.budget", "sysctl:net.core.netdev_budget"),
+            ("network.buffers", "sysctl:net.core.rmem_max"),
+            ("network.busy_poll", "sysctl:net.core.busy_poll"),
+            ("tcp.cc", "sysctl:net.ipv4.tcp_congestion_control"),
+            ("service.irqbalance", "service:irqbalance"),
+            ("cpu.governor", "cpu:governor"),
+            ("fastpath.software_flow_offload", "uci:firewall.@defaults[0].flow_offloading"),
+            ("fastpath.hardware_flow_offload", "uci:firewall.@defaults[0].flow_offloading_hw"),
+        ]:
+            self.assertIn(f"'{action}'", OVERVIEW)
+            self.assertIn(f"'{target}'", OVERVIEW)
+            self.assertIn(f"if (action_id=='{action}') return target_ref=='{target}'", target_helper)
+        self.assertIn("actionId == 'netdev.tx_queue_len' || actionId == 'nic.coalescing'", OVERVIEW)
+        self.assertIn("return /^nic:(pci|vmbus|device):", OVERVIEW)
+        self.assertIn("if (!selected.length || !actionIds.length)", OVERVIEW)
+        self.assertIn("input.getAttribute('data-semantics') == 'forwarding'", OVERVIEW)
+        self.assertIn("selectedScopes.push('active_network_tests')", OVERVIEW)
+        self.assertIn("data[6]", OVERVIEW)
+
+    def test_legacy_auto_ticks_require_explicit_autopilot_grant(self):
+        assisted = function_body("assisted_auto_tick")
+        self.assertIn("authorization_allows('policy_auto_apply', 'smart_autopilot')", assisted)
+        self.assertIn("superseded-by-autonomy-controller", assisted)
+        self.assertNotIn("candidate_actions()", assisted)
+        conservative = function_body("conservative_auto_tick")
+        self.assertIn("authorization_allows('policy_auto_apply', 'smart_autopilot')", conservative)
+        self.assertLess(conservative.index("authorization_allows("), conservative.index("candidate_actions()"))
+        self.assertIn("action.id, action.applyTarget", conservative)
+
+    def test_authorization_rpc_methods_are_acl_bound(self):
+        methods = ACL["luci-app-performance-manager"]
+        self.assertIn("authorization_status", methods["read"]["ubus"]["performance-manager"])
+        for method in ("authorization_grant", "authorization_change"):
+            self.assertIn(method, methods["write"]["ubus"]["performance-manager"])
+            self.assertIn(f"\t{method}:", CORE)
+        self.assertIn("scopes: [], actionIds: [], targetRefs: []", CORE)
+
+    def test_controlled_experiments_recheck_grant_before_candidate_mutation(self):
+        benchmark = function_body("benchmark_start")
+        self.assertIn("temporary-experiment-authorization-required", benchmark)
+        self.assertIn("authorization-changed-before-candidate", benchmark)
+        self.assertIn("active_network_tests", function_body("authorization_allows_benchmark"))
+        self.assertIn("auth.revision!=session?.authorization?.revision", function_body("authorization_allows_benchmark"))
+        self.assertLess(benchmark.index("authorization-changed-before-candidate"),
+                        benchmark.index("benchmark_apply_candidate(session.actionId"))
+
+    def test_pause_revoke_or_replacement_cancels_and_restores_pending_experiments(self):
+        grant = function_body("authorization_grant")
+        change = function_body("authorization_change")
+        abort = function_body("authorization_abort_uncommitted")
+        self.assertIn("authorization_abort_hook(previous.grantId, 'authorization-replaced')", grant)
+        self.assertIn("authorization_abort_hook(row.grantId", change)
+        self.assertIn("rollback_transaction(session.transactionId, reason)", abort)
+        self.assertIn("session.state = rollback.ok ? 'cancelled' : 'intervention_required'", abort)
+        self.assertIn("authorization_abort_hook = authorization_abort_uncommitted", CORE)
+
+    def test_default_install_uses_smart_approval_without_auto_grant(self):
+        config = (ROOT / "package/performance-manager/files/etc/config/performance-manager").read_text()
+        self.assertIn("option automation 'smart_approval'", config)
+        self.assertIn("option conservative_auto '0'", config)
+        self.assertIn("option assisted_auto '0'", config)
+        self.assertIn("explicit-grant-required", function_body("authorization_status"))
+
+    def test_direct_safe_candidate_does_not_wait_for_a_benchmark_endpoint(self):
+        inspect = function_body("autonomy_inspect")
+        self.assertIn("candidate.requiresBenchmark === true", inspect)
+        self.assertIn("verified_policy_plan_not_ready", inspect)
+        self.assertIn("needs_active_network && !authorization_allows('active_network_tests')", inspect)
+        self.assertIn("trusted_test_endpoint_required", inspect)
+
+    def test_active_network_permission_requires_a_runnable_forwarding_endpoint(self):
+        # A single-NIC host enumerates forwarding candidates even though only
+        # its local loopback endpoint can run. Demanding active_network_tests
+        # for those candidates left the task in a permission wait it could
+        # never satisfy and hid the ready local experiment.
+        inspect = function_body("autonomy_inspect")
+        gate = inspect[inspect.index("let needs_active_network = false"):
+                       inspect.index("if (!length(experimental))")]
+        self.assertIn("benchmark_semantics(candidate.id) != 'forwarding'", gate)
+        self.assertIn("autonomy_evaluation_path(candidate,'path:lan-to-wan')", gate)
+        self.assertIn("benchmark_endpoint_capability('forwarding',forwarding_path)?.ok === true", gate)
+        self.assertLess(inspect.index("benchmark_endpoint_capability('forwarding',forwarding_path)"),
+                        inspect.index("needs_active_network && !authorization_allows('active_network_tests')"))
+        # Gating must not weaken side-effect safety: Core still refuses every
+        # forwarding session without the explicit scope.
+        self.assertIn("session?.evaluationSemantics!='forwarding' || authorization_allows('active_network_tests'",
+                      function_body("authorization_allows_benchmark"))
+
+    def test_rill_advisory_set_is_scoped_to_the_active_autopilot_grant(self):
+        # An Autopilot grant names one exact action/target pair. Ranking
+        # anything outside it produced a decision the controller rejects as
+        # `rill_recommendation_not_compatible`, so no session ever started.
+        available = function_body("rill_available_actions")
+        self.assertIn("authorization_record()", available)
+        self.assertIn("row?.status == 'active'", available)
+        self.assertIn("row.mode == 'smart_autopilot'", available)
+        self.assertIn("index(autopilot_grant.actionIds ?? [], candidate.id) < 0", available)
+        self.assertIn("plan.targetRef?.stableId ?? plan.resource", available)
+        self.assertIn("index(autopilot_grant.targetRefs ?? [], grant_target) < 0", available)
+        self.assertLess(available.index("autopilot_grant = row"),
+                        available.index("benchmark_action_contract(b.id, path_id, plan)"))
+        self.assertIn("benchmark_endpoint_capability(b.evaluationSemantics, path_id)", available)
+
+    def test_autonomy_plans_service_scope_benchmarks_without_a_physical_nic_target(self):
+        inspect = function_body("autonomy_inspect")
+        self.assertIn("analysis.recommendations?.benchmarkActions", inspect)
+        self.assertIn("candidate.requiresExplicitEndpoints === true", inspect)
+        self.assertIn("length(candidate.providers ?? []) > 0", inspect)
+        self.assertIn("!length(targets) && !length(benchmark_candidates)", inspect)
+        self.assertIn("candidateCount:length(candidates)+length(benchmark_candidates)", inspect)
+        self.assertIn("analysis_report(false)", inspect)
+        self.assertIn("rill_observe('assisted')", inspect)
+        self.assertIn("rill_selected_noop", inspect)
+        self.assertIn("rill_recommendation_not_compatible", inspect)
+        self.assertIn("launch_decision_id=observed.decisionId", inspect)
+        self.assertLess(inspect.index("if (!length(endpoint_candidates))"), inspect.index("rill_observe('assisted')"))
+        self.assertIn("function benchmark_endpoint_capability(semantics, path_id)", CORE)
+
+    def test_autonomy_evaluation_paths_are_type_checked_before_path_selection(self):
+        helper = function_body("autonomy_evaluation_path")
+        start = function_body("autonomy_start_benchmark")
+        self.assertIn("type(paths) != 'array'", helper)
+        self.assertIn("type(item) == 'string'", helper)
+        self.assertIn("type(item) == 'object'", helper)
+        self.assertIn("type(item.id) == 'string'", helper)
+        self.assertIn("type(item.pathId) == 'string'", helper)
+        self.assertIn("autonomy_evaluation_path(candidate, wanted)", start)
+        self.assertNotIn("item.id ?? item.pathId", start)
+
+    def test_retry_recovery_scan_never_rebinds_terminal_sessions(self):
+        # An orphaned benchmark that already ended (for example with
+        # `core-restart-orphaned-benchmark`) must not be re-adopted by the
+        # recovery scan. Doing so made every user retry return the old failed
+        # session and blocked a new run until the file was manually archived.
+        self.assertIn("const BENCHMARK_TERMINAL_STATES = [ 'completed', 'cancelled', 'stopped', 'failed' ];", CORE)
+        start = function_body("autonomy_start_benchmark")
+        scan_start = start.index("Recover the session if the process stopped")
+        scan_end = start.index("let started=benchmark_start", scan_start)
+        scan = start[scan_start:scan_end]
+        self.assertIn("prior?.autonomyTaskId == task.taskId", scan)
+        self.assertIn("prior.executionSource == 'autonomy'", scan)
+        self.assertIn("index(BENCHMARK_TERMINAL_STATES, prior.state) < 0", scan)
+        # The forced user-retry branch uses the same terminal-state definition.
+        inspect = function_body("autonomy_inspect")
+        self.assertIn("index(BENCHMARK_TERMINAL_STATES,linked.state)>=0", inspect)
+        self.assertNotIn("index(['completed','cancelled','stopped','failed'],linked.state)", inspect)
+
+    def test_autonomy_worker_rechecks_waiting_tasks_without_rewriting_unchanged_state(self):
+        inspect = function_body("autonomy_inspect")
+        self.assertNotIn("previous.status != 'queued' && previous.status != 'analyzing'", inspect)
+        self.assertIn("newly available tools, targets, routes, or endpoints", inspect)
+        self.assertIn("sha256_json(previous.blockers ?? []) == sha256_json(row.blockers)", inspect)
+        self.assertIn("sha256_json(previous.discovery ?? {}) == sha256_json(row.discovery)", inspect)
+        self.assertIn("previous.status == row.status && previous.stage == row.stage", inspect)
+        self.assertIn("previous.status == 'intervention_required'", inspect)
+
+    def test_core_task_owns_controlled_benchmark_and_reconciles_persisted_stage(self):
+        start = function_body("benchmark_start")
+        begin = start[start.index("let execution_source="):start.index("let lock=acquire_benchmark_lock")]
+        self.assertIn("execution_source == 'autonomy'", begin)
+        self.assertIn("invalid-autonomy-benchmark-owner", begin)
+        self.assertIn("rill_binding_context_check(msg.decisionId, candidate_id, current_context, cur_goal)", begin)
+        self.assertIn("rill_binding_reserve(msg.decisionId,candidate_id,'benchmark','benchmark',id)", begin)
+        self.assertIn("trusted-benchmark-endpoint-required", begin)
+        self.assertIn("autonomyTaskId:execution_source == 'autonomy' ? autonomy_task.taskId : null", start)
+        self.assertIn("userInitiated:execution_source != 'autonomy'", start)
+        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        self.assertIn("session.state == 'awaiting_control'", reconcile)
+        self.assertIn("session.state == 'candidate_applied'", reconcile)
+        self.assertIn("session.state == 'completed'", reconcile)
+        self.assertIn("session.authorization?.revision != task.authorizationRevision", reconcile)
+        rpc = CORE[CORE.index("benchmark_start: { args:"):CORE.index("benchmark_status:", CORE.index("benchmark_start: { args:"))]
+        self.assertIn("benchmark_start(args)", rpc)
+        self.assertNotIn("benchmark_start(args,", rpc)  # RPC callers cannot forge Core ownership.
+        self.assertIn("autonomy_reconcile_benchmark_task(args.sessionId)", rpc)
+
+    def test_positive_evidence_creates_a_plan_and_autopilot_applies_only_with_a_matching_grant(self):
+        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        self.assertIn("session.result?.validated === true", reconcile)
+        self.assertIn("verified_plan_create({sessionId:session.sessionId})", reconcile)
+        self.assertIn("task.status='plan_ready'", reconcile)
+        self.assertIn("autonomy_execute_autopilot_plan(created.plan)", reconcile)
+        self.assertIn("verified_plan_autopilot_authorized(plan.content,authorization_status())", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn("verified_plan_change({planId:plan.planId,contentDigest:plan.contentDigest", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn("verified_plan_apply({planId:plan.planId,contentDigest:plan.contentDigest", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn("authorization-changed-after-approval", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn("authorization-changed-after-approval", function_body("verified_plan_apply"))
+        self.assertIn(".autopilot-approve", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn(".autopilot-apply", function_body("autonomy_execute_autopilot_plan"))
+        self.assertIn("policy_auto_apply","".join(function_body("verified_plan_autopilot_authorized")))
+        self.assertIn("benchmark_evidence_not_positive", reconcile)
+        self.assertNotIn("apply_action(", reconcile)
+        self.assertIn("verified_plan_create({sessionId:session.sessionId})", function_body("autonomy_reconcile_benchmark_task"))
+
+    def test_autopilot_experiment_authorization_is_bound_at_start_and_every_endpoint_callback(self):
+        helper = function_body("authorization_allows_benchmark")
+        self.assertIn("temporary_experiments","".join(helper))
+        self.assertIn("policy_auto_apply","".join(function_body("verified_plan_autopilot_authorized")))
+        self.assertIn("active_network_tests", helper)
+        for name in ("benchmark_endpoint_pair_claim", "benchmark_endpoint_pair_submit", "benchmark_endpoint_claim", "benchmark_endpoint_submit"):
+            self.assertIn("authorization_allows_benchmark(auth,session)", function_body(name))
+        start = function_body("benchmark_start")
+        self.assertIn("authorization_allows_benchmark(grant,authorization_probe)", start)
+        self.assertIn("authorizationTargetRef:authorization_target", start)
+
+    def test_autopilot_grant_schema_uses_canonical_benchmark_actions_and_targets(self):
+        runtime_schema = json.loads((ROOT / "package/performance-manager/files/usr/share/performance-manager/schemas/authorization.schema.json").read_text())
+        source_schema = json.loads((ROOT / "contracts/authorization.schema.json").read_text())
+        for schema in (runtime_schema, source_schema):
+            actions = schema["properties"]["actionIds"]["items"]["enum"]
+            self.assertIn("network.buffers", actions)
+            self.assertIn("nic.ring.floor", actions)
+            self.assertNotIn("arbitrary.provider.action", actions)
+        grant = function_body("authorization_grant")
+        self.assertIn("authorization_action_allowed(action_id)", grant)
+        self.assertIn("authorization_target_allowed(action_id,target_ref)", grant)
+        self.assertIn("authorization_target_allowed(action_id,target_ref)", function_body("authorization_allows"))
+
+    def test_live_verified_plan_link_survives_periodic_discovery(self):
+        inspect = function_body("autonomy_inspect")
+        plan_link = function_body("autonomy_reconcile_plan_link")
+        self.assertIn("autonomy_reconcile_plan_link(previous,force && reason=='user-retry')", inspect)
+        self.assertIn("if (plan_link.linked) return plan_link.task", inspect)
+        for status in ("awaiting_approval", "approved", "applied", "restoring"):
+            self.assertIn(status, plan_link)
+        self.assertIn("plan_status=='approved'?'apply':'monitor'", plan_link)
+        self.assertIn("stage=plan_status=='awaiting_approval'?'plan_ready'", plan_link)
+        self.assertIn("autonomy_task_plan_history(task,task.verifiedPlanId)", plan_link)
+        self.assertIn("force_retry", plan_link)
+
+    def test_task_pause_cancel_stop_linked_benchmark_and_revoke_reconciles(self):
+        control = function_body("autonomy_task_control")
+        abort = function_body("authorization_abort_uncommitted")
+        self.assertIn("benchmark_stop(linked.sessionId)", control)
+        self.assertIn("autonomy_benchmark_stop_failed", control)
+        self.assertIn("task.status='intervention_required'", control)
+        self.assertIn("autonomy_session_sync_hook(session.sessionId)", abort)
+        self.assertIn("autonomy_session_sync_hook=autonomy_reconcile_benchmark_task", CORE)
+        self.assertIn("rollback_transaction(session.transactionId, reason)", abort)
+
+    def test_task_contract_persists_session_and_plan_bindings(self):
+        schema = json.loads((ROOT / "contracts/autonomy-task.schema.json").read_text())
+        self.assertIn("plan_ready", schema["properties"]["status"]["enum"])
+        for field in ("benchmarkSessionId", "benchmarkTransactionId", "benchmarkSessionHistory",
+                      "candidateActionId", "candidatePathId", "verifiedPlanId", "planContentDigest"):
+            self.assertIn(field, schema["properties"])
+        session_schema = json.loads((ROOT / "contracts/benchmark-session.schema.json").read_text())
+        self.assertIn("autonomy", session_schema["properties"]["executionSource"]["enum"])
+        self.assertIn("autonomyTaskId", session_schema["properties"])
+        for field in ("verifiedPlanStatus", "verifiedPlanRevision", "verifiedPlanHistory"):
+            self.assertIn(field, schema["properties"])
+
+    def test_no_op_tasks_are_rechecked_and_keep_identity_when_conditions_change(self):
+        inspect = function_body("autonomy_inspect")
+        terminal = CORE[CORE.index("const AUTONOMY_TERMINAL_STATES"):CORE.index("function autonomy_task_path")]
+        self.assertIn("const AUTONOMY_TERMINAL_STATES = [ 'completed', 'cancelled' ]", terminal)
+        self.assertNotIn("'no_op'", terminal)
+        self.assertIn("index(AUTONOMY_TERMINAL_STATES, previous.status) >= 0", inspect)
+        self.assertIn("previous.status == row.status && previous.stage == row.stage", inspect)
+
+    def test_startup_rechecks_stale_required_component_blocker_with_bounded_retry(self):
+        recheck = function_body("autonomy_startup_readiness_recheck")
+        retry = function_body("schedule_autonomy_startup_readiness_retry")
+        schedule = function_body("schedule_autonomy_worker")
+        self.assertIn("if (!task) return {ok:true,skipped:true,pending:true}", recheck)
+        self.assertIn("task.status!='blocked'", recheck)
+        self.assertIn("blocker?.code=='required_components_missing'", recheck)
+        self.assertIn("installed_fields_invalidate()", recheck)
+        self.assertIn("autonomy_inspect('startup-readiness-recheck',false)", recheck)
+        self.assertIn("inspected.pending=!!updated && updated.status=='blocked' && still_blocked", recheck)
+        self.assertRegex(CORE, r"AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS\s*=\s*10")
+        self.assertRegex(CORE, r"AUTONOMY_STARTUP_READINESS_INTERVAL_MS\s*=\s*12000")
+        self.assertIn("autonomy_startup_readiness_attempts>=AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS", retry)
+        self.assertIn("autonomy_startup_readiness_attempts++", retry)
+        self.assertIn("result?.pending || result?.ok==false", retry)
+        self.assertIn("schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS)", retry)
+        self.assertIn("schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS)", schedule)
+        self.assertNotIn("this.set", retry)
+
+    def test_optional_tools_do_not_globally_block_unrelated_autonomy_work(self):
+        inspect = function_body("autonomy_inspect")
+        self.assertNotIn("!analysis.profile?.healthy", inspect)
+        self.assertIn("missingRequiredPackages", inspect)
+        self.assertIn("missingCapabilities", inspect)
+        self.assertIn("missingCommands", inspect)
+        self.assertIn("conditional_components_missing", inspect)
+        self.assertIn("recommended_tools_missing", inspect)
+        schema = json.loads((ROOT / "contracts/autonomy-task.schema.json").read_text())
+        blocker = schema["properties"]["blockers"]["items"]["properties"]
+        for field in ("packages", "commands", "capabilities"):
+            self.assertIn(field, blocker)
+
+    def test_verified_plan_is_content_bound_and_only_promotes_restored_positive_evidence(self):
+        create = function_body("verified_plan_create")
+        change = function_body("verified_plan_change")
+        env = function_body("verified_plan_environment_ok")
+        self.assertIn("session.result?.validated !== true", create)
+        self.assertIn("reward < 0.03", create)
+        self.assertIn("c1 <= c0", create)
+        self.assertIn("l1 > l0 * 1.10", create)
+        self.assertIn("tx.state != 'rolled_back'", create)
+        self.assertIn("rollbackReadBack != 'pass'", create)
+        self.assertIn("provider:provider", create)
+        self.assertIn("sha256_json(value)", CORE)
+        self.assertIn("verified_plan_read(id)", change)
+        self.assertIn("verified-plan-content-digest-mismatch", change)
+        self.assertIn("authorization-changed-since-evidence", change)
+        self.assertIn("plan-provider-state-drift", env)
+        self.assertIn("plan-environment-drift", env)
+
+    def test_verified_plan_rpc_acl_separates_read_from_mutation(self):
+        methods = ACL["luci-app-performance-manager"]
+        self.assertIn("verified_plan_status", methods["read"]["ubus"]["performance-manager"])
+        for method in ("verified_plan_create", "verified_plan_approve", "verified_plan_reject", "verified_plan_apply", "verified_plan_restore"):
+            self.assertIn(method, methods["write"]["ubus"]["performance-manager"])
+            self.assertIn(f"\t{method}:", CORE)
+
+    def test_verified_plan_apply_uses_the_approved_evidence_and_transaction_owner(self):
+        apply = function_body("verified_plan_apply")
+        restore = function_body("verified_plan_restore")
+        monitor_start = CORE.index("verified_plan_monitor_tick = function()")
+        monitor_end = CORE.index("\n};", monitor_start) + 3
+        monitor = CORE[monitor_start:monitor_end]
+        self.assertIn("row.status!='approved'", apply)
+        self.assertIn("authorization-changed-after-approval", apply)
+        self.assertIn("verified_plan_context_matches(row.content)", apply)
+        self.assertIn("benchmark_provider_apply(live,apply_value)", apply)
+        self.assertIn("confirm_transaction(tx.transactionId)", apply)
+        self.assertIn("schedule_verified_plan_monitor()", apply)
+        self.assertLess(CORE.index("let verified_plan_monitor_tick = null;"), CORE.index("function schedule_verified_plan_monitor()"))
+        self.assertLess(CORE.index("function schedule_verified_plan_monitor()"), CORE.index("function verified_plan_apply("))
+        self.assertIn("verified_plan_timer(1000,function(){verified_plan_monitor_tick();})", function_body("schedule_verified_plan_monitor"))
+        self.assertIn("push(results,{planId:row.planId,status:row.status})", monitor)
+        self.assertIn("push(results,{planId:row.planId,status:row.status,reason:reason})", monitor)
+        self.assertNotIn("results.push(", monitor)
+        self.assertIn("rollback_transaction(tx.transactionId,'verified-plan-user-restore')", restore)
+        self.assertIn("external-provider-change-preserved", monitor)
+        self.assertIn("health-regression", monitor)
+
+    def test_profile_blocker_distinguishes_missing_diagnostics_from_required_packages(self):
+        inspect = function_body("autonomy_inspect")
+        self.assertIn("recommended_tools_missing", inspect)
+        self.assertIn("profile_capabilities_missing", inspect)
+        self.assertIn("packages:missing_packages", inspect)
+        overview = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()
+        self.assertIn("recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.')", overview)
+
+    def test_ci_runs_production_authorization_runtime_harness(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("authorization_runtime_test.py --docker-image pm-production-ucode:ci", workflow)
+        runner = (ROOT / "scripts/authorization_runtime_test.py").read_text()
+        self.assertIn("build-harness.py", runner)
+        self.assertIn("tests/authorization_runtime.uc.frag", runner)
+        self.assertIn("sourceCommitSha", runner)
+        self.assertIn("sourceWorktreeSha256", runner)
+
+    def test_telemetry_sampling_is_decoupled_from_autonomy_worker(self):
+        telemetry = function_body("schedule_telemetry")
+        self.assertIn("telemetry_snapshot()", telemetry)
+        self.assertNotIn("autonomy_inspect(", telemetry)
+        self.assertNotIn("conservative_auto_tick(", telemetry)
+        self.assertNotIn("assisted_auto_tick(", telemetry)
+        worker = function_body("autonomy_worker_tick")
+        self.assertIn("autonomy_inspect(reason ?? 'periodic', false)", worker)
+        self.assertIn("conservative_auto_tick(telemetry_snapshot())", worker)
+        schedule = function_body("schedule_autonomy_worker")
+        self.assertIn("autonomy_interval", schedule)
+        self.assertIn("uloop.timer", schedule)
+        self.assertIn("schedule_autonomy_worker();", CORE)
+
+    def test_package_removal_restarts_core_before_giving_up_cleanup(self):
+        for path in ("package/performance-manager/Makefile",
+                     "package/luci-app-performance-manager-all/Makefile"):
+            script = (ROOT / path).read_text()
+            self.assertIn("cleanup && exit 0", script)
+            self.assertIn("grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'", script)
+            self.assertIn("/etc/init.d/performance-manager start", script)
+            self.assertIn('while [ "$$attempt" -lt 10 ]', script)
+            self.assertIn("cleanup && exit 0", script[script.index("attempt=0"):])
+
+
+if __name__ == "__main__":
+    unittest.main()

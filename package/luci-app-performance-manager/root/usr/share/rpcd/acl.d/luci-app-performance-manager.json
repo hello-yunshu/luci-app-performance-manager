@@ -3,17 +3,83 @@
     "description": "Grant access to OpenWrt Performance Manager",
     "read": {
       "ubus": {
-        "performance-manager": [ "status", "capabilities", "topology", "targets", "paths", "analyze", "recommendations", "transactions", "locks", "history", "history_summary", "rill_feedback", "benchmark_status", "rill_status", "rill_refresh", "resources", "diagnostics" ],
-        "rill-runtime-manager": [ "status" ]
+        "performance-manager": [
+          "status",
+          "autonomy_task",
+          "authorization_status",
+          "verified_plan_status",
+          "capabilities",
+          "topology",
+          "targets",
+          "paths",
+          "analyze",
+          "recommendations",
+          "transactions",
+          "locks",
+          "history",
+          "history_summary",
+          "rill_feedback",
+          "benchmark_status",
+          "rill_status",
+          "rill_refresh",
+          "resources",
+          "diagnostics",
+          "benchmark_endpoint_pair_status"
+        ],
+        "uci": [
+          "changes",
+          "get"
+        ],
+        "rill-runtime-manager": [
+          "status"
+        ]
       },
-      "uci": [ "performance-manager" ]
+      "uci": [
+        "luci",
+        "performance-manager"
+      ]
     },
     "write": {
       "ubus": {
-        "performance-manager": [ "apply", "confirm", "rollback", "benchmark_start", "benchmark_stop", "refresh" ],
-				"rill-runtime-manager": [ "refresh", "install", "repair", "update" ]
+        "performance-manager": [
+          "apply",
+          "confirm",
+          "rollback",
+          "benchmark_start",
+          "benchmark_stop",
+          "refresh",
+          "autonomy_control",
+          "authorization_grant",
+          "authorization_change",
+          "verified_plan_create",
+          "verified_plan_approve",
+          "verified_plan_reject",
+          "verified_plan_apply",
+          "verified_plan_restore",
+          "benchmark_endpoint_pair_begin",
+          "benchmark_endpoint_pair_enroll",
+          "benchmark_endpoint_pair_confirm",
+          "benchmark_endpoint_pair_revoke"
+        ],
+        "uci": [
+          "add",
+          "apply",
+          "confirm",
+          "delete",
+          "order",
+          "rename",
+          "set"
+        ],
+        "rill-runtime-manager": [
+          "refresh",
+          "install",
+          "repair",
+          "update"
+        ]
       },
-      "uci": [ "performance-manager" ]
+      "uci": [
+        "performance-manager"
+      ]
     }
   }
 }

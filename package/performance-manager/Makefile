@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=performance-manager
 include $(PKG_MAKEFILE_DIR)package-version.mk
-PKG_RELEASE:=1
+PKG_RELEASE:=38
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 
@@ -15,7 +15,7 @@ define Package/performance-manager
   SUBMENU:=Routing and Redirection
   TITLE:=OpenWrt 性能管理器核心（以能力为先的性能控制平面）/ Capability-first OpenWrt performance control plane
   PROVIDES:=performance-manager-core
-  DEPENDS:=+ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout
+  DEPENDS:=+ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout +openssl-util
   PKGARCH:=all
 endef
 
@@ -30,6 +30,15 @@ define Package/performance-manager/conffiles
 /etc/config/performance-manager
 endef
 
+define Package/performance-manager/postinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+/etc/init.d/performance-manager restart >/dev/null 2>&1 || {
+	echo "performance-manager: Core restart failed after package installation" >&2
+	exit 1
+}
+endef
+
 define Package/performance-manager/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
@@ -41,8 +50,21 @@ define Package/performance-manager/prerm
 # daemon, an unreachable ubus or a business-level ok:false aborts removal with
 # a visible error instead of silently leaving PM-owned state behind.
 [ -x /usr/sbin/performance-manager.uc ] || exit 0
-out=$$(ubus call performance-manager cleanup '{"reason":"package-remove"}' 2>/dev/null) || true
-printf '%s' "$$out" | grep -q '"ok":true' && exit 0
+cleanup() {
+	out=$$(ubus call performance-manager cleanup '{"reason":"package-remove"}' 2>/dev/null) || return 1
+	printf '%s' "$$out" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true'
+}
+# APK may stop the service before running package removal hooks. Bring the
+# daemon back while its files and dependencies are still present so it can
+# restore only leases it still owns before the package manager removes them.
+cleanup && exit 0
+/etc/init.d/performance-manager start >/dev/null 2>&1 || true
+attempt=0
+while [ "$$attempt" -lt 10 ]; do
+	cleanup && exit 0
+	attempt=$$((attempt + 1))
+	sleep 1
+done
 echo "performance-manager: uninstall cleanup failed or daemon unreachable; start the service and retry removal" >&2
 exit 1
 endef

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://performance-manager.invalid/contracts/verified-plan.schema.json",
+  "title": "Content-bound verified optimization plan",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "planId",
+    "revision",
+    "status",
+    "content",
+    "contentDigest",
+    "createdBootId",
+    "createdMonotonicMs",
+    "updatedMonotonicMs",
+    "requestHistory"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "planId": {
+      "type": "string",
+      "pattern": "^plan-[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "awaiting_approval",
+        "approved",
+        "rejected",
+        "applied",
+        "restored",
+        "expired",
+        "invalidated",
+        "failed"
+      ]
+    },
+    "contentDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "content": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "actionId",
+        "targetRef",
+        "provider",
+        "evaluationPath",
+        "context",
+        "evidence",
+        "authorization",
+        "generatedBootId",
+        "generatedMonotonicMs",
+        "expiresMonotonicMs",
+        "runtimeLeaseSeconds",
+        "risk",
+        "rollback",
+        "impact"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": "object"
+        },
+        "evaluationPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context": {
+          "type": "object"
+        },
+        "evidence": {
+          "type": "object"
+        },
+        "authorization": {
+          "type": "object"
+        },
+        "generatedBootId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generatedMonotonicMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expiresMonotonicMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "risk": {
+          "enum": [
+            "safe",
+            "caution",
+            "dangerous"
+          ]
+        },
+        "rollback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact": {
+          "type": "object"
+        },
+        "runtimeLeaseSeconds": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 3600
+        }
+      }
+    },
+    "createdBootId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "createdMonotonicMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedMonotonicMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requestHistory": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{16,128}$"
+      }
+    }
+  }
+}

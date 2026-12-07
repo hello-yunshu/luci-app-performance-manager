@@ -191,10 +191,19 @@ def select_smart_action(mode: str, candidates: list[dict[str, Any]], *, rill_sta
         return Selection("pm.noop", "core-fallback", True, "duplicate-candidate-id", selected_candidate_id="pm.noop")
     legal = [a for a in candidates if a.get("available", True) and
              (a.get("id") == "pm.noop" or (a.get("executionAuthority") == "safe-direct" and a.get("risk") == "safe"))]
-    fallback = next((a["id"] for a in legal if a["id"] != "pm.noop"), "pm.noop")
-    fallback_candidate_id = next((candidate_identity(a) for a in legal if a["id"] != "pm.noop"), "pm.noop")
+    deterministic = next((a for a in legal if a.get("id") == "nic.ring.floor" and
+                         a.get("risk") == "safe" and a.get("executionAuthority") == "safe-direct" and
+                         a.get("requiresBenchmark") is not True and
+                         a.get("reason") == "Hyper-V hv_netvsc ring is below the conservative 1024 floor while hardware maximum supports it." and
+                         (a.get("params", {}).get("rxFloor") == 1024 or a.get("params", {}).get("txFloor") == 1024) and
+                         a.get("persistenceClass") == "pm_policy_replay" and
+                         a.get("commitPolicy") == "policy_replay_on_accept"), None)
+    fallback = deterministic["id"] if deterministic else "pm.noop"
+    fallback_candidate_id = candidate_identity(deterministic) if deterministic else "pm.noop"
     if rill_state not in {"available", "learning"} or learning != "ready":
-        return Selection(fallback, "core-fallback", True, f"rill-{learning}", selected_candidate_id=fallback_candidate_id)
+        return Selection(fallback, "core-fallback", True,
+                         "deterministic-core-fallback" if deterministic else f"rill-{learning}",
+                         selected_candidate_id=fallback_candidate_id)
     if not selected_action_id or not decision_id:
         return Selection(fallback, "core-fallback", True, "missing-exact-decision", selected_candidate_id=fallback_candidate_id)
     action = next((a for a in legal if selected_action_id in {a["id"], candidate_identity(a)}), None)

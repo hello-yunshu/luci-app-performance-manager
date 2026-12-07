@@ -17,8 +17,9 @@ def main() -> int:
     for token in (
         "PKG_VERSION_FILE:=$(dir $(abspath $(lastword $(MAKEFILE_LIST))))VERSION",
         "$(wildcard $(PKG_VERSION_FILE))",
+        "version !~ /^[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[0-9]+)?$$/",
+        "ifneq ($(PKG_VERSION_VALID),yes)",
         "sed -E 's/-rc\\./_rc/'",
-        "ifeq ($(PKG_VERSION),)",
     ):
         if token not in helper:
             raise SystemExit(f"shared package-version.mk is missing required behavior: {token}")

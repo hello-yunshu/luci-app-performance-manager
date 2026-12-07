@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-performance-manager-all
 include $(PKG_MAKEFILE_DIR)package-version.mk
-PKG_RELEASE:=1
+PKG_RELEASE:=38
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 PKG_BUILD_DEPENDS:=luci-base/host
@@ -17,7 +17,7 @@ define Package/luci-app-performance-manager-all
   SUBMENU:=3. Applications
   TITLE:=OpenWrt 性能管理器完整单包 / Performance Manager complete package
   PROVIDES:=performance-manager-core
-  DEPENDS:=+luci-base +rpcd +luci-i18n-base-zh-cn +ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout +rill-runtime-manager +rill-runtime
+  DEPENDS:=+luci-base +rpcd +luci-i18n-base-zh-cn +ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout +openssl-util +rill-runtime-manager +rill-runtime
   CONFLICTS:=$(PM_ALL_CONFLICTS)
   EXTRA_DEPENDS:=$(if $(CONFIG_USE_APK),$(foreach conflict,$(PM_ALL_CONFLICTS),!$(conflict) (>=0)$(comma)))
 endef
@@ -40,6 +40,10 @@ sed -i 's/@PKG_FULL_VERSION@/$(PKG_VERSION)-r$(PKG_RELEASE)/g; s/@PKG_VERSION@/$
 [ -n "$${IPKG_INSTROOT}" ] || {
 	rm -f /tmp/luci-indexcache.*
 	rm -rf /tmp/luci-modulecache/
+	/etc/init.d/performance-manager restart >/dev/null 2>&1 || {
+		echo "performance-manager: Core restart failed after package installation" >&2
+		exit 1
+	}
 	/etc/init.d/rpcd reload 2>/dev/null
 	exit 0
 }
@@ -50,8 +54,21 @@ define Package/luci-app-performance-manager-all/prerm
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 [ "$${PKG_UPGRADE:-0}" = "1" ] && exit 0
 [ -x /usr/sbin/performance-manager.uc ] || exit 0
-out=$$(ubus call performance-manager cleanup '{"reason":"package-remove"}' 2>/dev/null) || true
-printf '%s' "$$out" | grep -q '"ok":true' && exit 0
+cleanup() {
+	out=$$(ubus call performance-manager cleanup '{"reason":"package-remove"}' 2>/dev/null) || return 1
+	printf '%s' "$$out" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true'
+}
+# APK may stop the service before running package removal hooks. Bring the
+# daemon back while its files and dependencies are still present so it can
+# restore only leases it still owns before the package manager removes them.
+cleanup && exit 0
+/etc/init.d/performance-manager start >/dev/null 2>&1 || true
+attempt=0
+while [ "$$attempt" -lt 10 ]; do
+	cleanup && exit 0
+	attempt=$$((attempt + 1))
+	sleep 1
+done
 echo "performance-manager: uninstall cleanup failed or daemon unreachable; start the service and retry removal" >&2
 exit 1
 endef

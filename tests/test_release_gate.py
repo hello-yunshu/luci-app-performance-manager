@@ -29,7 +29,12 @@ class ReleaseGateSourceTests(unittest.TestCase):
         self.assertIn('performance-manager-rill/files',bundle)
         self.assertIn('+rill-runtime', bundle)
         self.assertNotIn('+rill-runtime-preview', bundle)
-        self.assertIn('PKG_RELEASE:=1', bundle)
+        core = (ROOT/'package/performance-manager/Makefile').read_text()
+        self.assertRegex(bundle, r'(?m)^PKG_RELEASE:=[1-9][0-9]*$')
+        self.assertEqual(
+            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', bundle).group(1),
+            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', core).group(1),
+        )
         split_glue = (ROOT/'package/performance-manager-rill/Makefile').read_text()
         self.assertIn('PKG_RELEASE:=1', split_glue)
         self.assertNotIn('RILL_RUNTIME_BINARY', bundle)

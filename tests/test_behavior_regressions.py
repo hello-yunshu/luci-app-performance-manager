@@ -28,7 +28,9 @@ def _session(role='lan-client'):
 def _evidence(phase='control', role='lan-client'):
     return {"contract": "pm-companion/v2", "role": role, "ok": True, "bitsPerSecond": 1_000_000,
             "sessionId": "s1", "phase": phase, "actionId": "network.backlog", "pathId": "path:lan-to-wan",
-            "topologyGeneration": 9, "routeIdentity": "route-v2:abc", "capabilityHash": "fnv1a32:def"}
+            "topologyGeneration": 9, "routeIdentity": "route-v2:abc", "capabilityHash": "fnv1a32:def",
+            "methodology": {"duration": 10, "parallel": 1, "maxAggregateBitrateBps": 10_000_000, "streamBitrateBps": 10_000_000},
+            "trafficBudget": {"maxAggregateBitrateBps": 10_000_000, "streamBitrateBps": 10_000_000, "maxPayloadBytes": 12_500_000}}
 
 
 class BehavioralRegressions(unittest.TestCase):
@@ -38,6 +40,15 @@ class BehavioralRegressions(unittest.TestCase):
                             cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertEqual(cp.returncode, 0, cp.stdout[-3000:])
         self.assertIn('benchmark action switch rebuilds path selector (no TDZ)', cp.stdout)
+
+    def test_read_only_recommendations_do_not_register_rill_observations(self):
+        start = CORE.index("\trecommendations: { args: rpc_args(), call:")
+        end = CORE.index("\n\ttransactions:", start)
+        rpc = CORE[start:end]
+        self.assertIn("recommendations(false)", rpc)
+        body = CORE[CORE.index("function recommendations(allow_observe)"):CORE.index("/* `apk list -I`")]
+        self.assertIn("allow_observe = allow_observe === true", body)
+        self.assertIn("function rill_refresh_advisory()", CORE)
 
     # 2. Runtime-emitted topology honours the formal schema (9.1) — lanInterface is a string.
     def test_runtime_topology_validates_against_formal_schema(self):
@@ -69,7 +80,8 @@ class BehavioralRegressions(unittest.TestCase):
     # 4. Measurement fingerprint mismatch is rejected (Blocker 3).
     def test_measurement_fingerprint_mismatch_rejected(self):
         control = measurement_methodology(host='server-A', port=5201, reverse=False, parallel=1, duration=10)
-        candidate = measurement_methodology(host='server-B', port=5201, reverse=True, parallel=16, duration=60)
+        candidate = measurement_methodology(host='server-B', port=5201, reverse=True, parallel=16, duration=60,
+                                            stream_bitrate_bps=625_000)
         self.assertFalse(methodology_matches(control, candidate))
         # Identical legs match; tool version is part of the fingerprint.
         twin = measurement_methodology(host='server-A', port=5201, reverse=False, parallel=1, duration=10)
@@ -77,6 +89,9 @@ class BehavioralRegressions(unittest.TestCase):
         control2 = measurement_methodology(host='server-A', port=5201, reverse=False, parallel=1, duration=10, tool_version='3.17')
         drifty = measurement_methodology(host='server-A', port=5201, reverse=False, parallel=1, duration=10, tool_version='3.18')
         self.assertFalse(methodology_matches(control2, drifty))
+        differently_capped = measurement_methodology(host='server-A', port=5201, reverse=False, parallel=1, duration=10,
+                                                       max_aggregate_bitrate_bps=5_000_000, stream_bitrate_bps=5_000_000)
+        self.assertFalse(methodology_matches(control, differently_capped))
         # Core rejects a methodology drift on the candidate leg.
         self.assertIn('measurement-methodology-mismatch', CORE)
 

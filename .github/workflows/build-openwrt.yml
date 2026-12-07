@@ -271,6 +271,9 @@ jobs:
             rm -f package/rill-runtime/VERSION
             cp "$GITHUB_WORKSPACE/rill-openwrt-packages/VERSION" package/rill-runtime/VERSION
           fi
+          python3 "$GITHUB_WORKSPACE/scripts/audit_rill_sdk_staging.py" \
+            --package-dir "$GITHUB_WORKSPACE/rill-openwrt-packages" \
+            --output "$GITHUB_WORKSPACE/docs/rill-sdk-staging.json"
           make defconfig
           config="$SDKDIR/.config"
           test -f "$config"
@@ -492,6 +495,7 @@ jobs:
             docs/rill-integration-status.json
             docs/apk-verification.json
             docs/runtime-ownership.json
+            docs/rill-sdk-staging.json
             full-upgrade-prior/
           if-no-files-found: error
 

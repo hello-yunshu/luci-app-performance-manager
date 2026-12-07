@@ -1,0 +1,79 @@
+"""Source guards for the Core-owned paired endpoint trust boundary.
+
+These checks do not claim that the target runtime harness ran. They pin the
+production code's capability gate, lease bindings, and evidence verification.
+"""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+HARNESS = (ROOT / "tools/docker-validate/harness/production_core_rill_test.uc.frag").read_text()
+
+
+class PairedEndpointSourceGateTests(unittest.TestCase):
+    def test_forwarding_endpoint_capability_fails_closed_until_pairing_is_integrated(self):
+        start = CORE.index("function benchmark_endpoint_capability(")
+        end = CORE.index("\nfunction benchmark_endpoint_claim(", start)
+        capability = CORE[start:end]
+        self.assertIn("semantics == 'local' && path_id == 'path:local-endpoint'", capability)
+        self.assertIn("kind:'loopback'", capability)
+        self.assertIn("trusted-benchmark-endpoint-not-installed-or-paired", capability)
+        self.assertNotIn("kind:'paired-forwarding'", capability)
+
+    def test_autonomy_gates_endpoint_before_any_benchmark_start(self):
+        start = CORE.index("function autonomy_start_benchmark(")
+        end = CORE.index("\nfunction ", start + 1)
+        body = CORE[start:end]
+        self.assertLess(body.index("benchmark_endpoint_capability(semantics,path_id)"),
+                        body.index("benchmark_start({phase:'begin'"))
+        self.assertIn("paired_forwarding_endpoint_required", body)
+
+    def test_pair_rpc_handlers_are_defined_and_internal_worker_rpcs_are_not_luci_grants(self):
+        for name in (
+            "benchmark_endpoint_pair_status", "benchmark_endpoint_pair_begin",
+            "benchmark_endpoint_pair_enroll", "benchmark_endpoint_pair_confirm",
+            "benchmark_endpoint_pair_revoke", "benchmark_endpoint_pair_challenge",
+            "benchmark_endpoint_pair_claim", "benchmark_endpoint_pair_submit",
+        ):
+            self.assertIn(f"function {name}(", CORE)
+            self.assertIn(f"{name}: {{ args:", CORE)
+        acl = __import__("json").loads((ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json").read_text())
+        writable = acl["luci-app-performance-manager"]["write"]["ubus"]["performance-manager"]
+        self.assertNotIn("benchmark_endpoint_pair_challenge", writable)
+        self.assertNotIn("benchmark_endpoint_pair_claim", writable)
+        self.assertNotIn("benchmark_endpoint_pair_submit", writable)
+
+    def test_pair_lease_requires_both_roles_and_pins_wan_target_before_submit(self):
+        claim_start = CORE.index("function benchmark_endpoint_pair_claim(")
+        claim_end = CORE.index("\nfunction benchmark_endpoint_pair_evidence_normalize(", claim_start)
+        claim = CORE[claim_start:claim_end]
+        self.assertIn("active-wan-server-pair-required", claim)
+        self.assertIn("wanServerPairId:wan_pair.pairId", claim)
+        self.assertIn("targetHost:wan_pair.address", claim)
+        self.assertIn("wanServerEndpointId:wan_pair.endpointId", claim)
+        self.assertIn("wan_pair_count!=1", claim)
+        submit_start = CORE.index("function benchmark_endpoint_pair_submit(")
+        submit_end = CORE.index("\nfunction benchmark_endpoint_claim(", submit_start)
+        submit = CORE[submit_start:submit_end]
+        self.assertIn("evidence.endpoint?.host!=lease.targetHost", submit)
+        self.assertIn("evidence.methodology?.port!=lease.targetPort", submit)
+        self.assertGreaterEqual(submit.count("benchmark_endpoint_pair_verify_signature"), 2)
+        self.assertIn("wanSignature", submit)
+        self.assertLess(submit.index("!benchmark_endpoint_pair_verify_signature(pair"),
+                        submit.index("benchmark_start_forward({phase:phase"))
+        self.assertLess(submit.index("!benchmark_endpoint_pair_verify_signature(wan"),
+                        submit.index("benchmark_start_forward({phase:phase"))
+        self.assertIn("wan.status!='active'", submit)
+        self.assertIn("wan.endpointId!=lease.wanServerEndpointId", submit)
+        self.assertIn("wan.address!=lease.targetHost", submit)
+        self.assertIn("wan.port!=lease.targetPort", submit)
+        self.assertIn("benchmark_endpoint_pair_fail_bound_session(session_id,lease,'paired-endpoint-submit-binding-changed')", submit)
+        self.assertIn("benchmark_endpoint_pair_fail_bound_session(session_id,lease,'paired-endpoint-evidence-context-mismatch')", submit)
+        self.assertIn("function benchmark_endpoint_pair_fail_bound_session", CORE)
+        self.assertIn("targetHost:_pair_lease.targetHost", (ROOT / "tests/pairing_core_runtime.uc.frag").read_text())
+        self.assertIn("swapped LAN and WAN signing roles are rejected", (ROOT / "tests/pairing_core_runtime.uc.frag").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

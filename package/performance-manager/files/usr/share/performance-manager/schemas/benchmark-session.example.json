@@ -17,8 +17,11 @@
   "integrationState": {},
   "measurementClass": "controlled_ab",
   "variableCount": 1,
+  "createdEpochMs": 1795856000000,
+  "createdMonotonicMs": 155277420,
   "transactionId": null,
   "controlEvidence": null,
   "candidateEvidence": null,
-  "result": null
+  "result": null,
+  "autonomyTaskId": null
 }
