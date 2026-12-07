@@ -34,7 +34,7 @@
 
 | ID | 原始问题 | 解决方式 / 落点 | 证据 | 状态与剩余风险 |
 |---|---|---|---|---|
-| B01 | 版本解析仅主机片段，四 recipe 相对链接未在真实产物核对 | `package-version.mk`、四 recipe；`tests/test_package_version_rule.py` 用真实 Make 子进程覆盖 repo/feed symlink/SDK staging/tar 四上下文 | 测试通过；`pm2-ci-9d3e959-2026-12-08/target-24.10.8-x86-64.log` 的 Python SDK staging 成功 | **PARTIAL**：真实 feed/源码归档的最终文件命名与相对链接仍需同源报告；fixture 与真实构建需继续分栏。 |
+| B01 | 版本解析仅主机片段，四 recipe 相对链接未在真实产物核对 | `package-version.mk`、四 recipe；`tests/test_package_version_rule.py` 覆盖 repo/feed symlink/SDK staging/tar 四上下文 | `pm2-final-e66dfe9-2026-12-08/b01/summary.json`：对当前提交的真实 `git archive` 解包后，四个 recipe 的 `VERSION`/`package-version.mk` 真实相对链接在归档目录与真实 feed 符号链接下均解析为 `1.1.2`；run 47887226626 是官方 SDK + 真实 feed 的 12 目标构建结果 | **PASS（链接/解析）**；fixture 与真实构建分栏记录。 |
 | B02 | Runtime/manager staging 可能误用 PM 解析器；manager 食谱来自错误树 | 工作流 `git archive manager_commit` + fail-closed release 比较；`audit_rill_sdk_staging.py` | `rill-sdk-staging` PASS：runtime `9ef47d6…`、manager `6a0ba13…`，`usesPmResolver=false`，qualification run `45174192577` | **PARTIAL**：契约要求的三 staging 变体（literal legacy、root VERSION legacy、adjacent helper）仍需逐项产物化；二进制/包 hash 已在 manifest 记录。 |
 | B03 | 矩阵 split 省略规则与负例 | `verify_apks.py`、`build_evidence.py`、aggregate | run 47887226626（head `e66dfe9`）：12/12 success；`docs/evidence/pm2-final-e66dfe9-2026-12-08/` 归档 12 行 raw metadata/verification、50 包本地重算 hash 全一致、独立聚合 PASS；`matrix-negatives/summary.json`：stale/cross-SHA/duplicate/missing-target/wrong-arch/missing-package/wrong-hash/dirty 全部拒绝；x86_64 split composition 规则保留 | **PASS（构建/聚合门禁）**；非 x86 实机运行仍属 M8/M9 缺口。 |
 | B04 | 仅非 booted/合成 consumer 验证 | 真实 apk/opkg + 包脚本 | APK 生命周期（split→unified 文档化迁移、卸载/重装、截断拒绝、Runtime/manager 保留、UCI/history 保留）；IPK 安装/移除/重装/conffile 保留/截断拒绝；aarch64 armsr 实装 | **PARTIAL**：最终指纹未重跑；升级/降级、独立 Runtime/manager consumer 共存、注入 postinst/prerm 故障恢复仍缺。 |
@@ -86,7 +86,7 @@
 4. **真实网络与硬件**：LAN→WAN 隔离拓扑、真实 forwarding route identity、物理 NIC/驱动/offload 未覆盖；loopback 证据严格标注。
 5. **包生命周期剩余**：最终构建的升级/降级、独立 Runtime/manager consumer、注入 postinst/prerm 故障恢复；非 x86 实机安装。
 6. **活动负载 soak 与资源**：有 878a9d65 的 12 h 空闲 soak；最终源码的活动负载/故障/CPU/内存/disk/日志增长未重跑。
-7. **B01 剩余**：真实 feed/源码归档的最终产物对账（B07 已用官方归档 RC SDK 元数据闭合）。
+7. **B01/B07**：两项均已用真实归档/官方元数据闭合；后续版本发布前复核即可。
 8. **主题/人工可访问性**：仅 bootstrap 主题；其他主题与人工复核未覆盖。
 9. **文档/翻译/发布检查表**：最终逐项对账未完成；未发布 Stable、未打 tag。
 

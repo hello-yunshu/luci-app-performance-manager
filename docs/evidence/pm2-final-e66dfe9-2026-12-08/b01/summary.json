@@ -1,0 +1,76 @@
+{
+  "archive": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/pm-b01-s1db_cwa/source.tar",
+  "gitArchiveHead": "b171a5eb80775b91b484d8846732ec6c895067c7",
+  "recipes": [
+    {
+      "recipe": "performance-manager",
+      "linkTargets": {
+        "VERSION": "VERSION",
+        "package-version.mk": "package-version.mk"
+      },
+      "archiveContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      },
+      "feedSymlinkContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      }
+    },
+    {
+      "recipe": "luci-app-performance-manager",
+      "linkTargets": {
+        "VERSION": "VERSION",
+        "package-version.mk": "package-version.mk"
+      },
+      "archiveContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      },
+      "feedSymlinkContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      }
+    },
+    {
+      "recipe": "performance-manager-rill",
+      "linkTargets": {
+        "VERSION": "VERSION",
+        "package-version.mk": "package-version.mk"
+      },
+      "archiveContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      },
+      "feedSymlinkContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      }
+    },
+    {
+      "recipe": "luci-app-performance-manager-all",
+      "linkTargets": {
+        "VERSION": "VERSION",
+        "package-version.mk": "package-version.mk"
+      },
+      "archiveContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      },
+      "feedSymlinkContext": {
+        "exit": 0,
+        "version": "1.1.2",
+        "stderr": ""
+      }
+    }
+  ],
+  "allPassed": true,
+  "scope": "Real git archive of the current commit plus a real feed-style symlink and the shipped package-version.mk. This proves link/helper/VERSION resolution outside a fixture tree; the real official-SDK feed build result is the 12-target CI matrix run 47887226626."
+}
