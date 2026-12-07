@@ -426,4 +426,13 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertIn("function diagnostics(", text)
 
 
+class PerformanceManagerAccessibilityTests(unittest.TestCase):
+    def test_views_keep_a_visible_keyboard_focus_indicator(self):
+        # The stock theme only underlines focused links; PM pages must keep a
+        # visible ring on buttons and form controls for keyboard users.
+        css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
+        self.assertIn("button:focus-visible", css)
+        self.assertIn("select:focus-visible", css)
+        self.assertIn("outline: 2px solid", css)
+
 if __name__=='__main__': unittest.main()

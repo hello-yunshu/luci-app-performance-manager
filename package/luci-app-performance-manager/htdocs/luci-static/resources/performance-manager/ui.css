@@ -326,3 +326,17 @@
 		text-align: left;
 	}
 }
+
+/* The stock theme only underlines focused links; buttons and form controls
+ * lose their native ring, leaving keyboard users without a visible focus
+ * position. This stylesheet is only loaded on Performance Manager views. */
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+	outline: 2px solid #1f6feb;
+	outline-offset: 2px;
+}
