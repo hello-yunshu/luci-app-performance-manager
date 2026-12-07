@@ -3,8 +3,8 @@
   "areas": {
     "core": {
       "files": 48,
-      "sourceBytes": 489480,
-      "knownStaticPayloadBytes": 484348
+      "sourceBytes": 490168,
+      "knownStaticPayloadBytes": 485036
     },
     "luci": {
       "files": 21,
