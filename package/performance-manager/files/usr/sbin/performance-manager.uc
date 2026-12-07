@@ -2385,8 +2385,14 @@ function acquire_benchmark_lock(domain, session_id) {
 	ensure_dir(benchmark_lock_dir());
 	let p = benchmark_lock_path(domain);
 	let existing = json_read(p, null);
-	if (existing && existing.bootId == boot_id() && existing.sessionId != session_id)
-		return { ok: false, conflict: existing };
+	if (existing && existing.bootId == boot_id() && existing.sessionId != session_id) {
+		/* Only a live experiment may keep the experiment domain. If the
+		 * recorded holder is gone, terminal, or idled out, reclaim the lock
+		 * instead of blocking every later benchmark until the next boot. */
+		let holder = json_read(benchmark_path(existing.sessionId), null);
+		if (holder && benchmark_session_active(holder) && !benchmark_session_expired(holder, monotonic_ms()))
+			return { ok: false, conflict: existing };
+	}
 	if (!json_write(p, { schemaVersion: 1, domain: domain, sessionId: session_id, bootId: boot_id(), acquiredMonotonicMs: monotonic_ms() }))
 		return { ok: false, conflict: null };
 	return { ok: true };
@@ -2830,7 +2836,13 @@ function benchmark_stop(session_id) {
 		let r=rollback_transaction(session.transactionId,'benchmark-stopped');
 		if (!r.ok) return {ok:false,error:'candidate-rollback-failed',detail:r};
 	}
-	if (session.state == 'completed' || session.state == 'failed' || session.state == 'stopped') return {ok:false,error:'benchmark-session-not-running',session:session};
+	if (session.state == 'completed' || session.state == 'failed' || session.state == 'stopped') {
+		/* A terminal session must never keep the experiment domain. Release
+		 * here too so an interrupted or already-stopped session does not block
+		 * every later benchmark until the next reboot. */
+		release_benchmark_lock(session.benchmarkLock?.domain ?? benchmark_lock_domain(), session_id);
+		return {ok:false,error:'benchmark-session-not-running',session:session};
+	}
 	if (session.rillDecision) rill_binding_release_reservation(session.rillDecision, 'benchmark-stopped-before-mutation');
 	session.state='stopped'; session.result={validated:false,error:'stopped-by-user',rollback:session.transactionId?'restored':'not-needed'};
 	if (!json_write(benchmark_path(session_id),session)) return {ok:false,error:'benchmark-session-write-failed-after-stop',session:session};

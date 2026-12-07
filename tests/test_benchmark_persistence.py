@@ -116,6 +116,25 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertIn('benchmark_list().length == _stale_sessions_before.length', harness)
         self.assertIn('lock_list().length == _stale_locks_before.length', harness)
 
+    def test_terminal_session_stop_releases_experiment_domain_lock(self):
+        # A session that is already stopped/failed/completed must still release
+        # the experiment-domain lock; otherwise one interrupted run blocks every
+        # later benchmark with benchmark-domain-lock-conflict until reboot.
+        body=function_body(CORE,'benchmark_stop')
+        terminal=body.index("session.state == 'completed'")
+        release=body.index('release_benchmark_lock(')
+        not_running=body.index("error:'benchmark-session-not-running'")
+        self.assertLess(terminal, release)
+        self.assertLess(release, not_running)
+
+    def test_acquire_benchmark_lock_reclaims_terminal_holder(self):
+        # The domain may only be held by a live experiment. A lock recorded for
+        # a missing/terminal/expired session is reclaimed by the next start.
+        body=function_body(CORE,'acquire_benchmark_lock')
+        self.assertIn('benchmark_session_active(holder)', body)
+        self.assertIn('benchmark_session_expired(holder, monotonic_ms())', body)
+        self.assertLess(body.index('benchmark_session_active(holder)'), body.index('conflict: existing'))
+
     def test_history_limit_is_rejected_not_silently_clamped(self):
         self.assertIn("error:'invalid-limit'", CORE)
         self.assertNotIn('max(1, +(msg?.limit ?? 100))', CORE)
