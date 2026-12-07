@@ -270,11 +270,32 @@ jobs:
           # Runtime and its updater are canonical packages from the pinned Rill
           # feed. Include both recipes in the SDK package graph; stage only the
           # already qualified Runtime artifact later, without rebuilding it.
+          # The two locks are different immutable commits: the Runtime checkout
+          # is at the Runtime commit, so the manager recipe must be extracted
+          # from its own commit instead of the checked-out tree (that tree still
+          # carries the older r3 manager recipe).
+          manager_commit=$(jq -r '.managerPackage.commit' "$GITHUB_WORKSPACE/contracts/rill-runtime.json")
+          [[ "$manager_commit" =~ ^[0-9a-f]{40}$ ]]
+          manager_tree="$RUNNER_TEMP/rill-manager-package"
+          rm -rf "$manager_tree"
+          mkdir -p "$manager_tree"
+          git -C "$GITHUB_WORKSPACE/rill-openwrt-packages" archive "$manager_commit" package/rill-runtime-manager | tar -x -C "$manager_tree"
           for name in rill-runtime rill-runtime-manager; do
-            test -f "$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name/Makefile"
+            if [ "$name" = rill-runtime-manager ]; then
+              source_dir="$manager_tree/package/$name"
+            else
+              source_dir="$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name"
+            fi
+            test -f "$source_dir/Makefile"
             mkdir -p "package/$name"
-            cp -a "$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name"/. "package/$name/"
+            cp -a "$source_dir"/. "package/$name/"
           done
+          expected_manager_release=$(jq -r '.managerPackage.packageRelease' "$GITHUB_WORKSPACE/contracts/rill-runtime.json")
+          staged_manager_release=$(sed -n 's/^PKG_RELEASE:=//p' package/rill-runtime-manager/Makefile | tr -d '[:space:]')
+          test "$staged_manager_release" = "$expected_manager_release" || {
+            echo "staged manager release r$staged_manager_release differs from lock r$expected_manager_release" >&2
+            exit 1
+          }
           # The PM resolver is also the SDK's common implementation for the
           # separately locked Rill recipe, which may be on an older commit.
           cp "$GITHUB_WORKSPACE/package-version.mk" package-version.mk
