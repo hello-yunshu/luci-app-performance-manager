@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p rill-evidence
-          source_tree=$(python3 -c 'import json,sys; sys.path.insert(0,"scripts"); from source_identity import source_identity; print(json.dumps(source_identity(".")))')
+          source_tree=$(python3 -c 'import json,sys; from pathlib import Path; sys.path.insert(0,"scripts"); from source_identity import source_identity; print(json.dumps(source_identity(Path("."))))')
           python3 scripts/rill_runtime_v3_integration.py \
             --binary rill-runtime-bin/rill-runtime \
             --out rill-evidence/runtime-v3.json
@@ -217,7 +217,7 @@ jobs:
           from source_identity import source_identity
           path = Path("production-evidence/rill-core-integration.json")
           report = json.loads(path.read_text())
-          report["sourceTree"] = source_identity(".")
+          report["sourceTree"] = source_identity(Path("."))
           path.write_text(json.dumps(report, indent=2) + "\n")
           PYCODE
       - name: Exercise authorization lifecycle in official OpenWrt ucode
