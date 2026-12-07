@@ -149,6 +149,17 @@ jobs:
           git -C rill-openwrt-packages fetch --depth=1 origin "$package_commit"
           git -C rill-openwrt-packages checkout --detach "$package_commit"
           test "$(git -C rill-openwrt-packages rev-parse HEAD)" = "$package_commit"
+          # The Runtime and its Manager are locked to separate immutable
+          # commits; the Runtime tip does not necessarily contain the Manager
+          # commit, so fetch the second lock explicitly before staging audits
+          # ask the local clone to resolve it.
+          manager_commit=$(jq -r '.managerPackage.commit' contracts/rill-runtime.json)
+          [[ "$manager_commit" =~ ^[0-9a-f]{40}$ ]] || {
+            echo 'The Stable Rill manager commit is pending; update contracts/rill-runtime.json after Rill qualification.' >&2
+            exit 1
+          }
+          git -C rill-openwrt-packages fetch --depth=1 origin "$manager_commit"
+          git -C rill-openwrt-packages rev-parse "$manager_commit^{commit}" >/dev/null
           test -f rill-openwrt-packages/package/rill-runtime/Makefile
           test -f rill-openwrt-packages/package/rill-runtime-manager/Makefile || {
             echo 'The immutable Rill package commit does not yet contain rill-runtime-manager.' >&2
