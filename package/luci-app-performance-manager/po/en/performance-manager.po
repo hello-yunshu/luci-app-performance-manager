@@ -4287,3 +4287,15 @@ msgstr "Choose NIC ring-floor targets or one benchmark action/provider target, n
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
 msgid "Authorized action IDs: %s"
 msgstr "Authorized action IDs: %s"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Save settings"
+msgstr "Save settings"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Settings saved and applied."
+msgstr "Settings saved and applied."
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
+msgid "Save failed: "
+msgstr "Save failed: "
