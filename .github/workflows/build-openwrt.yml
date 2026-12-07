@@ -458,6 +458,30 @@ jobs:
           find bin -name '*.apk' -o -name '*.ipk' | sort | xargs -r sha256sum > "$GITHUB_WORKSPACE/checksums.txt"
           cd "$GITHUB_WORKSPACE"
           cat checksums.txt
+      - name: Stage installable PM packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The full packages-and-evidence artifact carries the complete SDK
+          # output (hundreds of MB), which makes device-side downloads fragile.
+          # Publish the exact PM/Rill packages separately for install tests.
+          mkdir -p "$GITHUB_WORKSPACE/pm-packages"
+          cd "$SDKDIR"
+          find bin -type f \( \
+            -name 'performance-manager[-_]*.*' -o \
+            -name 'luci-app-performance-manager*.*' -o \
+            -name 'rill-runtime[-_]*.*' -o \
+            -name 'rill-runtime-manager[-_]*.*' \
+          \) ! -name '*.json' ! -name '*.txt' -exec cp -t "$GITHUB_WORKSPACE/pm-packages" {} +
+          cd "$GITHUB_WORKSPACE"
+          sha256sum pm-packages/* > pm-packages/SHA256SUMS.txt
+          cat pm-packages/SHA256SUMS.txt
+      - name: Upload installable PM packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: openwrt-${{ env.SDK_CACHE_TAG }}-pm-packages
+          path: pm-packages/
+          if-no-files-found: error
       - name: Stage exact all-in-one release asset
         shell: bash
         run: |

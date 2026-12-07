@@ -50,6 +50,7 @@ rill-consumed-manifest.json
 /evidence/
 /all-in-one-release/
 /full-upgrade-prior/
+/pm-packages/
 
 # Release/package staging (`make package`; regenerated, never committed)
 dist/
