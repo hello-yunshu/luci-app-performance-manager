@@ -42,6 +42,89 @@ def recipe_version(stage: Path, relative: Path) -> str:
     return result.stdout.strip()
 
 
+def run_version_probe(directory: Path, body: str, topdir: Path) -> str:
+    """Resolve PKG_VERSION through one recipe form inside a staged tree."""
+    makefile = directory / ".pm-variant-probe.mk"
+    makefile.write_text(
+        f"TOPDIR:={topdir}\n"
+        "PKG_MAKEFILE_DIR:=$(dir $(abspath $(lastword $(MAKEFILE_LIST))))\n"
+        f"{body}"
+        "all:\n\t@printf '%s\\n' '$(PKG_VERSION)'\n",
+        encoding="utf-8")
+    result = subprocess.run(["make", "-s", "-f", str(makefile)],
+                            check=True, capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def staged_recipe_variants(tmp: Path, pm_version: str,
+                           rill_version: str) -> dict:
+    """Exercise all three recipe version sources the SDK staging must respect.
+
+    * literal legacy: the pinned Rill recipes carry PKG_VERSION literals.
+    * root VERSION legacy: older Rill recipes read the repository root
+      VERSION, which the build workflow copies to package/<name>/VERSION.
+    * adjacent shared helper: PM recipes resolve the shared resolver and the
+      VERSION file beside it.
+
+    The pinned Rill tree is literal-only, so the root-VERSION form is verified
+    with a fixture that keeps the lookup semantics of the historical Rill
+    recipe (root VERSION copied next to the recipe) while PM's canonical
+    VERSION/helper are staged beside it. That proves the staged PM identity
+    cannot rewrite a Rill-style recipe's version.
+    """
+    root_stage = tmp / "variant-root-version"
+    (root_stage / "package").mkdir(parents=True)
+    (root_stage / "package/VERSION").write_text(pm_version + "\n", encoding="utf-8")
+    shutil.copyfile(ROOT / "package-version.mk",
+                    root_stage / "package/package-version.mk")
+    root_recipe = root_stage / "package/legacy-rill"
+    root_recipe.mkdir()
+    (root_recipe / "VERSION").write_text(rill_version + "\n", encoding="utf-8")
+    root_version = run_version_probe(
+        root_recipe,
+        "RILL_SDK_VERSION_FILE:=$(TOPDIR)/package/legacy-rill/VERSION\n"
+        "PKG_VERSION:=$(strip $(shell cat \"$(RILL_SDK_VERSION_FILE)\"))\n",
+        root_stage)
+    if root_version != rill_version or root_version == pm_version:
+        raise ValueError(f"root VERSION legacy staging resolved {root_version!r}")
+    (root_recipe / ".pm-variant-probe.mk").unlink()
+
+    adjacent_stage = tmp / "variant-adjacent-helper"
+    (adjacent_stage / "package").mkdir(parents=True)
+    (adjacent_stage / "package/VERSION").write_text(pm_version + "\n", encoding="utf-8")
+    shutil.copyfile(ROOT / "package-version.mk",
+                    adjacent_stage / "package/package-version.mk")
+    adjacent_recipe = adjacent_stage / "package/legacy-rill"
+    adjacent_recipe.mkdir()
+    shutil.copyfile(ROOT / "package-version.mk",
+                    adjacent_recipe / "package-version.mk")
+    (adjacent_recipe / "VERSION").write_text(rill_version + "\n", encoding="utf-8")
+    adjacent_version = run_version_probe(
+        adjacent_recipe,
+        "include $(PKG_MAKEFILE_DIR)package-version.mk\n",
+        adjacent_stage)
+    if adjacent_version != rill_version or adjacent_version == pm_version:
+        raise ValueError(f"adjacent helper staging resolved {adjacent_version!r}")
+    (adjacent_recipe / ".pm-variant-probe.mk").unlink()
+
+    return {
+        "rootVersionLegacy": {
+            "form": "root VERSION",
+            "source": "fixture matching the historical Rill root-VERSION lookup",
+            "resolvedVersion": root_version,
+            "pmVersion": pm_version,
+            "isolatedFromPmVersion": root_version != pm_version,
+        },
+        "adjacentSharedHelper": {
+            "form": "adjacent shared helper",
+            "source": "shared package-version.mk beside a Rill-style recipe",
+            "resolvedVersion": adjacent_version,
+            "pmVersion": pm_version,
+            "isolatedFromPmVersion": adjacent_version != pm_version,
+        },
+    }
+
+
 def parse_literal(makefile: Path) -> tuple[str, int]:
     text = makefile.read_text(encoding="utf-8")
     version = re.findall(r"^PKG_VERSION:=([^\n]+)$", text, re.M)
@@ -123,6 +206,10 @@ def main() -> int:
         if (manager_version, manager_release) != (manager_lock.get("packageVersion"),
                                                    manager_lock.get("packageRelease")):
             raise ValueError("staged pinned Runtime manager recipe differs from its consumer lock")
+        pm_version = ROOT.joinpath("VERSION").read_text().strip()
+        if pm_version in (runtime_version, manager_version):
+            raise ValueError("staged PM version collides with a pinned Rill version")
+        variants = staged_recipe_variants(Path(tmp), pm_version, runtime_version)
 
     workflow = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
     qualified = ("package_file_content(Path(sys.argv[1]), '/usr/bin/rill-runtime')" in workflow and
@@ -135,8 +222,19 @@ def main() -> int:
         "schemaVersion": 1,
         "verdict": "PASS",
         "contract": "B02 pinned Rill SDK staging",
-        "pmVersion": (ROOT / "VERSION").read_text().strip(),
+        "pmVersion": pm_version,
         "stagedPmVersions": pm_versions,
+        "stagingVariants": {
+            "literalLegacy": {
+                "form": "literal PKG_VERSION",
+                "source": "pinned Rill runtime and manager recipes",
+                "runtime": {"version": runtime_version, "release": runtime_release},
+                "manager": {"version": manager_version, "release": manager_release},
+                "usesPmResolver": False,
+                "isolatedFromPmVersion": pm_version not in (runtime_version, manager_version),
+            },
+            **variants,
+        },
         "externalRepository": contract["openwrtPackage"]["repository"],
         "externalCommit": pinned_commit,
         "managerExternalCommit": manager_pinned_commit,
