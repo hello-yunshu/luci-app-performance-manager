@@ -263,7 +263,9 @@ const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E,
 const pu = puModule;
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
 
-const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, baseclass, labels, JSON, Object, Array, String, Number };
+const uci = { load: () => Promise.resolve([]), apply: () => Promise.resolve(0) };
+
+const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, JSON, Object, Array, String, Number };
 baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
 
 /* ---------- mock backend payloads ---------- */
@@ -799,10 +801,16 @@ await expect('Settings owns component operations and low-level options are route
 	const componentsSource = fs.readFileSync(path.join(RES, 'performance-manager/components.js'), 'utf8');
 	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
 	const rendered = settingsModule.render(undefined);
-	if (typeof settingsModule.handleSave !== 'function' || typeof settingsModule.handleSaveApply !== 'function')
-		throw new Error('settings view must wire Save/Save & Apply to its CBI map');
-	if (/const rendered = m\.render\(\);(?!\s*this\.map = m;)/.test(settingsSource))
-		throw new Error('settings view must expose its CBI map to the save handlers');
+	if (!/classList\.remove\('cbi-map'\)/.test(settingsSource))
+		throw new Error('settings view must not nest a second .cbi-map wrapper around the CBI map');
+	if (!/m\.save\(\)/.test(settingsSource) || !/addEventListener\('click'/.test(settingsSource))
+		throw new Error('settings view must bind an explicit Save button to the CBI map');
+	if (!/uci\.apply\(/.test(settingsSource))
+		throw new Error('settings save must apply staged UCI changes so the Core sees them');
+	if (!/retain = true/.test(settingsSource))
+		throw new Error('settings must retain options in tabs that are not currently visible');
+	if ((settingsSource.match(/rmempty = false/g) || []).length < 6)
+		throw new Error('every settings flag must persist its explicit on/off value');
 	if (!visibleText(rendered).includes(_('System components'))) throw new Error('Settings page does not expose the Components section');
 	if (!componentsSource.includes("'require baseclass';") || !/return\s+baseclass\.extend\(\s*\{/.test(componentsSource))
 		throw new Error('component manager module must return a LuCI baseclass constructor');
