@@ -8,8 +8,8 @@
     },
     "luci": {
       "files": 21,
-      "sourceBytes": 712523,
-      "knownStaticPayloadBytes": 709742
+      "sourceBytes": 712954,
+      "knownStaticPayloadBytes": 710173
     },
     "rill": {
       "files": 4,
