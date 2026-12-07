@@ -41,6 +41,16 @@ build-metadata.json
 checksums.txt
 rill-consumed-manifest.json
 
+# Remote SDK/workspace directories created inside the checkout by the build
+# workflow. They are build inputs, not PM source; leaving them untracked made
+# source_identity() report every CI target as a different dirty tree.
+/.cache/
+/openwrt-sdk-*/
+/rill-openwrt-packages/
+/evidence/
+/all-in-one-release/
+/full-upgrade-prior/
+
 # Release/package staging (`make package`; regenerated, never committed)
 dist/
 

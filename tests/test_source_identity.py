@@ -97,6 +97,36 @@ class SourceIdentityTests(unittest.TestCase):
             self.assertNotEqual(source_edit["worktreeFingerprintSha256"],
                                 baseline["worktreeFingerprintSha256"])
 
+    def test_ci_build_workspace_directories_do_not_dirty_source_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            git = self._new_repo(repo)
+            (repo / ".gitignore").write_text(
+                (Path(__file__).resolve().parents[1] / ".gitignore").read_text())
+            git("add", ".gitignore")
+            git("commit", "-qm", "ignore CI build workspace")
+            baseline = source_identity(repo)
+
+            # The remote SDK workflow extracts/caches these inside the checkout.
+            # They differ per target, so treating them as source made every
+            # matrix row report its own dirty fingerprint.
+            for relative in (
+                ".cache/openwrt-sdk/openwrt-sdk.tar.zst",
+                "openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64/Makefile",
+                "rill-openwrt-packages/package/rill-runtime/Makefile",
+                "evidence/openwrt-24.10.8-x86-64-packages-and-evidence/build-metadata.json",
+                "all-in-one-release/package.apk",
+                "full-upgrade-prior/synthetic-prior/package.apk",
+            ):
+                path = repo / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("ci workspace\n")
+
+            snapshot = source_identity(repo)
+            self.assertFalse(snapshot["worktreeDirty"])
+            self.assertEqual(snapshot["worktreeFingerprintSha256"],
+                             baseline["worktreeFingerprintSha256"])
+
     def test_human_maintained_docs_change_source_identity(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
