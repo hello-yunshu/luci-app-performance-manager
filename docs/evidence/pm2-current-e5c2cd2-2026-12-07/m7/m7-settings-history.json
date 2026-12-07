@@ -1,0 +1,50 @@
+{
+  "capturedAt": "2026-12-07T12:55:51+0800",
+  "browser": "chromium headless",
+  "steps": {
+    "goalBefore": "balanced",
+    "goalValues": [
+      "balanced",
+      "throughput",
+      "latency",
+      "cpu_efficiency"
+    ],
+    "goalSelected": "throughput",
+    "saveControls": [
+      {
+        "tag": "BUTTON",
+        "type": "button",
+        "text": "Save settings",
+        "cls": "btn cbi-button cbi-button-save"
+      },
+      {
+        "tag": "BUTTON",
+        "type": "submit",
+        "text": "Save",
+        "cls": "cbi-button cbi-button-save"
+      }
+    ],
+    "clickedSave": "button[name=\"pm-save-settings\"]",
+    "goalAfterSave": "throughput",
+    "goalRestored": "balanced",
+    "historyEmptyNote": false,
+    "historyShowsRollback": 0,
+    "historyShowsAction": true,
+    "historyDetailsCount": 36,
+    "historyAdvancedCount": 1,
+    "historyJsonEvents": 100,
+    "historyHasRows": true,
+    "locks": {
+      "locks": []
+    }
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "url": "http://127.0.0.1:18080/cgi-bin/luci/"
+    }
+  ],
+  "failedResponses": [],
+  "verdict": "PASS"
+}

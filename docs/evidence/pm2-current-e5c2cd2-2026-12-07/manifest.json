@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-07T13:00:00+0800",
+  "source": {
+    "head": "e5c2cd20b4d877779a0e61b5756ef399f3c94b62",
+    "worktreeDirty": false,
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "Clean canonical identity: sha256 of an empty worktree diff. All M7 artifacts in this directory were produced from this package and source identity."
+  },
+  "packages": {
+    "buildRoot": "/home/ubuntu/pm-build/out/e5c2cd2/SHA256SUMS",
+    "performance-manager": "bd20aadedf4c505b5b3ea06aca143b623de0ec96892f8b0d6254f52052287297",
+    "luci-app-performance-manager-all": "4b2c8d16dca3f1151a3006c6796598e7e72a6eec99cb2a26c9f5895513cc9f1b",
+    "luci-app-performance-manager": "c98bb4033589965322ac0b8e5881e7e4f52427c9de44f136610099fd8050c500",
+    "performance-manager-loopback-endpoint": "f01ffc4497cbf941dc338204d84bc28c4da422a8af2f0f07be33317ab2f1412f",
+    "performance-manager-rill": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309",
+    "rill-runtime-manager": "3c756e14dc5c10730c73e0d9e5f7377d5ee0684db4a04d9f04f24ef9e747633e",
+    "rill-runtime": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+    "installed": {
+      "package": "luci-app-performance-manager-all-1.1.2-r38",
+      "apkSha256": "4b2c8d16dca3f1151a3006c6796598e7e72a6eec99cb2a26c9f5895513cc9f1b",
+      "installCommand": "apk add --allow-untrusted <aio.apk>",
+      "packageManager": "apk",
+      "installedPayload": {
+        "/usr/sbin/performance-manager.uc": "2c027e52c2e0868003bb857bc8706ab071b16ad26bd56b4831130c945c36c983",
+        "/www/luci-static/resources/performance-manager/ui.css": "71a727ae9bf7fe01e0ed6d6e4edc8dec300b339b4df0a3ea1129ae274831a95d"
+      },
+      "uiCssFocusVisibleRules": 7,
+      "settingsFlagsWithExplicitValues": 6,
+      "settingsJsUciApplyCalls": 1,
+      "service": "running"
+    }
+  },
+  "environment": {
+    "host": "Ubuntu 192.168.3.223 (ssh alias windows-ubuntu)",
+    "guest": "OpenWrt 25.12.6 x86_64",
+    "virtualization": "QEMU TCG, 2 vCPU, 1536 MiB, single virtio NIC + user-mode NAT",
+    "ports": "SSH 127.0.0.1:12244, LuCI HTTP 127.0.0.1:18080",
+    "coreInstanceId": "097be446-45d3-4250-bc33-2d549b03df6e-1796618678304-16076",
+    "browser": "Chromium headless via Playwright (PLAYWRIGHT_BROWSERS_PATH=/home/ubuntu/ms-playwright)",
+    "theme": "luci-theme-bootstrap (only theme installed)"
+  },
+  "scope": {
+    "measurement": "loopback path:local-endpoint; NOT LAN-to-WAN; QEMU TCG; 20 Mbps loopback policy cap",
+    "hardware": "virtual runtime only; no physical NIC, driver, or hardware offload coverage",
+    "ui": "automated Chromium headless capture; key screenshots manually reviewed; device has no alternate LuCI theme installed"
+  },
+  "tests": {
+    "planSetup": {
+      "log": "m7/m7-setup-e5c2cd2.log",
+      "evidence": "m7/m7-plan-awaiting.json",
+      "verdict": "PASS",
+      "planId": "plan-02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622",
+      "contentDigest": "02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622",
+      "actionId": "network.buffers",
+      "targetRef": "sysctl:net.core.rmem_max",
+      "benchmarkSessionId": "bench-097be446-20940350",
+      "reward": 0.19043562689292,
+      "controlBitsPerSecond": 20242793.398212,
+      "candidateBitsPerSecond": 20246176.299046,
+      "grant": "grant-00000000-48"
+    },
+    "journey": {
+      "log": "m7/m7-final-e5c2cd2.log",
+      "evidence": "m7/m7-final-journey.json",
+      "verdict": "PASS",
+      "states": "awaiting_approval rev1 -> applied rev3 -> restored rev4",
+      "transactionId": "tx-097be446-21125700-2",
+      "historyTransactionCards": 35,
+      "historyJsonEvents": 100,
+      "goalRoundTrip": "balanced -> throughput -> balanced",
+      "locks": []
+    },
+    "settingsHistory": {
+      "log": "m7/m7-settings-e5c2cd2.log",
+      "evidence": "m7/m7-settings-history.json",
+      "verdict": "PASS",
+      "notes": "Goal persisted through the explicit Save settings button (uci apply). History rows present, advanced events expandable. One 403 console entry belongs to the pre-login initial load; authenticated pages reported 0 failed responses."
+    },
+    "uiMatrix": {
+      "log": "m7/m7-ui-matrix-e5c2cd2.log",
+      "evidence": "m7/m7-ui-matrix.json",
+      "verdict": "PASS",
+      "anonymousAccess": "authorization_grant and benchmark_start both denied with -32002 Access denied",
+      "overflow": "0 horizontal overflow on overview/optimize/history/settings at desktop, 390x844, 844x390, and zh-cn",
+      "keyboard": "Tab reaches button[name=pm-save-settings]; computed outline solid 2px",
+      "consoleErrors": 0,
+      "failedResponses": 0,
+      "languageRestored": "auto"
+    }
+  },
+  "screenshots": [
+    "plan-awaiting-desktop.png",
+    "plan-applied-desktop.png",
+    "plan-restored-desktop.png",
+    "history-after-apply-desktop.png",
+    "history-desktop.png",
+    "history-rows-desktop.png",
+    "settings-desktop.png",
+    "settings-saved-desktop.png",
+    "settings-keyboard-focus-desktop.png",
+    "settings-narrow.png",
+    "settings-landscape.png",
+    "settings-zh-desktop.png",
+    "overview-desktop.png",
+    "overview-narrow.png",
+    "overview-landscape.png",
+    "overview-zh-desktop.png",
+    "optimize-desktop.png",
+    "unauthorized-login-desktop.png"
+  ],
+  "limitations": [
+    "All measurements are loopback (path:local-endpoint) under QEMU TCG with a 20 Mbps policy cap; not LAN-to-WAN and not physical hardware.",
+    "Only the bootstrap LuCI theme is installed on the test image; material/argon and other themes are uncovered.",
+    "The settings journey records one 403 console line during the pre-login initial load; authenticated runs have zero console errors and zero failed responses.",
+    "The Core is single-threaded while executing a transaction, so other RPCs can briefly block and a page reload may momentarily show 'temporarily unavailable'.",
+    "Older M7 artifacts from earlier package versions remain in /home/ubuntu/pm-build/evidence-bfc5a272/m7 on .223 and are intentionally excluded from this e5c2cd2 evidence set."
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-07T12:46:21+0800",
+  "scope": "loopback path:local-endpoint; NOT LAN-to-WAN; QEMU TCG",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "bench-097be446-20940350",
+      "state": "completed",
+      "validated": true,
+      "reward": 0.19043562689292,
+      "c0": 20242793.398212,
+      "c1": 20246176.299046,
+      "gates": null,
+      "ok": true,
+      "error": null,
+      "ccNow": "bbr"
+    }
+  ],
+  "plan": {
+    "planId": "plan-02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622",
+    "contentDigest": "02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622",
+    "actionId": null,
+    "targetRef": null,
+    "revision": 1,
+    "status": "awaiting_approval"
+  },
+  "authorization": {
+    "schemaVersion": 1,
+    "grantId": "grant-00000000-48",
+    "revision": 48,
+    "mode": "smart_approval",
+    "status": "active",
+    "scopes": [
+      "temporary_experiments"
+    ],
+    "grantedMonotonicMs": 20920750,
+    "expiresMonotonicMs": 22720750,
+    "actionIds": [],
+    "targetRefs": [],
+    "constraints": {
+      "durationSeconds": 1800,
+      "source": "luci-explicit-user-grant"
+    },
+    "legacyConfigurationDetected": false,
+    "legacyConfiguration": "smart_approval",
+    "reason": null
+  },
+  "locks": {
+    "locks": []
+  },
+  "steps": [
+    {
+      "name": "installed",
+      "value": {
+        "release": "DISTRIB_RELEASE='25.12.6'",
+        "coreSha256": "2c027e52c2e0868003bb857bc8706ab071b16ad26bd56b4831130c945c36c983"
+      }
+    },
+    {
+      "name": "authorization_before",
+      "value": {
+        "status": "expired",
+        "revision": 47
+      }
+    },
+    {
+      "name": "autonomy_pause",
+      "value": {
+        "ok": true,
+        "idempotent": false,
+        "task": {
+          "schemaVersion": 1,
+          "taskId": "task-00000000-16838220",
+          "revision": 116,
+          "status": "paused",
+          "stage": "plan_exploration",
+          "trigger": "authorization-changed",
+          "createdBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+          "createdMonotonicMs": 16838220,
+          "updatedBootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+          "updatedMonotonicMs": 20915400,
+          "topologyGeneration": 1,
+          "topologySignature": "topology-v2:36f93ede",
+          "authorizationRevision": 43,
+          "authorizationSignature": "authorization-v1:5cab433e",
+          "authorizationStatus": "active",
+          "authorizationGrantId": "grant-00000000-43",
+          "summary": "The local test stopped and its temporary changes were restored. The task is paused.",
+          "blockers": [],
+          "discovery": {
+            "targetCount": 1,
+            "pathCount": 2,
+            "candidateCount": 8,
+            "confidence": "high"
+          },
+          "requestHistory": [
+            "pm2-m7-setup-pause-1796615178242",
+            "pm2-m7-setup-pause-1796615771583",
+            "pm2-m7-setup-pause-1796616760760",
+            "pm2-m7-setup-pause-1796618798904"
+          ],
+          "lastRequestId": "pm2-m7-setup-pause-1796618798904",
+          "benchmarkSessionId": null,
+          "benchmarkTransactionId": null,
+          "candidateActionId": "network.buffers",
+          "candidatePathId": "path:local-endpoint",
+          "benchmarkSessionHistory": [
+            "bench-097be446-17274550"
+          ]
+        }
+      }
+    },
+    {
+      "name": "grant",
+      "value": {
+        "ok": true,
+        "error": null,
+        "grantId": "grant-00000000-48",
+        "revision": 48
+      }
+    },
+    {
+      "name": "attempt",
+      "value": {
+        "attempt": 1,
+        "sessionId": "bench-097be446-20940350",
+        "state": "completed",
+        "validated": true,
+        "reward": 0.19043562689292,
+        "c0": 20242793.398212,
+        "c1": 20246176.299046,
+        "gates": null,
+        "ok": true,
+        "error": null,
+        "ccNow": "bbr"
+      }
+    }
+  ]
+}
