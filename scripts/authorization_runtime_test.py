@@ -49,7 +49,8 @@ def main() -> int:
             raise SystemExit("authorization runtime harness exited without a PASS evidence record")
         if args.out:
             release = subprocess.run(
-                ["docker", "run", "--rm", args.docker_image, "/bin/sh", "-c", "cat /etc/openwrt_release"],
+                ["docker", "run", "--rm", "--entrypoint", "/bin/sh", args.docker_image,
+                 "-c", "cat /etc/openwrt_release"],
                 text=True, capture_output=True, check=True, cwd=ROOT,
             ).stdout
             source_sha = subprocess.run(
