@@ -1,240 +1,452 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 3,
   "project": "OpenWrt Performance Manager",
   "version": "1.1.2",
-  "generatedAt": "2026-12-04T11:55:00+08:00",
-  "predecessorAudit": {
-    "schemaVersion": 3,
-    "pmCommitSha": "ad109e894769fa7350a3190ff388a64df7bc2bf3",
-    "scope": "source-only",
-    "status": "SUPERSEDED",
-    "note": "Replaced by this worktree-fingerprint audit. The old source-only report did not carry package, runtime or soak evidence."
-  },
-  "pmCommitSha": "32def8f2b24354fcfd8b513d3a9e8b098e02bf55",
-  "sourceFingerprintSha256": "878a9d65275297a615d466065aa78cb352c8c7300d289c7fb4eb6a777d92f2cb",
-  "sourceTreeClean": false,
-  "sourceTreeDirtyPaths": [
-    "intentional current-source delta; manifest is the package payload delta, not a clean commit"
+  "pmCommitSha": "0757e5208000a77e6fb52e638575b99ed1ab164f",
+  "scope": "source-only",
+  "sourceTreeClean": true,
+  "sourceTreeDirtyPaths": [],
+  "snapshotIdentity": "source-commit",
+  "snapshotCommitPolicy": "pmCommitSha identifies the audited source commit. A commit that changes only GENERATED_EVIDENCE_PATHS is a snapshot-only child and is skipped, so regenerating after committing the snapshot is byte-identical.",
+  "sourceCandidateVerdict": "PASS",
+  "functionalIntegrationVerdict": "NOT_EVALUATED",
+  "stableReleaseVerdict": "NOT_EVALUATED",
+  "testEvidenceScope": "checked-in source-audit snapshot; current same-SHA CI artifacts are authoritative",
+  "promotionPolicy": "This report is non-promotable. Runtime and Stable PASS are exclusively owned by final_release_audit.py with same-commit external evidence.",
+  "orchestrationSteps": [
+    {
+      "name": "contract-validation",
+      "evidenceClass": "source",
+      "status": "PASS",
+      "outputTail": "CONTRACT VALIDATION PASSED: 5 profiles, 16 schema examples, 30 ubus methods, full zh_Hans literal coverage\n"
+    },
+    {
+      "name": "host-syntax",
+      "evidenceClass": "source",
+      "status": "PASS",
+      "outputTail": "HOST SYNTAX CHECK PASSED: 82 checks\n"
+    },
+    {
+      "name": "source-gates",
+      "evidenceClass": "source",
+      "status": "PASS",
+      "outputTail": "Phase 0: PASS — Contract Freeze\nPhase 1: PASS — Bootstrap\nPhase 2: PASS — Capability / Topology / Target / Event\nPhase 3: PASS — Telemetry / Health / Analyzer / Path\nPhase 4: PASS — Policy / Compatibility\nPhase 5: PASS — Transactions / Locks / Commit-confirm\nPhase 6: PASS — Conservative\nPhase 7: PASS — Benchmark\nPhase 8: PASS — Rill Intelligence (external runtime)\nPhase 9: PASS — Recommend\nPhase 10: PASS — Assisted Auto\nPhase 11: PASS — Platforms\nPhase 12: PASS — Companion\nPhase 13: PASS — Autonomy Controller\nPhase 14: PASS — Pinned Rill SDK staging\nPhase 15: PASS — Release / Version / Schema Consistency\nForbidden-API guards: PASS  — \n"
+    },
+    {
+      "name": "rill-static-contract",
+      "evidenceClass": "source",
+      "status": "PASS",
+      "outputTail": "rill-contract (external Runtime v3): 6/6 checks passed; staticContractVerdict=PASS; releasePinStructureVerdict=PASS\n"
+    },
+    {
+      "name": "resource-budget",
+      "evidenceClass": "source",
+      "status": "PASS",
+      "outputTail": "{\n  \"schemaVersion\": 2,\n  \"areas\": {\n    \"core\": {\n      \"files\": 48,\n      \"sourceBytes\": 489480,\n      \"knownStaticPayloadBytes\": 484348\n    },\n    \"luci\": {\n      \"files\": 21,\n      \"sourceBytes\": 712523,\n      \"knownStaticPayloadBytes\": 709742\n    },\n    \"rill\": {\n      \"files\": 4,\n      \"sourceBytes\": 2397,\n      \"knownStaticPayloadBytes\": 31\n    },\n    \"allInOne\": {\n      \"files\": 4,\n      \"sourceBytes\": 6954,\n      \"knownStaticPayloadBytes\": 0\n    }\n  },\n  \"persistentWritePolicy\": {\n    \"core\": \"event-only transaction/history/policy intents; fast/deep telemetry remains tmpfs\",\n    \"rill\": \"External Runtime v3 state and PM Smart Decision v2 state are bounded/compacted; only validated controlled-A/B outcomes update learning.\",\n    \"idleInvariant\": \"Periodic Core telemetry never calls Observe. With no UI/API refresh, benchmark, or configuration/topology event, rillObserveAccepted and expectedRuntimePersistenceEvents must remain unchanged.\",\n    \"accounting\": \"Core exposes logical counters inferred from the Runtime contract; these are not physical flash-block write measurements.\"\n  },\n  \"limits\": {\n    \"rillMaxMessageBytes\": 65536,\n    \"rillRequestsPerSecond\": 20,\n    \"rillCoreTimeoutMs\": 1000,\n    \"historyReadTailLines\": 512,\n    \"rillValidatedOutcomeLines\": 2048,\n    \"rillDecisionLedgerLines\": 4096,\n    \"runtimeStateFileMaxBytes\": 4194304,\n    \"rillBindingCacheEntries\": 64,\n    \"rillExecutionJournalMaxFiles\": 128,\n    \"rillExecutionJournalMaxBytes\": 2097152,\n    \"retiredExecutionRetentionMax\": 64,\n    \"fastTelemetryMinimumSeconds\": 30,\n    \"deepTelemetryMinimumSeconds\": 300\n  },\n  \"precommittedStableBudgets\": {\n    \"minimumElapsedSeconds\": 43200,\n    \"coreMaxRssKiB\": 65536,\n    \"coreMeanCpuPercent\": 5.0,\n    \"coreRestartCount\": 0,\n    \"pmPersistentWritesPerDay\": 32,\n    \"runtimeInvocationFailureCount\": 0,\n    \"runtimeTimeoutCount\": 0,\n    \"runtimeMalformedResponseCount\": 0,\n    \"runtimeNonZeroExitCount\": 0,\n    \"idleRillObserveAcceptedDelta\": 0,\n    \"idleExpectedRuntimePersistenceEventsDelta\": 0,\n    \"runtimeStateMaxBytes\": 4194304,\n    \"rillExecutionJournalMaxFiles\": 128,\n    \"rillExecutionJournalMaxBytes\": 2097152,\n    \"retiredExecutionRetentionMax\": 64,\n    \"bindingHighWater\": 64,\n    \"persistentHistoryGrowthBytes\": 262144\n  },\n  \"targetRuntimeMetrics\": {\n    \"coreRssKiB\": null,\n    \"coreMeanCpuPercent\": null,\n    \"corePersistentWritesPerDay\": null,\n    \"pmPersistentWritesPerDay\": null,\n    \"runtimeInvocationFailureCount\": null,\n    \"runtimeTimeoutCount\": null,\n    \"runtimeMalformedResponseCount\": null,\n    \"runtimeNonZeroExitCount\": null,\n    \"runtimeStateMaxBytes\": null,\n    \"bootStartMilliseconds\": null,\n    \"status\": \"external-runtime-gate\",\n    \"requiredScripts\": [\n      \"scripts/openwrt-target-gate.sh\",\n      \"scripts/openwrt-resource-soak.sh\"\n    ],\n    \"note\": \"Core RSS/CPU and Runtime subprocess lifecycle/state metrics require a booted OpenWrt x86_64 target with Rill installed. Missing measurements are BLOCKED, never converted to zero.\"\n  }\n}\n"
+    }
   ],
-  "snapshotIdentity": "worktree-fingerprint",
-  "snapshotCommitPolicy": "pmCommitSha is HEAD; sourceFingerprintSha256 is the canonical worktree identity computed by scripts/source_identity.py with generated evidence/plan paths excluded. Evidence is bound to the fingerprint, not to a clean commit.",
-  "evidenceRoot": "docs/evidence/pm2-m9-878a9d65-2026-12-04/",
-  "cleanupEvidence": "docs/evidence/pm2-m9-878a9d65-2026-12-04/cleanup-20261204/cleanup-manifest.json",
-  "predecessorEvidenceRoot": "docs/evidence/pm2-current-8a70c1e3-2026-12-01/",
-  "identity": {
-    "sourcePayload": {
-      "path": "/usr/sbin/performance-manager.uc",
-      "sha256": "110ce469568c5af66f59a060dd08bdb3e44c3ed49dfa3f626d4ec03bb574ee7e",
-      "matchesRepoSource": true,
-      "matchesInstalledContainer": true
-    },
-    "runtime": {
-      "version": "1.5.6-r8",
-      "sha256": "e576d3abd932e70dfcedb3d02965e0fb1636be64162924066c8af7469a5f3ee3",
-      "matchesFinalJson": true,
-      "matchesInstalledContainer": true
-    },
-    "packages": {
-      "performance-manager": "1.1.2-r38",
-      "luci-app-performance-manager-all": "1.1.2-r38",
-      "luci-app-performance-manager": "1.1.2-r16",
-      "performance-manager-loopback-endpoint": "1.1.2-r6",
-      "performance-manager-rill": "1.1.2-r1",
-      "rill-runtime-manager": "1.0.0-r4",
-      "rill-runtime": "1.5.6-r8"
-    },
-    "packageSha256": {
-      "luci-app-performance-manager-1.1.2-r16.apk": "9028ca77c2bd7bdd9aa1cdb98e336e4b08476fcd789073f0b9642a53484b1d14",
-      "luci-app-performance-manager-all-1.1.2-r38.apk": "89a1f40216ad035d29a49d5081fc5fc134f1aeab597d69535681e796af7667a6",
-      "performance-manager-1.1.2-r38.apk": "be12e34d45141e1500761349f312f17d92f947682fd178d212bbc2a4a50fedd5",
-      "performance-manager-loopback-endpoint-1.1.2-r6.apk": "bbcae891fe464607a2700318af469e47eceb4474791cbb3e837d254eeac43f06",
-      "performance-manager-rill-1.1.2-r1.apk": "c237534014f85b4361b1d268f42d3073d1acf38acf0da96afe46f32211597f90",
-      "rill-runtime-manager-1.0.0-r4.apk": "47d063f6223388217eb9ca6d329fe9fe47b40c70445d7f4d2e1e9fab1b5ed10e",
-      "rill-runtime-v25.12.6-x86_64.apk": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
-    },
-    "packageScope": "x86_64 only; the 12-target matrix is NOT rebuilt at this fingerprint",
-    "identityFreeze": "docs/evidence/pm2-m9-878a9d65-2026-12-04/identity-freeze.json"
-  },
-  "soak": {
-    "gate": "resource-soak",
-    "host": "ubuntu-lts 192.168.3.223, Ubuntu 26.04.1 LTS, kernel 7.0.0-44-generic, Docker 29.10.1",
-    "container": "pm2-soak-878a9d65-20261203",
-    "systemdUnit": "pm-soak-878a9d65.service (enabled; inactive(dead) after final.json, which is expected)",
-    "verdict": "PASS",
-    "durationSeconds": 43201,
-    "stableDurationSatisfied": true,
-    "sampleCount": 710,
-    "segments": 2,
-    "restarts": 1,
-    "interruptedSegments": 1,
-    "downtimeSeconds": 70,
-    "startedAt": "2026-12-03T23:29:48+08:00",
-    "finishedApproxAt": "2026-12-04T11:29:49+08:00",
-    "pmCommitSha": "878a9d65275297a615d466065aa78cb352c8c7300d289c7fb4eb6a777d92f2cb",
-    "runtimeSha256": "e576d3abd932e70dfcedb3d02965e0fb1636be64162924066c8af7469a5f3ee3",
-    "checksAllTrue": true,
-    "checksCount": 21,
-    "metrics": {
-      "coreMaxRssKiB": 3176,
-      "coreMeanCpuPercent": 0.697,
-      "coreRestartCount": 0,
-      "pmPersistentWritesPerDay": 0,
-      "idleRillObserveAcceptedDelta": 0,
-      "idleExpectedRuntimePersistenceEventsDelta": 0,
-      "runtimeInvocationCount": 5712,
-      "runtimeSuccessfulInvocationCount": 5712,
-      "runtimeInvocationFailureCount": 0,
-      "runtimeTimeoutCount": 0,
-      "runtimeMalformedResponseCount": 0,
-      "runtimeNonZeroExitCount": 0,
-      "bindingHighWater": 0,
-      "interventionRequiredCount": 0,
-      "persistentHistoryGrowthBytes": 0,
-      "executionJournalFileCount": 0,
-      "runtimeStateMaxBytes": 11,
-      "sampleErrors": 0
-    },
-    "evidence": [
-      "soak/final.json",
-      "soak/state.json",
-      "soak/progress.jsonl",
-      "soak/systemd-unit.service",
-      "soak/pm-soak-878a9d65-prepare.sh",
-      "soak/pm-soak-878a9d65-run.sh",
-      "soak/pm_soak_resumable.py",
-      "soak/reboot-drill.json",
-      "soak/soak-start-verification.json"
-    ],
-    "note": "The 12 h soak PASS is one M9 gate, not M9 closure. The reboot drill is a single real reboot (segment 2, 70 s downtime); accumulated time is sampled-interval based and was not reset."
-  },
-  "reconciliation": {
-    "A": {
-      "label": "package/payload identity",
+  "localEvidence": {
+    "unitAndContractTests": {
       "status": "PASS",
-      "facts": {
-        "verifyApksVerdict": "PASS",
-        "verified": 7,
-        "failures": [],
-        "corePayloadSha256": "110ce469568c5af66f59a060dd08bdb3e44c3ed49dfa3f626d4ec03bb574ee7e",
-        "aioPayloadMatches": true,
-        "corePayloadMatches": true
-      },
-      "evidence": [
-        "audit/verify-8a70-retryfix.txt",
-        "package/SHA256SUMS"
-      ]
+      "count": 319,
+      "outputTail": "e6fb52e638575b99ed1ab164f\"\n  },\n  \"evidenceSourceFingerprints\": {\n    \"rill-provenance.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"rill-runtime.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"rill-core-integration.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"missingEvidence\": [],\n  \"errors\": [],\n  \"output\": \"<temporary-path>\"\n}\n{\n  \"scope\": \"rill\",\n  \"overallVerdict\": \"FAIL\",\n  \"rcVerdict\": \"PASS\",\n  \"evidenceChainVerdict\": \"FAIL\",\n  \"apkPackagesBuildVerdict\": \"OUT_OF_SCOPE\",\n  \"apkExactVerificationVerdict\": \"OUT_OF_SCOPE\",\n  \"rillArtifactProvenanceVerdict\": \"PASS\",\n  \"rillRuntimeCompatibilityVerdict\": \"PASS\",\n  \"rillFunctionalIntegrationVerdict\": \"PASS\",\n  \"evidenceCommits\": {\n    \"rill-provenance.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\",\n    \"rill-runtime.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\",\n    \"rill-core-integration.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\"\n  },\n  \"evidenceSourceFingerprints\": {\n    \"rill-provenance.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"rill-runtime.json\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n    \"rill-core-integration.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"missingEvidence\": [],\n  \"errors\": [\n    \"evidence does not match expected source identity e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855: worktree fingerprint missing/mismatch: rill-runtime.json=0000000000000000000000000000000000000000000000000000000000000000\"\n  ],\n  \"output\": \"<temporary-path>\"\n}\n{\n  \"scope\": \"build\",\n  \"overallVerdict\": \"PASS\",\n  \"rcVerdict\": \"PASS\",\n  \"evidenceChainVerdict\": \"PASS\",\n  \"apkPackagesBuildVerdict\": \"PASS\",\n  \"apkExactVerificationVerdict\": \"PASS\",\n  \"rillArtifactProvenanceVerdict\": \"OUT_OF_SCOPE\",\n  \"rillRuntimeCompatibilityVerdict\": \"OUT_OF_SCOPE\",\n  \"rillFunctionalIntegrationVerdict\": \"OUT_OF_SCOPE\",\n  \"evidenceCommits\": {\n    \"build-metadata.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\",\n    \"apk-verification.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\"\n  },\n  \"evidenceSourceFingerprints\": {\n    \"build-metadata.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"apk-verification.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"missingEvidence\": [],\n  \"errors\": [],\n  \"output\": \"<temporary-path>\"\n}\n{\n  \"scope\": \"rill\",\n  \"overallVerdict\": \"FAIL\",\n  \"rcVerdict\": \"FAIL\",\n  \"evidenceChainVerdict\": \"PASS\",\n  \"apkPackagesBuildVerdict\": \"OUT_OF_SCOPE\",\n  \"apkExactVerificationVerdict\": \"OUT_OF_SCOPE\",\n  \"rillArtifactProvenanceVerdict\": \"PASS\",\n  \"rillRuntimeCompatibilityVerdict\": \"PASS\",\n  \"rillFunctionalIntegrationVerdict\": \"FAIL\",\n  \"evidenceCommits\": {\n    \"rill-provenance.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\",\n    \"rill-runtime.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\",\n    \"rill-core-integration.json\": \"0757e5208000a77e6fb52e638575b99ed1ab164f\"\n  },\n  \"evidenceSourceFingerprints\": {\n    \"rill-provenance.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"rill-runtime.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n    \"rill-core-integration.json\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"missingEvidence\": [],\n  \"errors\": [],\n  \"output\": \"<temporary-path>\"\n}\n{\n  \"overallVerdict\": \"PASS\",\n  \"pmCommitSha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"runtimeSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"blocked\": [],\n  \"failed\": [],\n  \"output\": \"<temporary-path>\"\n}\n"
     },
-    "U": {
-      "label": "unit tests",
+    "hostSyntaxChecks": {
       "status": "PASS",
-      "facts": {
-        "tests": 313,
-        "result": "OK",
-        "baseline": 312,
-        "addedRegression": "test_retry_recovery_scan_never_rebinds_terminal_sessions"
-      },
-      "evidence": [
-        "audit/tests-unittest-retryfix.log"
-      ]
+      "count": 82
     },
-    "T": {
-      "label": "transactions / Verified Plan",
-      "status": "PARTIAL",
-      "facts": {
-        "transactionId": "tx-a8530aa2-12810900-1",
-        "state": "rolled_back",
-        "readBack": "pass",
-        "rollbackReadBack": "pass",
-        "commitConfirm": "pending",
-        "verifiedPlanCreate": {
-          "ok": false,
-          "error": "benchmark-evidence-does-not-meet-promotion-gates",
-          "minimumReward": 0.03,
-          "throughputImproved": false,
-          "p95LatencyWithinTenPercent": true
-        },
-        "positiveApplyRestoreAchieved": false
-      },
-      "evidence": [
-        "audit/transactions-raw.json",
-        "audit/verified-plan-create.json"
-      ],
-      "gap": "A positive Verified Plan apply/restore on the frozen packages was not achieved; only the negative promotion-gate result is on record for this run."
-    },
-    "B": {
-      "label": "autonomy / Rill feedback binding",
-      "status": "NOT_SAME_SHA",
-      "facts": {
-        "container": "pm2-8a70-ab-20261202",
-        "action": "tcp.cc",
-        "scope": "L2 local-endpoint, manual executionSource",
-        "sessionId": "bench-a8530aa2-12799800",
-        "resultValidated": true,
-        "reward": 0.27289377289377,
-        "throughputDelta": -0.000032,
-        "p95WithinTenPercent": true,
-        "rillDecision": null,
-        "rillOutcomeFeedbackEmitted": false,
-        "installedCoreSha256": "ab50a1f856607be4484ddbdcb8fc89de196010d2283b74093bbca600463eaeb0",
-        "expectedCoreSha256": "110ce469568c5af66f59a060dd08bdb3e44c3ed49dfa3f626d4ec03bb574ee7e",
-        "sameSha": false,
-        "limitations": [
-          "Loopback-only local endpoint (10 Mbps cap, 3 s legs, single flow); not LAN-to-WAN.",
-          "Rill-recommended network.buffers cannot be applied: net.core.rmem_max is global and 0444 in non-init netns on kernel 7.0.0-44.",
-          "tcp.cc used per explicit user decision; manual executionSource has no Rill decision binding, so no Rill outcome feedback is emitted.",
-          "Sub-millisecond P95 noise may dominate the latency reward."
+    "sourceGates": {
+      "planningBaseline": "external Rill Runtime v3 migration",
+      "scope": "structural-source-only",
+      "forbiddenApi": [
+        [
+          "retired private adapter has no tracked files",
+          true
+        ],
+        [
+          "integration Makefile consumes external Runtime",
+          true
+        ],
+        [
+          "v3 Runtime contract gate is wired",
+          true
+        ],
+        [
+          "all third-party Actions use readable refs",
+          true
         ]
-      },
-      "evidence": [
-        "audit/run-report.json"
       ],
-      "gap": "The A/B run installed the older Core payload ab50a1f8, not 110ce469. It must not be counted as same-SHA evidence for the frozen 878a9d65 packages."
-    }
-  },
-  "milestones": {
-    "M8": {
-      "status": "IN_PROGRESS",
-      "facts": {
-        "x86_64Only": true,
-        "rebuiltTargets": 1,
-        "requiredTargets": 12,
-        "currentSourceSoakPass": true
+      "phases": {
+        "0": {
+          "name": "Contract Freeze",
+          "status": "pass",
+          "checks": 3,
+          "failed": [],
+          "evidence": "structural: schema files + frozen contract fields present",
+          "verificationLayer": "structural-source"
+        },
+        "1": {
+          "name": "Bootstrap",
+          "status": "pass",
+          "checks": 10,
+          "failed": [],
+          "evidence": "structural: package Makefiles + Core service wiring present",
+          "verificationLayer": "structural-source"
+        },
+        "2": {
+          "name": "Capability / Topology / Target / Event",
+          "status": "pass",
+          "checks": 5,
+          "failed": [],
+          "evidence": "structural: functions/commands present; real Multi-WAN/underlay behavior is verified by the real Core runtime harness (harness [1]-[3])",
+          "verificationLayer": "structural-source"
+        },
+        "3": {
+          "name": "Telemetry / Health / Analyzer / Path",
+          "status": "pass",
+          "checks": 5,
+          "failed": [],
+          "evidence": "structural: analyzer/health functions present",
+          "verificationLayer": "structural-source"
+        },
+        "4": {
+          "name": "Policy / Compatibility",
+          "status": "pass",
+          "checks": 3,
+          "failed": [],
+          "evidence": "structural: detectors + compatibility function present",
+          "verificationLayer": "structural-source"
+        },
+        "5": {
+          "name": "Transactions / Locks / Commit-confirm",
+          "status": "pass",
+          "checks": 11,
+          "failed": [],
+          "evidence": "structural: transaction/lock/cleanup wiring present; real transaction semantics are exercised by the runtime harness and uninstall/migration gates",
+          "verificationLayer": "structural-source"
+        },
+        "6": {
+          "name": "Conservative",
+          "status": "pass",
+          "checks": 4,
+          "failed": [],
+          "evidence": "structural: allowlist + tick wiring present; real Conservative semantics are verified by the runtime harness [6]",
+          "verificationLayer": "structural-source"
+        },
+        "7": {
+          "name": "Benchmark",
+          "status": "pass",
+          "checks": 12,
+          "failed": [],
+          "evidence": "structural: state machine + fingerprint wiring present; methodology-mismatch and nft candidate-mask behavior are verified by the runtime harness [4]-[5]",
+          "verificationLayer": "structural-source"
+        },
+        "8": {
+          "name": "Rill Intelligence (external runtime)",
+          "status": "pass",
+          "checks": 10,
+          "failed": [],
+          "evidence": "structural only: PM consumes the exact external Runtime contract and fail-closed v3 client. Functional status belongs exclusively to the real Runtime integration job.",
+          "verificationLayer": "structural-source"
+        },
+        "9": {
+          "name": "Recommend",
+          "status": "pass",
+          "checks": 1,
+          "failed": [],
+          "evidence": "structural: advisory wiring present; generate-advice behavior is gated by Rill availability (fail-closed when external runtime blocked).",
+          "verificationLayer": "structural-source"
+        },
+        "10": {
+          "name": "Assisted Auto",
+          "status": "pass",
+          "checks": 5,
+          "failed": [],
+          "evidence": "structural: versioned explicit authorization gates all autonomous paths; OpenWrt authorization behavior is exercised by scripts/authorization_runtime_test.py",
+          "verificationLayer": "structural-source"
+        },
+        "11": {
+          "name": "Platforms",
+          "status": "pass",
+          "checks": 2,
+          "failed": [],
+          "evidence": "structural: platform detection present; real target hotplug/forwarding is target-only evidence",
+          "verificationLayer": "structural-source"
+        },
+        "12": {
+          "name": "Companion",
+          "status": "pass",
+          "checks": 3,
+          "failed": [],
+          "evidence": "structural: companion envelope + ingest wiring present",
+          "verificationLayer": "structural-source"
+        },
+        "13": {
+          "name": "Autonomy Controller",
+          "status": "pass",
+          "checks": 6,
+          "failed": [],
+          "evidence": "structural only: durable task/control wiring; runtime behavior needs OpenWrt package acceptance",
+          "verificationLayer": "structural-source"
+        },
+        "14": {
+          "name": "Pinned Rill SDK staging",
+          "status": "pass",
+          "checks": 3,
+          "failed": [],
+          "evidence": "structural wiring; current pinned commit staging is exercised by scripts/audit_rill_sdk_staging.py against the external repository",
+          "verificationLayer": "structural-source"
+        },
+        "15": {
+          "name": "Release / Version / Schema Consistency",
+          "status": "pass",
+          "checks": 1,
+          "failed": [],
+          "evidence": "PASS: source, Core schemas, package releases, README, changelog, release checklist, and LuCI footer metadata agree",
+          "verificationLayer": "structural-source"
+        }
       },
-      "note": "M8 is not closed. Only x86_64 was rebuilt and verified at this fingerprint; the other 11 target rows are not current-source."
+      "allPassed": true,
+      "note": "These gates are STRUCTURAL evidence only: file/schema/function-wiring presence plus ownership/tooling policy guards. They do NOT prove complex behavior is correct. Real behavior is verified by the generic Runtime v3 subprocess integration, LuCI render smoke, Remote OpenWrt SDK build, and exact APK metadata validation. Target build/runtime/virtualization/forwarding/soak gates are tracked separately."
     },
-    "M9": {
-      "status": "IN_PROGRESS",
-      "facts": {
-        "resourceSoakPass": true,
-        "rebootResilienceDrillPass": true,
-        "lanWanForwardingAB": "BLOCKED",
-        "sameShaAutonomyFeedback": false,
-        "positiveVerifiedPlan": false
+    "resourceBudget": {
+      "schemaVersion": 2,
+      "areas": {
+        "core": {
+          "files": 48,
+          "sourceBytes": 489480,
+          "knownStaticPayloadBytes": 484348
+        },
+        "luci": {
+          "files": 21,
+          "sourceBytes": 712523,
+          "knownStaticPayloadBytes": 709742
+        },
+        "rill": {
+          "files": 4,
+          "sourceBytes": 2397,
+          "knownStaticPayloadBytes": 31
+        },
+        "allInOne": {
+          "files": 4,
+          "sourceBytes": 6954,
+          "knownStaticPayloadBytes": 0
+        }
       },
-      "note": "M9 must NOT be closed because of the soak PASS alone. The forwarding acceptance, same-SHA autonomy/Rill feedback and positive Verified Plan evidence remain open."
+      "persistentWritePolicy": {
+        "core": "event-only transaction/history/policy intents; fast/deep telemetry remains tmpfs",
+        "rill": "External Runtime v3 state and PM Smart Decision v2 state are bounded/compacted; only validated controlled-A/B outcomes update learning.",
+        "idleInvariant": "Periodic Core telemetry never calls Observe. With no UI/API refresh, benchmark, or configuration/topology event, rillObserveAccepted and expectedRuntimePersistenceEvents must remain unchanged.",
+        "accounting": "Core exposes logical counters inferred from the Runtime contract; these are not physical flash-block write measurements."
+      },
+      "limits": {
+        "rillMaxMessageBytes": 65536,
+        "rillRequestsPerSecond": 20,
+        "rillCoreTimeoutMs": 1000,
+        "historyReadTailLines": 512,
+        "rillValidatedOutcomeLines": 2048,
+        "rillDecisionLedgerLines": 4096,
+        "runtimeStateFileMaxBytes": 4194304,
+        "rillBindingCacheEntries": 64,
+        "rillExecutionJournalMaxFiles": 128,
+        "rillExecutionJournalMaxBytes": 2097152,
+        "retiredExecutionRetentionMax": 64,
+        "fastTelemetryMinimumSeconds": 30,
+        "deepTelemetryMinimumSeconds": 300
+      },
+      "precommittedStableBudgets": {
+        "minimumElapsedSeconds": 43200,
+        "coreMaxRssKiB": 65536,
+        "coreMeanCpuPercent": 5.0,
+        "coreRestartCount": 0,
+        "pmPersistentWritesPerDay": 32,
+        "runtimeInvocationFailureCount": 0,
+        "runtimeTimeoutCount": 0,
+        "runtimeMalformedResponseCount": 0,
+        "runtimeNonZeroExitCount": 0,
+        "idleRillObserveAcceptedDelta": 0,
+        "idleExpectedRuntimePersistenceEventsDelta": 0,
+        "runtimeStateMaxBytes": 4194304,
+        "rillExecutionJournalMaxFiles": 128,
+        "rillExecutionJournalMaxBytes": 2097152,
+        "retiredExecutionRetentionMax": 64,
+        "bindingHighWater": 64,
+        "persistentHistoryGrowthBytes": 262144
+      },
+      "targetRuntimeMetrics": {
+        "coreRssKiB": null,
+        "coreMeanCpuPercent": null,
+        "corePersistentWritesPerDay": null,
+        "pmPersistentWritesPerDay": null,
+        "runtimeInvocationFailureCount": null,
+        "runtimeTimeoutCount": null,
+        "runtimeMalformedResponseCount": null,
+        "runtimeNonZeroExitCount": null,
+        "runtimeStateMaxBytes": null,
+        "bootStartMilliseconds": null,
+        "status": "external-runtime-gate",
+        "requiredScripts": [
+          "scripts/openwrt-target-gate.sh",
+          "scripts/openwrt-resource-soak.sh"
+        ],
+        "note": "Core RSS/CPU and Runtime subprocess lifecycle/state metrics require a booted OpenWrt x86_64 target with Rill installed. Missing measurements are BLOCKED, never converted to zero."
+      }
+    },
+    "rillStatic": {
+      "schemaVersion": 1,
+      "contract": "rill-integration-status",
+      "scope": "PM consumer of external generic Rill Runtime v3",
+      "staticContractVerdict": "PASS",
+      "releasePinStructureVerdict": "PASS",
+      "releasePin": {
+        "source": "contracts/rill-runtime.json",
+        "schemaVersion": 2,
+        "commit": "9ef47d6e372677a256afbde534bc1964bfd8990f",
+        "packageRelease": 8,
+        "qualification": {
+          "runId": 45174192577,
+          "verdict": "PASS"
+        },
+        "upstreamCommit": "1e962a82443088229714877eee98617f1596eee8",
+        "resolvedVersion": "1.5.6"
+      },
+      "releasePinChecks": [
+        {
+          "name": "schemaVersion is 2",
+          "ok": true
+        },
+        {
+          "name": "package commit is a 40-hex SHA-1",
+          "ok": true
+        },
+        {
+          "name": "package release is a positive integer",
+          "ok": true
+        },
+        {
+          "name": "qualification runId is a positive integer and verdict is PASS",
+          "ok": true
+        },
+        {
+          "name": "upstream commit is a 40-hex SHA-1",
+          "ok": true
+        }
+      ],
+      "functionalIntegrationVerdict": "NOT_EVALUATED",
+      "resolvedRuntime": {
+        "version": "1.5.6",
+        "tag": "stable-main-1e962a8",
+        "upstreamCommit": "1e962a82443088229714877eee98617f1596eee8"
+      },
+      "openwrtPackage": {
+        "repository": "hello-yunshu/rill-openwrt-packages",
+        "commit": "9ef47d6e372677a256afbde534bc1964bfd8990f",
+        "package": "rill-runtime",
+        "packageVersion": "1.5.6",
+        "packageRelease": 8,
+        "binary": "/usr/bin/rill-runtime"
+      },
+      "qualification": {
+        "required": true,
+        "workflow": "qualify.yml",
+        "runId": 45174192577,
+        "runAttempt": 1,
+        "manifestSha256": "5c69efe58993ef28f1a7395374f073665862db2ee5379734e2481add0d5f23da",
+        "verdict": "PASS"
+      },
+      "checks": [
+        {
+          "name": "canonical pinned Runtime contract",
+          "ok": true
+        },
+        {
+          "name": "release pin structure",
+          "ok": true
+        },
+        {
+          "name": "consumer dependency",
+          "ok": true
+        },
+        {
+          "name": "core v3",
+          "ok": true
+        },
+        {
+          "name": "core exact version",
+          "ok": true
+        },
+        {
+          "name": "no legacy resolver",
+          "ok": true
+        }
+      ]
     }
   },
-  "gaps": {
-    "blockingAcceptance": [
-      "LAN→WAN forwarding controlled A/B: BLOCKED. The repository ships only a loopback endpoint; no paired-forwarding provider package exists, the host has a single NIC (no real LAN/WAN pair), and net.core.rmem_max is read-only in non-init netns.",
-      "12-target matrix: only x86_64 is built and exact-verified at 878a9d65; the other 11 target rows are not current-source, so no aggregate/release closure.",
-      "Verified Plan positive apply/restore is not demonstrated on the frozen packages; only benchmark-evidence-does-not-meet-promotion-gates was returned.",
-      "B evidence is NOT same-SHA: pm2-8a70-ab-20261202 installed Core ab50a1f8, not the frozen 110ce469, so it cannot be bound to this fingerprint.",
-      "tcp.cc A/B has no Rill decision binding and emits no Rill outcome feedback (manual executionSource, rillDecision=null), so the Rill feedback loop is not accepted."
-    ],
-    "credibilityImpact": [
-      "The tcp.cc reward (0.27289) is driven by sub-millisecond loopback P95 noise; throughput delta is about -0.000032. It is a literal gate pass, not evidence of hardware gain.",
-      "A/B scope is loopback local-endpoint (10 Mbps cap, 3 s legs, single flow), not forwarding or production traffic.",
-      "Only one real reboot was exercised; the soak has 2 segments and 70 s downtime, so long-outage and repeated-reboot recovery are not characterized.",
-      "The rmem_max global/0444 kernel behavior is one host observation; it invalidates the network.buffers candidate on this host and limits cross-host generality.",
-      "The autonomy worker/retry fix was verified on retryfix packages, but the A/B evidence container predates it; the end-to-end autonomy path is not re-run at the frozen identity."
-    ],
-    "housekeepingOnly": [
-      "FINAL_AUDIT describes an intentionally dirty worktree; final_audit.py requires a clean tree and cannot run until this snapshot is committed elsewhere.",
-      "The predecessor evidence root pm2-current-8a70c1e3-2026-12-01 is retained for provenance, which duplicates some files; the authoritative frozen root is pm2-m9-878a9d65-2026-12-04.",
-      "The root SHA256SUMS under docs/evidence is matched by .gitignore's sha256sums rule and must be force-added.",
-      "VM deep cleanup completed 2026-12-04: about 6.32 GB measured deletion (SDK build tree 4.39 GB, duplicate image archive 0.66 GB, predecessor container exports 0.11 GB, 3 dangling images 13 MB, unused build cache 1.14 GB, predecessor soak dir). Root usage went 77G/81% to 71G/74% with free space 19G to 26G. 4.282 GB reclaimable image space remains because it is the eight PM backups plus base images used by other projects; 2.476 GB shared build cache and the 285 MB SDK tarball were retained for reproducible rebuilds."
-    ]
+  "notEvaluatedExternalGates": [
+    {
+      "gate": "same-commit official OpenWrt SDK/APK build",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "exact Rill release provenance and binary runtime",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "production Core to exact generic Runtime Observe/Outcome lifecycle",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "booted OpenWrt Core-only, full, and mutation target gates",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "Hyper-V and KVM TargetRef/hotplug/replay/rollback",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "LAN-WAN and router-local controlled A/B",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "real sysupgrade preservation",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "gate": "12-hour resource, restart, idle-Observe, and persistence soak",
+      "status": "NOT_EVALUATED"
+    }
+  ],
+  "targetEvidenceScripts": [
+    "scripts/openwrt-target-gate.sh",
+    "scripts/openwrt-sysupgrade-gate.sh",
+    "scripts/openwrt-resource-soak.sh"
+  ],
+  "packages": {
+    "performance-manager": {
+      "files": 48,
+      "bytes": 489480,
+      "makefileSha256": "633c56b9c05105ccdb1cd867bac93edc7a9aa1ccafef217d112be58c6f5f2450"
+    },
+    "luci-app-performance-manager": {
+      "files": 21,
+      "bytes": 712523,
+      "makefileSha256": "a7c323455f614604a0e44b316f12ad270b7186d489abc3e6d44586535dcdf386"
+    },
+    "performance-manager-rill": {
+      "files": 4,
+      "bytes": 2397,
+      "makefileSha256": "4139a0efda693c694387df7c43264531c9eaa6537a039f6acb248b179bc5c7f3"
+    },
+    "luci-app-performance-manager-all": {
+      "files": 4,
+      "bytes": 6954,
+      "makefileSha256": "2657aab6ef0806157a933c6b5b2e5ecab03f7f0ba28b4e67a0ebfba63fdeb6d1"
+    }
   },
-  "decision": "1.1.2 at fingerprint 878a9d65: x86_64 package/payload identity PASS, unit tests PASS (313), transactions PARTIAL (rollback PASS, positive Verified Plan not achieved), autonomy/Rill feedback NOT SAME-SHA. The 12 h resource soak PASS is recorded. M8 and M9 remain IN_PROGRESS and are not closed by the soak."
+  "toolchainAvailability": {
+    "cargo": true,
+    "rustc": true,
+    "ucode": false
+  },
+  "decision": "1.1.2 source candidate PASS; functional integration and Stable release are NOT_EVALUATED"
 }
