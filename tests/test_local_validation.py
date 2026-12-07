@@ -552,6 +552,7 @@ class LocalValidationTests(unittest.TestCase):
             original = subprocess.check_output(["git", "show", f"HEAD:{relative}"], cwd=repo)
             (repo / relative).write_bytes(original)
 
+    @unittest.skipUnless(sys.platform == "darwin", "the local-macos evidence harness is exercised on macOS hosts")
     def test_mock_full_success_and_cache_then_boolean_failure(self):
         if os.environ.get("PM_ORCHESTRATOR_TEST"):
             return
@@ -589,6 +590,7 @@ class LocalValidationTests(unittest.TestCase):
                 "sha256sums", "openwrt-25.12.6-x86-64-rootfs.tar.gz", "sha256sums"
             ])
 
+    @unittest.skipUnless(sys.platform == "darwin", "the local-macos evidence harness is exercised on macOS hosts")
     def test_mock_checksum_mismatch_is_fail_and_missing_same_sha_is_blocked(self):
         if os.environ.get("PM_ORCHESTRATOR_TEST"):
             return
@@ -633,6 +635,7 @@ class LocalValidationTests(unittest.TestCase):
             self.assertEqual(amd64_blocked.returncode, 2, amd64_blocked.stdout + amd64_blocked.stderr)
             self.assertIn("BLOCKED:", amd64_blocked.stdout)
 
+    @unittest.skipUnless(sys.platform == "darwin", "the local-macos evidence harness is exercised on macOS hosts")
     def test_dirty_worktree_states_fail_but_ignored_evidence_does_not(self):
         if os.environ.get("PM_ORCHESTRATOR_TEST"):
             return
