@@ -1,0 +1,77 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-09T04:10:00+08:00",
+ "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+ "device": "pm32 OpenWrt 25.12.6 x86_64 (apk), QEMU TCG, final AIO installed",
+ "installed": {
+  "coreSha256": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+  "uiCssSha256": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+  "coreBinaryNote": "same core build as the da1562c0 package run; ui.css/test-only source change"
+ },
+ "scope": "path:local-endpoint loopback (127.0.0.1), companion cap 10 Mbps, 10 s legs, latency probe 20 x 500 ms, goal balanced; NOT LAN-to-WAN",
+ "flow": "revoke stale grant -> uci goal=balanced -> explicit smart_approval temporary_experiments grant -> manual controlled A/B network.buffers -> Core validate -> Verified Plan create/approve/apply/read-back/restore/read-back -> environment restored",
+ "session": {
+  "sessionId": "bench-f8869cac-87707150",
+  "state": "completed",
+  "actionId": "network.buffers",
+  "goal": "balanced",
+  "validated": true,
+  "reward": 0.11218210539918,
+  "controlBitsPerSecond": 10058263.878195999,
+  "candidateBitsPerSecond": 10060665.445354,
+  "throughputDelta": 0.00023876557498884,
+  "components": {
+   "throughput": 0.00023876557498884,
+   "latency": 0.029883380160349,
+   "latencyMedian": -0.043363994743758,
+   "latencyP95": 0.10313075506446,
+   "latencyP95Ms": {"control": 0.543, "candidate": 0.487},
+   "cpuEfficiency": 0.50807738917157,
+   "cpuBusyInterval": {"control": 0.19989547948785, "candidate": 0.13258153002133},
+   "cpuWindowValid": {"control": true, "candidate": true}
+  },
+  "health": {"pass": true, "failures": []},
+  "candidateTransaction": "tx-f8869cac-87760800-2",
+  "candidateTransactionState": "rolled_back",
+  "rollbackReadbackRmemMax": "212992"
+ },
+ "plan": {
+  "planId": "plan-b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06",
+  "contentDigest": "b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06",
+  "actionId": "network.buffers",
+  "targetRef": "sysctl:net.core.rmem_max",
+  "createOk": true,
+  "approveOk": true,
+  "applyOk": true,
+  "applyTransactionId": "tx-f8869cac-87838720-3",
+  "applyTransactionState": "rolled_back",
+  "applyVerification": {"readBack": "pass", "healthRegression": "none", "commitConfirm": "confirmed", "rollbackReadBack": "pass"},
+  "rmemMaxBefore": "212992",
+  "rmemMaxApplied": "4194304",
+  "rmemMaxRestored": "212992",
+  "restoreOk": true,
+  "finalStatus": "restored",
+  "finalRevision": 4
+ },
+ "environmentRestored": {
+  "goal": "throughput",
+  "rmemMax": "212992",
+  "tcpCongestionControl": "bbr",
+  "authorization": "revoked",
+  "locks": []
+ },
+ "honestLimitations": [
+  "The promotion gate passed on the product's own balanced reward, but the throughput delta was only +0.024% and the dominant term was a 0.1999 -> 0.1326 system-wide CPU-busy interval difference (cpuEfficiency 0.508) plus loopback ICMP p95 noise. This run proves the create/approve/apply/read-back/restore lifecycle on the installed package; it does NOT prove a real >=3% throughput benefit.",
+  "netem on lo does not reliably impair locally delivered IPv4 traffic on this kernel: direct probes at loss 10% showed 0-21 retransmits and cubic sometimes still reaching the 20 Mbps cap (see raw/loopback-netem-probe.txt). veth/dummy/tun modules are absent on this image, so an isolated impaired link could not be built. No LAN-to-WAN path is claimed.",
+  "Goal was temporarily set to balanced (the product default and the same goal used by the earlier da1562c0 positive run) and restored to throughput afterwards; the change and restore are recorded in the run output."
+ ],
+ "raw": [
+  "raw/bench-f8869cac-87707150.json",
+  "raw/plan-b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06.json",
+  "raw/tx-f8869cac-87760800-2.json",
+  "raw/tx-f8869cac-87838720-3.json",
+  "raw/verified_plan_status.json",
+  "raw/environment-after.txt",
+  "raw/loopback-netem-probe.txt"
+ ]
+}

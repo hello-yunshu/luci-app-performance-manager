@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+  "device": "pm32 OpenWrt 25.12.6 x86_64, final AIO installed",
+  "flow": "explicit smart_autopilot grant -> live Rill decision -> package-owned loopback endpoint worker -> control/candidate controlled A/B -> Core validation -> single-variable candidate apply -> health -> exact Core rollback -> Rill feedback",
+  "grant": {
+    "grantId": "grant-00000000-85",
+    "mode": "smart_autopilot",
+    "scopes": ["temporary_experiments", "policy_auto_apply"],
+    "actionIds": ["network.busy_poll"],
+    "targetRefs": ["sysctl:net.core.busy_poll"],
+    "durationSeconds": 1800,
+    "requestId": "pm2-m4-final-grant-8f5e65a-01"
+  },
+  "rillDecision": {
+    "decisionId": "obs-85237270",
+    "actionId": "network.busy_poll@target=c89df72b|path=867afd4b",
+    "businessActionId": "network.busy_poll",
+    "goal": "throughput",
+    "selectorMode": "assisted",
+    "executionAuthority": "benchmark",
+    "ownerId": "bench-f8869cac-85254450",
+    "contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=throughput",
+    "topologyGeneration": 1,
+    "decisionGeneration": 2
+  },
+  "session": {
+    "sessionId": "bench-f8869cac-85254450",
+    "state": "completed",
+    "executionSource": "autonomy",
+    "evaluationSemantics": "local",
+    "evaluationPath": "path:local-endpoint",
+    "measurementClass": "controlled_ab",
+    "endpointClaim": "benchmark.endpoint-claimed control phase by grant-00000000-85",
+    "result": {
+      "validated": true,
+      "changedSystemState": true,
+      "rolledBack": true,
+      "oneVariable": true,
+      "measurementQuality": "controlled_ab",
+      "reward": -0.00037374804385695,
+      "controlBitsPerSecond": 10124170.030713,
+      "candidateBitsPerSecond": 10120386.141968,
+      "health": {"pass": true, "failures": []}
+    }
+  },
+  "transaction": {
+    "transactionId": "tx-f8869cac-85385140-1",
+    "state": "rolled_back",
+    "owner": "performance_manager",
+    "executionSource": "benchmark-rill"
+  },
+  "readback": {
+    "sysctl": "net.core.busy_poll = 0",
+    "measuredAfterSessionCompletion": true
+  },
+  "promotion": {
+    "taskStatus": "blocked",
+    "taskStage": "evaluate_evidence",
+    "blockerCode": "verified_plan_creation_blocked",
+    "reason": "benchmark-evidence-does-not-meet-promotion-gates",
+    "note": "Negative reward (-0.000374) correctly refused Verified Plan creation; no Verified Plan was created."
+  },
+  "rillFeedback": {
+    "event": "rill.outcome.accepted",
+    "reward": -0.00037374804385695,
+    "measurementQuality": "controlled_ab",
+    "accepted": true
+  },
+  "caveat": "The autonomy task was persisted before the 8f5e65a reinstall and still carries topologyGeneration 1; the live path is path:local-endpoint with routeIdentity route-v3:7fa903c9 and topologyGeneration 2 for LAN→WAN. One earlier phase in the same session reported benchmark-context-drift and was not used; the final completed result is validated. This run proves the autonomous control→candidate→validated→rollback chain and the no-gain refusal, not a positive promotion.",
+  "raw": [
+    "raw/autonomy_task.json",
+    "raw/authorization_status.json",
+    "raw/benchmark_status.json",
+    "raw/transactions.json",
+    "raw/rill_feedback.json",
+    "raw/locks.json",
+    "raw/sysctl.txt"
+  ]
+}

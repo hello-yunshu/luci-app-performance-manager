@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+  "workflowRunId": 48123294881,
+  "packages": {
+    "allInOne25X86Apk": "25611e204a2288b0385686f9a7d8f61ce1a794621b4a1c36664f707375c62ea6",
+    "core25X86Apk": "c180ab98f6c36a03cb5c2eb7b0261f5ef31b77ad2cec548c6d288160c0ec5ded",
+    "splitUi25X86Apk": "5fe010d6ad820af5902b7b397c6a5b06052316c5e8d6b684bb47fcf9fe6b8755",
+    "runtime25X86Apk": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+    "managerApk": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+    "loopbackEndpointApk": "91010d33b206592bce8856914c8d94bc020dcf4738364b57cd55cb79ec294af4",
+    "allInOne24X86Ipk": "d04727f7ad42f2c25d825859ccd64a0bbeafa9fd7e13c5b9d53d28962115d8ff",
+    "core24Ipk": "34aee2f891532c69d413f337a0b475a615db1e274df2790aa587c8e6d214b527",
+    "allInOne24Aarch64Ipk": "4baf2b4b703b1323ca52eeff603b349c35d3356593f930d397f45b290c459a71"
+  },
+  "notes": [
+    "All installs used normal package manager scripts and dependency resolution. No force-overwrite, force-depends, or no-scripts flags were used.",
+    "opkg does not reinstall an identical version string: installing the new r38 IPK over the old r38 reported 'up to date'. The package was removed and the new official IPK installed; the r31->r38 upgrade path was also exercised with the new artifact.",
+    "The 25.12 apk deletion preserved the modified /etc/config/performance-manager and placed the new default at /etc/config/performance-manager.apk-new; installation then kept the existing config.",
+    "The loopback endpoint package is not rebuilt by run 48123294881; its source is unchanged and the installed 1.1.2-r6 APK is the bit-identical da1562c0 build recorded in m4m6/binary-identity.json.",
+    "The pm33 prerm failure was injected by stopping the daemon and making /etc/init.d/performance-manager non-executable; it was reverted before the clean removal."
+  ],
+  "devices": [
+    {
+      "id": "pm32",
+      "release": "OpenWrt 25.12.6 x86_64 (apk)",
+      "operation": "remove old AIO and install the new 8f5e65a AIO",
+      "result": "PASS",
+      "measuredAt": "2026-12-09T02:52:00+08:00",
+      "evidence": {
+        "apkSourceSha256": "25611e204a2288b0385686f9a7d8f61ce1a794621b4a1c36664f707375c62ea6",
+        "coreUcode": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+        "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+        "uciConfig": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10",
+        "uciPreservedThroughDeleteAndInstall": true,
+        "newDefaultConffile": "/etc/config/performance-manager.apk-new",
+        "reportedVersion": "1.1.2",
+        "service": "running"
+      }
+    },
+    {
+      "id": "pm33",
+      "release": "OpenWrt 24.10.8 x86_64 (opkg)",
+      "operation": "old-version r38->r31 downgrade, r31->new r38 normal upgrade, injected prerm failure, clean remove and reinstall of the new AIO",
+      "result": "PASS",
+      "measuredAt": "2026-12-09T02:59:00+08:00",
+      "evidence": {
+        "downgrade": {
+          "command": "opkg install --force-downgrade /tmp/aio-r31.ipk",
+          "sourcePackage": "luci-app-performance-manager-all_1.1.2-r31_x86_64.ipk (official matrix artifact, sha256 d3f5bc649fa3f2dc8f65b264dc6503244a9bd4ba71d8774382835c2f21fe8434)",
+          "exit": 0,
+          "installedVersion": "1.1.2-r31",
+          "coreUcode": "55e77777c303280af06a28f9637956780cdac01fab739847d0dae7b9e7ac7bb5",
+          "uciConfigPreserved": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10"
+        },
+        "upgrade": {
+          "command": "opkg install /tmp/new-aio-x86.ipk",
+          "sourceSha256": "d04727f7ad42f2c25d825859ccd64a0bbeafa9fd7e13c5b9d53d28962115d8ff",
+          "exit": 0,
+          "installedVersion": "1.1.2-r38",
+          "coreUcode": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+          "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+          "uciConfigPreserved": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10",
+          "service": "running"
+        },
+        "injectedPrermFailure": {
+          "injection": "stop the daemon, chmod 000 /etc/init.d/performance-manager, then opkg remove luci-app-performance-manager-all",
+          "observed": "prerm init invocations returned Permission denied; pkg_run_script returned status 1 and opkg refused removal (exit 255); package, core, and UCI config remained present",
+          "recovery": "chmod 755 and start; ubus status returned 0; normal removal exited 0 and retained rill-runtime/rill-runtime-manager plus /etc/config/performance-manager"
+        },
+        "reinstall": {
+          "exit": 0,
+          "coreUcode": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+          "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+          "uciConfigPreserved": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10",
+          "service": "running after the known ~1 s ubus registration window"
+        }
+      }
+    },
+    {
+      "id": "pm35",
+      "release": "OpenWrt 24.10.8 armsr/armv8 aarch64_generic (opkg)",
+      "operation": "remove old AIO and install the new 8f5e65a aarch64 AIO",
+      "result": "PASS",
+      "measuredAt": "2026-12-09T02:55:00+08:00",
+      "evidence": {
+        "sourceSha256": "4baf2b4b703b1323ca52eeff603b349c35d3356593f930d397f45b290c459a71",
+        "coreUcode": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+        "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+        "uciConfig": "90b7614a9569690acc5a5dcac3671098c409dce236b48384b8905dec0eb7c7e5",
+        "reportedVersion": "1.1.2",
+        "service": "running"
+      }
+    }
+  ],
+  "soak": {
+    "device": "pm33",
+    "startedAt": "2026-12-09T02:59:58+08:00",
+    "startedAtEpoch": 1796756411,
+    "durationSeconds": 43200,
+    "intervalSeconds": 60,
+    "evidencePathOnDevice": "/tmp/performance-manager-resource-soak-final-8f5e65a.json",
+    "status": "RUNNING_NOT_COMPLETED_IN_THIS_SESSION",
+    "note": "The 12 h idle soak was started on the final package after all reinstall tests. It cannot finish within this session; its result must be collected later and is not claimed as PASS here."
+  }
+}

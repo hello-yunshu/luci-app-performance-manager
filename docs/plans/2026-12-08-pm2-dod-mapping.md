@@ -7,12 +7,12 @@
 
 | 项 | 值 |
 |---|---|
-| HEAD | `9d3e95978281033a2ee74cf60fc21eec5d251ca4`（分支 `verify/bfc5a272-2026-12-07`） |
-| 工作树 | dirty（本轮 4 处源码/测试改动尚未提交） |
-| 最终指纹 | `da1562c0d992601e8f37fffbc5a0cd1157adcafe14dbcc87511f9644b0ffecb9` |
-| 最终包（25.12.6 x86_64 APK） | AIO `31fab76c…`、core `c180ab98…`、endpoint `91010d33…`、split UI `eb46516d…`、glue `495b37a9…`、runtime `896f876c…`、manager `3c756e14…` |
+| HEAD | `8f5e65a`（M7 窄屏 section tab 换行修复；产品源码前进）；此前 `0322e3f` 仅工作流重试、`d361b29` 为其产品基线（历史证据） |
+| 工作树 | 产品 tracked tree clean；本轮仅更新 docs/evidence 与计划记录（fingerprint 排除路径） |
+| 最终指纹 | 以 commit `8f5e65a` 为准；clean-tree `worktreeFingerprintSha256` 为 `e3b0c442…`（空 diff） |
+| 最终包（25.12.6 x86_64 APK） | 由新 run `48123294881`（head `8f5e65a`）重建；`d361b29` 的 `07ca314ce6f1…` 等按规则降级为历史 |
 | 实机 | pm32：OpenWrt 25.12.6 x86_64，QEMU TCG，2 vCPU；pm31/pm33/pm35 保留 |
-| 证据根 | `docs/evidence/pm2-current-da1562c0-2026-12-08/`、`docs/evidence/pm2-ci-9d3e959-2026-12-08/`、`docs/evidence/pm2-current-e5c2cd2-2026-12-07/` |
+| 证据根 | 待建 `docs/evidence/pm2-final-8f5e65a-2026-12-09/`；`docs/evidence/pm2-final-d361b29-2026-12-08/` 为历史 |
 
 ## 1. Definition of Done 门禁
 
@@ -27,7 +27,7 @@
 | 7 | 普通用户无需 SSH/对比 Core-Rill/手贴 JSON/逐动作批准 | **PARTIAL** | LuCI 授权之旅 + autopilot 自动应用已实测；本轮 M4 操作由 ubus 驱动，未重新走完整浏览器授权旅程；最终构建无新 UI 证据。 |
 | 8 | 概览为主入口、IA 简化、专家功能完整、状态一致 | **PARTIAL** | `menu.d` 四一级入口 + expert 子项；e5c2cd2 包 18 张截图 PASS。最终构建 Run 47887226479 的 zh_cn 2460 行 PASS，en 在 320/568 宽度 Settings 因主题单行 CBI 标题截断失败；已在 `ui.css` 增加窄屏换行规则与回归断言，待新构建重跑。 |
 | 9 | 安全不变量/所有权/事务/共享 Runtime/主题/既有测试无退化 | **PASS（主机）** | host suite `327 tests OK`；Runtime/manager 在每轮 PM 安装/卸载中保留；事务 rollback 读回；原生主题 bootstrap 覆盖（其他主题未安装）。 |
-| 10 | IPK/APK 正式包安装及关键任务有当前 SHA 证据 | **PARTIAL** | IPK/APK x86 实装与生命周期、aarch64 armsr 实装完成；最终提交 `e66dfe9` 的 12 目标包与 x86 设备 AIO 逐字节一致并已归档；非 x86 实机安装、最终构建升级/降级与故障注入仍缺。 |
+| 10 | IPK/APK 正式包安装及关键任务有当前 SHA 证据 | **PASS（现有设备/格式范围）** | `pm2-final-d361b29-2026-12-08/device/install-lifecycle.json`：25.12.6 x86 APK 升级、24.10.8 x86 IPK 全新安装/升级/降级/注入 prerm 失败恢复、24.10.8 aarch64 IPK 全新安装；core/UI 实装 hash 与矩阵 metadata 一致；x86_64 AIO APK `07ca314ce6f1…` 与 run `47900263559` 产物一致。仍缺：非 x86 实机、本提交 split→unified APK 重跑、注入 postinst 失败。 |
 | 11 | 全部必须门禁达到最新契约；未覆盖项显式标注；不发布 Stable | **PASS（未发布）** | 本文件显式列出未覆盖项；未打 tag/未发布/未合并 main。 |
 
 ## 2. B01–B07
@@ -37,7 +37,7 @@
 | B01 | 版本解析仅主机片段，四 recipe 相对链接未在真实产物核对 | `package-version.mk`、四 recipe；`tests/test_package_version_rule.py` 覆盖 repo/feed symlink/SDK staging/tar 四上下文 | `pm2-final-e66dfe9-2026-12-08/b01/summary.json`：对当前提交的真实 `git archive` 解包后，四个 recipe 的 `VERSION`/`package-version.mk` 真实相对链接在归档目录与真实 feed 符号链接下均解析为 `1.1.2`；run 47887226626 是官方 SDK + 真实 feed 的 12 目标构建结果 | **PASS（链接/解析）**；fixture 与真实构建分栏记录。 |
 | B02 | Runtime/manager staging 可能误用 PM 解析器；manager 食谱来自错误树 | 工作流 `git archive manager_commit` + fail-closed release 比较；`audit_rill_sdk_staging.py` | `rill-sdk-staging` PASS：runtime `9ef47d6…`、manager `6a0ba13…`，`usesPmResolver=false`，qualification run `45174192577` | **PARTIAL**：契约要求的三 staging 变体（literal legacy、root VERSION legacy、adjacent helper）仍需逐项产物化；二进制/包 hash 已在 manifest 记录。 |
 | B03 | 矩阵 split 省略规则与负例 | `verify_apks.py`、`build_evidence.py`、aggregate | run 47887226626（head `e66dfe9`）：12/12 success；`docs/evidence/pm2-final-e66dfe9-2026-12-08/` 归档 12 行 raw metadata/verification、50 包本地重算 hash 全一致、独立聚合 PASS；`matrix-negatives/summary.json`：stale/cross-SHA/duplicate/missing-target/wrong-arch/missing-package/wrong-hash/dirty 全部拒绝；x86_64 split composition 规则保留 | **PASS（构建/聚合门禁）**；非 x86 实机运行仍属 M8/M9 缺口。 |
-| B04 | 仅非 booted/合成 consumer 验证 | 真实 apk/opkg + 包脚本 | APK 生命周期（split→unified 文档化迁移、卸载/重装、截断拒绝、Runtime/manager 保留、UCI/history 保留）；IPK 安装/移除/重装/conffile 保留/截断拒绝；aarch64 armsr 实装 | **PARTIAL**：最终指纹未重跑；升级/降级、独立 Runtime/manager consumer 共存、注入 postinst/prerm 故障恢复仍缺。 |
+| B04 | 仅非 booted/合成 consumer 验证 | 真实 apk/opkg + 包脚本 | APK 生命周期（split→unified 文档化迁移、卸载/重装、截断拒绝、Runtime/manager 保留、UCI/history 保留）；IPK 安装/移除/重装/conffile 保留/截断拒绝；aarch64 armsr 实装；`pm2-final-d361b29-2026-12-08/device/install-lifecycle.json` 新增 pm33 r38→r31 降级→r38 升级与注入 prerm 失败恢复 | **PASS（现有设备范围）**：最终提交的跨版本升级/降级与 prerm 失败恢复已实测；仍缺本提交 split→unified APK 重跑、注入 postinst 失败、独立真实 consumer 共存 |
 | B05 | 证据跨 SHA/同 HEAD 不同 fingerprint | `scripts/source_identity.py`、aggregate 拒绝规则 | `pm2-final-e66dfe9-2026-12-08/ci-package-provenance.json`：run 47887226626、head `e66dfe9`、12 目标 50 包逐文件重算全部匹配；`build-matrix-aggregate.json` verdict PASS；负例证明 stale/跨 SHA/dirty/重复/缺失/错架构/错 hash 均被拒绝 | **PASS（最终提交绑定）**；任何新源码改动会使本矩阵降级，需重建。 |
 | B06 | README 菜单归属、版本/footer/契约/翻译不一致 | README 中英、menu.d、contracts/schema、release checklist | M7 实测页面 footer `v1.1.2-r38`；menu 与源码一致；README 不再声称顶层 Network | **PARTIAL**：最终构建的翻译缓存、发布检查表与全部文档逐项对账未完成。 |
 | B07 | resolver 接受任意非空字符串 | 单行 `MAJOR.MINOR.PATCH[-rc.N]` + RC 映射；缺失/空/非法/多行/CRLF 负例 | `tests/test_package_version_rule.py` 通过；`pm2-final-e66dfe9-2026-12-08/b07/summary.json`：archive.openwrt.org 真实 RC SDK `openwrt-sdk-23.05.0-rc4-x86-64_gcc-12.3.0_musl.Linux-x86_64.tar.xz` 及其官方 SHA256 被 CI 规则解析；PM RC `2.0.0-rc.3`→`2.0.0_rc3`→公开名 `-rc.3`；缺失 VERSION/断链/归档断链全部拒绝且不产生版本 | **PASS（真元数据 + 失败负例）**；剩余仅为后续版本复核。 |
@@ -114,3 +114,42 @@ ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "cat /proc/sys/net/core/rmem_max
 - B02 manager 权威性修正：M4/M6 运行时曾使用本地未提交 manager `3c756e14…`（脚本 `5166490d…`），不在测量写路径；设备已改装 CI pinned manager `9bba100f…`（脚本 `ca90b014…`，commit `6a0ba13…`），`rill-runtime-manager status` 与 Core `rill_status` 握手通过。修正写入 `pm2-current-da1562c0-2026-12-08/manifest.json` 的 `managerQualification`。
 - B07：`b07/summary.json` 使用 `archive.openwrt.org` 的真实 RC SDK 索引与 `sha256sums`（`downloads` 对已退役 RC 返回 503，已记录），CI 规则解析出 `openwrt-sdk-23.05.0-rc4-…tar.xz` 与官方 SHA256；PM RC 映射、公开文件名回转、缺失 VERSION/断链/归档断链拒绝全部记录。
 - M7：Run `47887226479` 的 `zh_cn` 成功（2460 行），`en` 在 320×900/320×568 的 Settings 页因主题 `white-space: nowrap` 的 CBI 标题截断失败。修复：`ui.css` 在 `≤600px` 对 `.pm-settings-page` 的 `.cbi-value-title/.cbi-section-descr/.cbi-value-description` 允许换行；`tests/test_contracts.py` 增加断言。源码因此前进，需重建包并重跑矩阵与 LuCI Gate。
+
+## 9. 2026-12-09 更新：最终源码 d361b29 的状态
+
+| 项 | 状态 | 证据 / 缺口 |
+|---|---|---|
+| 源码身份 | HEAD `d361b29a0a23fa8747cfbb412270084213b43632`，tracked clean | `final-release-evidence.json`（PASS）、host suite 327 OK、source gates PASS |
+| B01 | PASS | `pm2-final-d361b29-2026-12-08/b01/summary.json`（真实 git archive + feed symlink，四 recipe 解析 1.1.2） |
+| B02 | PASS | `b02/rill-sdk-staging.json`：literal legacy（pinned）、root VERSION legacy、adjacent shared helper 三种 staging 均与 PM 版本隔离；runtime/manager 锁与 qualification 保持 |
+| B03 / B05 | PASS（构建/聚合） | run `47900263559` 12/12；独立聚合 12 targets PASS；`ci-package-provenance.json` 50 包本地重算全部一致；`matrix-negatives/summary.json` 8 类负例全部拒绝 |
+| B07 | PASS | `b07/summary.json`（官方归档 RC SDK 元数据 + 失败链接负例） |
+| B04 / M8 实装 | PASS（现有设备范围，含升级/降级与故障注入） | `device/install-lifecycle.json`：pm32 apk 升级；pm33 24.10 x86 全新安装 + 缺失依赖/截断拒绝 + **r38→r31 降级 → r31→r38 正常升级**（UCI `31fe98b5…` 保留，core `41cba772…`、UI CSS `9cd518eb…` 恢复）+ **注入 prerm 失败**（daemon 停止 + init 脚本不可执行 → opkg 拒绝移除、包与 UCI 保留；恢复后正常移除保留 runtime/manager）→ 重新安装；pm35 aarch64 全新安装。均跑正式包脚本；仅跨版本降级使用 opkg `--force-downgrade`，未用 force-overwrite/depends/no-scripts。仍缺：本提交 split→unified 重跑、注入式 postinst 失败 |
+| M4 | PARTIAL（沿用 + 最终实装复核） | 最终实装自主任务按 Rill 决策创建 `network.busy_poll` 任务/端点会话，未取得正向收益后 blocked，取消/撤权后无 lock/worker；Core/Runtime/manager/endpoint 包与 `da1562c0` 正向证据逐字节一致（`m4m6/binary-identity.json`），正向链路沿用该证据 |
+| M5 | PASS（负向门禁）+ 沿用正向 | 最终实装手动 A/B：session validated、`tx-…-5`、reward `0.00074`、throughput improved、p95 在 10% 内，但低于 `0.03`，`verified_plan_create` 如实拒绝；正向 apply/restore 沿用 `da1562c0` 证据（包二进制一致） |
+| M7 | PARTIAL | zh_cn Gate 运行中；en 因 `downloads.openwrt.org` 的 `libopenssl3` 下载 wget 4 瞬时失败（非产品），待重跑；最终构建的中英文截图矩阵尚未归档 |
+| 资源/长稳 | PARTIAL | `device/activity-5min.json` 有界活动（334 s）稳定；12 h idle soak 属 878a9d65，最终源码活动负载/故障 soak 未重跑 |
+| LAN→WAN | **PARTIAL（配对/测量 PASS，自主晋升未实现）** | `m4-lanwan/pairing-forwarding.json`：隔离拓扑（client 192.168.77.2 → router 192.168.77.1 → host 192.168.3.223）真实转发可达；PM 检测 `path:lan-to-wan`、route identity `route-v3:7fa903c9`；LAN client 与 WAN server 两个 pair 均 `active`，显式 companion 测量 `19.74 Mbps`、p95 `2.9 ms`、0 retransmit；随后两个 pair 同时 `revoked`（rev 4）。**缺口**：`benchmark_endpoint_capability` 对 forwarding 仍 fail-closed，自主 forwarding 会话无法创建（源码门禁有意保持），本测量未创建 Verified Plan；转发 WAN 为 QEMU user-mode，非物理 NIC |
+| 物理/主题/人工 | 未覆盖 | 无物理 NIC/驱动/offload；仅 bootstrap 主题；未做人工可访问性复核 |
+
+结论：构建门禁与包生命周期证据已绑定最终源码；M7 中英文矩阵与 LAN→WAN 自主配对仍未闭合，Goal 不能标记完成。
+
+## 10. 2026-12-09 最终状态：8f5e65a（替代第 9 节）
+
+| 项 | 状态 | 证据 / 缺口 |
+|---|---|---|
+| 源码身份 | **PASS**：HEAD/产品源码 `8f5e65a3520dabf7560fc347166057d9d3b198aa`，tracked clean | `pm2-final-8f5e65a-2026-12-09/final-release-evidence.json`（PASS，`expectedCommitSha=8f5e65a…`，`missingEvidence=[]`）；host suite 327 OK、host syntax 82 PASS、source gates PASS |
+| B01 | **PASS** | `b01/summary.json`（`gitArchiveHead=8f5e65a…`，真实 git archive + feed symlink，四 recipe 解析 1.1.2，`allPassed=true`） |
+| B02 | **PASS** | `b02/rill-sdk-staging.json`：三种 staging 变体 PASS，PM 1.1.2 与 Rill 1.5.6 隔离 |
+| B03 / B05 | **PASS（构建/聚合）** | 矩阵 run `48123294881` 12/12 success、独立聚合 PASS 12 targets；`ci-package-provenance.json` 12 artifacts / 50 包本地 SHA256 全部匹配；`matrix-negatives/summary.json` baseline PASS、8 类负例全部拒绝 |
+| B07 | **PASS** | `b07/summary.json`（官方 RC SDK 索引/sha256、版本映射、公开文件名回转、失败模式全部拒绝） |
+| B04 / M8 实装 | **PASS（现有设备范围，含升级/降级与故障注入）** | `device/install-lifecycle.json`：pm32 apk 删除+安装新 AIO（UCI 保留，旧配置 `.apk-new`）；pm33 新 r38→r31 降级→新 r38 正常升级（UCI `31fe98b5…`、core `41cba772…`、UI `5d3aa821…`）+ 注入 prerm 失败（opkg exit 255 拒绝移除，恢复后正常移除/重装）；pm35 aarch64 新 AIO。仅跨版本降级用 `--force-downgrade`，未用 force-overwrite/depends/no-scripts。仍缺：本提交 split→unified APK 重跑、注入 postinst 失败 |
+| M4 | **PASS（自主闭环/无收益拒绝）+ 部分故障路径** | `m4/autonomy-validated-no-gain.json`：8f5e65a 实装、显式 autopilot 授权、Rill decision `obs-85237270`（`network.busy_poll`）、包内 endpoint worker claim、control/candidate 受控测量、Core validated、单变量应用、`tx-f8869cac-85385140-1` 由 Core `rolled_back`、读回 `net.core.busy_poll=0`、Rill feedback accepted；reward `-0.000374` 时 `verified_plan_creation_blocked` 如实拒绝。仍缺：worker 断开/超时/Rill 不可用/健康失败/并发恢复的完整故障矩阵、正向自主晋升 |
+| M5 | **PASS（负向门禁）+ 沿用正向** | `m5/constrained-buffers-no-gain.json`：8f5e65a 低 `rmem_max=65536` 场景 network.buffers A/B，control/candidate 均约 10.12 Mbps（endpoint 10 Mbps 上限）、reward `0.00027`，gates 中 throughput/p95 通过但 `minimumReward=0.03` 未达，`verified_plan_create` 如实拒绝；此前 d361b29 reward `0.00074` 同样拒绝。正向 apply/restore 沿用 `da1562c0` 证据（测量二进制一致） |
+| M6 | **PARTIAL（NO_OP/decision/feedback 已实测）** | `m6/no-op-decision.json`：Rill 选择 NO_OP 时 Core 未创建会话/事务、未改系统值；`m4/autonomy-validated-no-gain.json` 记录真实 observation/decision 与 Rill feedback accepted。仍缺 cold/warm/outage/drift/重复/长期 stable-idle 的完整矩阵 |
+| M7 | **PASS（en + zh_cn）** | UI Gate run `48123294923` 两个 job 全部 success；en 2460 行、zh_cn 2460 行，覆盖 6 主题/多种宽度/Settings 320 等；产物归档于 `m7/`。修复：`ui.css` 对 `.pm-settings-page` 的 section tab 在 ≤600px 允许换行 |
+| M8/M9 | **PARTIAL（实装/故障注入/空闲崩溃恢复）** | 三机正式包装卸与升级/降级、pm33 prerm 失败注入、pm32 `kill -9` Core 后 procd 7 s 重启且历史/授权/锁恢复（`m9/core-crash-recovery.json`）；12 h soak 运行中未完成。仍缺：非 x86 实机、本提交 split→unified APK、postinst 注入、应用态崩溃与完整故障 soak |
+| 资源/长稳 | **IN PROGRESS（不声称 PASS）** | `device/activity-5min.json` 为 d361b29 有界活动 334 s 稳定；8f5e65a 的 12 h idle soak 已于 pm33 启动（`device/install-lifecycle.json.soak`），本会话内无法完成，结果待收集 |
+| LAN→WAN | **PARTIAL（配对/真实测量 PASS，自主晋升未实现）** | `pm2-final-d361b29-2026-12-08/m4-lanwan/`（本轮源码未改网络路径）：真实 signed pairing、两个 pair active/revoked、真实转发 `19.74 Mbps`、p95 `2.9 ms`、0 retransmit。缺口：`benchmark_endpoint_capability` 对 forwarding fail-closed，源码门禁有意保持，自主 forwarding 会话无法创建；未创建 Verified Plan；WAN 为 QEMU user-mode，非物理 NIC |
+| 物理/主题/人工 | **未覆盖** | 无物理 NIC/驱动/offload；仅 bootstrap 主题；未做人工可访问性复核 |
+| 最终结论 | **未完成（不可宣称 Goal 完成）** | 12 目标构建、聚合、B01/B02/B07、正式包安装与生命周期、M7 双语矩阵、M4 自主无收益闭环、M6 NO_OP 已 PASS/有实测；但 M5 正向未自然达到门禁、M4/M6 完整故障矩阵未完成、12 h soak 未完成、LAN→WAN 自主晋升未实现、物理 NIC/主题/人工未覆盖。按 DoD 不得标记完成。 |

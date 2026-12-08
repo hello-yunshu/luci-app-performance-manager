@@ -1,0 +1,44 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-09T04:40:00+08:00",
+ "foundOn": "8f5e65a3520dabf7560fc347166057d9d3b198aa installed 25.12.6 x86_64 APK on pm32",
+ "severity": "critical",
+ "summary": "The advanced LuCI page's Detailed diagnostics disclosure calls the Core diagnostics RPC. With 28 persisted benchmark sessions the Core reply exceeded the ubus transport and the daemon exited (rc=0), so procd respawned it in a crash loop; the page could never load diagnostics and the whole Core went down until the RPC was no longer called.",
+ "reproduction": {
+  "command": "ubus -t 20 call performance-manager diagnostics",
+  "sessionsOnDevice": 28,
+  "clientResult": "rc=249 (ubus request timed out)",
+  "observedProcess": [
+   "t=5s pid=20661 RSS=3544KB state=R",
+   "t=10s pid=20661 RSS=8416KB state=R",
+   "t=15s pid=20661 RSS=19416KB state=S",
+   "t=20s pid=20661 RSS=19532KB state=R",
+   "t=25s pid=20661 RSS=19492KB state=R",
+   "t=30s pid absent; procd respawned pid=21447"
+  ],
+  "wrapperRun": "manual /usr/sbin/performance-manager.uc under sh -c logged wrapper_rc=0 and no stderr, i.e. a graceful exit of uloop, not SIGSEGV/OOM",
+  "zeroSessionControl": "with session files temporarily moved aside, the same RPC returned 169341 bytes in 37.5s and the daemon stayed alive",
+  "procdCrashLoop": "procd reported '6 crashes, 240 seconds since last crash' and stopped respawning until the instance was deleted with ubus call service delete"
+ },
+ "rootCause": {
+  "file": "package/performance-manager/files/usr/sbin/performance-manager.uc",
+  "function": "diagnostics",
+  "detail": "diagnostics returned 'benchmarks: benchmark_list()' raw. Every session embeds its frozen nftSnapshot and health/evidence payload (60-90 KB each), so 28 sessions produced a multi-megabyte ubus reply. benchmark_status already projects sessions through benchmark_session_response, which strips those frozen snapshots; diagnostics did not."
+ },
+ "fix": {
+  "change": "benchmarks: map(benchmark_list(), benchmark_session_response)",
+  "sourceSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+  "regressionTest": "tests/test_benchmark_persistence.py::test_diagnostics_projects_benchmark_sessions_before_reply",
+  "validationOnDevice": {
+   "method": "uploaded the modified script to /tmp/pm-fixed.uc, stopped the procd instance, ran it manually with the same 28 sessions",
+   "diagnosticsBytes": 528503,
+   "diagnosticsSeconds": 39.07,
+   "daemonAfter": "alive (pid 19463), no respawn, no stderr"
+  }
+ },
+ "residual": [
+  "The fixed diagnostics call still takes ~39 s on this 2 vCPU QEMU TCG device because it recomputes status/analysis/recommendations; it is no longer fatal, but it is slow.",
+  "The packaged fix must be rebuilt and reinstalled before the final evidence set can claim current-source authority; the 8f5e65a evidence above is the pre-fix reproduction."
+ ],
+ "raw": ["raw/diagnostics-fixed.json"]
+}

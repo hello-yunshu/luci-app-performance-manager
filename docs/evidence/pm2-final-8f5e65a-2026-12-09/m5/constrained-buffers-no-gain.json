@@ -1,0 +1,161 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-09T03:21:10+0800",
+ "scope": "loopback path:local-endpoint with constrained rmem_max baseline; NOT LAN-to-WAN; QEMU TCG",
+ "vm": "OpenWrt 25.12.6 x86_64 on 192.168.3.223 (QEMU TCG)",
+ "steps": [
+  {
+   "name": "installed",
+   "value": {
+    "release": "DISTRIB_RELEASE='25.12.6'",
+    "coreSha256": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+    "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+    "packages": [
+     "luci-app-performance-manager-all-1.1.2-r38",
+     "performance-manager-loopback-endpoint-1.1.2-r6",
+     "rill-runtime-1.5.6-r8",
+     "rill-runtime-manager-1.0.0-r4"
+    ]
+   }
+  },
+  {
+   "name": "authorization_before",
+   "value": {
+    "status": "revoked",
+    "revision": 88
+   }
+  },
+  {
+   "name": "baseline_environment",
+   "value": {
+    "rmem_max_original": "212992",
+    "rmem_max_test": "65536",
+    "tcp_rmem": "4096\t131072\t6291456",
+    "cc": "bbr",
+    "qdisc_lo": "qdisc noqueue 0: root refcnt 2"
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "ok": true,
+    "error": null,
+    "grantId": "grant-00000000-89"
+   }
+  },
+  {
+   "name": "begin",
+   "value": {
+    "ok": true,
+    "error": null,
+    "sessionId": "bench-f8869cac-85839930"
+   }
+  },
+  {
+   "name": "control_submit",
+   "value": {
+    "ok": true,
+    "stage": "candidate",
+    "error": null,
+    "rmem": "4194304"
+   }
+  },
+  {
+   "name": "candidate_submit",
+   "value": {
+    "ok": true,
+    "stage": "result",
+    "error": null,
+    "rmem": "65536"
+   }
+  },
+  {
+   "name": "session_final",
+   "value": {
+    "state": "completed",
+    "validated": true,
+    "reward": 0.00026970045267409,
+    "c0": 10122259.200797,
+    "c1": 10124989.178686,
+    "transactionId": "tx-f8869cac-85894960-2"
+   }
+  },
+  {
+   "name": "plan_create",
+   "value": {
+    "ok": false,
+    "error": "benchmark-evidence-does-not-meet-promotion-gates",
+    "gates": {
+     "minimumReward": 0.03,
+     "throughputImproved": true,
+     "p95LatencyWithinTenPercent": true
+    },
+    "planId": null
+   }
+  },
+  {
+   "name": "environment_restored",
+   "value": {
+    "rmem_max": "212992"
+   }
+  },
+  {
+   "name": "authorization_revoked_end",
+   "value": {
+    "ok": true
+   }
+  }
+ ],
+ "session": {
+  "sessionId": "bench-f8869cac-85839930",
+  "state": "completed",
+  "candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+  "result": {
+   "validated": true,
+   "changedSystemState": true,
+   "rolledBack": true,
+   "oneVariable": true,
+   "reward": 0.00026970045267409,
+   "rewardResult": {
+    "goal": "throughput",
+    "reward": 0.00026970045267409,
+    "components": {
+     "throughput": 0.00026970045267409,
+     "latency": 0.27557982653389,
+     "latencyMedian": 0.30388692579505,
+     "latencyP95": 0.24727272727273,
+     "cpuEfficiency": 1.1660103181937,
+     "cpuBusyInterval": {
+      "control": 0.3630399125205,
+      "candidate": 0.16765285996055
+     },
+     "cpuWindowValid": {
+      "control": true,
+      "candidate": true
+     }
+    },
+    "measurementQuality": "controlled_ab",
+    "validated": true,
+    "reason": "validated-controlled-ab"
+   },
+   "controlBitsPerSecond": 10122259.200797,
+   "candidateBitsPerSecond": 10124989.178686,
+   "health": {
+    "pass": true,
+    "failures": []
+   }
+  }
+ },
+ "planCreate": {
+  "ok": false,
+  "error": "benchmark-evidence-does-not-meet-promotion-gates",
+  "gates": {
+   "minimumReward": 0.03,
+   "throughputImproved": true,
+   "p95LatencyWithinTenPercent": true
+  }
+ },
+ "environmentRestored": {
+  "rmem_max": "212992"
+ }
+}

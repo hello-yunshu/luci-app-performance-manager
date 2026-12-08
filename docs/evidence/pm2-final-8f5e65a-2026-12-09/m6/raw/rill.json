@@ -1,0 +1,40 @@
+{
+ "enabled": true,
+ "mode": "advisory",
+ "authority": "advisory-only",
+ "status": "Runtime \u00b7 Available",
+ "state": "available",
+ "reason": null,
+ "compatibility": "compatible",
+ "transport": "subprocess",
+ "rillVersion": "1.5.6",
+ "resolvedRillVersion": "1.5.6",
+ "protocolVersion": 3,
+ "binary": {
+  "configured": "",
+  "effective": "/usr/bin/rill-runtime",
+  "source": "default"
+ },
+ "detail": {
+  "ok": true,
+  "capabilities": [
+   "org.rill.preview.observe",
+   "org.rill.preview.decide",
+   "org.rill.preview.feedback",
+   "org.rill.preview.inspect",
+   "org.rill.preview.snapshot",
+   "org.rill.preview.reset"
+  ],
+  "modelHealth": {
+   "overall": "healthy"
+  },
+  "rillVersion": "1.5.6",
+  "protocolVersion": 3,
+  "requestId": "status-86271870",
+  "runtimeIdentity": {
+   "name": "rill-runtime",
+   "version": "1.5.6"
+  },
+  "error": null
+ }
+}

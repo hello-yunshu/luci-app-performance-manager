@@ -67,6 +67,16 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertIn('epoch_ms() - monotonic_ms() + created_monotonic',body)
         self.assertIn('fs.stat(benchmark_path(session.sessionId))',body)
 
+    def test_diagnostics_projects_benchmark_sessions_before_reply(self):
+        # Diagnostics used to return benchmark_list() raw.  Each session carries
+        # its frozen nftSnapshot, so enough completed sessions pushed the ubus
+        # reply over the transport limit and the daemon exited (procd then
+        # respawned it in a crash loop).  Diagnostics must use the same bounded
+        # projection as benchmark_status.
+        body=function_body(CORE,'diagnostics')
+        self.assertNotIn('benchmarks: benchmark_list()',body)
+        self.assertIn('benchmarks: map(benchmark_list(), benchmark_session_response)',body)
+
     def test_reward_is_not_sent_if_result_cannot_be_persisted(self):
         body=function_body(CORE,'benchmark_start')
         # The controlled-A/B result branch persists the result FIRST and returns

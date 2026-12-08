@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 303, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 84, in main
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: cannot pair /Users/yunshu/Documents/GitHub/luci-app-performance-manager/docs/evidence/pm2-final-8f5e65a-2026-12-09/matrix-negatives/wrong-architecture/input/openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4/build-metadata.json with one target verification report for architecture 'arm_cortex-a7_neon-vfpv4'

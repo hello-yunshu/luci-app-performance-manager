@@ -1,0 +1,34 @@
+212992
+{
+	"locks": [
+		
+	]
+}
+{
+	"schemaVersion": 1,
+	"grantId": "grant-00000000-111",
+	"revision": 112,
+	"mode": "smart_approval",
+	"status": "revoked",
+	"scopes": [
+		"temporary_experiments"
+	],
+	"grantedMonotonicMs": 88366410,
+	"expiresMonotonicMs": 90166410,
+	"actionIds": [
+		
+	],
+	"targetRefs": [
+		
+	],
+	"constraints": {
+		"durationSeconds": 1800,
+		"source": "luci-explicit-user-grant"
+	},
+	"legacyConfigurationDetected": false,
+	"legacyConfiguration": "smart_approval",
+	"reason": null
+}
+Tue Dec  8 19:34:18 2026 daemon.err performance-manager.uc[32076]: loopback endpoint stopped: endpoint-stop-requested
+Tue Dec  8 19:37:20 2026 daemon.err performance-manager.uc[32076]: loopback endpoint stopped: endpoint-stop-requested
+Tue Dec  8 20:07:17 2026 daemon.err performance-manager.uc[11467]: loopback endpoint stopped: ubus-benchmark_status-timeout

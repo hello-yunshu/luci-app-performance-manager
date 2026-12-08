@@ -1,0 +1,144 @@
+{
+ "schemaVersion": 1,
+ "repository": "hello-yunshu/luci-app-performance-manager",
+ "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+ "workflowRunId": 48123294881,
+ "targets": [
+  {
+   "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_aarch64_generic.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-aarch64_generic.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a72.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-aarch64_cortex-a72.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a76.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-aarch64_cortex-a76.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_arm_cortex-a7_neon-vfpv4.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-arm_cortex-a7_neon-vfpv4.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_aarch64_cortex-a53.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-aarch64_cortex-a53.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-24.10.8-x86-64-x86_64-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all_1.1.2-r38_x86_64.ipk",
+    "performance-manager_1.1.2-r38_all.ipk",
+    "rill-runtime-manager_1.0.0-r4_all.ipk",
+    "rill-runtime-v24.10.8-x86_64.ipk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-armsr-armv8-aarch64_generic-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-aarch64_generic.apk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-aarch64_cortex-a72.apk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-aarch64_cortex-a76.apk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-arm_cortex-a7_neon-vfpv4.apk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+   "packages": 4,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-aarch64_cortex-a53.apk"
+   ]
+  },
+  {
+   "artifact": "openwrt-25.12.6-x86-64-x86_64-pm-packages",
+   "packages": 6,
+   "sha256sumsMatch": true,
+   "files": [
+    "luci-app-performance-manager-1.1.2-r16.apk",
+    "luci-app-performance-manager-all-1.1.2-r38.apk",
+    "performance-manager-1.1.2-r38.apk",
+    "performance-manager-rill-1.1.2-r1.apk",
+    "rill-runtime-manager-1.0.0-r4.apk",
+    "rill-runtime-v25.12.6-x86_64.apk"
+   ]
+  }
+ ],
+ "verdict": "PASS",
+ "mismatches": []
+}

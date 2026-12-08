@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+  "previousCommit": "d361b29a0a23fa8747cfbb412270084213b43632",
+  "workflowRunId": 48123294881,
+  "identicalMeasurementPayloads": {
+    "coreApk": "c180ab98f6c36a03cb5c2eb7b0261f5ef31b77ad2cec548c6d288160c0ec5ded",
+    "coreInstalledUcode": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+    "rillRuntimeApk": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+    "runtimeManagerApk": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+    "loopbackEndpointApk": "91010d33b206592bce8856914c8d94bc020dcf4738364b57cd55cb79ec294af4"
+  },
+  "changedPayloads": {
+    "allInOneApk": "07ca314ce6f1077574ed09d7067a2e9dee66c5160b3b0da2097955132c75768e -> 25611e204a2288b0385686f9a7d8f61ce1a794621b4a1c36664f707375c62ea6",
+    "splitUiApk": "e0d1be89b22c75c8db8741c7f8ca476c4ac18e23f5fb1c71019a724954d134a8 -> 5fe010d6ad820af5902b7b397c6a5b06052316c5e8d6b684bb47fcf9fe6b8755",
+    "changedFile": "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css (narrow-screen section tab wrapping)",
+    "measuredFrom": "GitHub Actions run 48123294881 artifact openwrt-25.12.6-x86-64-x86_64-pm-packages SHA256SUMS.txt, re-hashed locally; installed payload hashes re-measured on pm32/pm33/pm35"
+  },
+  "assessment": "The source change for 8f5e65a is limited to LuCI CSS plus a contract assertion. The Core, Rill Runtime, Runtime manager, and loopback endpoint packages installed on the final devices are bit-identical to the da1562c0 positive M4/M5/M6 loopback and Verified Plan evidence, so that runtime chain remains authoritative. The final-install behavior was re-checked and every device now carries the new UI CSS 5d3aa821...",
+  "endpointPackageProvenance": "Run 48123294881 does not rebuild the noarch loopback endpoint APK; the installed performance-manager-loopback-endpoint-1.1.2-r6.apk is the da1562c0 build (sha256 91010d33...) whose source is unchanged by 8f5e65a. It is carried forward as bit-identical package evidence, not claimed as a run-48123294881 artifact."
+}

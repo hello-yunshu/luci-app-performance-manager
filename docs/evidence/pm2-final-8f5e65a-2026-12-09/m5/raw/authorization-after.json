@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"grantId": "grant-00000000-105",
+	"revision": 106,
+	"mode": "smart_approval",
+	"status": "revoked",
+	"scopes": [
+		"temporary_experiments"
+	],
+	"grantedMonotonicMs": 87679630,
+	"expiresMonotonicMs": 89479630,
+	"actionIds": [
+		
+	],
+	"targetRefs": [
+		
+	],
+	"constraints": {
+		"durationSeconds": 1800,
+		"source": "luci-explicit-user-grant"
+	},
+	"legacyConfigurationDetected": false,
+	"legacyConfiguration": "smart_approval",
+	"reason": null
+}

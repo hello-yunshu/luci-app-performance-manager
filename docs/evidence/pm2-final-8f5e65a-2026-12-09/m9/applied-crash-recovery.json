@@ -1,0 +1,40 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-09T04:15:00+08:00",
+ "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+ "device": "pm32 OpenWrt 25.12.6 x86_64 (apk), QEMU TCG, final AIO installed",
+ "installedCoreSha256": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+ "scope": "path:local-endpoint loopback, manual network.buffers A/B, Core kill -9 while the candidate sysctl is applied and the transaction is awaiting commit confirm",
+ "flow": "smart_approval grant -> choose network.buffers -> control leg -> control accepted -> candidate applied (rmem_max 212992 -> 4194304, tx awaiting_confirm) -> kill -9 Core -> procd restart -> startup recovery -> exact rollback -> read-back",
+ "result": {
+  "sessionId": "bench-f8869cac-88394600",
+  "sessionStateAfterRecovery": "failed",
+  "sessionError": "core-restart-orphaned-benchmark",
+  "sessionRollback": "restored",
+  "transactionId": "tx-f8869cac-88443130-5",
+  "candidateAppliedRmemMax": "4194304",
+  "baselineRmemMax": "212992",
+  "corePidBefore": 5347,
+  "corePidAfter": 11467,
+  "restartSeconds": 6.3,
+  "rmemMaxAtRestartObservation": "4194304",
+  "rolledBackAfterSeconds": 29.8,
+  "rmemMaxFinal": "212992",
+  "transactionFinalState": "rolled_back",
+  "transactionRollbackReadBack": "pass",
+  "locksAfter": [],
+  "authorizationAfter": "revoked",
+  "verdict": "PASS"
+ },
+ "notes": [
+  "The Core did not leave the applied kernel value orphaned: the restart marked the benchmark session failed with core-restart-orphaned-benchmark and rolled the transaction back to the recorded before value, verified by reading /proc/sys/net/core/rmem_max.",
+  "During the grant window the waiting autonomy task created its own tcp.cc session (bench-f8869cac-88512500, executionSource=autonomy); it was stopped when the grant was revoked and did not touch rmem_max.",
+  "This is a same-boot crash (same boot_id). A real reboot path (boot_id change) and a crash while a Verified Plan committed lease is applied were not exercised in this run."
+ ],
+ "raw": [
+  "raw/bench-f8869cac-88394600.json",
+  "raw/tx-f8869cac-88443130-5.json",
+  "raw/bench-f8869cac-88512500.json",
+  "raw/environment-after.txt"
+ ]
+}
