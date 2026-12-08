@@ -99,10 +99,22 @@ jobs:
             echo 'OpenWrt package index refresh failed after three bounded attempts' >&2
             exit 1
           fi
-          timeout --kill-after=10s 600s docker exec pm-ui-gate opkg install \
-              bash jq curl jsonfilter usign luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
-              uhttpd rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
-              ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout openssl-util
+          installed=false
+          for attempt in 1 2 3; do
+            echo "OpenWrt opkg install attempt $attempt"
+            if timeout --kill-after=10s 600s docker exec pm-ui-gate opkg install \
+                bash jq curl jsonfilter usign luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
+                uhttpd rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
+                ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout openssl-util; then
+              installed=true
+              break
+            fi
+            sleep 10
+          done
+          if [ "$installed" != true ]; then
+            echo 'OpenWrt dependency install failed after three bounded attempts' >&2
+            exit 1
+          fi
           docker exec pm-ui-gate sh -c '
             for command in bash jq curl ucode ubus openssl; do command -v "$command" >/dev/null; done
           '
@@ -155,8 +167,8 @@ jobs:
             return 1
           }
 
-          retry_bounded 2 180 sudo apt-get -o Acquire::Retries=2 update
-          retry_bounded 2 180 sudo apt-get install -y fontconfig fonts-noto-cjk
+          retry_bounded 3 600 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          retry_bounded 3 900 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y fontconfig fonts-noto-cjk
           fc-list :lang=zh family | grep -qi 'Noto Sans CJK'
           retry_bounded 2 180 npm install --prefix "$RUNNER_TEMP/ui" --no-audit --no-fund playwright@1.55.0
           browser="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
