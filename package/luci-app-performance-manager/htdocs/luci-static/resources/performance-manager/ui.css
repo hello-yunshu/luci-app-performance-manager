@@ -227,6 +227,20 @@
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
+	/* Native section tabs keep a fixed 25px row and ellipsize their label.
+	 * The longer English Runtime tab is then unreadable on phones, so let this
+	 * page's own tab bar grow and wrap instead of hiding its controller text. */
+	.pm-settings-page .cbi-tabmenu > li {
+		height: auto;
+		max-width: 100%;
+	}
+	.pm-settings-page .cbi-tabmenu > li > a {
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+		overflow-wrap: anywhere;
+		line-height: 1.35;
+	}
 }
 .ys-actions {
 	display: flex;
