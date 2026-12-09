@@ -102,9 +102,15 @@ jobs:
           installed=false
           for attempt in 1 2 3; do
             echo "OpenWrt opkg install attempt $attempt"
+            # The rootfs image ships an older LuCI snapshot. Installing only
+            # luci-base from the current feed mixed incompatible base/mod-*
+            # versions and left the sysauth section hidden (the client view
+            # never instantiated). Upgrade the complete LuCI application set
+            # together so the real browser gate tests one coherent release.
             if timeout --kill-after=10s 600s docker exec pm-ui-gate opkg install \
-                bash jq curl jsonfilter usign luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
-                uhttpd rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
+                bash jq curl jsonfilter usign luci luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
+                luci-mod-admin-full luci-mod-network luci-mod-status luci-mod-system \
+                uhttpd uhttpd-mod-ubus rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
                 ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout openssl-util; then
               installed=true
               break
