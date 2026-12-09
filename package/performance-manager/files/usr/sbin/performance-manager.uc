@@ -522,6 +522,20 @@ function authorization_path() {
 	return `${persist_dir()}/authorization.json`;
 }
 
+/* ucode's regex engine takes multiple seconds for a bounded 16..128 character
+ * class repeat against ordinary idempotency keys on the OpenWrt 6.12/Musl
+ * target.  authorization_record() validates up to 64 historical request ids on
+ * every status/task read, which made LuCI wait ~5 s per RPC and stalled the
+ * single-threaded event loop.  Validate the same alphabet and length with a
+ * linear byte scan instead; this is not a relaxation of the contract. */
+const REQUEST_ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-';
+function request_id_valid(value) {
+	if (type(value) != 'string' || length(value) < 16 || length(value) > 128) return false;
+	for (let ch in split(value, ''))
+		if (index(REQUEST_ID_ALPHABET, ch) < 0) return false;
+	return true;
+}
+
 function authorization_record() {
 	let row = json_read(authorization_path(), null);
 	if (type(row) != 'object' || row.schemaVersion != AUTHORIZATION_SCHEMA_VERSION ||
@@ -546,7 +560,7 @@ function authorization_record() {
 		if (!target_allowed) return null;
 	}
 	for (let request_id in row.requestHistory)
-		if (type(request_id) != 'string' || !match(request_id, /^[A-Za-z0-9_.:-]{16,128}$/)) return null;
+		if (!request_id_valid(request_id)) return null;
 	if (index(row.requestHistory, row.lastRequestId) < 0) return null;
 	if (type(row.constraints) != 'object' || type(row.constraints.durationSeconds) != 'int' ||
 		row.constraints.durationSeconds < 300 || row.constraints.durationSeconds > 2592000 ||
@@ -626,7 +640,7 @@ function authorization_grant(msg) {
 	let mode = msg?.mode, request_id = msg?.requestId, scopes = msg?.scopes;
 	if (index([ 'smart_approval', 'smart_autopilot' ], mode) < 0)
 		return { ok: false, error: 'invalid-authorization-mode' };
-	if (type(request_id) != 'string' || !match(request_id, /^[A-Za-z0-9_.:-]{16,128}$/))
+	if (!request_id_valid(request_id))
 		return { ok: false, error: 'invalid-idempotency-key' };
 	if (type(scopes) != 'array' || length(scopes) > length(AUTHORIZATION_MAX_SCOPES))
 		return { ok: false, error: 'invalid-authorization-scopes' };
@@ -696,7 +710,7 @@ function authorization_grant(msg) {
 
 function authorization_change(msg) {
 	let op = msg?.operation, request_id = msg?.requestId, row = authorization_record();
-	if (type(request_id) != 'string' || !match(request_id, /^[A-Za-z0-9_.:-]{16,128}$/))
+	if (!request_id_valid(request_id))
 		return { ok: false, error: 'invalid-idempotency-key' };
 	if (!row) return { ok: false, error: 'authorization-not-found' };
 	if (authorization_request_seen(row, request_id))
@@ -6194,7 +6208,7 @@ function verified_plan_status(msg) {
 function verified_plan_change(msg, operation) {
 	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
 	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
-	if (type(request)!='string'||!match(request,/^[A-Za-z0-9_.:-]{16,128}$/)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
 	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
 	let expected=int(msg?.expectedRevision??-1);
 	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
@@ -6249,7 +6263,7 @@ function schedule_verified_plan_monitor() {
 function verified_plan_apply(msg) {
 	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
 	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
-	if (type(request)!='string'||!match(request,/^[A-Za-z0-9_.:-]{16,128}$/)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
 	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
 	let expected=int(msg?.expectedRevision??-1);
 	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
@@ -6308,7 +6322,7 @@ function verified_plan_apply(msg) {
 function verified_plan_restore(msg) {
 	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
 	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
-	if (type(request)!='string'||!match(request,/^[A-Za-z0-9_.:-]{16,128}$/)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
 	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
 	let expected=int(msg?.expectedRevision??-1);
 	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
@@ -6826,7 +6840,7 @@ function autonomy_task_response() {
 function autonomy_task_control(msg) {
 	let operation=msg?.operation,task=autonomy_task_read(),request_id=msg?.requestId;
 	if (!task) return {ok:false,error:'autonomy-task-not-found'};
-	if (type(request_id) != 'string' || !match(request_id,/^[A-Za-z0-9_.:-]{16,128}$/)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!request_id_valid(request_id)) return {ok:false,error:'invalid-idempotency-key'};
 	if (index(task.requestHistory ?? [],request_id) >= 0)
 		return task.lastRequestId == request_id ? {ok:true,idempotent:true,task:task} : {ok:false,error:'stale-idempotency-key'};
 	if (msg?.taskId != task.taskId) return {ok:false,error:'autonomy-task-stale-id',currentTaskId:task.taskId};

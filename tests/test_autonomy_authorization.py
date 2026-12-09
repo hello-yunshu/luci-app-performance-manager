@@ -16,6 +16,19 @@ def function_body(name, source=CORE):
 
 
 class AutonomyAuthorizationTests(unittest.TestCase):
+    def test_request_id_validation_is_linear_and_contract_equivalent(self):
+        # The bounded regex below took ~75 ms per id on the target and was run
+        # for up to 64 history rows on every status read.  Keep the same
+        # alphabet/length contract but require the linear scanner.
+        helper = function_body("request_id_valid")
+        self.assertIn("length(value) < 16", helper)
+        self.assertIn("length(value) > 128", helper)
+        self.assertNotIn("match(", helper)
+        record = function_body("authorization_record")
+        self.assertIn("request_id_valid(request_id)", record)
+        for name in ("authorization_grant", "authorization_change", "autonomy_task_control"):
+            self.assertIn("request_id_valid(", function_body(name))
+
     def test_legacy_automation_flags_are_not_authorization(self):
         allows = function_body("authorization_allows")
         self.assertNotIn("conservative_auto", allows)
