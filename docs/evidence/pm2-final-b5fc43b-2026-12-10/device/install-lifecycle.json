@@ -1,0 +1,54 @@
+{
+ "schemaVersion": 1,
+ "commit": "b5fc43badf41e6b12f5c329e40fd7431844406c5",
+ "workflowRunId": 48156193903,
+ "runConclusion": "success after rerunning only the 24.10.8 armsr aarch64_generic job; first attempt failed at git clone of rill-openwrt-packages with a transient GitHub 5xx (exit 128), empty artifact 16214520361 deleted before rerun",
+ "packages": {
+  "allInOne25X86Apk": "b2fc712c877c40caaabffcd2e8ed1ef1b713ebda44cc040ef03f0da6c3d25825",
+  "core25X86Apk": "f2d15aa98952641b3345be759d0af8e775be719769dfa03dfa35dd910d6ef77b",
+  "allInOne24X86Ipk": "b3835fd0f50938404cd7a74e810b99149d23e4616faf07abd465b2913fa26088"
+ },
+ "installedPayload": {
+  "coreUcodeSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+  "uiCssSha256": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82",
+  "uciConfigSha256": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10",
+  "matchesSourceTree": true
+ },
+ "devices": [
+  {
+   "id": "pm32",
+   "release": "OpenWrt 25.12.6 x86_64 (apk)",
+   "operation": "apk del luci-app-performance-manager-all (endpoint kept the runtime dependency), apk add --allow-untrusted official b5fc43b AIO",
+   "result": "PASS",
+   "evidence": {
+    "packageSha256": "b2fc712c877c40caaabffcd2e8ed1ef1b713ebda44cc040ef03f0da6c3d25825",
+    "configPreserved": true,
+    "newDefaultAt": "/etc/config/performance-manager.apk-new",
+    "corePid": 21537,
+    "diagnostics": {"rc": 0, "bytes": 528483, "seconds": 49.71, "corePidBefore": 21537, "corePidAfter": 21537},
+    "locksAfter": []
+   }
+  },
+  {
+   "id": "pm33",
+   "release": "OpenWrt 24.10.8 x86_64 (opkg)",
+   "operation": "opkg remove luci-app-performance-manager-all (modified conffile preserved), opkg install official b5fc43b AIO",
+   "result": "PASS",
+   "evidence": {
+    "packageSha256": "b3835fd0f50938404cd7a74e810b99149d23e4616faf07abd465b2913fa26088",
+    "configPreserved": true,
+    "newDefaultAt": "/etc/config/performance-manager-opkg",
+    "corePid": 29383,
+    "diagnostics": {"rc": 0, "bytes": 49578, "corePidBefore": 29383, "corePidAfter": 29383},
+    "locksAfter": []
+   }
+  }
+ ],
+ "constraintsObserved": "No --force-overwrite, --force-depends or --no-scripts was used in this round. Same-version APK replacement executed post-upgrade; opkg remove/install executed normal prerm/postinst scripts.",
+ "notYetRedoneOnB5": [
+  "pm35 aarch64 install",
+  "split-to-unified APK migration",
+  "injected postinst failure",
+  "full M4/M5/M6 lifecycle on the b5 core (the diagnostics-only diff leaves benchmark code unchanged, but current-source claims require reruns)"
+ ]
+}

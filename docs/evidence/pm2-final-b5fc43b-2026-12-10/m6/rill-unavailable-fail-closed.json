@@ -1,0 +1,332 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-10T01:44:31+0800",
+ "device": "pm32 25.12.6 x86_64",
+ "scenario": "chmod 000 /usr/bin/rill-runtime then grant smart_autopilot",
+ "steps": [
+  {
+   "name": "baseline",
+   "value": {
+    "auth": "revoked",
+    "revision": 114,
+    "sessions": 29,
+    "rill": {
+     "enabled": true,
+     "mode": "advisory",
+     "authority": "advisory-only",
+     "status": "Runtime \u00b7 Available",
+     "state": "available",
+     "reason": null,
+     "compatibility": "compatible",
+     "transport": "subprocess",
+     "rillVersion": "1.5.6",
+     "resolvedRillVersion": "1.5.6",
+     "protocolVersion": 3,
+     "binary": {
+      "configured": "",
+      "effective": "/usr/bin/rill-runtime",
+      "source": "default"
+     },
+     "detail": {
+      "ok": true,
+      "capabilities": [
+       "org.rill.preview.observe",
+       "org.rill.preview.decide",
+       "org.rill.preview.feedback",
+       "org.rill.preview.inspect",
+       "org.rill.preview.snapshot",
+       "org.rill.preview.reset"
+      ],
+      "modelHealth": {
+       "overall": "healthy"
+      },
+      "rillVersion": "1.5.6",
+      "protocolVersion": 3,
+      "requestId": "status-166410710",
+      "runtimeIdentity": {
+       "name": "rill-runtime",
+       "version": "1.5.6"
+      },
+      "error": null
+     }
+    }
+   }
+  },
+  {
+   "name": "rill_status_unavailable",
+   "value": {
+    "rc": 0,
+    "raw": "{\n\t\"enabled\": true,\n\t\"mode\": \"advisory\",\n\t\"status\": \"Runtime \u00b7 Not provisioned\",\n\t\"state\": \"not-provisioned\",\n\t\"reason\": \"external-runtime-not-provisioned\",\n\t\"compatibility\": \"not-provisioned\",\n\t\"transport\": \"unavailable\",\n\t\"protocolVersion\": 3,\n\t\"binary\": {\n\t\t\"configured\": \"\",\n\t\t\"effective\": null,\n\t\t\"source\": \"default\"\n\t}\n}"
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "rc": 0,
+    "raw": "{\n\t\"ok\": true,\n\t\"idempotent\": false,\n\t\"cleanupPending\": false,\n\t\"authorization\": {\n\t\t\"schemaVersion\": 1,\n\t\t\"grantId\": \"grant-00000000-115\",\n\t\t\"revision\": 115,\n\t\t\"mode\": \"smart_autopilot\",\n\t\t\"status\": \"active\",\n\t\t\"scopes\": [\n\t\t\t\"temporary_experiments\",\n\t\t\t\"policy_auto_apply\"\n\t\t],\n\t\t\"grantedMonotonicMs\": 166417380,\n\t\t\"expiresMonotonicMs\": 167317380,\n\t\t\"actionIds\": [\n\t\t\t\"network.busy_poll\"\n\t\t],\n\t\t\"ta"
+   }
+  },
+  {
+   "name": "task_tick",
+   "value": {
+    "status": "waiting_endpoint",
+    "stage": "plan_exploration",
+    "reason": null
+   }
+  },
+  {
+   "name": "after_grant",
+   "value": {
+    "sessionsBefore": 29,
+    "sessionsAfter": 29,
+    "busy_poll": "0",
+    "task": {
+     "found": true,
+     "task": {
+      "schemaVersion": 1,
+      "taskId": "task-00000000-86345070",
+      "revision": 32,
+      "status": "waiting_endpoint",
+      "stage": "plan_exploration",
+      "trigger": "authorization-changed",
+      "createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+      "createdMonotonicMs": 86345070,
+      "updatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+      "updatedMonotonicMs": 166453470,
+      "topologyGeneration": 1,
+      "topologySignature": "topology-v2:d97a25a7",
+      "authorizationRevision": 115,
+      "authorizationSignature": "authorization-v1:256e1bab",
+      "authorizationStatus": "active",
+      "authorizationGrantId": "grant-00000000-115",
+      "summary": "A current Runtime decision is required before an autonomous experiment can be reserved.",
+      "blockers": [
+       {
+        "code": "rill_decision_unavailable",
+        "state": "not-provisioned"
+       }
+      ],
+      "discovery": {
+       "targetCount": 2,
+       "pathCount": 2,
+       "candidateCount": 8,
+       "confidence": "high"
+      },
+      "requestHistory": [
+       "pm2-m9-cleanup-cancel-8f5e65a-01"
+      ],
+      "lastRequestId": "pm2-m9-cleanup-cancel-8f5e65a-01"
+     },
+     "authorization": {
+      "schemaVersion": 1,
+      "grantId": "grant-00000000-115",
+      "revision": 115,
+      "mode": "smart_autopilot",
+      "status": "active",
+      "scopes": [
+       "temporary_experiments",
+       "policy_auto_apply"
+      ],
+      "grantedMonotonicMs": 166417380,
+      "expiresMonotonicMs": 167317380,
+      "actionIds": [
+       "network.busy_poll"
+      ],
+      "targetRefs": [
+       "sysctl:net.core.busy_poll"
+      ],
+      "constraints": {
+       "durationSeconds": 900,
+       "source": "luci-explicit-user-grant"
+      },
+      "legacyConfigurationDetected": false,
+      "legacyConfiguration": "smart_approval",
+      "reason": null
+     }
+    },
+    "locks": {
+     "locks": []
+    }
+   }
+  },
+  {
+   "name": "environment_restored",
+   "value": {
+    "auth": "revoked",
+    "locks": {
+     "locks": []
+    },
+    "rill": {
+     "enabled": true,
+     "mode": "advisory",
+     "authority": "advisory-only",
+     "status": "Runtime \u00b7 Available",
+     "state": "available",
+     "reason": null,
+     "compatibility": "compatible",
+     "transport": "subprocess",
+     "rillVersion": "1.5.6",
+     "resolvedRillVersion": "1.5.6",
+     "protocolVersion": 3,
+     "binary": {
+      "configured": "",
+      "effective": "/usr/bin/rill-runtime",
+      "source": "default"
+     },
+     "detail": {
+      "ok": true,
+      "capabilities": [
+       "org.rill.preview.observe",
+       "org.rill.preview.decide",
+       "org.rill.preview.feedback",
+       "org.rill.preview.inspect",
+       "org.rill.preview.snapshot",
+       "org.rill.preview.reset"
+      ],
+      "modelHealth": {
+       "overall": "healthy"
+      },
+      "rillVersion": "1.5.6",
+      "protocolVersion": 3,
+      "requestId": "status-166502180",
+      "runtimeIdentity": {
+       "name": "rill-runtime",
+       "version": "1.5.6"
+      },
+      "error": null
+     }
+    }
+   }
+  }
+ ],
+ "rillAfterChmod": {
+  "enabled": true,
+  "mode": "advisory",
+  "status": "Runtime \u00b7 Not provisioned",
+  "state": "not-provisioned",
+  "reason": "external-runtime-not-provisioned",
+  "compatibility": "not-provisioned",
+  "transport": "unavailable",
+  "protocolVersion": 3,
+  "binary": {
+   "configured": "",
+   "effective": null,
+   "source": "default"
+  }
+ },
+ "sessionsBefore": 29,
+ "sessionsAfter": 29,
+ "busyPoll": "0",
+ "task": {
+  "found": true,
+  "task": {
+   "schemaVersion": 1,
+   "taskId": "task-00000000-86345070",
+   "revision": 32,
+   "status": "waiting_endpoint",
+   "stage": "plan_exploration",
+   "trigger": "authorization-changed",
+   "createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "createdMonotonicMs": 86345070,
+   "updatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "updatedMonotonicMs": 166453470,
+   "topologyGeneration": 1,
+   "topologySignature": "topology-v2:d97a25a7",
+   "authorizationRevision": 115,
+   "authorizationSignature": "authorization-v1:256e1bab",
+   "authorizationStatus": "active",
+   "authorizationGrantId": "grant-00000000-115",
+   "summary": "A current Runtime decision is required before an autonomous experiment can be reserved.",
+   "blockers": [
+    {
+     "code": "rill_decision_unavailable",
+     "state": "not-provisioned"
+    }
+   ],
+   "discovery": {
+    "targetCount": 2,
+    "pathCount": 2,
+    "candidateCount": 8,
+    "confidence": "high"
+   },
+   "requestHistory": [
+    "pm2-m9-cleanup-cancel-8f5e65a-01"
+   ],
+   "lastRequestId": "pm2-m9-cleanup-cancel-8f5e65a-01"
+  },
+  "authorization": {
+   "schemaVersion": 1,
+   "grantId": "grant-00000000-115",
+   "revision": 115,
+   "mode": "smart_autopilot",
+   "status": "active",
+   "scopes": [
+    "temporary_experiments",
+    "policy_auto_apply"
+   ],
+   "grantedMonotonicMs": 166417380,
+   "expiresMonotonicMs": 167317380,
+   "actionIds": [
+    "network.busy_poll"
+   ],
+   "targetRefs": [
+    "sysctl:net.core.busy_poll"
+   ],
+   "constraints": {
+    "durationSeconds": 900,
+    "source": "luci-explicit-user-grant"
+   },
+   "legacyConfigurationDetected": false,
+   "legacyConfiguration": "smart_approval",
+   "reason": null
+  }
+ },
+ "rillState": "not-provisioned",
+ "passed": true,
+ "environmentRestored": {
+  "auth": "revoked",
+  "locks": {
+   "locks": []
+  },
+  "rill": {
+   "enabled": true,
+   "mode": "advisory",
+   "authority": "advisory-only",
+   "status": "Runtime \u00b7 Available",
+   "state": "available",
+   "reason": null,
+   "compatibility": "compatible",
+   "transport": "subprocess",
+   "rillVersion": "1.5.6",
+   "resolvedRillVersion": "1.5.6",
+   "protocolVersion": 3,
+   "binary": {
+    "configured": "",
+    "effective": "/usr/bin/rill-runtime",
+    "source": "default"
+   },
+   "detail": {
+    "ok": true,
+    "capabilities": [
+     "org.rill.preview.observe",
+     "org.rill.preview.decide",
+     "org.rill.preview.feedback",
+     "org.rill.preview.inspect",
+     "org.rill.preview.snapshot",
+     "org.rill.preview.reset"
+    ],
+    "modelHealth": {
+     "overall": "healthy"
+    },
+    "rillVersion": "1.5.6",
+    "protocolVersion": 3,
+    "requestId": "status-166502180",
+    "runtimeIdentity": {
+     "name": "rill-runtime",
+     "version": "1.5.6"
+    },
+    "error": null
+   }
+  }
+ }
+}

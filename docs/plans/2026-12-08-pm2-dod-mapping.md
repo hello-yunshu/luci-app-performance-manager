@@ -153,3 +153,22 @@ ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "cat /proc/sys/net/core/rmem_max
 | LAN→WAN | **PARTIAL（配对/真实测量 PASS，自主晋升未实现）** | `pm2-final-d361b29-2026-12-08/m4-lanwan/`（本轮源码未改网络路径）：真实 signed pairing、两个 pair active/revoked、真实转发 `19.74 Mbps`、p95 `2.9 ms`、0 retransmit。缺口：`benchmark_endpoint_capability` 对 forwarding fail-closed，源码门禁有意保持，自主 forwarding 会话无法创建；未创建 Verified Plan；WAN 为 QEMU user-mode，非物理 NIC |
 | 物理/主题/人工 | **未覆盖** | 无物理 NIC/驱动/offload；仅 bootstrap 主题；未做人工可访问性复核 |
 | 最终结论 | **未完成（不可宣称 Goal 完成）** | 12 目标构建、聚合、B01/B02/B07、正式包安装与生命周期、M7 双语矩阵、M4 自主无收益闭环、M6 NO_OP 已 PASS/有实测；但 M5 正向未自然达到门禁、M4/M6 完整故障矩阵未完成、12 h soak 未完成、LAN→WAN 自主晋升未实现、物理 NIC/主题/人工未覆盖。按 DoD 不得标记完成。 |
+
+## 11. 2026-12-10 更新：diagnostics 崩溃修复（源码 b5fc43b）
+
+**当前产品源码：** `b5fc43badf41e6b12f5c329e40fd7431844406c5`（分支 `verify/bfc5a272-2026-12-07`），tracked clean，canonical identity `worktreeDirty=false`、`worktreeFingerprintSha256=e3b0c442…`。8f5e65a 的矩阵/实装/UI/M5/M9 证据按规则降级为历史，待新包重装后重跑。
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| diagnostics 崩溃 | **FIXED + 新包实测 PASS** | 旧包 `diagnostics` 返回原始 `benchmark_list()`（每个会话带冻结 `nftSnapshot`），28 会话时回包数 MB，Core 在 20–30 s 内退出并触发 procd crash loop；移开会话后同一 RPC 169341 B/37.5 s 正常。修复为 `map(benchmark_list(), benchmark_session_response)`，新增回归测试；b5fc43b 正式 APK/IPK 安装后 pm32 `diagnostics` rc=0、528483 B、49.71 s、pid 21537 不变，pm33 rc=0、49578 B、pid 29383 不变。证据 `pm2-final-b5fc43b-2026-12-10/device/install-lifecycle.json` |
+| 12 h soak | **已在 b5 新包重新启动** | 旧 soak 因 diagnostics 崩溃写 `BLOCKED`。b5 安装后先跑 204 s smoke：Core 未重启、runtime 46/46 成功，但 CPU 采样 10.95% > 5% 预算导致 `FAIL`；核对发现 `getconf` 不存在，脚本回退 CLK_TCK=100，而目标实际 tick 率需另行核实，且 diagnostics 本身在 TCG 上耗 CPU。完整 43200 s soak 已于 2026-12-09T18:36Z 在 pm33 启动（`/tmp/performance-manager-resource-soak-b5fc43b.json`），结果未出，不声称 PASS |
+| M4 并发 | **PASS（b5 新包）** | `m4/concurrency-lock-conflict.json`：第一个手动 `network.buffers` 会话 active 时，第二个 `network.busy_poll` begin 返回 `ok=false`、`benchmark-domain-lock-conflict`，无第二会话；停止/撤销后 locks `[]` |
+| M6 Rill 不可用 | **PASS（b5 新包）** | `m6/rill-unavailable-fail-closed.json`：`chmod 000 /usr/bin/rill-runtime` 后 `rill_status=not-provisioned`；smart_autopilot 精确授权后 task blockers=`rill_decision_unavailable/state=not-provisioned`，会话数 29→29、无事务、`busy_poll=0`、locks `[]`；恢复二进制后 Rill 回 available |
+| M4 worker 断开 | **未完成** | 两次尝试均因 Rill 返回/缓存 `pm.noop`，autonomy 未启动 endpoint，未能注入 worker kill；不是产品失败证据，需在获得非 NO_OP 决策的合法上下文后重跑 |
+| CI / 矩阵 | **PASS（b5）** | run `48156193903` 12/12 success（armsr 24.10 首次因 GitHub 5xx 克隆失败，删除空 artifact 后 rerun --failed 成功）；独立聚合 metadata/verification 均 PASS 12 targets；`ci-package-provenance.json` 12 artifacts / 50 包 hash 全匹配；负例 baseline PASS + 8 类全部拒绝。UI Gate `48156193918`、UI package `48156193930`、CI `48156193970` success |
+| M5 正向 | **PASS（生命周期）+ 噪声 caveat** | `m5/positive-balanced-network-buffers.json`：balanced goal 下 `network.buffers` 真实 A/B reward `0.11218`，plan create/approve/apply（`rmem_max 212992→4194304` 读回）/restore（`212992` 读回）全部成功；吞吐仅 +0.024%，奖励主要来自 CPU busy 与 p95 噪声，不证明真实吞吐收益 |
+| M5 负向 | **PASS（如实拒绝）** | `m5/tcpcc-impairment-no-gain.json`：tcp.cc 1%/10% loss 两次 reward `0.000197`/`0.005497`，`verified_plan_create` 拒绝；事务均 `rolled_back`。lo 上 netem 不可靠，镜像无 veth/dummy/tun 模块 |
+| M9 应用态崩溃 | **PASS** | `m9/applied-crash-recovery.json`：candidate 已应用（`rmem_max=4194304`、tx `awaiting_confirm`）时 `kill -9` pid 5347，procd 6.3 s 重启 pid 11467，session `failed/core-restart-orphaned-benchmark`、tx `rolled_back`、29.8 s 后读回 `212992`、locks `[]`；仍为同一 boot_id |
+| M5 / M9 历史证据 | **8f5e65a 实测，b5 待重跑** | 正向 Verified Plan、tcp.cc 负向、应用态崩溃恢复的 raw 证据在 `pm2-final-8f5e65a-2026-12-09/m5|m9`；b5 与该提交的产品代码差异仅 diagnostics 投影，但按“当前源码权威证据”规则，最终完成前仍需在 b5 包上重跑关键正向 apply/restore 与应用态崩溃 |
+| 待办 | — | b5 包重跑 M5 正向/负向与 M9 应用态崩溃；M4 worker 断开；pm35 新 aarch64 安装；split→unified APK、postinst 注入；等待并收集 12 h soak；B06 文档对账；更新最终报告 |
+| 最终结论 | **仍未完成** | b5 矩阵/provenance/负例、diagnostics 修复实测、并发与 Rill 不可用已闭合；但 b5 的 M5/M9 重跑、worker 故障、12 h soak、LAN→WAN 自主、物理 NIC/主题/人工仍未覆盖 |

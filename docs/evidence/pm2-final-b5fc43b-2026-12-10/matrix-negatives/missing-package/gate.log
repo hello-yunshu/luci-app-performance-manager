@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 303, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 203, in main
+    raise RuntimeError(f"{name} is not verified for {metadata.get('architecture')}")
+RuntimeError: performance-manager is not verified for x86_64

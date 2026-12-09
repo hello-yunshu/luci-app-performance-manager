@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 303, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 58, in main
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: expected 12 target metadata and verification files, found 13 and 13

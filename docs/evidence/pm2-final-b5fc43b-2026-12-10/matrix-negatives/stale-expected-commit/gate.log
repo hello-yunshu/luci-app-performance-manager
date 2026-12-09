@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 303, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/yunshu/Documents/GitHub/luci-app-performance-manager/scripts/aggregate_build_matrix_evidence.py", line 91, in main
+    raise RuntimeError(f"same-commit evidence mismatch under {metadata_path.parent}")
+RuntimeError: same-commit evidence mismatch under /Users/yunshu/Documents/GitHub/luci-app-performance-manager/docs/evidence/pm2-final-b5fc43b-2026-12-10/matrix-negatives/stale-expected-commit/input/openwrt-24.10.8-armsr-armv8-aarch64_generic

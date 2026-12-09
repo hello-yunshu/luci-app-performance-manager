@@ -1,0 +1,82 @@
+{
+	"schemaVersion": 1,
+	"revision": 4,
+	"status": "restored",
+	"content": {
+		"schemaVersion": 1,
+		"actionId": "network.buffers",
+		"targetRef": "sysctl:net.core.rmem_max",
+		"provider": {
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"key": null,
+			"service": null,
+			"targetRef": null,
+			"rows": null,
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"evaluationPath": "path:local-endpoint",
+		"context": {
+			"capabilityHash": "fnv1a32:4c405fe8",
+			"topologyGeneration": 1,
+			"routeIdentity": "route-v3:7fa903c9",
+			"integrationFingerprint": "integ-v1:dc92dc4e",
+			"goal": "balanced",
+			"workloadHash": "workload:2ddc772c"
+		},
+		"evidence": {
+			"benchmarkSessionId": "bench-f8869cac-169433300",
+			"transactionId": "tx-f8869cac-169487190-1",
+			"measurementClass": "controlled_ab",
+			"reward": 0.12599549358802,
+			"controlBitsPerSecond": 10057495.096307,
+			"candidateBitsPerSecond": 10061958.685147,
+			"controlLatencyP95Ms": 0.51,
+			"candidateLatencyP95Ms": 0.509,
+			"healthPass": true,
+			"rollbackReadBack": "pass"
+		},
+		"authorization": {
+			"grantId": "grant-00000000-123",
+			"revision": 123
+		},
+		"generatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+		"generatedMonotonicMs": 169535590,
+		"expiresMonotonicMs": 171335590,
+		"runtimeLeaseSeconds": 1800,
+		"risk": "caution",
+		"rollback": "restore exact captured provider value if current value remains PM-owned",
+		"impact": {
+			"actionId": "network.buffers",
+			"target": "sysctl:net.core.rmem_max",
+			"pathId": "path:local-endpoint"
+		}
+	},
+	"contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+	"createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+	"createdMonotonicMs": 169535590,
+	"updatedMonotonicMs": 169577390,
+	"requestHistory": [
+		"pm20-m5b-approve-1796841413038",
+		"pm20-m5b-apply-1796841420192",
+		"pm20-m5b-restore-1796841444095"
+	],
+	"approval": {
+		"approvedMonotonicMs": 169551510,
+		"grantId": "grant-00000000-123",
+		"authorizationRevision": 123,
+		"requestId": "pm20-m5b-approve-1796841413038"
+	},
+	"transactionId": "tx-f8869cac-169564980-2",
+	"result": {
+		"reason": "user-requested-restore",
+		"rollback": "verified"
+	},
+	"planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+	"lastRequestId": "pm20-m5b-restore-1796841444095",
+	"appliedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+	"appliedMonotonicMs": 169567470,
+	"leaseExpiresMonotonicMs": 171367470
+}

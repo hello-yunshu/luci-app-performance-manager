@@ -1,0 +1,19 @@
+96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203  /usr/sbin/performance-manager.uc
+5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82  /www/luci-static/resources/performance-manager/ui.css
+212992
+0
+throughput
+{
+	"locks": [
+		
+	]
+}
+{
+	"schemaVersion": 1,
+	"grantId": "grant-00000000-125",
+	"revision": 126,
+	"mode": "smart_approval",
+	"status": "revoked",
+	"scopes": [
+		"temporary_experiments"
+1230

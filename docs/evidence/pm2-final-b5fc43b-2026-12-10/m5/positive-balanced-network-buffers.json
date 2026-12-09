@@ -1,0 +1,49 @@
+{
+ "schemaVersion": 1,
+ "commit": "b5fc43badf41e6b12f5c329e40fd7431844406c5",
+ "device": "pm32 25.12.6 x86_64 official AIO, core sha256 96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+ "scope": "loopback path:local-endpoint, 10 Mbps cap, 10 s legs, goal temporarily balanced then restored to throughput",
+ "sessionId": "bench-f8869cac-169433300",
+ "validated": true,
+ "reward": 0.12599549358802,
+ "components": {
+  "throughput": 0.00044380721018802,
+  "latency": 0.13594622359194,
+  "latencyMedian": 0.26993166287016,
+  "latencyP95": 0.0019607843137255,
+  "cpuEfficiency": 0.3910730104313,
+  "cpuBusyInterval": {
+   "control": 0.19434447300771,
+   "candidate": 0.13977032336053
+  },
+  "cpuWindowValid": {
+   "control": true,
+   "candidate": true
+  }
+ },
+ "abTransaction": "tx-f8869cac-169487190-1",
+ "abState": "rolled_back",
+ "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+ "create": true,
+ "approve": true,
+ "apply": true,
+ "restore": true,
+ "planTransaction": "tx-f8869cac-169564980-2",
+ "planTxState": "rolled_back",
+ "verification": {
+  "readBack": "pass",
+  "rollbackReadBack": "pass",
+  "healthRegression": "none",
+  "commitConfirm": "confirmed"
+ },
+ "rmemApplied": "4194304",
+ "rmemRestored": "212992",
+ "caveat": "Throughput delta is small and reward is dominated by latency/CPU-busy noise (control CPU 0.1943 vs candidate 0.1398). Proves lifecycle on the b5 package, not a real throughput gain.",
+ "raw": [
+  "raw/bench-bench-f8869cac-169433300.json",
+  "raw/tx-f8869cac-169487190-1.json",
+  "raw/plan-plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf.json",
+  "raw/tx-f8869cac-169564980-2.json",
+  "raw/environment-after.txt"
+ ]
+}

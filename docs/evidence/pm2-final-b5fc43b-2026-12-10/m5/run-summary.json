@@ -1,0 +1,318 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-10T02:34:13+0800",
+ "scope": "loopback path:local-endpoint (127.0.0.1), 10 Mbps companion cap, 10 s legs; NOT LAN-to-WAN; QEMU TCG",
+ "actionId": "network.buffers",
+ "goal": "balanced",
+ "steps": [
+  {
+   "name": "installed",
+   "value": {
+    "coreSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+    "uiCss": "5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82"
+   }
+  },
+  {
+   "name": "baseline_environment",
+   "value": {
+    "goal": "throughput",
+    "rmem_max": "212992"
+   }
+  },
+  {
+   "name": "goal_set",
+   "value": {
+    "goal": "balanced"
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "name": "begin",
+   "value": {
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "name": "rmem_before_control",
+   "value": "212992"
+  },
+  {
+   "name": "control_submit",
+   "value": {
+    "ok": true,
+    "stage": "candidate",
+    "error": null,
+    "rmem": "4194304"
+   }
+  },
+  {
+   "name": "candidate_submit",
+   "value": {
+    "ok": true,
+    "stage": "result",
+    "error": null,
+    "rmem": "212992"
+   }
+  },
+  {
+   "name": "session_final",
+   "value": {
+    "state": "completed",
+    "validated": true,
+    "reward": 0.12599549358802,
+    "c0": 10057495.096307,
+    "c1": 10061958.685147,
+    "transactionId": "tx-f8869cac-169487190-1",
+    "components": {
+     "throughput": 0.00044380721018802,
+     "latency": 0.13594622359194,
+     "latencyMedian": 0.26993166287016,
+     "latencyP95": 0.0019607843137255,
+     "cpuEfficiency": 0.3910730104313,
+     "cpuBusyInterval": {
+      "control": 0.19434447300771,
+      "candidate": 0.13977032336053
+     },
+     "cpuWindowValid": {
+      "control": true,
+      "candidate": true
+     }
+    }
+   }
+  },
+  {
+   "name": "plan_create",
+   "value": {
+    "ok": true,
+    "error": null,
+    "gates": null,
+    "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+   }
+  },
+  {
+   "name": "plan_lifecycle",
+   "value": {
+    "approve": true,
+    "apply": true,
+    "error": null,
+    "rmemApplied": "4194304",
+    "status": {
+     "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+     "revision": 3,
+     "status": "applied",
+     "contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+     "actionId": "network.buffers",
+     "targetRef": "sysctl:net.core.rmem_max",
+     "evidence": {
+      "benchmarkSessionId": "bench-f8869cac-169433300",
+      "transactionId": "tx-f8869cac-169487190-1",
+      "measurementClass": "controlled_ab",
+      "reward": 0.12599549358802,
+      "controlBitsPerSecond": 10057495.096307,
+      "candidateBitsPerSecond": 10061958.685147,
+      "controlLatencyP95Ms": 0.51,
+      "candidateLatencyP95Ms": 0.509,
+      "healthPass": true,
+      "rollbackReadBack": "pass"
+     },
+     "expiresMonotonicMs": 171335590,
+     "transactionId": "tx-f8869cac-169564980-2",
+     "reason": null
+    }
+   }
+  },
+  {
+   "name": "plan_restore",
+   "value": {
+    "ok": true,
+    "error": null,
+    "rmemRestored": "212992",
+    "status": {
+     "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+     "revision": 4,
+     "status": "restored",
+     "contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+     "actionId": "network.buffers",
+     "targetRef": "sysctl:net.core.rmem_max",
+     "evidence": {
+      "benchmarkSessionId": "bench-f8869cac-169433300",
+      "transactionId": "tx-f8869cac-169487190-1",
+      "measurementClass": "controlled_ab",
+      "reward": 0.12599549358802,
+      "controlBitsPerSecond": 10057495.096307,
+      "candidateBitsPerSecond": 10061958.685147,
+      "controlLatencyP95Ms": 0.51,
+      "candidateLatencyP95Ms": 0.509,
+      "healthPass": true,
+      "rollbackReadBack": "pass"
+     },
+     "expiresMonotonicMs": 171335590,
+     "transactionId": "tx-f8869cac-169564980-2",
+     "reason": null
+    }
+   }
+  },
+  {
+   "name": "environment_restored",
+   "value": {
+    "goal": "throughput",
+    "rmem_max": "212992"
+   }
+  }
+ ],
+ "baselineEnvironment": {
+  "goal": "throughput",
+  "rmem_max": "212992"
+ },
+ "session": {
+  "sessionId": "bench-f8869cac-169433300",
+  "state": "completed",
+  "result": {
+   "validated": true,
+   "changedSystemState": true,
+   "rolledBack": true,
+   "oneVariable": true,
+   "reward": 0.12599549358802,
+   "rewardResult": {
+    "goal": "balanced",
+    "reward": 0.12599549358802,
+    "components": {
+     "throughput": 0.00044380721018802,
+     "latency": 0.13594622359194,
+     "latencyMedian": 0.26993166287016,
+     "latencyP95": 0.0019607843137255,
+     "cpuEfficiency": 0.3910730104313,
+     "cpuBusyInterval": {
+      "control": 0.19434447300771,
+      "candidate": 0.13977032336053
+     },
+     "cpuWindowValid": {
+      "control": true,
+      "candidate": true
+     }
+    },
+    "measurementQuality": "controlled_ab",
+    "validated": true,
+    "reason": "validated-controlled-ab"
+   },
+   "controlBitsPerSecond": 10057495.096307,
+   "candidateBitsPerSecond": 10061958.685147,
+   "health": {
+    "pass": true,
+    "failures": []
+   }
+  },
+  "rollbackReadbackRmem": "212992"
+ },
+ "planCreate": {
+  "ok": true,
+  "idempotent": false,
+  "plan": {
+   "schemaVersion": 1,
+   "revision": 1,
+   "status": "awaiting_approval",
+   "content": {
+    "schemaVersion": 1,
+    "actionId": "network.buffers",
+    "targetRef": "sysctl:net.core.rmem_max",
+    "provider": {
+     "kind": "sysctl",
+     "resource": "sysctl:net.core.rmem_max",
+     "path": "/proc/sys/net/core/rmem_max",
+     "key": null,
+     "service": null,
+     "targetRef": null,
+     "rows": null,
+     "before": "212992",
+     "candidate": "4194304"
+    },
+    "evaluationPath": "path:local-endpoint",
+    "context": {
+     "capabilityHash": "fnv1a32:4c405fe8",
+     "topologyGeneration": 1,
+     "routeIdentity": "route-v3:7fa903c9",
+     "integrationFingerprint": "integ-v1:dc92dc4e",
+     "goal": "balanced",
+     "workloadHash": "workload:2ddc772c"
+    },
+    "evidence": {
+     "benchmarkSessionId": "bench-f8869cac-169433300",
+     "transactionId": "tx-f8869cac-169487190-1",
+     "measurementClass": "controlled_ab",
+     "reward": 0.12599549358802,
+     "controlBitsPerSecond": 10057495.096307,
+     "candidateBitsPerSecond": 10061958.685147,
+     "controlLatencyP95Ms": 0.51,
+     "candidateLatencyP95Ms": 0.509,
+     "healthPass": true,
+     "rollbackReadBack": "pass"
+    },
+    "authorization": {
+     "grantId": "grant-00000000-123",
+     "revision": 123
+    },
+    "generatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+    "generatedMonotonicMs": 169535590,
+    "expiresMonotonicMs": 171335590,
+    "runtimeLeaseSeconds": 1800,
+    "risk": "caution",
+    "rollback": "restore exact captured provider value if current value remains PM-owned",
+    "impact": {
+     "actionId": "network.buffers",
+     "target": "sysctl:net.core.rmem_max",
+     "pathId": "path:local-endpoint"
+    }
+   },
+   "contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+   "createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "createdMonotonicMs": 169535590,
+   "updatedMonotonicMs": 169544430,
+   "requestHistory": [],
+   "approval": null,
+   "transactionId": null,
+   "result": null,
+   "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+  }
+ },
+ "plan": {
+  "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+  "digest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+  "rmemApplied": "4194304",
+  "rmemRestored": "212992",
+  "status": {
+   "planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+   "revision": 4,
+   "status": "restored",
+   "contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+   "actionId": "network.buffers",
+   "targetRef": "sysctl:net.core.rmem_max",
+   "evidence": {
+    "benchmarkSessionId": "bench-f8869cac-169433300",
+    "transactionId": "tx-f8869cac-169487190-1",
+    "measurementClass": "controlled_ab",
+    "reward": 0.12599549358802,
+    "controlBitsPerSecond": 10057495.096307,
+    "candidateBitsPerSecond": 10061958.685147,
+    "controlLatencyP95Ms": 0.51,
+    "candidateLatencyP95Ms": 0.509,
+    "healthPass": true,
+    "rollbackReadBack": "pass"
+   },
+   "expiresMonotonicMs": 171335590,
+   "transactionId": "tx-f8869cac-169564980-2",
+   "reason": null
+  },
+  "restoreOk": true
+ },
+ "environmentRestored": {
+  "goal": "throughput",
+  "rmem_max": "212992"
+ }
+}
