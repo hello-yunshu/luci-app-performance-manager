@@ -55,11 +55,17 @@ async function login(page) {
 	// optional service/RPC warnings, which are unrelated to this PM visual gate.
 	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/overview', { waitUntil: 'domcontentloaded' });
 	const username = page.locator('input[name="luci_username"]');
-	if (await username.count()) {
+	try {
+		await username.waitFor({ state: 'visible', timeout: 15000 });
+	} catch (error) {
+		if (await page.locator('input[name="luci_password"]').count()) throw error;
+	}
+	if (await username.isVisible().catch(() => false)) {
 		await username.fill('root');
 		await page.locator('input[name="luci_password"]').fill(password);
 		const submit = page.locator('button[type="submit"], input[type="submit"]').first();
-		if (await submit.count()) await submit.click(); else await page.locator('input[name="luci_password"]').press('Enter');
+		if (await submit.count() && await submit.isVisible()) await submit.click();
+		else await page.locator('input[name="luci_password"]').press('Enter');
 	}
 	await page.waitForTimeout(800);
 	if (await page.locator('input[name="luci_password"]').count()) throw new Error('LuCI login failed');

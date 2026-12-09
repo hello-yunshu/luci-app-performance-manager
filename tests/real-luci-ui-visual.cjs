@@ -75,14 +75,25 @@ function shell(cmd) {
 async function login(page) {
 	await page.goto(base + '/cgi-bin/luci/', { waitUntil: 'domcontentloaded' });
 	const username = page.locator('input[name="luci_username"]');
-	if (await username.count()) {
+	/* The sysauth view first ships the form inside a hidden section and then
+	 * reveals it asynchronously.  Acting on the attached-but-hidden input can
+	 * race that reveal; wait for visibility instead of treating attachment as
+	 * readiness (observed with current 24.10 LuCI package feeds). */
+	try {
+		await username.waitFor({ state: 'visible', timeout: 15000 });
+	} catch (error) {
+		/* An already-authenticated session has no login form at all. */
+		if (await page.locator('input[name="luci_password"]').count()) throw error;
+	}
+	if (await username.isVisible().catch(() => false)) {
 		await username.fill('root');
 		await page.locator('input[name="luci_password"]').fill(password);
 		const submit = page.locator('button[type="submit"], input[type="submit"]').first();
-		if (await submit.count()) await submit.click(); else await page.locator('input[name="luci_password"]').press('Enter');
+		if (await submit.count() && await submit.isVisible()) await submit.click();
+		else await page.locator('input[name="luci_password"]').press('Enter');
 	}
 	await page.waitForTimeout(800);
-	if (await page.locator('input[name="luci_password"]').count()) throw new Error('LuCI login failed');
+	if (await page.locator('input[name="luci_password"]').isVisible().catch(() => false)) throw new Error('LuCI login failed');
 }
 
 async function waitForOptimizeReadiness(page) {

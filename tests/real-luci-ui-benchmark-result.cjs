@@ -68,15 +68,20 @@ function shell(command) {
 async function login(page) {
 	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/optimize/expert/benchmark', { waitUntil: 'domcontentloaded' });
 	const username = page.locator('input[name="luci_username"]');
-	if (await username.count()) {
+	try {
+		await username.waitFor({ state: 'visible', timeout: 15000 });
+	} catch (error) {
+		if (await page.locator('input[name="luci_password"]').count()) throw error;
+	}
+	if (await username.isVisible().catch(() => false)) {
 		await username.fill('root');
 		await page.locator('input[name="luci_password"]').fill(password);
 		const submit = page.locator('button[type="submit"], input[type="submit"]');
-		if (await submit.count()) await submit.first().click();
+		if (await submit.count() && await submit.first().isVisible()) await submit.first().click();
 		else await page.locator('input[name="luci_password"]').press('Enter');
 		await page.waitForLoadState({ state: 'domcontentloaded', timeout: 20000 }).catch(() => {});
 	}
-	if (await page.locator('input[name="luci_password"]').count()) throw new Error('LuCI login failed');
+	if (await page.locator('input[name="luci_password"]').isVisible().catch(() => false)) throw new Error('LuCI login failed');
 }
 
 function fixture(scenario) {
