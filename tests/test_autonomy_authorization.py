@@ -339,6 +339,21 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS)", schedule)
         self.assertNotIn("this.set", retry)
 
+    def test_transient_rill_observe_failure_schedules_bounded_deferred_retry(self):
+        inspect = function_body("autonomy_inspect")
+        retry = function_body("schedule_autonomy_deferred_retry")
+        self.assertIn("let deferred_retry_ms=null", inspect)
+        self.assertIn("observed?.state=='throttled'", inspect)
+        self.assertIn("max(30000,int(observed.retryAfterMs ?? 30000))", inspect)
+        self.assertIn("autonomy_deferred_schedule_hook(deferred_retry_ms)", inspect)
+        self.assertIn("autonomy_deferred_attempts=0", inspect)
+        self.assertRegex(CORE, r"AUTONOMY_DEFERRED_MAX_ATTEMPTS\s*=\s*10")
+        self.assertIn("autonomy_deferred_attempts>=AUTONOMY_DEFERRED_MAX_ATTEMPTS", retry)
+        self.assertIn("autonomy_deferred_attempts++", retry)
+        self.assertIn("autonomy_worker_tick('deferred-rill-retry')", retry)
+        self.assertIn("autonomy_deferred_schedule_hook=schedule_autonomy_deferred_retry", CORE)
+        self.assertNotIn("this.set", retry)
+
     def test_optional_tools_do_not_globally_block_unrelated_autonomy_work(self):
         inspect = function_body("autonomy_inspect")
         self.assertNotIn("!analysis.profile?.healthy", inspect)

@@ -75,6 +75,10 @@ let autonomy_startup_readiness_attempts = 0;
 const AUTONOMY_STARTUP_READINESS_INTERVAL_MS = 12000;
 const AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS = 10;
 let autonomy_debounce_timer = null;
+let autonomy_deferred_timer = null;
+let autonomy_deferred_attempts = 0;
+const AUTONOMY_DEFERRED_MAX_ATTEMPTS = 10;
+let autonomy_deferred_schedule_hook = null;
 let verified_plan_monitor_timer = null;
 let verified_plan_monitor_tick = null;
 let verified_plan_timer = function(delay, callback) { return uloop.timer(delay, callback); };
@@ -6680,6 +6684,7 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 
 function autonomy_inspect(reason, force) {
 	let previous=autonomy_task_read(), auth=authorization_status(), topo=topology();
+	let deferred_retry_ms=null;
 	let signature=topology_signature(topo), auth_revision=auth.revision ?? 0;
 	let auth_signature=stable_list_hash('authorization-v1',[
 		auth.mode ?? '',auth.status ?? '',join(',',auth.scopes ?? []),join(',',auth.actionIds ?? []),
@@ -6828,6 +6833,12 @@ function autonomy_inspect(reason, force) {
 		if (!observed?.ok) {
 			push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
 			summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
+			/* A throttled/outage Observe is transient.  Without a bounded retry
+			 * the unchanged task was not re-probed until the 30-minute periodic
+			 * tick, so the UI stayed "waiting endpoint" long after the Runtime
+			 * recovered.  Schedule an independent deferred re-check. */
+			deferred_retry_ms=observed?.state=='throttled'
+				? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
 		} else if (decision == 'pm.noop') {
 			push(blockers,{code:'rill_selected_noop'});
 			summary='The Runtime selected NO_OP; no experiment was started.';
@@ -6874,12 +6885,18 @@ function autonomy_inspect(reason, force) {
 		previous.topologySignature == row.topologySignature && previous.authorizationRevision == row.authorizationRevision &&
 		previous.authorizationSignature == row.authorizationSignature && previous.summary == row.summary &&
 		sha256_json(previous.blockers ?? []) == sha256_json(row.blockers) &&
-		sha256_json(previous.discovery ?? {}) == sha256_json(row.discovery)) return previous;
+		sha256_json(previous.discovery ?? {}) == sha256_json(row.discovery)) {
+		if (deferred_retry_ms) { if (autonomy_deferred_schedule_hook) autonomy_deferred_schedule_hook(deferred_retry_ms); }
+		else autonomy_deferred_attempts=0;
+		return previous;
+	}
 	if (!json_write(autonomy_task_path(),row)) return {ok:false,error:'autonomy-task-persist-failed'};
 	if (launch_candidate) {
 		row=autonomy_start_benchmark(row,launch_candidate,launch_decision_id);
 		if (!json_write(autonomy_task_path(),row)) return {ok:false,error:'autonomy-task-persist-failed'};
 	}
+	if (deferred_retry_ms) { if (autonomy_deferred_schedule_hook) autonomy_deferred_schedule_hook(deferred_retry_ms); }
+	else autonomy_deferred_attempts=0;
 	return row;
 }
 
@@ -6997,6 +7014,19 @@ function schedule_autonomy_startup_readiness_retry(delay_ms) {
 			schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS);
 	});
 }
+
+function schedule_autonomy_deferred_retry(delay_ms) {
+	/* Keep the retry bounded: a permanently unavailable Runtime must not keep
+	 * the daemon waking every 30-60 s forever.  The regular autonomy cadence
+	 * and explicit user retry remain available after the cap. */
+	if (autonomy_deferred_timer || autonomy_deferred_attempts>=AUTONOMY_DEFERRED_MAX_ATTEMPTS) return;
+	autonomy_deferred_attempts++;
+	autonomy_deferred_timer=uloop.timer(max(30000,int(delay_ms ?? 60000)),function() {
+		autonomy_deferred_timer=null;
+		autonomy_worker_tick('deferred-rill-retry');
+	});
+}
+autonomy_deferred_schedule_hook=schedule_autonomy_deferred_retry;
 
 function schedule_autonomy_worker() {
 	let autonomy_interval=max(900,int_cfg('main.autonomy_interval',1800))*1000;
