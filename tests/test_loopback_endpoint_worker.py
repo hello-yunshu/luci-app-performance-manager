@@ -146,6 +146,22 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         self.assertLess(watchdog.index("uloop.timer(2000"), watchdog.index("still_running"))
         self.assertIn("schedule_loopback_worker_watchdog();", core[core.index("entry.process=process"):
                                                                     core.index("function loopback_endpoint_worker_start(")])
+        # ucode uloop.process exposes pid() as a method on OpenWrt 25.12 and as
+        # a numeric property on 24.10.  Assigning process.pid directly stored a
+        # function, so the watchdog's int() was invalid and every liveness
+        # check was skipped; stop also failed to signal the child.
+        pid_helper = core[core.index("function loopback_process_pid(process)"):
+                          core.index("function loopback_worker_pid(entry)")]
+        self.assertIn("type(process.pid)=='function'", pid_helper)
+        self.assertIn("int(process.pid())", pid_helper)
+        self.assertIn("int(process.pid ?? 0)", pid_helper)
+        spawn = core[core.index("function loopback_endpoint_worker_spawn("):
+                     core.index("function loopback_endpoint_worker_start(")]
+        self.assertIn("entry.pid=loopback_process_pid(process)", spawn)
+        self.assertNotIn("entry.pid=process.pid", spawn)
+        stop = core[core.index("function loopback_endpoint_worker_stop("):
+                    core.index("loopback_endpoint_worker_stop_hook=")]
+        self.assertIn("loopback_worker_pid(worker)", stop)
 
     def test_lightweight_resources_rpc_carries_core_identity(self):
         # `status` runs the full topology/Rill refresh (seconds on an emulated

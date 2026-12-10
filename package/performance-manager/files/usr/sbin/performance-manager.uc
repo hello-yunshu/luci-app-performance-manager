@@ -4713,11 +4713,29 @@ function benchmark_endpoint_submit(args) {
 	return result;
 }
 
+/* The uloop.process resource exposes pid() as a method on the ucode build in
+ * OpenWrt 25.12 and as a numeric property on older builds.  Reading the
+ * property without calling it stored a function; int(function) was invalid,
+ * so stop never signalled the child and the watchdog skipped every session. */
+function loopback_process_pid(process) {
+	if (!process) return 0;
+	try {
+		if (type(process.pid)=='function') return int(process.pid());
+		return int(process.pid ?? 0);
+	} catch (e) { return 0; }
+}
+
+function loopback_worker_pid(entry) {
+	let pid=loopback_process_pid(entry?.process);
+	if (pid <= 1) pid=int(entry?.pid ?? 0);
+	return pid;
+}
+
 function benchmark_endpoint_worker_status() {
 	let workers=[];
 	for (let session_id in keys(loopback_endpoint_workers)) {
 		let entry=loopback_endpoint_workers[session_id];
-		push(workers,{sessionId:session_id,pid:entry.pid ?? null,stopping:entry.stopping===true});
+		push(workers,{sessionId:session_id,pid:loopback_worker_pid(entry),stopping:entry.stopping===true});
 	}
 	return {ok:true,workers:workers};
 }
@@ -4739,7 +4757,7 @@ function loopback_endpoint_worker_stop(session_id, reason) {
 	let worker=loopback_endpoint_workers[session_id];
 	if (!worker) return false;
 	if (worker.stopping===true) return true;
-	let pid=int(worker.pid ?? 0);
+	let pid=loopback_worker_pid(worker);
 	if (pid > 1) {
 		let killed=run([ 'kill', '-TERM', `${pid}` ]);
 		if (killed.rc!=0) return false;
@@ -4793,7 +4811,7 @@ function schedule_loopback_worker_watchdog() {
 		for (let session_id in keys(loopback_endpoint_workers)) {
 			let entry=loopback_endpoint_workers[session_id];
 			if (!entry) continue;
-			let pid=int(entry.pid ?? 0);
+			let pid=loopback_worker_pid(entry);
 			/* A pending spawn has no PID yet; the deferred start timer owns it. */
 			if (pid <= 1) { still_running=true; continue; }
 			let cmdline=fs.readfile(`/proc/${pid}/cmdline`) ?? '';
@@ -4825,7 +4843,7 @@ function loopback_endpoint_worker_spawn(session_id, entry) {
 		}
 		return;
 	}
-	entry.process=process; entry.pid=process.pid; entry.pending=false;
+	entry.process=process; entry.pid=loopback_process_pid(process); entry.pending=false;
 	schedule_loopback_worker_watchdog();
 }
 
