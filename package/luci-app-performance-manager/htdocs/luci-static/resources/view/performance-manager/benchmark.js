@@ -143,7 +143,7 @@ return view.extend({
 			if (!res || !res.ok) { output.appendChild(pu.inset(_('Test blocked'), E('div', {}, [ E('p', {}, [ labels.errorSummary(res) ]), pu.jsonBox(res || {}, _('Details')) ]), 'warning')); return; }
 			/* List rows omit raw evidence to keep polling bounded.  Fetch the
 			 * selected session before rendering phase details or promotion. */
-			if (!res.session.controlEvidence && !res.session.candidateEvidence &&
+			if (res.session && !res.session.controlEvidence && !res.session.candidateEvidence &&
 			    (res.session.controlEvidenceAvailable || res.session.candidateEvidenceAvailable)) {
 				pm.benchmarkStatus(res.session.sessionId).then(function(detail) {
 					if (detail && detail.found && detail.session) renderSession({ ok: true, session: detail.session });
@@ -169,6 +169,16 @@ return view.extend({
 				return;
 			}
 			if (res && res.session) statusLoaded = true;
+			/* A pending stop must keep the start lock and "restoring" notice
+			 * even when a stale/terminal-looking list row arrives before the
+			 * authoritative single-session read. */
+			if (pendingStop && res && res.session) {
+				activeSession = res.session;
+				statusLoaded = true;
+				updateStartAvailability();
+				output.replaceChildren(pu.note(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.'), 'warning'));
+				return;
+			}
 			if (res && res.session && res.session.endpointStopRequested === true && sessionIsActive(res.session)) {
 				pendingStop = true;
 				activeSession = res.session;
