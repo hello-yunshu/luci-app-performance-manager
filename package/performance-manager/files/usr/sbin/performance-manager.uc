@@ -2843,12 +2843,50 @@ function benchmark_response(result) {
 		if (key == 'session') value = benchmark_session_response(value);
 		else if (key == 'sessions') {
 			let sessions = [];
-			for (let session in value ?? []) push(sessions, benchmark_session_response(session));
+			for (let session in value ?? []) push(sessions, benchmark_session_list_response(session));
 			value = sessions;
 		}
 		response[key] = value;
 	}
 	return response;
+}
+
+/* The benchmark list is polled by the expert page and can accumulate dozens
+ * of sessions with complete iperf JSON and telemetry snapshots.  Returning
+ * every raw evidence blob made `benchmark_status {}` exceed the ubus timeout
+ * once the state directory reached ~6 MB.  List rows stay bounded; the UI
+ * fetches the selected session by id for full evidence. */
+function benchmark_session_list_response(session) {
+	let response = benchmark_session_response(session);
+	if (type(response) != 'object') return response;
+	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object';
+	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object';
+	response.beforeAvailable = type(session.before) == 'object';
+	response.afterAvailable = type(session.after) == 'object';
+	delete response.controlEvidence;
+	delete response.candidateEvidence;
+	delete response.before;
+	delete response.after;
+	return response;
+}
+
+function benchmark_status_list(limit) {
+	let all=benchmark_list();
+	let requested=int(limit ?? 20);
+	if (!(requested > 0)) requested=20;
+	requested=min(50,max(1,requested));
+	let selected=[], chosen={};
+	/* Never hide a running experiment behind newer terminal rows. */
+	for (let s in all) {
+		if (index(['awaiting_control','candidate_applied'],s.state)<0) continue;
+		push(selected,s); chosen[s.sessionId]=true;
+	}
+	for (let s in all) {
+		if (length(selected)>=requested) break;
+		if (chosen[s.sessionId]) continue;
+		push(selected,s); chosen[s.sessionId]=true;
+	}
+	return {ok:true,found:length(all)>0,sessions:selected,total:length(all),returned:length(selected),truncated:length(all)>length(selected)};
 }
 
 function benchmark_stop(session_id) {
@@ -7239,12 +7277,12 @@ let obj = conn.publish(UBUS_NAME, {
 	benchmark_endpoint_pair_submit: { args: rpc_args({ pairId: 'string', sessionId: 'string', phase: 'string', leaseId: 'string', evidence: {}, signature: 'string', wanSignature: 'string' }), call: function(req) { let result=benchmark_endpoint_pair_submit(req.args ?? {}); reply(req, benchmark_response(result)); } },
 	benchmark_endpoint_cleanup: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_cleanup()); } },
 	benchmark_endpoint_workers: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_worker_status()); } },
-	benchmark_status: { args: rpc_args({ sessionId: 'string' }), call: function(req) {
+	benchmark_status: { args: rpc_args({ sessionId: 'string', limit: 0 }), call: function(req) {
 		let msg=req.args ?? {};
 		if (msg?.sessionId) {
 			let s = json_read(benchmark_path(msg.sessionId), null);
 			reply(req, s ? { found: true, session: benchmark_session_response(s) } : { found: false });
-		} else reply(req, { found: length(benchmark_list()) > 0, sessions: benchmark_response({ sessions: benchmark_list() }).sessions });
+		} else reply(req, benchmark_response(benchmark_status_list(msg.limit)));
 	} },
 	benchmark_stop: { args: rpc_args({ sessionId: 'string' }), call: function(req) { let sid=req.args?.sessionId, result=benchmark_stop(sid); autonomy_reconcile_benchmark_task(sid); reply(req, result); } },
 	rill_status: { args: rpc_args(), call: function(req, msg) { reply(req, rill_status()); } },

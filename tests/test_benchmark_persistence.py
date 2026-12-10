@@ -77,6 +77,23 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertNotIn('benchmarks: benchmark_list()',body)
         self.assertIn('benchmarks: map(benchmark_list(), benchmark_session_response)',body)
 
+    def test_benchmark_list_is_bounded_and_omits_raw_evidence(self):
+        list_body=function_body(CORE,'benchmark_status_list')
+        projection=function_body(CORE,'benchmark_session_list_response')
+        rpc=CORE[CORE.index('benchmark_status: { args:'):CORE.index('benchmark_stop: { args:')]
+        self.assertIn('requested=min(50,max(1,requested))',list_body)
+        self.assertIn("index(['awaiting_control','candidate_applied'],s.state)",list_body)
+        self.assertIn('truncated:length(all)>length(selected)',list_body)
+        for field in ('controlEvidence','candidateEvidence','before','after'):
+            self.assertIn(f'delete response.{field};',projection)
+            self.assertIn(f'{field}Available',projection)
+        self.assertIn('benchmark_status_list(msg.limit)',rpc)
+        self.assertIn("limit: 0",rpc)
+        # The page must fetch full detail by id before rendering promotion.
+        self.assertIn('controlEvidenceAvailable',UI)
+        self.assertIn('pm.benchmarkStatus(res.session.sessionId)',UI)
+        self.assertIn('function renderSessionDetail(res)',UI)
+
     def test_reward_is_not_sent_if_result_cannot_be_persisted(self):
         body=function_body(CORE,'benchmark_start')
         # The controlled-A/B result branch persists the result FIRST and returns

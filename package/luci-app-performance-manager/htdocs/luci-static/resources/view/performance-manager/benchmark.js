@@ -141,7 +141,24 @@ return view.extend({
 				res = { ok: true, session: latest };
 			}
 			if (!res || !res.ok) { output.appendChild(pu.inset(_('Test blocked'), E('div', {}, [ E('p', {}, [ labels.errorSummary(res) ]), pu.jsonBox(res || {}, _('Details')) ]), 'warning')); return; }
-			const s = res.session || {};
+			/* List rows omit raw evidence to keep polling bounded.  Fetch the
+			 * selected session before rendering phase details or promotion. */
+			if (!res.session.controlEvidence && !res.session.candidateEvidence &&
+			    (res.session.controlEvidenceAvailable || res.session.candidateEvidenceAvailable)) {
+				pm.benchmarkStatus(res.session.sessionId).then(function(detail) {
+					if (detail && detail.found && detail.session) renderSession({ ok: true, session: detail.session });
+					else renderSessionDetail(res);
+				}).catch(function(error) {
+					console.error('performance-manager: benchmark session detail failed', error);
+					renderSessionDetail(res);
+				});
+				return;
+			}
+			renderSessionDetail(res);
+		}
+
+		function renderSessionDetail(res) {
+			const s = (res && res.session) || {};
 			if (res && res.pending === true && res.sessionId) {
 				pendingStop = true;
 				statusLoaded = true;
