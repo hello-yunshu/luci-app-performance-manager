@@ -4749,37 +4749,69 @@ function loopback_endpoint_worker_stop(session_id, reason) {
 }
 loopback_endpoint_worker_stop_hook=loopback_endpoint_worker_stop;
 
+function loopback_endpoint_worker_exited(session_id, code) {
+	/* The uloop child-exit callback and the /proc liveness watchdog can race
+	 * for the same death.  Only the first observer owns cleanup. */
+	let entry=loopback_endpoint_workers[session_id];
+	if (!entry) return;
+	let stop_requested=entry.stopping===true;
+	delete loopback_endpoint_workers[session_id];
+	let current=json_read(benchmark_path(session_id),null);
+	if ((code != 0 || stop_requested) && current && index(['awaiting_control','candidate_applied'],current.state)>=0) {
+		let stopped=benchmark_stop(session_id);
+		if (stopped.ok) {
+			let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+			if (task?.taskId==current.autonomyTaskId) {
+				if (task.status=='stopping' && autonomy_task_finalize_endpoint_stop_hook)
+					autonomy_task_finalize_endpoint_stop_hook(session_id);
+				else if (index(['paused','cancelled'],task.status)<0 && autonomy_session_sync_hook)
+					autonomy_session_sync_hook(session_id);
+			}
+		} else {
+			current.state='intervention_required';
+			current.result={validated:false,error:'endpoint-worker-exit-rollback-failed',rollback:'failed',detail:stopped.error ?? 'unknown'};
+			current.endpointStopRequested=true;
+			json_write(benchmark_path(session_id),current);
+			history('benchmark.endpoint-stop-intervention-required',{sessionId:session_id,error:stopped.error ?? 'unknown'});
+			let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+			if (task?.taskId==current.autonomyTaskId && autonomy_task_save_hook) {
+				task.status='intervention_required'; task.stage='restore_and_verify';
+				task.summary='The local test worker stopped, but rollback could not be verified. The tuning lock remains held.';
+				task.blockers=[{code:'benchmark_rollback_intervention_required'}];
+				autonomy_task_save_hook(task);
+			}
+		}
+	}
+}
+
+let loopback_worker_watchdog_timer=null;
+function schedule_loopback_worker_watchdog() {
+	if (loopback_worker_watchdog_timer) return;
+	loopback_worker_watchdog_timer=uloop.timer(2000,function() {
+		loopback_worker_watchdog_timer=null;
+		let still_running=false;
+		for (let session_id in keys(loopback_endpoint_workers)) {
+			let entry=loopback_endpoint_workers[session_id];
+			if (!entry) continue;
+			let pid=int(entry.pid ?? 0);
+			/* A pending spawn has no PID yet; the deferred start timer owns it. */
+			if (pid <= 1) { still_running=true; continue; }
+			let cmdline=fs.readfile(`/proc/${pid}/cmdline`) ?? '';
+			/* Empty cmdline also covers a zombie awaiting reap.  Requiring the
+			 * exact session id prevents PID reuse from hiding a dead worker. */
+			if (!length(cmdline) || index(cmdline,session_id)<0) {
+				history('benchmark.endpoint-worker-watchdog',{sessionId:session_id,pid:pid});
+				loopback_endpoint_worker_exited(session_id,-999);
+			} else still_running=true;
+		}
+		if (still_running) schedule_loopback_worker_watchdog();
+	});
+}
+
 function loopback_endpoint_worker_spawn(session_id, entry) {
 	let process=uloop.process('/usr/sbin/performance-manager-loopback-endpoint',
 		[ session_id, core_instance_identity, `${run_pid()}` ], null, function(code) {
-			let entry=loopback_endpoint_workers[session_id], stop_requested=entry?.stopping===true;
-			delete loopback_endpoint_workers[session_id];
-			let current=json_read(benchmark_path(session_id),null);
-			if ((code != 0 || stop_requested) && current && index(['awaiting_control','candidate_applied'],current.state)>=0) {
-				let stopped=benchmark_stop(session_id);
-				if (stopped.ok) {
-					let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
-					if (task?.taskId==current.autonomyTaskId) {
-						if (task.status=='stopping' && autonomy_task_finalize_endpoint_stop_hook)
-							autonomy_task_finalize_endpoint_stop_hook(session_id);
-						else if (index(['paused','cancelled'],task.status)<0 && autonomy_session_sync_hook)
-							autonomy_session_sync_hook(session_id);
-					}
-				} else {
-					current.state='intervention_required';
-					current.result={validated:false,error:'endpoint-worker-exit-rollback-failed',rollback:'failed',detail:stopped.error ?? 'unknown'};
-					current.endpointStopRequested=true;
-					json_write(benchmark_path(session_id),current);
-					history('benchmark.endpoint-stop-intervention-required',{sessionId:session_id,error:stopped.error ?? 'unknown'});
-					let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
-					if (task?.taskId==current.autonomyTaskId && autonomy_task_save_hook) {
-						task.status='intervention_required'; task.stage='restore_and_verify';
-						task.summary='The local test worker stopped, but rollback could not be verified. The tuning lock remains held.';
-						task.blockers=[{code:'benchmark_rollback_intervention_required'}];
-						autonomy_task_save_hook(task);
-					}
-				}
-			}
+			loopback_endpoint_worker_exited(session_id,code);
 		});
 	if (!process) {
 		if (loopback_endpoint_workers[session_id] === entry) delete loopback_endpoint_workers[session_id];
@@ -4794,6 +4826,7 @@ function loopback_endpoint_worker_spawn(session_id, entry) {
 		return;
 	}
 	entry.process=process; entry.pid=process.pid; entry.pending=false;
+	schedule_loopback_worker_watchdog();
 }
 
 function loopback_endpoint_worker_start(session_id) {

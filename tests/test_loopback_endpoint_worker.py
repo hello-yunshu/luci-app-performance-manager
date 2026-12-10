@@ -131,6 +131,22 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
                      core.index("function loopback_endpoint_worker_start(")]
         self.assertIn("uloop.process(", spawn)
 
+    def test_core_watchdog_detects_worker_death_before_confirm_deadline(self):
+        core = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+        exited = core[core.index("function loopback_endpoint_worker_exited("):
+                      core.index("let loopback_worker_watchdog_timer")]
+        self.assertIn("if (!entry) return;", exited)
+        self.assertIn("delete loopback_endpoint_workers[session_id];", exited)
+        self.assertIn("benchmark_stop(session_id)", exited)
+        watchdog = core[core.index("function schedule_loopback_worker_watchdog("):
+                        core.index("function loopback_endpoint_worker_spawn(")]
+        self.assertIn("/proc/${pid}/cmdline", watchdog)
+        self.assertIn("index(cmdline,session_id)<0", watchdog)
+        self.assertIn("loopback_endpoint_worker_exited(session_id,-999)", watchdog)
+        self.assertLess(watchdog.index("uloop.timer(2000"), watchdog.index("still_running"))
+        self.assertIn("schedule_loopback_worker_watchdog();", core[core.index("entry.process=process"):
+                                                                    core.index("function loopback_endpoint_worker_start(")])
+
     def test_lightweight_resources_rpc_carries_core_identity(self):
         # `status` runs the full topology/Rill refresh (seconds on an emulated
         # host).  Worker guards only need identity, so the cheap RPC must expose
