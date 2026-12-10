@@ -1,0 +1,65 @@
+{
+ "schemaVersion": 1,
+ "runId": 48411719403,
+ "sourceCommit": "bb26ab86cde346de1b825099c94c9fca0c892d35",
+ "input": "12 real build-metadata.json + apk-verification.json extracted from run 48411719403 artifacts",
+ "gate": "scripts/aggregate_build_matrix_evidence.py",
+ "results": [
+  {
+   "case": "baseline-pass",
+   "exit": 0,
+   "rejected": false,
+   "detail": "}"
+  },
+  {
+   "case": "stale-expected-commit",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: same-commit evidence mismatch under /private/tmp/af966-negatives/stale-expected-commit/input/openwrt-24.10.8-armsr-armv8-aarch64_generic"
+  },
+  {
+   "case": "cross-sha-splice",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: same-commit evidence mismatch under /private/tmp/af966-negatives/cross-sha-splice/input/openwrt-25.12.6-x86-64-x86_64"
+  },
+  {
+   "case": "duplicate-target",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: expected 12 target metadata and verification files, found 13 and 13"
+  },
+  {
+   "case": "missing-target",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: expected 12 target metadata and verification files, found 11 and 11"
+  },
+  {
+   "case": "wrong-architecture",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: SDK target identity mismatch for 24.10.8:x86_64:ipk: 'ipq40xx/generic'"
+  },
+  {
+   "case": "missing-package",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: performance-manager is not verified for x86_64"
+  },
+  {
+   "case": "wrong-hash",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: performance-manager SHA mismatch for x86_64"
+  },
+  {
+   "case": "dirty-source",
+   "exit": 1,
+   "rejected": true,
+   "detail": "RuntimeError: dirty source tree cannot qualify exact release evidence under /private/tmp/af966-negatives/dirty-source/input/openwrt-24.10.8-armsr-armv8-aarch64_generic"
+  }
+ ],
+ "allNegativesRejected": true,
+ "baselinePassed": true
+}

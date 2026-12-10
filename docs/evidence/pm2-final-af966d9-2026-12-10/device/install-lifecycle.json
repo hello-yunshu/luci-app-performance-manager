@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 1,
+ "commit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+ "workflowRunId": 48393876577,
+ "packages": {
+  "allInOne25X86Apk": "5a062b4b937394588a2d242086cf5a08cee04a5164382f8bd950f0140655fbf6",
+  "allInOne24X86Ipk": "751608e7f89fecec78e8489e81f18839cb0d58eebd7e12870c79c0f08824ef2f",
+  "allInOne24Aarch64Ipk": "42941f88f155eaf06a1685a6d347ec2726c0325e9b74298cc1b22c3c4dbe54fc"
+ },
+ "installedPayload": {
+  "coreUcodeSha256": "679054bd2dee84c5b7cb283dddca41b8fd8bd71e48f7a34b1e234f9fe99a217e",
+  "matchesSourceTree": true
+ },
+ "devices": [
+  {
+   "id": "pm32",
+   "release": "OpenWrt 25.12.6 x86_64 apk",
+   "operation": "apk del unified then apk add --allow-untrusted official af966d9 AIO; recovered manual /tmp Core instance by SIGKILL before procd restart",
+   "result": "PASS",
+   "evidence": {
+    "corePid": 18900,
+    "statusSeconds": 4.1,
+    "autonomyTaskSeconds": 0.11,
+    "diagnostics": {
+     "rc": 0,
+     "seconds": 12.37,
+     "bytes": 605617
+    },
+    "locksAfter": [],
+    "uciConfigPreserved": true
+   }
+  },
+  {
+   "id": "pm33",
+   "release": "OpenWrt 24.10.8 x86_64 opkg",
+   "operation": "opkg remove unified (conffile preserved), opkg install official af966d9 IPK",
+   "result": "PASS",
+   "evidence": {
+    "corePid": 21097,
+    "diagnostics": {
+     "rc": 0,
+     "seconds": 10.31,
+     "bytes": 49498
+    },
+    "locksAfter": [],
+    "configPreserved": true,
+    "newDefaultAt": "/etc/config/performance-manager-opkg"
+   }
+  },
+  {
+   "id": "pm35",
+   "release": "OpenWrt 24.10.8 armsr/armv8 aarch64_generic opkg QEMU",
+   "operation": "opkg remove unified, install official af966d9 aarch64 IPK",
+   "result": "PASS",
+   "evidence": {
+    "corePid": 26477,
+    "diagnostics": {
+     "rc": 0,
+     "seconds": 58,
+     "bytes": 48438
+    },
+    "locksAfter": []
+   }
+  },
+  {
+   "id": "pm33-prerm-postinst-failure-injection",
+   "release": "OpenWrt 24.10.8 x86_64 opkg",
+   "operation": "stop Core, chmod 644 /etc/init.d/performance-manager so default_prerm cannot execute init stop/start, attempt opkg remove; restore init; attempt reinstall; then normal remove/reinstall",
+   "result": "PASS",
+   "evidence": {
+    "failedRemoveRc": 255,
+    "packageNotRemoved": true,
+    "filesPreserved": true,
+    "error": "prerm script returned status 1; opkg refused removal without force-remove",
+    "recovery": "init restored; normal opkg remove rc=0 (config preserved, runtime/manager kept), official package reinstall rc=0",
+    "finalCorePid": 32590,
+    "uciSha256": "31fe98b5646dfdbc844881ce9c881ac9de888c394d08b49b0cad04f73d860b10",
+    "locks": []
+   },
+   "note": "The earlier force-reinstall attempt still returned rc=0 because PKG_UPGRADE=1 skips custom prerm cleanup; that is expected upgrade behavior, not a failed-removal test. The valid failed-removal injection was a stopped daemon plus non-executable init during opkg remove."
+  }
+ ],
+ "constraintsObserved": "No --force-overwrite, --force-depends or --no-scripts used in these installs. Same-version APK required remove first because apk does not reinstall identical version. A stale manually launched /tmp/pm-fast.uc instance initially held ubus ownership and caused procd publish failures; it was killed, after which the normal init service started. This was test-harness residue, not a package defect.",
+ "notYetRedoneOnAf966d9": [
+  "booted second independent Runtime/Manager consumer",
+  "full upgrade/downgrade matrix on this exact payload"
+ ]
+}

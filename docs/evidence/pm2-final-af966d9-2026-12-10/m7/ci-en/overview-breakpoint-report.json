@@ -1,0 +1,3126 @@
+{
+  "schemaVersion": 1,
+  "sha": "bb26ab86cde346de1b825099c94c9fca0c892d35",
+  "language": "en",
+  "themeSet": "all",
+  "themes": [
+    "bootstrap-default-light",
+    "bootstrap-default-dark",
+    "bootstrap-light",
+    "bootstrap-dark",
+    "aurora-light",
+    "aurora-dark"
+  ],
+  "playwrightVersion": "1.55.0",
+  "method": "Real LuCI Overview screenshots at 431/432/433px and 1023/1024/1025px, adjacent to the 27rem and 64rem summary-card grid breakpoints; selected theme set: all.",
+  "widths": [
+    431,
+    432,
+    433,
+    1023,
+    1024,
+    1025
+  ],
+  "rowsPerTheme": 6,
+  "expectedRows": 36,
+  "rows": [
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 431,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 432,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 433,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1023,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1024,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-light",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "bootstrap-default-light-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1025,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 431,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 432,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 433,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1023,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1024,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-default-dark",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "bootstrap-default-dark-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1025,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "bootstrap-light-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 431,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "bootstrap-light-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 432,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "bootstrap-light-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 433,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "bootstrap-light-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1023,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "bootstrap-light-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1024,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-light",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "bootstrap-light-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1025,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "bootstrap-dark-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 421,
+            "scrollWidth": 421,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 431,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "bootstrap-dark-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 432,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "bootstrap-dark-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 205,
+            "scrollWidth": 205,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 433,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "bootstrap-dark-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 464,
+            "scrollWidth": 464,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1023,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "bootstrap-dark-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1024,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "bootstrap-dark",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "bootstrap-dark-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 225,
+            "scrollWidth": 225,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1025,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "aurora-light-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 421,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "aurora-light-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 422,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "aurora-light-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 423,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "aurora-light-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1013,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "aurora-light-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1014,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-light",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "aurora-light-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1015,
+        "darkMode": "false",
+        "expectedDarkMode": "false",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 431,
+      "height": 900,
+      "screenshot": "aurora-dark-431-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 1,
+        "expectedColumns": 1,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 371,
+            "scrollWidth": 371,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 421,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 432,
+      "height": 900,
+      "screenshot": "aurora-dark-432-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 166,
+            "scrollWidth": 166,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 422,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 433,
+      "height": 900,
+      "screenshot": "aurora-dark-433-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 167,
+            "scrollWidth": 167,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 423,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 1023,
+      "height": 900,
+      "screenshot": "aurora-dark-1023-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 2,
+        "expectedColumns": 2,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 420,
+            "scrollWidth": 420,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1013,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 1024,
+      "height": 900,
+      "screenshot": "aurora-dark-1024-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 182,
+            "scrollWidth": 182,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1014,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    },
+    {
+      "theme": "aurora-dark",
+      "language": "en",
+      "width": 1025,
+      "height": 900,
+      "screenshot": "aurora-dark-1025-overview-breakpoint.png",
+      "result": "PASS",
+      "failures": [],
+      "metrics": {
+        "columns": 4,
+        "expectedColumns": 4,
+        "cardCount": 4,
+        "labels": [
+          {
+            "text": "Recommended tools missing",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "System profile",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Passed",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Health guard",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Smart Approval",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Automation mode",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Not provisioned",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          },
+          {
+            "text": "Rill runtime",
+            "width": 183,
+            "scrollWidth": 183,
+            "overflowWrap": "normal",
+            "wordBreak": "normal"
+          }
+        ],
+        "dependencySectionExpected": true,
+        "dependencySectionPresent": true,
+        "missingPackagesVisible": true,
+        "missingCommandsVisible": true,
+        "recommendedToolsStateExpected": true,
+        "recommendedToolsStateVisible": true,
+        "dependencyOverflow": false,
+        "horizontalOverflow": false,
+        "scrollWidth": 1015,
+        "darkMode": "true",
+        "expectedDarkMode": "true",
+        "themeLoaded": true,
+        "pluginCssLoaded": true
+      },
+      "browserErrors": []
+    }
+  ],
+  "errors": [],
+  "browserVersion": "158.0.8127.88"
+}

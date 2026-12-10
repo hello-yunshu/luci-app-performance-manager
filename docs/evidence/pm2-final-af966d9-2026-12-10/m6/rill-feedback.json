@@ -1,0 +1,25 @@
+{
+	"feedback": [
+		{
+			"event": "rill.outcome.accepted",
+			"data": {
+				"actionId": "network.busy_poll@target=c89df72b|path=867afd4b",
+				"goal": "throughput",
+				"reward": -0.00037374804385695,
+				"measurementQuality": "controlled_ab",
+				"accepted": true
+			}
+		},
+		{
+			"event": "rill.outcome.accepted",
+			"data": {
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"goal": "throughput",
+				"reward": 8.9227776866179003e-05,
+				"measurementQuality": "controlled_ab",
+				"accepted": true
+			}
+		}
+	],
+	"limit": 5
+}

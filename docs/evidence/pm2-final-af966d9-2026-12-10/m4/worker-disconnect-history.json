@@ -1,0 +1,1790 @@
+{
+	"history": [
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88445100,
+			"event": "benchmark.candidate_applied",
+			"data": {
+				"sessionId": "bench-f8869cac-88394600",
+				"actionId": "network.buffers",
+				"transactionId": "tx-f8869cac-88443130-5"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88457760,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-88443130-5",
+				"state": "rolled_back",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "manual",
+				"rillDecision": null,
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 88443510,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1411960,
+						"load1": 0.62,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 17688226,
+							"idle": 16917763,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"benchmarkSessionId": "bench-f8869cac-88394600"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "rollback_after_benchmark",
+				"requiresCommitConfirm": true,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "pending",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "benchmark-failed:core-restart-orphaned-benchmark",
+					"benchmarkSessionId": "bench-f8869cac-88394600"
+				},
+				"updatedMonotonicMs": 88457590
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88538160,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49263,
+				"summary": {
+					"sessionId": "bench-f8869cac-88512500",
+					"state": "awaiting_control",
+					"autonomyTaskId": "task-00000000-86345070",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88571450,
+			"event": "benchmark.stopped",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49403,
+				"summary": {
+					"sessionId": "bench-f8869cac-88512500",
+					"state": "stopped",
+					"autonomyTaskId": "task-00000000-86345070",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 166326830,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 48614,
+				"summary": {
+					"sessionId": "bench-f8869cac-166312530",
+					"state": "awaiting_control",
+					"actionId": "network.buffers",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"executionSource": "manual",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.core.rmem_max",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 166355750,
+			"event": "benchmark.authorization-abort",
+			"data": {
+				"sessionId": "bench-f8869cac-166312530",
+				"state": "cancelled",
+				"rollback": "restored",
+				"reason": "authorization-revoked"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169447280,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 48611,
+				"summary": {
+					"sessionId": "bench-f8869cac-169433300",
+					"state": "awaiting_control",
+					"actionId": "network.buffers",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"executionSource": "manual",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.core.rmem_max",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "balanced",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169489380,
+			"event": "benchmark.candidate_applied",
+			"data": {
+				"sessionId": "bench-f8869cac-169433300",
+				"actionId": "network.buffers",
+				"transactionId": "tx-f8869cac-169487190-1"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169519790,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-169487190-1",
+				"state": "rolled_back",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "manual",
+				"rillDecision": null,
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 169487670,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1408800,
+						"load1": 0.63,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 33896890,
+							"idle": 32627535,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"benchmarkSessionId": "bench-f8869cac-169433300"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "rollback_after_benchmark",
+				"requiresCommitConfirm": true,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "pending",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "benchmark-complete",
+					"benchmarkSessionId": "bench-f8869cac-169433300"
+				},
+				"updatedMonotonicMs": 169519660
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169525820,
+			"event": "benchmark.completed",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 73447,
+				"summary": {
+					"sessionId": "bench-f8869cac-169433300",
+					"state": "completed",
+					"actionId": "network.buffers",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"executionSource": "manual",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.core.rmem_max",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "balanced",
+					"measurementClass": "controlled_ab",
+					"transactionId": "tx-f8869cac-169487190-1"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169544560,
+			"event": "verified-plan.created",
+			"data": {
+				"planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+				"actionId": "network.buffers",
+				"evidenceSessionId": "bench-f8869cac-169433300"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169551730,
+			"event": "verified-plan.approve",
+			"data": {
+				"planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+				"contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+				"authorizationRevision": 123
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169567170,
+			"event": "transaction.commit",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-169564980-2",
+				"state": "committed",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "verified-plan",
+				"rillDecision": null,
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 169565440,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1407912,
+						"load1": 0.70999999999999996,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 33912444,
+							"idle": 32637977,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"verifiedPlanId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "verified_policy_lease",
+				"requiresCommitConfirm": false,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "confirmed"
+				},
+				"result": {
+					"verifiedPlanId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+					"contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+				},
+				"updatedMonotonicMs": 169567010
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169567720,
+			"event": "verified-plan.applied",
+			"data": {
+				"planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+				"transactionId": "tx-f8869cac-169564980-2",
+				"contentDigest": "59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169577030,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-169564980-2",
+				"state": "rolled_back",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "verified-plan",
+				"rillDecision": null,
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 169565440,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1407912,
+						"load1": 0.70999999999999996,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 33912444,
+							"idle": 32637977,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"verifiedPlanId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "verified_policy_lease",
+				"requiresCommitConfirm": false,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "confirmed",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "verified-plan-user-restore",
+					"benchmarkSessionId": null
+				},
+				"updatedMonotonicMs": 169576850
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169577540,
+			"event": "verified-plan.restored",
+			"data": {
+				"planId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf",
+				"transactionId": "tx-f8869cac-169564980-2",
+				"rollback": "verified"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169672720,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 48615,
+				"summary": {
+					"sessionId": "bench-f8869cac-169658790",
+					"state": "awaiting_control",
+					"actionId": "network.buffers",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"executionSource": "manual",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.core.rmem_max",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169709610,
+			"event": "benchmark.candidate_applied",
+			"data": {
+				"sessionId": "bench-f8869cac-169658790",
+				"actionId": "network.buffers",
+				"transactionId": "tx-f8869cac-169707210-3"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169721570,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-169707210-3",
+				"state": "rolled_back",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "manual",
+				"rillDecision": null,
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 169707660,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1404696,
+						"load1": 0.79000000000000004,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 33940892,
+							"idle": 32654548,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"benchmarkSessionId": "bench-f8869cac-169658790"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "rollback_after_benchmark",
+				"requiresCommitConfirm": true,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "pending",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "benchmark-failed:core-restart-orphaned-benchmark",
+					"benchmarkSessionId": "bench-f8869cac-169658790"
+				},
+				"updatedMonotonicMs": 169721400
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169803110,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49273,
+				"summary": {
+					"sessionId": "bench-f8869cac-169778130",
+					"state": "awaiting_control",
+					"autonomyTaskId": "task-00000000-166954330",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169836160,
+			"event": "benchmark.stopped",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49414,
+				"summary": {
+					"sessionId": "bench-f8869cac-169778130",
+					"state": "stopped",
+					"autonomyTaskId": "task-00000000-166954330",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170733330,
+			"event": "ownership.cleanup",
+			"data": {
+				"ok": true,
+				"reason": "package-remove",
+				"activeTransactions": [
+					
+				],
+				"policies": [
+					
+				],
+				"remainingLocks": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170894680,
+			"event": "ownership.cleanup",
+			"data": {
+				"ok": true,
+				"reason": "package-remove",
+				"activeTransactions": [
+					
+				],
+				"policies": [
+					
+				],
+				"remainingLocks": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 172042240,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49273,
+				"summary": {
+					"sessionId": "bench-f8869cac-172015250",
+					"state": "awaiting_control",
+					"autonomyTaskId": "task-00000000-166954330",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 172087130,
+			"event": "benchmark.endpoint-claimed",
+			"data": {
+				"sessionId": "bench-f8869cac-172015250",
+				"taskId": "task-00000000-166954330",
+				"phase": "control",
+				"grantId": "grant-00000000-131",
+				"expiresMonotonicMs": 172139100
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 172117620,
+			"event": "benchmark.stopped",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49414,
+				"summary": {
+					"sessionId": "bench-f8869cac-172015250",
+					"state": "stopped",
+					"autonomyTaskId": "task-00000000-166954330",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176680350,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49285,
+				"summary": {
+					"sessionId": "bench-f8869cac-176675170",
+					"state": "awaiting_control",
+					"autonomyTaskId": "task-00000000-176672860",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176683680,
+			"event": "benchmark.endpoint-claimed",
+			"data": {
+				"sessionId": "bench-f8869cac-176675170",
+				"taskId": "task-00000000-176672860",
+				"phase": "control",
+				"grantId": "grant-00000000-133",
+				"expiresMonotonicMs": 176743540
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176697440,
+			"event": "benchmark.endpoint-evidence-submitted",
+			"data": {
+				"sessionId": "bench-f8869cac-176675170",
+				"taskId": "task-00000000-176672860",
+				"phase": "control",
+				"grantId": "grant-00000000-133"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176701710,
+			"event": "benchmark.candidate_applied",
+			"data": {
+				"sessionId": "bench-f8869cac-176675170",
+				"actionId": "tcp.cc",
+				"transactionId": "tx-f8869cac-176699590-1"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176702510,
+			"event": "benchmark.endpoint-claimed",
+			"data": {
+				"sessionId": "bench-f8869cac-176675170",
+				"taskId": "task-00000000-176672860",
+				"phase": "candidate",
+				"grantId": "grant-00000000-133",
+				"expiresMonotonicMs": 176762380
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176716010,
+			"event": "benchmark.endpoint-evidence-submitted",
+			"data": {
+				"sessionId": "bench-f8869cac-176675170",
+				"taskId": "task-00000000-176672860",
+				"phase": "candidate",
+				"grantId": "grant-00000000-133"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176717990,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-176699590-1",
+				"state": "rolled_back",
+				"actionId": "tcp.cc",
+				"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"businessActionId": "tcp.cc",
+				"executionSource": "benchmark-rill",
+				"rillDecision": {
+					"schemaVersion": 2,
+					"decisionId": "obs-176667850",
+					"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=throughput",
+					"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"businessActionId": "tcp.cc",
+					"goal": "throughput",
+					"modelGeneration": 2,
+					"topologyGeneration": 1,
+					"selectorMode": "assisted",
+					"advisory": true,
+					"confidence": 0.5,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"atMs": 176671510,
+					"executionAuthority": "benchmark",
+					"ownerType": "benchmark",
+					"ownerId": "bench-f8869cac-176675170"
+				},
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.ipv4.tcp_congestion_control",
+						"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+						"before": "bbr",
+						"candidate": "cubic"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 176699930,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1397704,
+						"load1": 0.48999999999999999,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 35339327,
+							"idle": 33864497,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.ipv4.tcp_congestion_control",
+						"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+						"before": "bbr",
+						"candidate": "cubic"
+					},
+					"candidate": "cubic",
+					"benchmarkSessionId": "bench-f8869cac-176675170"
+				},
+				"requiredLocks": [
+					"sysctl:net.ipv4.tcp_congestion_control"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "rollback_after_benchmark",
+				"requiresCommitConfirm": true,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "pending",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "benchmark-complete",
+					"benchmarkSessionId": "bench-f8869cac-176675170"
+				},
+				"updatedMonotonicMs": 176717860
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176719290,
+			"event": "benchmark.completed",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 65862,
+				"summary": {
+					"sessionId": "bench-f8869cac-176675170",
+					"state": "completed",
+					"autonomyTaskId": "task-00000000-176672860",
+					"actionId": "tcp.cc",
+					"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.ipv4.tcp_congestion_control",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "throughput",
+					"measurementClass": "controlled_ab",
+					"transactionId": "tx-f8869cac-176699590-1"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176962710,
+			"event": "benchmark.started",
+			"data": {
+				"truncated": true,
+				"encodedBytes": 49317,
+				"summary": {
+					"sessionId": "bench-f8869cac-176957040",
+					"state": "awaiting_control",
+					"autonomyTaskId": "task-00000000-176954370",
+					"actionId": "network.buffers",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"executionSource": "autonomy",
+					"evaluationSemantics": "local",
+					"authorizationTargetRef": "sysctl:net.core.rmem_max",
+					"evaluationPath": "path:local-endpoint",
+					"capabilityHash": "fnv1a32:4c405fe8",
+					"routeIdentity": "route-v3:7fa903c9",
+					"integrationFingerprint": "integ-v1:dc92dc4e",
+					"deviceProfile": "recommended",
+					"goal": "balanced",
+					"measurementClass": "controlled_ab"
+				}
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176965930,
+			"event": "benchmark.endpoint-claimed",
+			"data": {
+				"sessionId": "bench-f8869cac-176957040",
+				"taskId": "task-00000000-176954370",
+				"phase": "control",
+				"grantId": "grant-00000000-141",
+				"expiresMonotonicMs": 177025800
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176979470,
+			"event": "benchmark.endpoint-evidence-submitted",
+			"data": {
+				"sessionId": "bench-f8869cac-176957040",
+				"taskId": "task-00000000-176954370",
+				"phase": "control",
+				"grantId": "grant-00000000-141"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176984050,
+			"event": "benchmark.candidate_applied",
+			"data": {
+				"sessionId": "bench-f8869cac-176957040",
+				"actionId": "network.buffers",
+				"transactionId": "tx-f8869cac-176981750-1"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176984860,
+			"event": "benchmark.endpoint-claimed",
+			"data": {
+				"sessionId": "bench-f8869cac-176957040",
+				"taskId": "task-00000000-176954370",
+				"phase": "candidate",
+				"grantId": "grant-00000000-141",
+				"expiresMonotonicMs": 177044730
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 177104380,
+			"event": "transaction.rollback",
+			"data": {
+				"schemaVersion": 2,
+				"transactionId": "tx-f8869cac-176981750-1",
+				"state": "rolled_back",
+				"actionId": "network.buffers",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"executionSource": "benchmark-rill",
+				"rillDecision": {
+					"schemaVersion": 2,
+					"decisionId": "obs-176950000",
+					"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=balanced",
+					"actionId": "network.buffers@target=c89df72b|path=867afd4b",
+					"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+					"businessActionId": "network.buffers",
+					"goal": "balanced",
+					"modelGeneration": 2,
+					"topologyGeneration": 1,
+					"selectorMode": "assisted",
+					"advisory": true,
+					"confidence": 0.5,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"atMs": 176953600,
+					"executionAuthority": "benchmark",
+					"ownerType": "benchmark",
+					"ownerId": "bench-f8869cac-176957040"
+				},
+				"applyScope": "system",
+				"applyTarget": "system:kernel",
+				"evaluationPaths": [
+					"path:local-endpoint"
+				],
+				"owner": "performance_manager",
+				"topologyGeneration": 1,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"before": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"health": {
+						"schemaVersion": 2,
+						"capturedMonotonicMs": 176982230,
+						"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+						"lan": true,
+						"wan": true,
+						"dns": true,
+						"ipv4": true,
+						"ipv6": false,
+						"proxy": null,
+						"vpn": null,
+						"route": true,
+						"evaluationPath": "path:local-endpoint",
+						"memAvailableKiB": 1395992,
+						"load1": 0.64000000000000001,
+						"cpu": {
+							"stealPct": 0,
+							"busyPct": 0,
+							"total": 35395789,
+							"idle": 33911267,
+							"count": 2
+						},
+						"recentOom": false,
+						"stateStorageWritable": true,
+						"persistentStorageWritable": true,
+						"thermal": {
+							"available": false,
+							"maxMilliCelsius": null,
+							"throttleCount": 0
+						}
+					}
+				},
+				"applied": {
+					"benchmark": {
+						"ok": true,
+						"kind": "sysctl",
+						"resource": "sysctl:net.core.rmem_max",
+						"path": "/proc/sys/net/core/rmem_max",
+						"before": "212992",
+						"candidate": "4194304"
+					},
+					"candidate": "4194304",
+					"benchmarkSessionId": "bench-f8869cac-176957040"
+				},
+				"requiredLocks": [
+					"sysctl:net.core.rmem_max"
+				],
+				"deadlineMonotonicMs": null,
+				"commitPolicy": "rollback_after_benchmark",
+				"requiresCommitConfirm": true,
+				"pendingMarker": null,
+				"verification": {
+					"readBack": "pass",
+					"healthRegression": "none",
+					"commitConfirm": "pending",
+					"rollbackReadBack": "pass"
+				},
+				"result": {
+					"reason": "confirm-timeout",
+					"benchmarkSessionId": "bench-f8869cac-176957040"
+				},
+				"updatedMonotonicMs": 177103940
+			}
+		}
+	],
+	"runtimeHistory": [
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 86543100,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-86503220",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-86517930",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 86597120,
+			"event": "rill.binding.reservation-released",
+			"data": {
+				"decisionId": "obs-86503220",
+				"ownerId": "bench-f8869cac-86517930",
+				"reason": "benchmark-stopped-before-mutation"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 86721590,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-86682510",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-86697430",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 86772990,
+			"event": "rill.binding.reservation-released",
+			"data": {
+				"decisionId": "obs-86682510",
+				"ownerId": "bench-f8869cac-86697430",
+				"reason": "benchmark-stopped-before-mutation"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 87149170,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88476520,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:d97a25a7",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88537820,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-88497990",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-88512500",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88571270,
+			"event": "rill.binding.reservation-released",
+			"data": {
+				"decisionId": "obs-88497990",
+				"ownerId": "bench-f8869cac-88512500",
+				"reason": "benchmark-stopped-before-mutation"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 88751410,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 89207790,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 89494390,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 89527300,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 89598330,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 89725580,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 90263380,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:d97a25a7",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 90292540,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 90346540,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 90419390,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 166201340,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169740900,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:d97a25a7",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169802810,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-169762720",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-169778130",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 169835980,
+			"event": "rill.binding.reservation-released",
+			"data": {
+				"decisionId": "obs-169762720",
+				"ownerId": "bench-f8869cac-169778130",
+				"reason": "benchmark-stopped-before-mutation"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170734220,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170740770,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170895410,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:e99212a6",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 170903380,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 172041490,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-171996540",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-172015250",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 172117430,
+			"event": "rill.binding.reservation-released",
+			"data": {
+				"decisionId": "obs-171996540",
+				"ownerId": "bench-f8869cac-172015250",
+				"reason": "benchmark-stopped-before-mutation"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 173588020,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:d97a25a7",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 173984590,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 174532470,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 174619720,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 174997300,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:d97a25a7",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 175028090,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176526420,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176679970,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-176667850",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-176675170",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176720070,
+			"event": "rill.outcome.accepted",
+			"data": {
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"decisionId": "obs-176667850",
+				"goal": "throughput",
+				"reward": 8.9227776866179003e-05,
+				"accepted": true,
+				"measurementQuality": "controlled_ab",
+				"measurementClass": "controlled_ab"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176927220,
+			"event": "topology.refresh",
+			"data": {
+				"reason": "boot",
+				"changed": false,
+				"topologySignature": "topology-v2:503bc19c",
+				"topologyGeneration": 1,
+				"replay": [
+					
+				]
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 176962320,
+			"event": "rill.binding.reserved",
+			"data": {
+				"decisionId": "obs-176950000",
+				"actionId": "network.buffers@target=c89df72b|path=867afd4b",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-176957040",
+				"executionAuthority": "benchmark"
+			}
+		},
+		{
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"monotonicMs": 177104260,
+			"event": "rill.execution.terminal",
+			"data": {
+				"decisionId": "obs-176950000",
+				"ownerId": "bench-f8869cac-176957040",
+				"state": "retired-restored-after-failure",
+				"reason": "transaction-rollback-complete"
+			}
+		}
+	],
+	"limit": 40,
+	"clamped": false
+}

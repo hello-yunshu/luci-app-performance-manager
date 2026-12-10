@@ -1,0 +1,118 @@
+{
+ "steps": [
+  {
+   "name": "overview",
+   "value": {
+    "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/overview",
+    "h1": "Performance Manager",
+    "auth": [
+     "approval",
+     "autopilot",
+     "pause",
+     "revoke"
+    ],
+    "text": "Overview\nSmart optimization\nHistory and rollback\nSettings\nPerformance Manager\nPerformance Manager is running\n\nReview safeguards and system information below.\n\nAuthorization\nAUTHORIZATION IS ACTIVE\nAutomation mode\nSmart Approval\n\nAuthorization applies only to the scopes and targets listed below. You can pause or revoke it at any time.\n\nSmart Approval\n\nSmart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.\n\n Allow active LAN-to-WAN tests when a verified endpoint is available.Enable Smart Approval\nSmart Autopilot\nPause authorizationRevoke authorization\nRecommended tools missing\nBackground optimization task\nBLOCKED\n\nAn additional task requirement is not met.\n\nPauseRecheckCancel task\nMeasurement endpoints\n\nPair a LAN client or WAN server by verifying the key created on that endpoint. This only registers identity; active tests still require separate authorization.\n\nEndpoint role\nLAN client\nWAN server\nCreate temporary pairing ticket\n\nOn the endpoint, run the Companion pairing command with this ticket and selected role. Paste its proof token below; the endpoint fingerprint will be shown before you confirm.\n\nVerify endpoint proof\n\nWAN server — Revoked\n\nWAN target: 192.168.3.223:5202\n\nFingerprint: 64b6834d70822f8c8cb3ff58ec4f64f93b002e6970803ddab9062ba96e095c56\n\nLAN client — Revoked\n\nFingerprint: a45d7cd64c"
+   }
+  },
+  {
+   "name": "revoke_clicked",
+   "value": {
+    "authText": "Authorization"
+   }
+  },
+  {
+   "name": "approval_clicked",
+   "value": {
+    "buttons": []
+   }
+  },
+  {
+   "name": "optimize",
+   "value": {
+    "chars": 289,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nSmart optimization\n\nReview supported actions. Performance Manager checks safety before applying changes.\n\nOptimization recommendations\n\nLoading...\n\n云云舒\n · \nPerformance Manager\n · \nv1.1.2-r38\nProject\n · \nGitHub\n · \n@云云舒",
+    "approveButtons": 0
+   }
+  },
+  {
+   "name": "history",
+   "value": {
+    "chars": 3477,
+    "restoreButtons": 0,
+    "transactionDetails": 31,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nHistory and rollback\n\nReview pending confirmations, rollbacks and runtime events.\n\nRefresh history\nChange transaction\nAction\nSocket buffer limits\nState\nRolled back\nTarget\nSystem kernel\nTransaction details\nChange transaction\nAction\nSocket buffer limits\nState\nRolled back\nTarget\nSystem kernel\nTransaction details\nChange transaction\nAction\nSocket buffer limits\nState\nRolled back\nTarget\nSystem kernel\nTransaction details\nChange transaction\nAction\nSocket buffer limits\nState\nRolled back\nTarget\nSystem kernel\nTransaction details\nChange transaction\nAction\nSocket buffer limits\nState\nRolled back\nTarget\nSystem kernel\nTransaction details\nChange transa"
+   }
+  },
+  {
+   "name": "settings_goal_roundtrip",
+   "value": {
+    "before": "throughput",
+    "saved": "latency",
+    "notifications": [
+     "Settings saved and applied.\n\nDismiss",
+     "The signed Runtime package feed is not configured"
+    ]
+   }
+  },
+  {
+   "name": "benchmark",
+   "value": {
+    "chars": 1119,
+    "actionSelect": 3,
+    "startButtons": 1,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nPerformance test\n\nRun one test at a time. Controlled A/B tests check system health and restore the original settings.\n\nTest setup and progress\nBenchmark action\nKernel receive backlog · Forwarding path\nKernel polling budget · Forwarding path\nSocket buffer limits · Local path\nSocket busy polling · Local path\nNIC transmit queue length · Forwarding path\nNIC interrupt coalescing · Forwarding path\nTCP congestion control · Local path\nSoftware flow offloading · Forwarding path\nE"
+   }
+  },
+  {
+   "name": "deep_link optimize/expert/capabilities",
+   "value": {
+    "status": 200,
+    "chars": 1256,
+    "loading": false,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nCapabilities\n\nReview capabilities detected on this device.\n\nNative packet steering\nAVAILABLE\n\nBuilt-in OpenWrt pack"
+   }
+  },
+  {
+   "name": "deep_link optimize/expert/rill",
+   "value": {
+    "status": 200,
+    "chars": 599,
+    "loading": false,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nRill decisions\n\nRill ranks eligible actions. Performance Manager checks safety and applies changes.\n\nSmart policy\n\n"
+   }
+  },
+  {
+   "name": "deep_link optimize/expert/advanced",
+   "value": {
+    "status": 200,
+    "chars": 138,
+    "loading": true,
+    "sample": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nLoading view…"
+   }
+  },
+  {
+   "name": "narrow_320",
+   "value": {
+    "overflow": {
+     "scrollWidth": 472,
+     "clientWidth": 320
+    },
+    "focus": {
+     "tag": "A",
+     "text": "Status",
+     "outline": "solid 2px",
+     "boxShadow": "none"
+    }
+   }
+  },
+  {
+   "name": "errors",
+   "value": [
+    "PAGEERROR RPC call to uci/get failed with error -32002: Access denied\n  at ClassConstructor.handleCallReply (http://127.0.0.1:18080/luci-static/resources/rpc.js?v=26.288.56989~75a306d-1796848360:11:3)"
+   ]
+  }
+ ],
+ "errors": [
+  "PAGEERROR RPC call to uci/get failed with error -32002: Access denied\n  at ClassConstructor.handleCallReply (http://127.0.0.1:18080/luci-static/resources/rpc.js?v=26.288.56989~75a306d-1796848360:11:3)"
+ ]
+}

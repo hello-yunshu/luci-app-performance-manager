@@ -1,6 +1,8 @@
-# PM 2.0 Autonomy LuCI — 最终完成报告（2026-12-09）
+# PM 2.0 Autonomy LuCI — 最终完成报告（2026-12-09；2026-12-10 更新）
 
-## 1. 结论
+> **2026-12-10 状态更新（最新，替代此前 b5 摘要）：** 产品 Core 已前进到 `af966d9d95374ee778937e16884e2be63c6c8d70`（request-id 线性校验，LuCI task RPC 5.4s→0.11s），其上有测试/CI-only 提交至 `bb26ab86cde346de1b825099c94c9fca0c892d35`。新证据根：`docs/evidence/pm2-final-af966d9-2026-12-10/`。12 目标 run `48411719403` 12/12 + 独立聚合 PASS + 8 类负例；UI run `48411719439` 双语全矩阵 0 error；pm32/pm33/pm35 正式包安装与 diagnostics PASS；M1 授权生命周期、M4 worker SIGKILL 后事务回滚、M5 正向 plan create/approve/apply/restore、M6 decision/feedback/outage、M9 应用态 Core SIGKILL、prerm 失败注入均已实测。**仍未完成：** 50 包全量本地 provenance 重算、12h soak（运行中）、完整浏览器 plan 批准/恢复、LAN→WAN 自主 broker/worker、活动负载资源测试、booted 第二 consumer、物理 NIC/人工全截图复核。Goal 仍未完成。下文第 1–7 节保留 8f5e65a 时点的原始记录，第 11 节保留 b5 历史。
+
+## 1. 结论（8f5e65a 时点）
 
 **Goal 未完成，不得宣称完成。** 当前最终产品源码为 `8f5e65a3520dabf7560fc347166057d9d3b198aa`（分支 `verify/bfc5a272-2026-12-07`），tracked tree clean。已完成的最终提交门禁包括：12 目标构建矩阵、独立聚合与负例、B01/B02/B07、正式 APK/IPK 安装与生命周期（含跨版本升级/降级、注入 prerm 失败恢复）、M7 中英文真实 LuCI 视觉矩阵。未完成项见第 6 节。
 

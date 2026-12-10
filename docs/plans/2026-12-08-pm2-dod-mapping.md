@@ -172,3 +172,23 @@ ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "cat /proc/sys/net/core/rmem_max
 | M5 / M9 历史证据 | **8f5e65a 实测，b5 待重跑** | 正向 Verified Plan、tcp.cc 负向、应用态崩溃恢复的 raw 证据在 `pm2-final-8f5e65a-2026-12-09/m5|m9`；b5 与该提交的产品代码差异仅 diagnostics 投影，但按“当前源码权威证据”规则，最终完成前仍需在 b5 包上重跑关键正向 apply/restore 与应用态崩溃 |
 | 待办 | — | b5 包重跑 M5 正向/负向与 M9 应用态崩溃；M4 worker 断开；pm35 新 aarch64 安装；split→unified APK、postinst 注入；等待并收集 12 h soak；B06 文档对账；更新最终报告 |
 | 最终结论 | **仍未完成** | b5 矩阵/provenance/负例、diagnostics 修复实测、并发与 Rill 不可用已闭合；但 b5 的 M5/M9 重跑、worker 故障、12 h soak、LAN→WAN 自主、物理 NIC/主题/人工仍未覆盖 |
+
+## 12. 2026-12-10 最新状态：af966d9 / bb26ab8（替代第 11 节作为当前审计）
+
+**身份：** 产品 Core `af966d9d95374ee778937e16884e2be63c6c8d70`；测试/CI-only tip `bb26ab86cde346de1b825099c94c9fca0c892d35`；canonical tree clean，空 diff SHA `e3b0c442…`。证据根 `docs/evidence/pm2-final-af966d9-2026-12-10/`。bb26ab8 不改变包 payload，x86 AIO/core 与 af966d9 构建逐字节一致。
+
+| 项 | 当前状态 | 证据 / 剩余缺口 |
+|---|---|---|
+| B01/B02/B07 | **PASS（沿用同版本/同构建契约）** | b01 真实 archive/feed 四 recipe、b02 三 staging 变体、b07 官方 RC SDK 元数据；本轮未改这些脚本/VERSION，仅增量核对 release consistency |
+| B03/B05 | **PASS（当前 tip）** | run `48411719403` 12/12；`build-matrix-aggregate-{metadata,verification}.json` PASS 12 targets；`ci-package-provenance.json` 12 artifacts/50 包本地 SHA256 全匹配；`matrix-negatives/summary.json` baseline + stale/cross-SHA/duplicate/missing/wrong-arch/missing-package/wrong-hash/dirty 全部拒绝 |
+| B04/M8 生命周期 | **PASS（现有设备/rootfs 范围）** | pm32 APK、pm33 IPK、pm35 aarch64 IPK 正常安装；pm33 stopped+init 不可执行时 prerm 失败 rc=255 且拒绝删除，恢复后正常 remove/reinstall，UCI 保留；APK 独立 consumer rootfs 共享 Runtime 安装/移除后 Runtime+consumer 保留。**缺**：booted 第二 consumer/Manager RPC、完整同 SHA 升降级与 split→unified 重跑 |
+| B06 | **PASS（机器对账）/ PARTIAL（全部散文）** | `b06/docs-consistency.json`：1.1.2、r38/r16、menu、README、release checklist、footer、zh PO 一致；`check_release_consistency.py` PASS。未逐句审计全部历史/专家文档 |
+| M1/A04 | **PASS（核心生命周期）** | `m1/authorization-lifecycle.json`：grant/CAS/idempotency/pause/resume/revoke/精确 target/错误 target 拒绝。重启/过期/并发撤权竞态仍以历史证据为主，当前提交未全部重跑 |
+| M4 | **PARTIAL** | 真实自主 decision→worker→control/candidate、feedback；worker SIGKILL 后 confirm-timeout 回滚/readback PASS。**缺口**：无即时断连检测；超时、context drift、撤权中途、取消中途、端点失联的完整矩阵未闭；LAN→WAN 自主未实现 |
+| M5/A03 | **PASS（loopback 生命周期，非性能普证）** | `m5/positive-balanced-network-buffers.json`：reward 0.04828、create/approve/apply/readback/restore、tx rolled_back/readback pass；多个负向 A/B 均如实拒绝。plan expiry/drift/monitor/rollback failure/并发未在本轮全部重跑 |
+| M6/A05 | **PARTIAL** | 真实 decision `obs-176667850`、feedback accepted、NO_OP、Runtime chmod 000 fail-closed。cold/warm/drift/重复反馈/长期 idle 未完整 |
+| M7/U01–U07 | **PASS（CI 视觉矩阵）+ PARTIAL（用户旅程）** | run `48411719439` en/zh_cn：visual 2460、benchmark-result 492、breakpoint 36，均 0 error；真实 pm32 浏览器 overview/授权/history/settings 保存/benchmark/capabilities/rill/advanced 深链与 diagnostics disclosure 可用。**缺**：浏览器内完整 plan approve/apply/restore、J03–J20 全旅程、键盘/屏幕阅读器系统验收、人工逐图复核、legacy benchmark 长等待复测 |
+| M9/资源 | **PARTIAL** | 应用态 Core SIGKILL 后安全回滚；12h idle soak 正在 pm33 运行（2026-12-09T23:04Z 起），先前 1994s 因生命周期测试中止并明确不计 PASS；活动负载/故障资源/日志增长未完成 |
+| LAN→WAN | **PARTIAL（配对+真实手动测量）/ BLOCKED（自主晋升）** | 既有 signed pairing + 19.74 Mbps 真实转发证据仍有效；当前 `benchmark_endpoint_capability` 不提供 paired-forwarding，缺少自动 endpoint broker/worker，故不能宣称自主 LAN→WAN A/B/Verified Plan |
+| 硬件/主题/人工 | **未覆盖** | 无物理 NIC/驱动/offload；pm32 仅 bootstrap，Aurora 在 CI 容器覆盖；未做人工全矩阵/无障碍复核 |
+| 最终结论 | **Goal 未完成** | 构建/包身份/负例/双语视觉/授权/主要事务链已显著推进，但上述 P0 故障矩阵、LAN→WAN 自主、完整用户旅程、soak 与硬件/人工缺口仍阻止 DoD |

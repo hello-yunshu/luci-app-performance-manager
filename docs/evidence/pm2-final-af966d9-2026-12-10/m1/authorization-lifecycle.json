@@ -1,0 +1,117 @@
+{
+ "schemaVersion": 1,
+ "scenario": "authorization lifecycle",
+ "port": "12244",
+ "target": "pm32 OpenWrt 25.12.6 x86_64 official af966d9 AIO",
+ "steps": [
+  {
+   "name": "baseline",
+   "value": {
+    "status": "active",
+    "revision": 133,
+    "grantId": "grant-00000000-133"
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "ok": true,
+    "error": null,
+    "revision": 134
+   }
+  },
+  {
+   "name": "grant_replay_same_key",
+   "value": {
+    "ok": true,
+    "idempotent": true,
+    "revision": 134
+   }
+  },
+  {
+   "name": "stale_revision_rejected",
+   "value": {
+    "ok": false,
+    "error": "stale-authorization-revision"
+   }
+  },
+  {
+   "name": "invalid_request_id_rejected",
+   "value": {
+    "ok": false,
+    "error": "invalid-idempotency-key"
+   }
+  },
+  {
+   "name": "pause",
+   "value": {
+    "ok": true,
+    "error": null,
+    "status": "paused",
+    "revision": 135
+   }
+  },
+  {
+   "name": "pause_replay",
+   "value": {
+    "ok": true,
+    "idempotent": true
+   }
+  },
+  {
+   "name": "resume",
+   "value": {
+    "ok": true,
+    "error": null,
+    "status": "active",
+    "revision": 136
+   }
+  },
+  {
+   "name": "autopilot_target_from_live_provider",
+   "value": {
+    "actionId": "network.buffers",
+    "targetRef": "sysctl:net.core.rmem_max",
+    "pathId": "path:local-endpoint"
+   }
+  },
+  {
+   "name": "autopilot_wrong_target_rejected",
+   "value": {
+    "ok": false,
+    "error": "invalid-authorization-target"
+   }
+  },
+  {
+   "name": "autopilot_exact_grant",
+   "value": {
+    "ok": true,
+    "error": null,
+    "grantId": "grant-00000000-137",
+    "revision": 137,
+    "aborted": []
+   }
+  },
+  {
+   "name": "revoke",
+   "value": {
+    "ok": true,
+    "status": "revoked",
+    "revision": 138,
+    "abortedExperiments": [],
+    "cleanupPending": false
+   }
+  },
+  {
+   "name": "final_state",
+   "value": {
+    "status": "revoked",
+    "revision": 138,
+    "locks": [],
+    "taskStatus": "blocked",
+    "taskSession": "bench-f8869cac-176675170"
+   }
+  }
+ ],
+ "verdict": "PASS"
+}

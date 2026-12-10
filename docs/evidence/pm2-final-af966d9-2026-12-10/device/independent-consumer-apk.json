@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "commit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+  "scope": "APK rootfs ownership simulation with --no-scripts, NOT a second booted OpenWrt consumer",
+  "tool": "apk-tools 3.0.5 from official OpenWrt 25.12.6 SDK",
+  "independentConsumer": "generic-rill-consumer-probe 1-r0, only dependency rill-runtime",
+  "install": {
+    "exitCode": 0,
+    "packages": 44,
+    "allInOne": "luci-app-performance-manager-all 1.1.2-r38",
+    "runtime": "rill-runtime 1.5.6-r8",
+    "runtimeBinarySha256": "e576d3abd932e70dfcedb3d02965e0fb1636be64162924066c8af7469a5f3ee3",
+    "consumerInstalled": true,
+    "statePreserved": true
+  },
+  "removePm": {
+    "exitCode": 0,
+    "removed": "PM and PM-only dependencies",
+    "remaining": ["generic-rill-consumer-probe", "rill-runtime"],
+    "runtimeBinaryPreserved": true,
+    "statePreserved": true
+  },
+  "packageSha256": {
+    "allInOne": "5a062b4b937394588a2d242086cf5a08cee04a5164382f8bd950f0140655fbf6",
+    "runtime": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+  },
+  "environmentNotes": [
+    "The SDK runtime package filename rill-runtime-v25.12.6-x86_64.apk does not match its APK package identity rill-runtime-1.5.6-r8; copying it to the identity filename was required for the local repository index/fetch path. Package bytes/hash were unchanged.",
+    "This intentionally uses --no-scripts for the ownership-only rootfs transaction, as distinct from the normal booted pm32/pm33/pm35 package installs and prerm/postinst tests.",
+    "A second real consumer daemon and Manager coexistence were not booted; Manager package dependency remained installed during the simulation but no manager RPC was exercised."
+  ],
+  "verdict": "PASS for shared Runtime package ownership in APK rootfs; PARTIAL for full independent consumer runtime coexistence"
+}
