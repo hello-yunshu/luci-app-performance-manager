@@ -2574,6 +2574,15 @@ function recover_pending() {
 				rollback_transaction(tx.transactionId, 'missing-confirm-deadline-recovery');
 				continue;
 			}
+			/* A benchmark transaction's only driver was the endpoint worker and
+			 * its Core-side session.  After a daemon restart both are gone, so
+			 * re-arming the confirm timer would leave a real tuning mutation in
+			 * place for the rest of the deadline.  Fail closed immediately;
+			 * ordinary user-confirmable transactions keep their deadline. */
+			if (tx.commitPolicy == 'rollback_after_benchmark' || tx.before?.benchmark) {
+				rollback_transaction(tx.transactionId, 'core-restart-orphaned-benchmark');
+				continue;
+			}
 			if (monotonic_ms() >= tx.deadlineMonotonicMs) {
 				rollback_transaction(tx.transactionId, 'confirm-timeout-recovery');
 				continue;

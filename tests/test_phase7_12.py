@@ -96,4 +96,9 @@ class Phase712Tests(unittest.TestCase):
         rec=self.function('recover_pending')
         self.assertIn("rollback_transaction(tx.transactionId, 'core-crash-recovery')",rec)
         self.assertIn('arm_tx_timer(tx)',rec)
+        # Benchmark transactions have no surviving caller/worker after a Core
+        # restart; waiting for the confirm deadline leaves the mutation live.
+        self.assertIn("tx.commitPolicy == 'rollback_after_benchmark' || tx.before?.benchmark", rec)
+        self.assertIn("rollback_transaction(tx.transactionId, 'core-restart-orphaned-benchmark')", rec)
+        self.assertLess(rec.index("core-restart-orphaned-benchmark"), rec.index("if (monotonic_ms() >= tx.deadlineMonotonicMs)"))
 if __name__=='__main__': unittest.main()
