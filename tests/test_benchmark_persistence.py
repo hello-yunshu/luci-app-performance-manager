@@ -80,6 +80,9 @@ class BenchmarkPersistenceTests(unittest.TestCase):
     def test_benchmark_list_is_bounded_and_omits_raw_evidence(self):
         list_body=function_body(CORE,'benchmark_status_list')
         projection=function_body(CORE,'benchmark_session_list_response')
+        self.assertLess(CORE.index('function benchmark_session_list_response('),
+                        CORE.index('function benchmark_response('),
+                        'ucode does not hoist function declarations')
         rpc=CORE[CORE.index('benchmark_status: { args:'):CORE.index('benchmark_stop: { args:')]
         self.assertIn('requested=min(50,max(1,requested))',list_body)
         self.assertIn("index(['awaiting_control','candidate_applied'],s.state)",list_body)

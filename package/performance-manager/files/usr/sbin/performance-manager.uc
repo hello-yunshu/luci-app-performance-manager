@@ -2835,6 +2835,27 @@ function benchmark_session_response(session) {
 	return response;
 }
 
+/* The benchmark list is polled by the expert page and can accumulate dozens
+ * of sessions with complete iperf JSON and telemetry snapshots.  Returning
+ * every raw evidence blob made `benchmark_status {}` exceed the ubus timeout
+ * once the state directory reached ~6 MB.  List rows stay bounded; the UI
+ * fetches the selected session by id for full evidence.
+ * NOTE: ucode does not hoist function declarations; this must stay before
+ * benchmark_response(). */
+function benchmark_session_list_response(session) {
+	let response = benchmark_session_response(session);
+	if (type(response) != 'object') return response;
+	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object';
+	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object';
+	response.beforeAvailable = type(session.before) == 'object';
+	response.afterAvailable = type(session.after) == 'object';
+	delete response.controlEvidence;
+	delete response.candidateEvidence;
+	delete response.before;
+	delete response.after;
+	return response;
+}
+
 function benchmark_response(result) {
 	if (type(result) != 'object') return result;
 	let response = {};
@@ -2848,25 +2869,6 @@ function benchmark_response(result) {
 		}
 		response[key] = value;
 	}
-	return response;
-}
-
-/* The benchmark list is polled by the expert page and can accumulate dozens
- * of sessions with complete iperf JSON and telemetry snapshots.  Returning
- * every raw evidence blob made `benchmark_status {}` exceed the ubus timeout
- * once the state directory reached ~6 MB.  List rows stay bounded; the UI
- * fetches the selected session by id for full evidence. */
-function benchmark_session_list_response(session) {
-	let response = benchmark_session_response(session);
-	if (type(response) != 'object') return response;
-	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object';
-	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object';
-	response.beforeAvailable = type(session.before) == 'object';
-	response.afterAvailable = type(session.after) == 'object';
-	delete response.controlEvidence;
-	delete response.candidateEvidence;
-	delete response.before;
-	delete response.after;
 	return response;
 }
 
