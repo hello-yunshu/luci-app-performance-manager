@@ -6,7 +6,8 @@
  "packages": {
   "allInOne25X86Apk": "b2fc712c877c40caaabffcd2e8ed1ef1b713ebda44cc040ef03f0da6c3d25825",
   "core25X86Apk": "f2d15aa98952641b3345be759d0af8e775be719769dfa03dfa35dd910d6ef77b",
-  "allInOne24X86Ipk": "b3835fd0f50938404cd7a74e810b99149d23e4616faf07abd465b2913fa26088"
+  "allInOne24X86Ipk": "b3835fd0f50938404cd7a74e810b99149d23e4616faf07abd465b2913fa26088",
+  "allInOne24Aarch64Ipk": "542fa6da957da0e4bff35597f0a55b451315039338daddfa0d93f0950bc2d569"
  },
  "installedPayload": {
   "coreUcodeSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
@@ -25,7 +26,13 @@
     "configPreserved": true,
     "newDefaultAt": "/etc/config/performance-manager.apk-new",
     "corePid": 21537,
-    "diagnostics": {"rc": 0, "bytes": 528483, "seconds": 49.71, "corePidBefore": 21537, "corePidAfter": 21537},
+    "diagnostics": {
+     "rc": 0,
+     "bytes": 528483,
+     "seconds": 49.71,
+     "corePidBefore": 21537,
+     "corePidAfter": 21537
+    },
     "locksAfter": []
    }
   },
@@ -39,15 +46,64 @@
     "configPreserved": true,
     "newDefaultAt": "/etc/config/performance-manager-opkg",
     "corePid": 29383,
-    "diagnostics": {"rc": 0, "bytes": 49578, "corePidBefore": 29383, "corePidAfter": 29383},
+    "diagnostics": {
+     "rc": 0,
+     "bytes": 49578,
+     "corePidBefore": 29383,
+     "corePidAfter": 29383
+    },
     "locksAfter": []
    }
+  },
+  {
+   "id": "pm35",
+   "release": "OpenWrt 24.10.8 armsr/armv8 aarch64_generic (opkg), QEMU",
+   "operation": "opkg remove old AIO (modified conffile preserved), opkg install official b5fc43b aarch64 AIO",
+   "result": "PASS",
+   "evidence": {
+    "packageSha256": "542fa6da957da0e4bff35597f0a55b451315039338daddfa0d93f0950bc2d569",
+    "configPreserved": true,
+    "uciConfigSha256": "90b7614a9569690acc5a5dcac3671098c409dce236b48384b8905dec0eb7c7e5",
+    "coreSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+    "diagnostics": {
+     "rc": 0,
+     "bytes": 48142
+    },
+    "locksAfter": []
+   }
+  },
+  {
+   "id": "pm32-split-to-unified",
+   "release": "OpenWrt 25.12.6 x86_64 (apk)",
+   "operation": "remove unified AIO -> install official split core r38 + luci r16 + rill glue r1 -> attempt direct unified add (correctly refused by package conflicts) -> remove split packages and install unified AIO",
+   "result": "PASS",
+   "evidence": {
+    "splitInstall": {
+     "core": "1.1.2-r38",
+     "ui": "1.1.2-r16",
+     "rillGlue": "1.1.2-r1",
+     "coreSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+     "diagnosticsRc": 0,
+     "diagnosticsBytes": 603723,
+     "configPreserved": true
+    },
+    "directUnifiedAdd": {
+     "rc": 5,
+     "refused": "performance-manager/luci-app-performance-manager/performance-manager-rill conflict with all package; no force flags used"
+    },
+    "unifiedAfterCleanSplitRemoval": {
+     "rc": 0,
+     "package": "luci-app-performance-manager-all 1.1.2-r38",
+     "coreSha256": "96622841572812242c05ac50f891041d957a49b28129187fff52490cfe509203",
+     "configPreserved": true,
+     "locks": []
+    }
+   },
+   "note": "apk correctly refuses replacing split packages with the mutually exclusive unified package in one transaction; the supported migration is removing the three PM split packages first. Runtime/manager and loopback endpoint stayed installed."
   }
  ],
  "constraintsObserved": "No --force-overwrite, --force-depends or --no-scripts was used in this round. Same-version APK replacement executed post-upgrade; opkg remove/install executed normal prerm/postinst scripts.",
  "notYetRedoneOnB5": [
-  "pm35 aarch64 install",
-  "split-to-unified APK migration",
   "injected postinst failure",
   "full M4/M5/M6 lifecycle on the b5 core (the diagnostics-only diff leaves benchmark code unchanged, but current-source claims require reruns)"
  ]
