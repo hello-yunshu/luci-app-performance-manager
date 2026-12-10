@@ -14,7 +14,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-overview-rhythm-v7';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-overview-rhythm-v8';
 		document.head.appendChild(link);
 	}
 
@@ -125,7 +125,7 @@ function page(title, description, content) {
 	const header = [ E('h2', { 'name': 'content' }, [ title ]) ];
 	if (description)
 		header.push(E('p', { 'class': 'cbi-map-descr' }, [ description ]));
-	return E('div', { 'class': 'cbi-map' }, [
+	return E('div', { 'class': 'cbi-map pm-page', 'data-pm-view': '1' }, [
 		...header,
 		...body,
 		renderFooter(FOOTER_OPTIONS)

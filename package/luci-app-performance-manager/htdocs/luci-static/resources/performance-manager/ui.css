@@ -78,6 +78,16 @@
 	border: 1px solid; border-radius: 6px; font-family: var(--font-mono);
 	font-size: .76em; line-height: 1.55; white-space: pre-wrap;
 }
+/* Inline IDs and digest values are unbroken mono strings.  Without wrapping
+ * they expanded overview cards to 472px at a 320px viewport.  Scope the rule
+ * to PM content so native LuCI code blocks keep their own behavior. */
+#maincontent .pm-page code,
+#maincontent [data-pm-view] code {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	white-space: normal;
+}
 
 /* ===== Screen-reader only ===== */
 .pm-visually-hidden {

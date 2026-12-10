@@ -440,4 +440,12 @@ class PerformanceManagerAccessibilityTests(unittest.TestCase):
         self.assertIn(".pm-settings-page .cbi-tabmenu > li > a", css)
         self.assertIn("overflow-wrap: anywhere", css)
 
+    def test_inline_ids_wrap_instead_of_forcing_page_horizontal_scroll(self):
+        css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
+        ui=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js").read_text()
+        self.assertIn("#maincontent .pm-page code", css)
+        self.assertIn("#maincontent [data-pm-view] code", css)
+        self.assertIn("overflow-wrap: anywhere", css[css.index("#maincontent .pm-page code"):])
+        self.assertIn("'class': 'cbi-map pm-page', 'data-pm-view': '1'", ui)
+
 if __name__=='__main__': unittest.main()
