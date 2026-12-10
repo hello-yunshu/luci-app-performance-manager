@@ -138,6 +138,12 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         self.assertIn("if (!entry) return;", exited)
         self.assertIn("delete loopback_endpoint_workers[session_id];", exited)
         self.assertIn("benchmark_stop(session_id)", exited)
+        # OpenWrt 25.12 uloop reports code 0 for a signalled child.  Gating
+        # rollback on (code != 0 || stop_requested) let a SIGKILL exit callback
+        # remove the registry entry while the candidate stayed applied until
+        # the confirm deadline.
+        self.assertNotIn("if ((code != 0 || stop_requested)", exited)
+        self.assertIn("index(['awaiting_control','candidate_applied'],current.state)>=0", exited)
         watchdog = core[core.index("function schedule_loopback_worker_watchdog("):
                         core.index("function loopback_endpoint_worker_spawn(")]
         self.assertIn("/proc/${pid}/cmdline", watchdog)

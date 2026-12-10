@@ -4779,7 +4779,13 @@ function loopback_endpoint_worker_exited(session_id, code) {
 	let stop_requested=entry.stopping===true;
 	delete loopback_endpoint_workers[session_id];
 	let current=json_read(benchmark_path(session_id),null);
-	if ((code != 0 || stop_requested) && current && index(['awaiting_control','candidate_applied'],current.state)>=0) {
+	/* Do not trust `code` alone: the shipped uloop process callback reports 0
+	 * for a child killed by a signal (verified on OpenWrt 25.12: SIGKILL was
+	 * delivered as code 0).  A worker leaving while the session is still in an
+	 * active phase is therefore always an interrupted experiment, even when
+	 * the reported code is 0.  Normal completion has already moved the session
+	 * to a terminal state by the time the worker exits. */
+	if (current && index(['awaiting_control','candidate_applied'],current.state)>=0) {
 		let stopped=benchmark_stop(session_id);
 		if (stopped.ok) {
 			let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
