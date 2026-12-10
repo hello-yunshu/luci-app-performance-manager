@@ -34,6 +34,6 @@
    "locks": []
   }
  ],
- "verdict": "PASS (bounded confirm-timeout recovery; no immediate worker-exit detector)",
- "limitation": "Core did not detect worker death synchronously; the existing benchmark confirm deadline rolled the candidate back. Time to recovery was bounded by the transaction timer, not by an explicit disconnected-worker heartbeat. loopback only."
+ "verdict": "PASS (bounded confirm-timeout recovery; prompt exit-driven recovery not proven in this run)",
+ "limitation": "Core has a uloop worker exit handler that calls benchmark_stop, but in this run the candidate remained applied until the transaction confirm deadline; final rollback reason was confirm-timeout. Therefore prompt disconnect detection/recovery before the deadline is NOT proven. Time to recovery was bounded by the existing transaction timer. loopback only."
 }
