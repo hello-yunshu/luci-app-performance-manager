@@ -125,8 +125,18 @@ let _pair_raw_evidence={contract:'pm-companion/v2',role:'lan-client',ok:true,bit
 		latencySamples:20,latencyIntervalMs:100},
 	trafficBudget:{maxAggregateBitrateBps:10000000,streamBitrateBps:5000000,maxPayloadBytes:37500000},
 	latencyMedianMs:10.5,latencyP95Ms:20.25};
-let _pair_normalized_evidence=benchmark_endpoint_pair_evidence_normalize(_pair_raw_evidence),
-	_pair_evidence_payload={leaseId:_pair_lease.leaseId,pairId:_pair_lease.pairId,endpointId:_pair_lease.endpointId,
+let _pair_normalized_evidence=benchmark_endpoint_pair_evidence_normalize(_pair_raw_evidence);
+pair_assert(_pair_normalized_evidence?.bitsPerSecond=='5000000',
+	'canonical numeric evidence strings normalize without losing throughput',_pair_normalized_evidence);
+let _pair_string_reward=build_reward('throughput',
+	{bitsPerSecond:_pair_normalized_evidence.bitsPerSecond,latencyMedianMs:'10.500',latencyP95Ms:'20.250'},
+	{bitsPerSecond:'5500000',latencyMedianMs:'10.000',latencyP95Ms:'19.000'},null,null,false);
+pair_assert(_pair_string_reward.validated===true && _pair_string_reward.reward>0.099 && _pair_string_reward.reward<0.101,
+	'reward consumes canonical decimal-string throughput instead of reporting missing evidence',_pair_string_reward);
+pair_assert(smart_evidence_num('-1',null)==null && smart_evidence_num('1e3',null)==null &&
+	smart_evidence_num(' 100',null)==null && smart_evidence_num('1.25',null)==1.25,
+	'evidence numeric parser accepts only bounded unsigned decimal representations');
+let _pair_evidence_payload={leaseId:_pair_lease.leaseId,pairId:_pair_lease.pairId,endpointId:_pair_lease.endpointId,
 		sessionId:_pair_lease.sessionId,taskId:_pair_lease.taskId,grantId:_pair_lease.grantId,grantRevision:_pair_lease.grantRevision,
 		phase:_pair_lease.phase,nonce:_pair_lease.nonce,decisionId:_pair_lease.decisionId,pathId:_pair_lease.pathId,
 		wanServerPairId:_pair_lease.wanServerPairId,wanServerEndpointId:_pair_lease.wanServerEndpointId,

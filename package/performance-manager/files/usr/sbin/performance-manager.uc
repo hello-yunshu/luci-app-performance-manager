@@ -805,6 +805,18 @@ function smart_num(v, fallback) {
 	return (t == 'int' || t == 'double') && v == v && v <= 1e308 && v >= -1e308 ? +v : fallback;
 }
 
+function smart_evidence_num(v, fallback) {
+	/* Paired evidence is canonicalized for cross-language signatures: integer
+	 * and latency values arrive as bounded decimal strings.  Parse only that
+	 * exact representation here; do not widen general RPC numeric handling. */
+	if (type(v) == 'string') {
+		if (!match(v, /^[0-9]+(\.[0-9]+)?$/)) return fallback;
+		let parsed=+v;
+		return parsed == parsed && parsed <= 1e308 ? parsed : fallback;
+	}
+	return smart_num(v, fallback);
+}
+
 function smart_abs(v) {
 	return v < 0 ? -v : v;
 }
@@ -4924,7 +4936,14 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 	if (op=='wan-poll') {
 		let selected=null;
 		for (let key in keys(benchmark_endpoint_pair_server_jobs)) {
-			let job=benchmark_endpoint_pair_server_jobs[key];
+			let job=benchmark_endpoint_pair_server_jobs[key], lease=benchmark_endpoint_pair_leases[key];
+			/* A failed LAN rendezvous consumes its lease.  Such a job must not
+			 * block a newer valid job for the same WAN pair. */
+			if (!lease || lease.expiresMonotonicMs<=now) {
+				delete benchmark_endpoint_pair_server_jobs[key];
+				continue;
+			}
+			if (lease.wanServerPairId!=pair_id) continue;
 			/* A response can be lost after dispatch or the WAN process can
 			 * die before listen.  Re-offer an unready job after a bounded
 			 * interval; never duplicate a job already reported ready. */
@@ -4932,14 +4951,12 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 				(job.status=='dispatched' && now-(job.dispatchedMonotonicMs ?? 0)>10000) ||
 				(job.status=='ready' && now-(job.readyMonotonicMs ?? 0)>30000) ||
 				(job.status=='measuring' && now-(job.armedMonotonicMs ?? 0)>25000))) {
-				selected={key:key,job:job}; break;
+				selected={key:key,job:job,lease:lease}; break;
 			}
 		}
 		if (selected) {
-			let lease=benchmark_endpoint_pair_leases[selected.key];
-			if (!lease || lease.wanServerPairId!=pair_id || lease.expiresMonotonicMs<=now)
-				return {ok:true,wait:'no-active-server-job'};
 			selected.job.status='dispatched'; selected.job.dispatchedMonotonicMs=now;
+			let lease=selected.lease;
 			return {ok:true,server:{leaseId:lease.leaseId,sessionId:lease.sessionId,phase:lease.phase,
 				host:lease.targetHost,port:lease.targetPort,durationSeconds:lease.budget.durationSeconds,
 				maxAggregateBitrateBps:lease.budget.maxAggregateBitrateBps}};
@@ -6063,13 +6080,13 @@ function smart_selector_action(result, candidates) {
 }
 
 build_reward = function(goal_id, control, candidate, control_telemetry, candidate_telemetry, health_regressed) {
-	let c_bps = smart_num(control?.bitsPerSecond, 0), n_bps = smart_num(candidate?.bitsPerSecond, 0);
+	let c_bps = smart_evidence_num(control?.bitsPerSecond, 0), n_bps = smart_evidence_num(candidate?.bitsPerSecond, 0);
 	let components = { throughput: null, latency: null, latencyMedian: null, latencyP95: null, cpuEfficiency: null, cpuBusyInterval: { control: null, candidate: null }, cpuWindowValid: { control: false, candidate: false } };
 	if (c_bps <= 0 || n_bps <= 0 || health_regressed === true)
 		return { goal: goal_id, reward: null, components: components, measurementQuality: 'invalid', validated: false, reason: health_regressed === true ? 'health-regression' : 'missing-throughput-evidence' };
 	components.throughput = 1.0 * (n_bps - c_bps) / c_bps;
-	let c_median = smart_num(control?.latencyMedianMs, null), n_median = smart_num(candidate?.latencyMedianMs, null);
-	let c_p95 = smart_num(control?.latencyP95Ms, null), n_p95 = smart_num(candidate?.latencyP95Ms, null);
+	let c_median = smart_evidence_num(control?.latencyMedianMs, null), n_median = smart_evidence_num(candidate?.latencyMedianMs, null);
+	let c_p95 = smart_evidence_num(control?.latencyP95Ms, null), n_p95 = smart_evidence_num(candidate?.latencyP95Ms, null);
 	if (c_median != null && n_median != null && c_median > 0) components.latencyMedian = 1.0 * (c_median - n_median) / c_median;
 	if (c_p95 != null && n_p95 != null && c_p95 > 0) components.latencyP95 = 1.0 * (c_p95 - n_p95) / c_p95;
 	if (components.latencyMedian != null && components.latencyP95 != null) components.latency = 0.5 * components.latencyMedian + 0.5 * components.latencyP95;
@@ -6543,8 +6560,8 @@ function verified_plan_create(msg) {
 		if (prior?.content?.evidence?.benchmarkSessionId == sid && index(['awaiting_approval','approved','applied','restored'],prior.status)>=0)
 			return {ok:true,idempotent:true,plan:prior};
 	}
-	let reward=smart_num(session.result.reward, null), c0=smart_num(session.result.controlBitsPerSecond, null), c1=smart_num(session.result.candidateBitsPerSecond, null);
-	let l0=smart_num(session.controlEvidence?.latencyP95Ms, -1), l1=smart_num(session.candidateEvidence?.latencyP95Ms, -1);
+	let reward=smart_num(session.result.reward, null), c0=smart_evidence_num(session.result.controlBitsPerSecond, null), c1=smart_evidence_num(session.result.candidateBitsPerSecond, null);
+	let l0=smart_evidence_num(session.controlEvidence?.latencyP95Ms, -1), l1=smart_evidence_num(session.candidateEvidence?.latencyP95Ms, -1);
 	if (reward == null || c0 == null || c1 == null || reward < 0.03 || c1 <= c0 || l0 < 0 || l1 > l0 * 1.10)
 		return {ok:false,error:'benchmark-evidence-does-not-meet-promotion-gates',gates:{minimumReward:0.03,throughputImproved:c1>c0,p95LatencyWithinTenPercent:l0>=0&&l1<=l0*1.10}};
 	let tx=json_read(tx_path(session.transactionId),null), provider=tx?.before?.benchmark;
@@ -6578,20 +6595,39 @@ function verified_plan_create(msg) {
 	return {ok:true,idempotent:false,plan:row};
 }
 
+function verified_plan_status_projection(row) {
+	let valid=row.contentDigest==verified_plan_digest(row) && row.planId==`plan-${row.contentDigest}`;
+	let projection={planId:row.planId ?? null,revision:row.revision ?? 0,status:valid?row.status:'invalidated',
+		contentDigest:row.contentDigest ?? null,actionId:row.content.actionId ?? null,targetRef:row.content.targetRef ?? null,
+		evidence:row.content.evidence ?? null,expiresMonotonicMs:row.content.expiresMonotonicMs ?? null,
+		transactionId:row.transactionId ?? null,reason:valid?null:'plan-content-digest-mismatch',
+		evaluationPath:row.content.evaluationPath ?? null,provider:row.content.provider ?? null,
+		risk:row.content.risk ?? null,rollback:row.content.rollback ?? null,impact:row.content.impact ?? null,
+		approval:row.approval ?? null,result:row.result ?? null,generatedBootId:row.content.generatedBootId ?? null,
+		appliedBootId:row.appliedBootId ?? null,appliedMonotonicMs:row.appliedMonotonicMs ?? null,
+		leaseExpiresMonotonicMs:row.leaseExpiresMonotonicMs ?? null};
+	if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) {
+		projection.status=row.appliedBootId!=boot_id()?'expired':'restoring';
+		projection.reason=row.appliedBootId!=boot_id()?'lease-ended-on-reboot':'runtime-lease-expired';
+	} else if (valid && index(['awaiting_approval','approved'],row.status)>=0) {
+		if (row.content.generatedBootId!=boot_id() || monotonic_ms()>=row.content.expiresMonotonicMs) {
+			projection.status='expired'; projection.reason='plan-expired-or-rebooted';
+		} else if (row.status=='approved' && (authorization_status().revision != row.approval?.authorizationRevision || authorization_status().grantId != row.approval?.grantId)) {
+			projection.status='invalidated'; projection.reason='authorization-changed-after-approval';
+		} else {
+			let env=verified_plan_environment_ok(row.content);
+			if (!env.ok) { projection.status='invalidated'; projection.reason=env.reason; }
+		}
+	}
+	return projection;
+}
+
 function verified_plan_status(msg) {
 	let rows=[];
 	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
 		let row=json_read(p,null);
 		if (!row || type(row.content)!='object') continue;
-		let valid=row.contentDigest==verified_plan_digest(row) && row.planId==`plan-${row.contentDigest}`;
-		let projection={planId:row.planId ?? null,revision:row.revision ?? 0,status:valid?row.status:'invalidated',contentDigest:row.contentDigest ?? null,actionId:row.content.actionId ?? null,targetRef:row.content.targetRef ?? null,evidence:row.content.evidence ?? null,expiresMonotonicMs:row.content.expiresMonotonicMs ?? null,transactionId:row.transactionId ?? null,reason:valid?null:'plan-content-digest-mismatch'};
-		if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) { projection.status=row.appliedBootId!=boot_id()?'expired':'restoring'; projection.reason=row.appliedBootId!=boot_id()?'lease-ended-on-reboot':'runtime-lease-expired'; }
-		else if (valid && index(['awaiting_approval','approved'],row.status)>=0) {
-			if (row.content.generatedBootId!=boot_id() || monotonic_ms()>=row.content.expiresMonotonicMs) { projection.status='expired'; projection.reason='plan-expired-or-rebooted'; }
-			else if (row.status=='approved' && (authorization_status().revision != row.approval?.authorizationRevision || authorization_status().grantId != row.approval?.grantId)) { projection.status='invalidated'; projection.reason='authorization-changed-after-approval'; }
-			else { let env=verified_plan_environment_ok(row.content); if (!env.ok) { projection.status='invalidated'; projection.reason=env.reason; } }
-		}
-		push(rows,projection);
+		push(rows,verified_plan_status_projection(row));
 	}
 	sort(rows,function(a,b){return (b.expiresMonotonicMs??0)-(a.expiresMonotonicMs??0);});
 	if (length(rows)>20) rows=slice(rows,0,20);

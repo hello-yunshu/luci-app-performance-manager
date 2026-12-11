@@ -71,6 +71,18 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertIn("blocked core-pid-unavailable", script)
         self.assertIn("blocked rill-runtime-sha-unavailable", script)
 
+    def test_resource_soak_state_size_uses_base_busybox_wc_without_stat(self):
+        script = (ROOT / "scripts/openwrt-resource-soak.sh").read_text()
+        start = script.index("state_max() {")
+        end = script.index("\nblocked()", start)
+        state_max = script[start:end]
+        self.assertIn('size=$(wc -c <"$file"', state_max)
+        self.assertNotIn("stat -c", state_max)
+        self.assertIn('is_uint "$size" || return 1', state_max)
+        loop = script[script.index("while :; do"):script.index("end_epoch=")]
+        self.assertIn("ubus call performance-manager resources", loop)
+        self.assertNotIn("ubus call performance-manager diagnostics", loop)
+
     def test_precommitted_resource_budgets_match_target_gate(self):
         budget = json.loads((ROOT / "docs/RESOURCE_BUDGET.json").read_text())["precommittedStableBudgets"]
         script = (ROOT / "scripts/openwrt-resource-soak.sh").read_text()

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.2-r46
+
+- Read Rill state sizes with base BusyBox `wc -c` in the resource-soak helper when the target lacks `stat`; unavailable sizes still fail closed.
+- Sample idle soak liveness through bounded `resources` RPC instead of repeatedly rebuilding full diagnostics; keep diagnostics at both endpoints and preserve all CPU/RSS/write/runtime gates.
+
+## 1.1.2-r45
+
+- Show readable kernel/UCI targets and localized rollback conditions in Verified Plan review cards while retaining raw identifiers in technical details.
+
+## 1.1.2-r44
+
+- Show actionable Verified Plans on the Overview and share the same review card with Optimization, including exact before/after values, path, reward, p95 evidence, risk and rollback conditions.
+- Add an explicit apply action for an already-approved plan and expose bounded plan review metadata through the status projection.
+
+## 1.1.2-r43
+
+- Parse canonical decimal-string throughput and latency evidence in reward and Verified Plan gates, fixing validated forwarding measurements being reported as missing throughput.
+- Skip expired WAN rendezvous jobs so one stale lease cannot block a newer valid server job.
+
 ## 1.1.2-r42
 
 - Flush the endpoint CGI response through normal ucode teardown and bound signed evidence to the normalized measurement fields with stable numeric types.

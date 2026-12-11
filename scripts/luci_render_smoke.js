@@ -259,9 +259,9 @@ const view = { extend: (o) => o };
 /* LuCI 26 loads module factories through baseclass.extend(); a plain object
  * literal is rejected as "factory yields invalid constructor". */
 const baseclass = { extend: (o) => o };
-const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass });
-const pu = puModule;
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
+const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui });
+const pu = puModule;
 
 const uci = { load: () => Promise.resolve([]), apply: () => Promise.resolve(0) };
 
@@ -359,7 +359,7 @@ await expect('field without help omits a null DOM child', () => {
       throw new Error('null passed as a DOM child');
     return E(tag, attrs, children);
   };
-  const strictPu = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E: strictE, _, baseclass });
+  const strictPu = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E: strictE, _, baseclass, pm, labels, ui });
   const rendered = strictPu.field('Label', E('select'), undefined);
   if (!visibleText(rendered).includes('Label')) throw new Error('field label is missing');
 });

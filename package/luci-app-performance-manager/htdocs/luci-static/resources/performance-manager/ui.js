@@ -1,5 +1,7 @@
 'use strict';
 'require baseclass';
+'require performance-manager.api as pm';
+'require performance-manager.labels as labels';
 
 var FOOTER_VERSION = '@PKG_FULL_VERSION@';
 
@@ -14,7 +16,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-overview-rhythm-v8';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-plan-review-v9';
 		document.head.appendChild(link);
 	}
 
@@ -206,5 +208,112 @@ function setBusy(button, busyLabel) {
 	};
 }
 
-return baseclass.extend({ badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar,
+function planRequestId() {
+	return 'luci-verified-plan-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+function planValue(value) {
+	if (value == null || value === '') return _('Not provided');
+	if (Array.isArray(value)) return value.map(planValue).join(', ');
+	if (typeof value === 'object') return JSON.stringify(value);
+	return String(value);
+}
+
+function verifiedPlanCard(plan, options) {
+	options = options || {};
+	const status = plan.status || 'unknown';
+	const statusLabels = {
+		awaiting_approval: _('Awaiting approval'), approved: _('Approved'), applied: _('Applied'),
+		rejected: _('Rejected'), restored: _('Restored'), expired: _('Expired'),
+		invalidated: _('Invalidated'), failed: _('Failed'), restoring: _('Restoring')
+	};
+	const evidence = plan.evidence || {};
+	const provider = plan.provider || {};
+	const previous = provider.before;
+	const candidate = provider.candidate;
+	const rows = [
+		[_('Action'), labels.actionName(plan.actionId)],
+		[_('Change'), previous == null && candidate == null ? _('See technical details') :
+			E('span', { 'class': 'pm-plan-change' }, [
+				E('code', {}, [ planValue(previous) ]), ' → ', E('code', {}, [ planValue(candidate) ])
+			])],
+		[_('Target'), labels.target(plan.targetRef || provider.resource)],
+		[_('Evaluation path'), labels.path(plan.evaluationPath)],
+		[_('Measured reward'), typeof evidence.reward == 'number' ? evidence.reward.toFixed(4) : '—'],
+		[_('Latency p95'), evidence.controlLatencyP95Ms != null && evidence.candidateLatencyP95Ms != null
+			? '%s ms → %s ms'.format(planValue(evidence.controlLatencyP95Ms), planValue(evidence.candidateLatencyP95Ms)) : '—'],
+		[_('Evidence'), evidence.benchmarkSessionId || '—'],
+		[_('Safety'), _('Core revalidates authorization, environment, ownership, provider value and health before applying. Rollback restores the exact captured value only while PM still owns it.')],
+		[_('Rollback condition'), plan.rollback == 'restore exact captured provider value if current value remains PM-owned'
+			? _('Restore the exact captured value if PM still owns the current setting; otherwise preserve external changes and refuse stale rollback.')
+			: (plan.rollback || _('External changes are preserved; stale rollback is refused.'))]
+	];
+	const body = E('div', {}, [
+		badge(statusLabels[status] || _('Unknown'), status == 'applied' ? 'success' : status == 'awaiting_approval' || status == 'approved' ? 'warning' : 'neutral'),
+		kv(rows),
+		jsonBox({ planId: plan.planId, contentDigest: plan.contentDigest, revision: plan.revision,
+			reason: plan.reason, transactionId: plan.transactionId, risk: plan.risk,
+			approval: plan.approval, result: plan.result }, _('Plan details'))
+	]);
+	function send(button, call, operation) {
+		const restore = setBusy(button, _('Working...'));
+		Promise.resolve().then(call).then(function(result) {
+			if (!result || result.ok !== true) {
+				const details = [ E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(result)) ]) ];
+				if (result) details.push(jsonBox(result, _('Technical details')));
+				ui.addNotification(null, E('div', {}, details), 'error');
+			} else {
+				let message = _('Plan applied after verification.'), tone = 'success';
+				const transactionState = result.transaction && result.transaction.state;
+				if (operation == 'restore') message = _('Previous settings restored and verified.');
+				else if (operation == 'reject') message = _('Plan rejected.');
+				else if (result.awaitingConfirm === true || transactionState === 'awaiting_confirm') {
+					message = _('The plan is temporary while safety checks finish. It will be restored if the checks fail.');
+					tone = 'warning';
+				} else if (operation != 'apply' && !(result.plan && result.plan.status == 'applied' &&
+					(transactionState === 'committed' || (result.idempotent === true && !result.transaction)))) {
+					message = _('The plan request returned, but its committed state could not be verified. Refresh the page before trying again.');
+					tone = 'warning';
+				}
+				ui.addNotification(null, E('p', {}, [ message ]), tone);
+			}
+			if (typeof options.onChange == 'function') options.onChange(result);
+		}).catch(function(error) {
+			ui.addNotification(null, E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(error)) ]), 'error');
+			if (typeof options.onChange == 'function') options.onChange(null, error);
+		}).finally(restore);
+	}
+	if (status == 'awaiting_approval') {
+		const approve = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' },
+			[ _('Approve and apply verified plan') ]);
+		const reject = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Reject plan') ]);
+		approve.addEventListener('click', function() {
+			send(approve, function() {
+				return pm.verifiedPlanApprove(plan.planId, plan.contentDigest, plan.revision, planRequestId()).then(function(approved) {
+					if (!approved || approved.ok !== true) return approved;
+					return pm.verifiedPlanApply(approved.plan.planId, approved.plan.contentDigest, approved.plan.revision, planRequestId());
+				});
+			}, 'approve');
+		});
+		reject.addEventListener('click', function() {
+			send(reject, function() { return pm.verifiedPlanReject(plan.planId, plan.contentDigest, plan.revision, planRequestId()); }, 'reject');
+		});
+		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ approve, ' ', reject ]));
+	} else if (status == 'approved') {
+		const apply = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' }, [ _('Apply approved plan') ]);
+		apply.addEventListener('click', function() {
+			send(apply, function() { return pm.verifiedPlanApply(plan.planId, plan.contentDigest, plan.revision, planRequestId()); }, 'apply');
+		});
+		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ apply ]));
+	} else if (status == 'applied') {
+		const restore = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Restore previous settings') ]);
+		restore.addEventListener('click', function() {
+			send(restore, function() { return pm.verifiedPlanRestore(plan.planId, plan.contentDigest, plan.revision, planRequestId()); }, 'restore');
+		});
+		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ restore ]));
+	}
+	return card(_('Verified optimization plan'), body);
+}
+
+return baseclass.extend({ badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
 	FOOTER_VERSION: FOOTER_VERSION, FOOTER_OPTIONS: FOOTER_OPTIONS, renderFooter: renderFooter, appendFooter: appendFooter, renderWithFooter: renderWithFooter });

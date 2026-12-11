@@ -655,6 +655,20 @@ function target(value) {
 	const kind = ref.slice(0, idx), name = ref.slice(idx + 1);
 	if (kind === 'nic') return _('Network adapter');
 	if (kind === 'netdev') return _('Network interface %s').format(name);
+	if (kind === 'sysctl') {
+		const sysctlNames = {
+			'net.core.netdev_max_backlog': _('Network backlog'),
+			'net.core.netdev_budget': _('Network packet budget'),
+			'net.core.rmem_max': _('Maximum socket receive buffer'),
+			'net.core.wmem_max': _('Maximum socket send buffer'),
+			'net.core.busy_poll': _('Socket busy polling'),
+			'net.core.busy_read': _('Socket busy reading'),
+			'net.ipv4.tcp_congestion_control': _('TCP congestion control')
+		};
+		return sysctlNames[name] || _('Kernel setting %s').format(name);
+	}
+	if (kind === 'uci') return _('OpenWrt configuration %s').format(name);
+	if (kind === 'cpu') return _('CPU settings');
 	if (kind === 'service') return _('Service %s').format(name);
 	if (kind === 'system' && name === 'kernel') return _('System kernel');
 	if (kind === 'system' && name === 'cpu') return _('CPU');

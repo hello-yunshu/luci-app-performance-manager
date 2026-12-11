@@ -37,7 +37,9 @@ state_max() {
   max=0
   for file in "$RILL_STATE_DIR"/*; do
     [ -f "$file" ] || continue
-    size=$(stat -c '%s' "$file" 2>/dev/null || busybox stat -c '%s' "$file" 2>/dev/null || true)
+    # Some minimal OpenWrt images omit both stat and the busybox stat applet.
+    # `wc -c` is part of the base busybox and reports the same byte count.
+    size=$(wc -c <"$file" 2>/dev/null | tr -d '[:space:]' || true)
     is_uint "$size" || return 1
     [ "$size" -gt "$max" ] && max="$size"
   done
@@ -109,7 +111,10 @@ core_restarts=0; samples=0
 
 while :; do
   now=$(date +%s); elapsed=$((now-start_epoch)); [ "$elapsed" -ge "$DURATION" ] && break
-  current_core=$(jget "$(ubus call performance-manager diagnostics '{}' 2>/dev/null || true)" '@.resources.corePid')
+  # Periodic samples must not themselves trigger full topology/recommendation
+  # serialization.  Keep the expensive diagnostics snapshot at both ends and
+  # use the bounded resources projection for liveness during the idle window.
+  current_core=$(jget "$(ubus call performance-manager resources '{}' 2>/dev/null || true)" '@.resources.corePid')
   is_uint "$current_core" || blocked core-process-exited-during-soak
   [ -r "/proc/$current_core/stat" ] || blocked core-process-exited-during-soak
   ubus call performance-manager rill_status '{}' >/dev/null 2>&1 || blocked rill-runtime-call-failed

@@ -47,6 +47,30 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertNotIn("benchmark_endpoint_pair_claim", writable)
         self.assertNotIn("benchmark_endpoint_pair_submit", writable)
 
+    def test_reward_and_plan_gates_parse_canonical_evidence_numbers(self):
+        start = CORE.index("function smart_evidence_num(")
+        end = CORE.index("\nfunction smart_abs(", start)
+        parser = CORE[start:end]
+        self.assertIn("/^[0-9]+(\\.[0-9]+)?$/", parser)
+        reward_start = CORE.index("build_reward = function(")
+        reward_end = CORE.index("\nfunction recommendations(", reward_start)
+        reward = CORE[reward_start:reward_end]
+        self.assertIn("smart_evidence_num(control?.bitsPerSecond", reward)
+        self.assertIn("smart_evidence_num(candidate?.bitsPerSecond", reward)
+        self.assertIn("smart_evidence_num(session.controlEvidence?.latencyP95Ms", CORE)
+        self.assertIn("smart_evidence_num(session.candidateEvidence?.latencyP95Ms", CORE)
+        runtime = (ROOT / "tests/pairing_core_runtime.uc.frag").read_text()
+        self.assertIn("reward consumes canonical decimal-string throughput", runtime)
+
+    def test_wan_poll_skips_stale_jobs_before_selecting(self):
+        start = CORE.index("if (op=='wan-poll') {")
+        end = CORE.index("if (op=='wan-ready')", start)
+        poll = CORE[start:end]
+        self.assertLess(poll.index("if (!lease || lease.expiresMonotonicMs<=now)"),
+                        poll.index("selected={key:key,job:job,lease:lease}"))
+        self.assertIn("delete benchmark_endpoint_pair_server_jobs[key]", poll)
+        self.assertNotIn("return {ok:true,wait:'no-active-server-job'}", poll)
+
     def test_pair_lease_requires_both_roles_and_pins_wan_target_before_submit(self):
         claim_start = CORE.index("function benchmark_endpoint_pair_claim(")
         claim_end = CORE.index("\nfunction benchmark_endpoint_pair_evidence_normalize(", claim_start)

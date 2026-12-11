@@ -4136,3 +4136,96 @@ msgstr "设置已保存并应用。"
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js
 msgid "Save failed: "
 msgstr "保存失败："
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Change"
+msgstr "变更内容"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Measured reward"
+msgstr "实测收益"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Latency p95"
+msgstr "p95 延迟"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Not provided"
+msgstr "未提供"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "See technical details"
+msgstr "查看技术详情"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Safety"
+msgstr "安全保护"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Core revalidates authorization, environment, ownership, provider value and health before applying. Rollback restores the exact captured value only while PM still owns it."
+msgstr "Core 会在应用前重新校验授权、环境、所有权、提供方当前值和健康状态。只有 PM 仍拥有该变更时，回滚才会恢复精确捕获的原值。"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Rollback condition"
+msgstr "回滚条件"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "External changes are preserved; stale rollback is refused."
+msgstr "外部修改会被保留；过期的回滚请求会被拒绝。"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Apply approved plan"
+msgstr "应用已批准方案"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Verified plans are temporarily unavailable. Other status panels remain available."
+msgstr "已验证方案暂时不可用，其他状态面板仍可使用。"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Restoring"
+msgstr "正在恢复"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Network backlog"
+msgstr "网络 backlog 队列上限"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Network packet budget"
+msgstr "网络报文处理预算"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Maximum socket receive buffer"
+msgstr "套接字接收缓冲上限"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Maximum socket send buffer"
+msgstr "套接字发送缓冲上限"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Socket busy reading"
+msgstr "套接字忙读取"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Kernel setting %s"
+msgstr "内核设置 %s"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "OpenWrt configuration %s"
+msgstr "OpenWrt 配置 %s"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "CPU settings"
+msgstr "CPU 设置"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js
+msgid "Restore the exact captured value if PM still owns the current setting; otherwise preserve external changes and refuse stale rollback."
+msgstr "如果 PM 仍拥有当前设置，则恢复精确捕获的原值；否则保留外部修改并拒绝过期回滚。"

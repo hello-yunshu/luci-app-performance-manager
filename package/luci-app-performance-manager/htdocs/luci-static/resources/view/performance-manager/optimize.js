@@ -89,72 +89,9 @@ return view.extend({
 		}
 		const verifiedPlans = (planResult && planResult.plans) || [];
 		if (verifiedPlans.length) {
-			const planCards = verifiedPlans.map(function(plan) {
-				const planStatus = ({ awaiting_approval: _('Awaiting approval'), approved: _('Approved'), applied: _('Applied'), rejected: _('Rejected'), restored: _('Restored'), expired: _('Expired'), invalidated: _('Invalidated'), failed: _('Failed') })[plan.status] || _('Unknown');
-				const body = E('div', {}, [
-					pu.badge(planStatus, plan.status == 'applied' ? 'success' : plan.status == 'awaiting_approval' ? 'warning' : 'neutral'),
-					pu.kv([
-						[_('Action'), labels.actionName(plan.actionId)],
-						[_('Reward'), plan.evidence && typeof plan.evidence.reward == 'number' ? plan.evidence.reward.toFixed(3) : '—'],
-						[_('Evidence'), plan.evidence && plan.evidence.benchmarkSessionId || '—']
-					]),
-					pu.jsonBox({ planId: plan.planId, contentDigest: plan.contentDigest, revision: plan.revision, reason: plan.reason, transactionId: plan.transactionId }, _('Plan details'))
-				]);
-				function requestId() { return 'luci-verified-plan-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
-				function sendPlanChange(button, successText, call, classifySuccess) {
-					const restoreBusy = pu.setBusy(button, _('Working...'));
-					Promise.resolve().then(call).then(function(result) {
-						if (!result || result.ok !== true) {
-							const details = [ E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(result)) ]) ];
-							if (result) details.push(pu.jsonBox(result, _('Technical details')));
-							ui.addNotification(null, E('div', {}, details), 'error');
-							refreshAuthoritative();
-							return;
-						}
-						const outcome = classifySuccess ? classifySuccess(result) : { text: successText };
-						ui.addNotification(null, E('p', {}, [ outcome.text ]), outcome.type);
-						refreshAuthoritative();
-					}).catch(function(error) {
-						ui.addNotification(null, E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(error)) ]), 'error');
-						refreshAuthoritative();
-					}).finally(restoreBusy);
-				}
-				if (plan.status == 'awaiting_approval') {
-					const approve = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' }, [ _('Approve and apply verified plan') ]);
-					const reject = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Reject plan') ]);
-					approve.addEventListener('click', function() {
-						sendPlanChange(approve, _('Plan applied after verification.'), function() {
-							return pm.verifiedPlanApprove(plan.planId, plan.contentDigest, plan.revision, requestId()).then(function(approved) {
-								if (!approved || approved.ok !== true) return approved;
-								return pm.verifiedPlanApply(approved.plan.planId, approved.plan.contentDigest, approved.plan.revision, requestId());
-							});
-						}, function(result) {
-							const transactionState = result.transaction && result.transaction.state;
-							if (result.awaitingConfirm === true || transactionState === 'awaiting_confirm')
-								return { text: _('The plan is temporary while safety checks finish. It will be restored if the checks fail.'), type: 'warning' };
-							if (result.plan && result.plan.status === 'applied' &&
-								(transactionState === 'committed' || (result.idempotent === true && !result.transaction)))
-								return { text: _('Plan applied after verification.') };
-							return { text: _('The plan request returned, but its committed state could not be verified. Refresh the page before trying again.'), type: 'warning' };
-						});
-					});
-					reject.addEventListener('click', function() {
-						sendPlanChange(reject, _('Plan rejected.'), function() { return pm.verifiedPlanReject(plan.planId, plan.contentDigest, plan.revision, requestId()); });
-					});
-					body.appendChild(E('div', {}, [ approve, ' ', reject ]));
-				}
-				else if (plan.status == 'applied') {
-					const restore = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Restore previous settings') ]);
-					restore.addEventListener('click', function() {
-						sendPlanChange(restore, _('Previous settings restored and verified.'), function() {
-							return pm.verifiedPlanRestore(plan.planId, plan.contentDigest, plan.revision, requestId());
-						});
-					});
-					body.appendChild(restore);
-				}
-				return pu.card(_('Verified optimization plan'), body);
-			});
-			mainNodes.push(...planCards);
+			mainNodes.push(...verifiedPlans.map(function(plan) {
+				return pu.verifiedPlanCard(plan, { onChange: refreshAuthoritative });
+			}));
 		}
 		if (planResult && planResult._loadError)
 			mainNodes.push(pu.note(_('Verified plans are temporarily unavailable.'), 'warning'));
