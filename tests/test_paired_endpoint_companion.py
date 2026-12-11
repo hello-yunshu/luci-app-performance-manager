@@ -47,8 +47,25 @@ class PairedEndpointCompanionTests(unittest.TestCase):
     def test_pair_cli_does_not_invoke_shell(self):
         source = (Path(__file__).resolve().parents[1] / "companion/pm_companion_agent.py").read_text()
         self.assertIn('sub.add_parser("pair"', source)
+        self.assertIn('sub.add_parser("agent"', source)
         self.assertNotIn("shell=True", source)
         self.assertIn("""proof = \"PMEP1:\" + base64.b64encode(public_der).decode(\"ascii\") + \":\" + signature""", source)
+
+    def test_agent_transport_signs_every_operation_and_uses_fixed_cgi(self):
+        source = (Path(__file__).resolve().parents[1] / "companion/pm_companion_agent.py").read_text()
+        self.assertIn('endpoint_sign_payload("pm-paired-agent/v1", message', source)
+        self.assertIn('"/cgi-bin/performance-manager-endpoint"', source)
+        self.assertIn('json.dumps(wire_message, sort_keys=True, separators=(",", ":"))', source)
+        self.assertIn('lease["targetHost"]', source)
+        self.assertIn('lease["targetPort"]', source)
+        self.assertIn('"duration": 3', source)
+        self.assertIn('"maxAggregateBitrateBps": 10_000_000', source)
+        self.assertNotIn("args.command", source)
+        cgi = (Path(__file__).resolve().parents[1] /
+               "package/performance-manager/files/www/cgi-bin/performance-manager-endpoint").read_text()
+        self.assertIn("'performance-manager', 'benchmark_endpoint_pair_agent'", cgi)
+        self.assertNotIn("getenv('HTTP_UBUS", cgi)
+        self.assertNotIn("args[0]", cgi)
 
 
 def shutil_which(name: str) -> str | None:

@@ -1,0 +1,47 @@
+#!/usr/bin/ucode
+/* Unauthenticated transport at the HTTP layer; every message is authenticated
+ * by Core against the pinned endpoint Ed25519 identity.  This script exposes
+ * exactly one method and cannot select another ubus object or RPC. */
+import * as fs from 'fs';
+import { connect } from 'ubus';
+
+const MAX_BODY = 262144;
+let method = getenv('REQUEST_METHOD') ?? 'GET';
+let length = int(getenv('CONTENT_LENGTH') ?? '0');
+
+function reply(status, value) {
+	let body = sprintf('%J', value);
+	print(`Status: ${status}\r`);
+	print('Content-Type: application/json\r');
+	print(`Content-Length: ${length(body)}\r`);
+	print('Cache-Control: no-store\r');
+	print('X-Content-Type-Options: nosniff\r');
+	print('\r');
+	print(body);
+}
+
+if (method != 'POST') {
+	reply(405, { ok: false, error: 'method-not-allowed' });
+	exit(0);
+}
+if (length <= 0 || length > MAX_BODY) {
+	reply(413, { ok: false, error: 'request-body-too-large' });
+	exit(0);
+}
+let body = fs.readfile('/dev/stdin', MAX_BODY + 1) ?? '';
+if (!length(body) || length(body) > MAX_BODY || length(body) != length) {
+	reply(400, { ok: false, error: 'invalid-request-body' });
+	exit(0);
+}
+let bus = connect(null, 30);
+if (!bus) {
+	reply(503, { ok: false, error: 'core-unavailable' });
+	exit(0);
+}
+let result = bus.call('performance-manager', 'benchmark_endpoint_pair_agent', { body: body });
+bus.disconnect();
+if (result == null) {
+	reply(503, { ok: false, error: 'core-rpc-failed' });
+	exit(0);
+}
+reply(200, result);

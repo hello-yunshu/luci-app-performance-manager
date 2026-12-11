@@ -31,12 +31,15 @@ class PairedEndpointAclUiTests(unittest.TestCase):
         self.assertIn("Revoke pairing", UI)
         self.assertNotIn("JSON proof", UI)
 
-    def test_pair_registration_does_not_enable_forwarding_capability(self):
+    def test_pair_registration_alone_does_not_enable_forwarding_capability(self):
         start = CORE.index("function benchmark_endpoint_capability(")
         end = CORE.index("\nfunction benchmark_endpoint_pair_dir(", start)
         capability = CORE[start:end]
-        self.assertIn("trusted-benchmark-endpoint-not-installed-or-paired", capability)
-        self.assertNotIn("kind:'paired-forwarding'", capability)
+        self.assertIn("length(lan)==1 && length(wan)==1", capability)
+        self.assertIn("row.status!='active'", capability)
+        acl = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json").read_text())
+        self.assertNotIn("benchmark_endpoint_pair_agent", acl["luci-app-performance-manager"]["write"]["ubus"]["performance-manager"])
+        self.assertNotIn("benchmark_endpoint_pair_agent", acl["luci-app-performance-manager"]["read"]["ubus"]["performance-manager"])
 
 
 if __name__ == "__main__":

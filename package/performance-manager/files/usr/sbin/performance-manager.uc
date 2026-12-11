@@ -144,9 +144,16 @@ let benchmark_endpoint_claimed_phases = {};
 let benchmark_endpoint_lease_counter = 0;
 let benchmark_endpoint_pair_challenges = {};
 let benchmark_endpoint_pair_leases = {};
+/* Companion transport state is deliberately in-memory.  A Core restart ends
+ * the authoritative session/transaction, so rendezvous and attestation data
+ * must never survive as a reusable capability. */
+let benchmark_endpoint_pair_agent_requests = {};
+let benchmark_endpoint_pair_server_jobs = {};
+let benchmark_endpoint_pair_attestations = {};
 let autonomy_task_read_hook = null;
 let autonomy_task_finalize_endpoint_stop_hook = null;
 let autonomy_task_save_hook = null;
+let autonomy_transaction_rollback_sync_hook = null;
 /* Startup diagnostics: a daemon that cannot expose its ubus object must fail
  * closed, but the reported reason has to name the real cause instead of a
  * generic connect/publish failure. */
@@ -436,6 +443,22 @@ function json_read(path, fallback) {
 	catch (e) {
 		return fallback;
 	}
+}
+
+function json_canonical(value) {
+	/* JCS-style object key ordering for endpoint signatures.  Arrays retain
+	 * their order; object member order never depends on decode/insertion. */
+	if (type(value)=='array') {
+		let out=[];
+		for (let item in value) push(out,json_canonical(item));
+		return out;
+	}
+	if (type(value)=='object') {
+		let out={};
+		for (let key in sort(keys(value))) out[key]=json_canonical(value[key]);
+		return out;
+	}
+	return value;
 }
 
 function json_compact(value) {
@@ -2480,8 +2503,13 @@ function rollback_transaction(txid, reason) {
 		/* A terminal session must release its experiment-domain lock; the next
 		 * benchmark may then start.  The benchmark-complete reason is the
 		 * success path and releases in benchmark_start itself. */
-		if (reason != 'benchmark-complete')
+		if (reason != 'benchmark-complete') {
 			release_benchmark_lock(sess?.benchmarkLock?.domain, bench_id);
+			if (sess?.autonomyTaskId && autonomy_transaction_rollback_sync_hook) {
+				let sync_session_id=bench_id;
+				uloop.timer(0,function() { autonomy_transaction_rollback_sync_hook(sync_session_id); });
+			}
+		}
 	}
 	return { ok: true, transaction: tx };
 }
@@ -4298,6 +4326,24 @@ function benchmark_endpoint_capability(semantics, path_id) {
 		if (ready) return {ok:true,state:'available',kind:'loopback',semantics:semantics,pathId:path_id,host:'127.0.0.1',port:55231};
 		return {ok:false,state:'unavailable',reason:'loopback-endpoint-package-or-tools-missing',semantics:semantics,pathId:path_id};
 	}
+	if (semantics == 'forwarding' && path_id == 'path:lan-to-wan') {
+		let lan=[], wan=[];
+		for (let path in fs.glob(`${persist_dir()}/endpoint-pairs/*.json`) ?? []) {
+			let row=json_read(path,null);
+			if (!row || row.schemaVersion!=1 || row.status!='active' || row.pathId!=path_id ||
+				!match(row.endpointId ?? '',/^[a-f0-9]{64}$/)) continue;
+			if (row.role=='lan-client') push(lan,row);
+			else if (row.role=='wan-server' && type(row.address)=='string' &&
+				match(row.address,/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/) &&
+				type(row.port)=='int' && row.port>=1 && row.port<=65535) push(wan,row);
+		}
+		if (length(lan)==1 && length(wan)==1 && file_executable('/usr/bin/openssl'))
+			return {ok:true,state:'available',kind:'paired-forwarding',semantics:semantics,pathId:path_id,
+				lanPairId:lan[0].pairId,wanPairId:wan[0].pairId,targetHost:wan[0].address,targetPort:wan[0].port};
+		return {ok:false,state:'waiting_endpoint',reason:length(lan)!=1?'active-lan-client-pair-required':
+			(length(wan)!=1?'active-wan-server-pair-required':'paired-endpoint-crypto-unavailable'),
+			semantics:semantics,pathId:path_id,lanPairCount:length(lan),wanPairCount:length(wan)};
+	}
 	return { ok:false, state:'unavailable', reason:'trusted-benchmark-endpoint-not-installed-or-paired', semantics:semantics, pathId:path_id };
 }
 
@@ -4543,7 +4589,7 @@ function benchmark_endpoint_pair_verify_signature(pair, domain, payload, signatu
 	if (inspect.rc!=0 || !match(inspect.out ?? '',/ED25519/) || fingerprint!=pair.endpointId) {
 		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); return false;
 	}
-	let wire=`${domain}\n${json_compact(payload)}`;
+	let wire=`${domain}\n${json_compact(json_canonical(payload))}`;
 	if (length(wire)>131072 || fs.writefile(message,wire)==null || run(['chmod','600',message]).rc!=0) {
 		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message); return false;
 	}
@@ -4552,10 +4598,12 @@ function benchmark_endpoint_pair_verify_signature(pair, domain, payload, signatu
 	return verified.rc==0;
 }
 
-function benchmark_endpoint_pair_challenge(args) {
+function benchmark_endpoint_pair_challenge(args, authenticated_internal) {
 	let pair_id=args?.pairId, path=benchmark_endpoint_pair_path(pair_id), pair=path ? json_read(path,null) : null;
-	if (!pair || pair.status!='active' || pair.role!='lan-client' || pair.pathId!='path:lan-to-wan')
-		return {ok:false,error:'active-lan-client-pair-required'};
+	if (!pair || pair.status!='active' || index(['lan-client','wan-server'],pair.role)<0 || pair.pathId!='path:lan-to-wan')
+		return {ok:false,error:'active-paired-endpoint-required'};
+	if (authenticated_internal!==true)
+		return {ok:false,error:'signed-agent-transport-required'};
 	let now=monotonic_ms(), challenge=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
 	if (!match(challenge,/^[0-9a-f-]{36}$/)) return {ok:false,error:'endpoint-pair-randomness-unavailable'};
 	for (let key in keys(benchmark_endpoint_pair_challenges))
@@ -4565,7 +4613,7 @@ function benchmark_endpoint_pair_challenge(args) {
 	return {ok:true,challenge:challenge,expiresMonotonicMs:now+30000};
 }
 
-function benchmark_endpoint_pair_claim(args) {
+function benchmark_endpoint_pair_claim(args, authenticated_internal) {
 	let pair_id=args?.pairId, session_id=args?.sessionId, phase=args?.phase, challenge=args?.challenge;
 	let pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
 	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now) return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
@@ -4574,9 +4622,14 @@ function benchmark_endpoint_pair_claim(args) {
 	if (!pair || pair.status!='active' || pair.endpointId!=pending.endpointId || pair.role!='lan-client') return {ok:false,error:'active-lan-client-pair-required'};
 	if (type(session_id)!='string' || !match(session_id,/^[A-Za-z0-9_.:-]{8,128}$/) || index(['control','candidate'],phase)<0)
 		return {ok:false,error:'invalid-paired-endpoint-claim'};
-	let payload={pairId:pair_id,challenge:challenge,sessionId:session_id,phase:phase};
-	if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-request/v1',payload,args?.signature))
-		return {ok:false,error:'endpoint-pair-request-signature-invalid'};
+	/* The relay has already verified a fresh agent signature and the exact
+	 * active role/challenge.  Direct ubus callers still need the separate
+	 * request signature; LuCI never publishes this method as a grant. */
+	if (authenticated_internal!==true) {
+		let payload={pairId:pair_id,challenge:challenge,sessionId:session_id,phase:phase};
+		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-request/v1',payload,args?.signature))
+			return {ok:false,error:'endpoint-pair-request-signature-invalid'};
+	}
 	let wan_pair=null, wan_pair_count=0;
 	for (let path in fs.glob(`${benchmark_endpoint_pair_dir()}/*.json`) ?? []) {
 		let peer=json_read(path,null);
@@ -4703,6 +4756,198 @@ function benchmark_endpoint_pair_submit(args) {
 	return result;
 }
 
+
+/* -------------------------------------------------------------------------
+ * Companion relay transport
+ *
+ * Endpoints initiate every request.  The CGI boundary forwards only this
+ * operation and Core authenticates each signed message against the pinned
+ * Ed25519 identity.  Poll responses never grant router management access and
+ * a lease remains bound to the existing session/task/grant checks.
+ *
+ * Wire message: a JSON object with op/pairId/challenge and operation fields,
+ * plus `signature`.  The signature covers pm-paired-agent/v1 + compact JSON of
+ * the same object with the final signature member removed.
+ * ---------------------------------------------------------------------- */
+function benchmark_endpoint_pair_agent_pair(pair_id, role) {
+	let path=benchmark_endpoint_pair_path(pair_id), pair=path?json_read(path,null):null;
+	if (!pair || pair.status!='active' || pair.role!=role || pair.pathId!='path:lan-to-wan' ||
+		!pair.publicKeyDerB64) return null;
+	return pair;
+}
+
+function benchmark_endpoint_pair_agent_verify(pair, body) {
+	if (!pair || type(body)!='object') return false;
+	let signature=body.signature;
+	if (type(signature)!='string') return false;
+	delete body.signature;
+	return benchmark_endpoint_pair_verify_signature(pair,'pm-paired-agent/v1',body,signature);
+}
+
+function benchmark_endpoint_pair_agent_lease(lease_id, pair) {
+	if (type(lease_id)!='string' || length(lease_id)>128 || !pair) return null;
+	for (let key in keys(benchmark_endpoint_pair_leases)) {
+		let lease=benchmark_endpoint_pair_leases[key];
+		let owner=pair.role=='wan-server'?lease?.wanServerPairId:lease?.pairId;
+		if (lease?.leaseId==lease_id && owner==pair.pairId && lease.expiresMonotonicMs>monotonic_ms()) return lease;
+	}
+	return null;
+}
+
+function benchmark_endpoint_pair_agent_session(session_id) {
+	let session=session_id?json_read(benchmark_path(session_id),null):null;
+	if (!session || session.executionSource!='autonomy' || session.userInitiated===true ||
+		session.evaluationSemantics!='forwarding' || session.evaluationPath!='path:lan-to-wan' ||
+		!session.autonomyTaskId || session.endpointStopRequested===true) return null;
+	let task=autonomy_task_read_hook?autonomy_task_read_hook():null;
+	if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session_id ||
+		task.status!='waiting_endpoint') return null;
+	let phase=session.state=='awaiting_control'?'control':(session.state=='candidate_applied'?'candidate':null);
+	if (!phase || task.stage!=(phase=='control'?'baseline':'candidate_measure')) return null;
+	return {session:session,task:task,phase:phase};
+}
+
+function benchmark_endpoint_pair_agent_find_job() {
+	/* Polls happen every few seconds per endpoint.  Read only the task's
+	 * current session instead of deserializing the bounded-but-growing
+	 * benchmark history on every request. */
+	let task=autonomy_task_read_hook?autonomy_task_read_hook():null;
+	if (!task?.benchmarkSessionId) return null;
+	return benchmark_endpoint_pair_agent_session(task.benchmarkSessionId);
+}
+
+function benchmark_endpoint_pair_agent_claim(pair, body) {
+	let job=benchmark_endpoint_pair_agent_find_job();
+	if (!job) return {ok:true,wait:'no-active-phase'};
+	let phase_key=`${job.session.sessionId}|${job.phase}`;
+	let existing=benchmark_endpoint_pair_leases[phase_key];
+	if (existing && existing.pairId==pair.pairId && existing.expiresMonotonicMs>monotonic_ms()) {
+		let server=benchmark_endpoint_pair_server_jobs[phase_key];
+		return {ok:true,lease:existing,serverStatus:server?.status ?? 'waiting'};
+	}
+	if (existing) return {ok:true,wait:'phase-lease-held'};
+	let challenge=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	benchmark_endpoint_pair_challenges[challenge]={pairId:pair.pairId,endpointId:pair.endpointId,expiresMonotonicMs:monotonic_ms()+30000};
+	let claimed=benchmark_endpoint_pair_claim({pairId:pair.pairId,sessionId:job.session.sessionId,
+		phase:job.phase,challenge:challenge,signature:null},true);
+	if (!claimed.ok) return claimed;
+	benchmark_endpoint_pair_server_jobs[phase_key]={status:'pending',leaseId:claimed.lease.leaseId,
+		createdMonotonicMs:monotonic_ms(),sessionId:job.session.sessionId,phase:job.phase};
+	return {ok:true,lease:claimed.lease,serverStatus:'pending'};
+}
+
+function benchmark_endpoint_pair_agent_payload(lease, evidence) {
+	let normalized=benchmark_endpoint_pair_evidence_normalize(evidence);
+	if (!normalized) return {ok:false,error:'paired-endpoint-evidence-invalid'};
+	let payload={leaseId:lease.leaseId,pairId:lease.pairId,endpointId:lease.endpointId,sessionId:lease.sessionId,
+		taskId:lease.taskId,grantId:lease.grantId,grantRevision:lease.grantRevision,phase:lease.phase,nonce:lease.nonce,
+		decisionId:lease.decisionId,pathId:lease.pathId,wanServerPairId:lease.wanServerPairId,
+		wanServerEndpointId:lease.wanServerEndpointId,targetHost:lease.targetHost,targetPort:lease.targetPort,
+		actionId:lease.actionId,topologyGeneration:lease.topologyGeneration,routeIdentity:lease.routeIdentity,
+		capabilityHash:lease.capabilityHash,evidence:normalized};
+	return {ok:true,payload:payload,normalized:normalized};
+}
+
+function benchmark_endpoint_pair_agent_dispatch(body) {
+	let op=body?.op, pair_id=body?.pairId;
+	let role=index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client';
+	let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
+	if (!pair) return {ok:false,error:'active-role-pair-required'};
+	if (op=='challenge') {
+		if (!benchmark_endpoint_pair_agent_verify(pair,body))
+			return {ok:false,error:'endpoint-agent-signature-invalid'};
+		return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
+	}
+	let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
+	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
+		return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
+	/* Verify before consuming the one-use challenge. */
+	if (!benchmark_endpoint_pair_agent_verify(pair,body))
+		return {ok:false,error:'endpoint-agent-signature-invalid'};
+	delete benchmark_endpoint_pair_challenges[challenge];
+
+	if (op=='lan-poll') return benchmark_endpoint_pair_agent_claim(pair,body);
+	if (op=='lan-server-status') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		let server=benchmark_endpoint_pair_server_jobs[`${lease.sessionId}|${lease.phase}`];
+		return {ok:true,serverStatus:server?.status ?? 'waiting'};
+	}
+	if (op=='lan-evidence') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		let key=`${lease.sessionId}|${lease.phase}`;
+		if (benchmark_endpoint_pair_attestations[key]) return {ok:false,error:'paired-endpoint-evidence-already-submitted'};
+		let prepared=benchmark_endpoint_pair_agent_payload(lease,body.evidence);
+		if (!prepared.ok) return prepared;
+		benchmark_endpoint_pair_attestations[key]={lease:lease,payload:prepared.payload,evidence:body.evidence,
+			lanSignature:null,wanSignature:null,createdMonotonicMs:now};
+		return {ok:true,payload:prepared.payload};
+	}
+	if (op=='lan-signature') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+		if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
+		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+		pending.lanSignature=body.signatureForEvidence;
+		return {ok:true,accepted:true,waiting:'wan-attestation'};
+	}
+	if (op=='wan-poll') {
+		let selected=null;
+		for (let key in keys(benchmark_endpoint_pair_server_jobs)) {
+			let job=benchmark_endpoint_pair_server_jobs[key];
+			if (job && job.status=='pending') { selected={key:key,job:job}; break; }
+		}
+		if (selected) {
+			let lease=benchmark_endpoint_pair_leases[selected.key];
+			if (!lease || lease.wanServerPairId!=pair_id || lease.expiresMonotonicMs<=now)
+				return {ok:true,wait:'no-active-server-job'};
+			selected.job.status='dispatched';
+			return {ok:true,server:{leaseId:lease.leaseId,sessionId:lease.sessionId,phase:lease.phase,
+				host:lease.targetHost,port:lease.targetPort,durationSeconds:lease.budget.durationSeconds,
+				maxAggregateBitrateBps:lease.budget.maxAggregateBitrateBps}};
+		}
+		for (let key in keys(benchmark_endpoint_pair_attestations)) {
+			let pending=benchmark_endpoint_pair_attestations[key];
+			if (pending && pending.lanSignature && !pending.wanSignature && pending.lease.wanServerPairId==pair_id)
+				return {ok:true,attest:{leaseId:pending.lease.leaseId,payload:pending.payload}};
+		}
+		return {ok:true,wait:'no-active-wan-job'};
+	}
+	if (op=='wan-ready') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		let job=key?benchmark_endpoint_pair_server_jobs[key]:null;
+		if (!job || job.leaseId!=lease?.leaseId) return {ok:false,error:'wan-server-job-not-found'};
+		job.status='ready'; job.readyMonotonicMs=now;
+		return {ok:true,accepted:true};
+	}
+	if (op=='wan-signature') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+		if (!lease || !pending || !pending.lanSignature || type(body.signatureForEvidence)!='string')
+			return {ok:false,error:'wan-evidence-intent-not-found'};
+		let wan=json_read(benchmark_endpoint_pair_path(pair_id),null);
+		if (!benchmark_endpoint_pair_verify_signature(wan,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+		let result=benchmark_endpoint_pair_submit({pairId:lease.pairId,sessionId:lease.sessionId,phase:lease.phase,
+			leaseId:lease.leaseId,evidence:pending.evidence,signature:pending.lanSignature,
+			wanSignature:body.signatureForEvidence});
+		delete benchmark_endpoint_pair_attestations[key];
+		delete benchmark_endpoint_pair_server_jobs[key];
+		return {ok:result.ok===true,result:result};
+	}
+	return {ok:false,error:'unknown-paired-agent-operation'};
+}
+
+function benchmark_endpoint_pair_agent(args) {
+	let raw=args?.body;
+	if (type(raw)!='string' || !length(raw) || length(raw)>262144) return {ok:false,error:'invalid-agent-body'};
+	let body=null;
+	try { body=json(raw); } catch (e) { return {ok:false,error:'invalid-agent-json'}; }
+	if (!body || type(body)!='object') return {ok:false,error:'invalid-agent-message'};
+	return benchmark_endpoint_pair_agent_dispatch(body);
+}
 
 function benchmark_endpoint_claim(args) {
 	let session_id=args?.sessionId, phase=args?.phase;
@@ -6677,6 +6922,7 @@ function autonomy_reconcile_benchmark_task(session_id) {
 	return {ok:true,found:true,task:task};
 }
 autonomy_session_sync_hook=autonomy_reconcile_benchmark_task;
+autonomy_transaction_rollback_sync_hook=autonomy_reconcile_benchmark_task;
 
 function autonomy_evaluation_path(candidate, wanted) {
 	let paths = candidate?.evaluationPaths;
@@ -6726,12 +6972,19 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 	}
 	task.benchmarkSessionId=started.session.sessionId; task.candidateActionId=action; task.candidatePathId=path_id;
 	let reconciled=autonomy_reconcile_benchmark_task(started.session.sessionId)?.task ?? task;
-	let worker=loopback_endpoint_worker_start(started.session.sessionId);
-	if (!worker.ok) {
-		benchmark_stop(started.session.sessionId);
-		reconciled.status='blocked'; reconciled.stage='plan_exploration';
-		reconciled.blockers=[{code:'loopback_endpoint_worker_start_failed',reason:worker.error}];
-		reconciled.summary='The local measurement worker could not start; no benchmark mutation was retained.';
+	if (semantics=='local') {
+		let worker=loopback_endpoint_worker_start(started.session.sessionId);
+		if (!worker.ok) {
+			benchmark_stop(started.session.sessionId);
+			reconciled.status='blocked'; reconciled.stage='plan_exploration';
+			reconciled.blockers=[{code:'loopback_endpoint_worker_start_failed',reason:worker.error}];
+			reconciled.summary='The local measurement worker could not start; no benchmark mutation was retained.';
+			autonomy_task_save(reconciled);
+		}
+	} else {
+		/* Paired LAN/WAN endpoints poll Core.  There is deliberately no SSH
+		 * push, arbitrary command channel or router-side remote shell. */
+		reconciled.summary='Waiting for the paired LAN client and WAN server to claim the bounded measurement phases.';
 		autonomy_task_save(reconciled);
 	}
 	return reconciled;
@@ -7274,9 +7527,10 @@ let obj = conn.publish(UBUS_NAME, {
 	benchmark_endpoint_pair_enroll: { args: rpc_args({ pairId: 'string', ticket: 'string', proof: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_enroll(req.args ?? {})); } },
 	benchmark_endpoint_pair_confirm: { args: rpc_args({ pairId: 'string', expectedEndpointId: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_confirm(req.args ?? {})); } },
 	benchmark_endpoint_pair_revoke: { args: rpc_args({ pairId: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_revoke(req.args ?? {})); } },
-	benchmark_endpoint_pair_challenge: { args: rpc_args({ pairId: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_challenge(req.args ?? {})); } },
+	benchmark_endpoint_pair_challenge: { args: rpc_args({ pairId: 'string' }), call: function(req) { reply(req, {ok:false,error:'signed-agent-transport-required'}); } },
 	benchmark_endpoint_pair_claim: { args: rpc_args({ pairId: 'string', sessionId: 'string', phase: 'string', challenge: 'string', signature: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_claim(req.args ?? {})); } },
 	benchmark_endpoint_pair_submit: { args: rpc_args({ pairId: 'string', sessionId: 'string', phase: 'string', leaseId: 'string', evidence: {}, signature: 'string', wanSignature: 'string' }), call: function(req) { let result=benchmark_endpoint_pair_submit(req.args ?? {}); reply(req, benchmark_response(result)); } },
+	benchmark_endpoint_pair_agent: { args: { body: 'string' }, call: function(req) { reply(req, benchmark_endpoint_pair_agent(req.args ?? {})); } },
 	benchmark_endpoint_cleanup: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_cleanup()); } },
 	benchmark_endpoint_workers: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_worker_status()); } },
 	benchmark_status: { args: rpc_args({ sessionId: 'string', limit: 0 }), call: function(req) {

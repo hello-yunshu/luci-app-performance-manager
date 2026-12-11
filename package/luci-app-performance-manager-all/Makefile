@@ -99,6 +99,8 @@ define Package/luci-app-performance-manager-all/install
 	$(INSTALL_DATA) $(CURDIR)/../performance-manager-rill/files/lib/upgrade/keep.d/performance-manager-rill $(1)/lib/upgrade/keep.d/performance-manager-rill
 
 	$(INSTALL_DIR) $(1)/www $(1)/usr/share/luci $(1)/usr/share/rpcd
+	$(INSTALL_DIR) $(1)/www/cgi-bin
+	$(INSTALL_BIN) $(CURDIR)/../performance-manager/files/www/cgi-bin/performance-manager-endpoint $(1)/www/cgi-bin/performance-manager-endpoint
 	cp -pR $(CURDIR)/../luci-app-performance-manager/htdocs/* $(1)/www/
 	cp -pR $(CURDIR)/../luci-app-performance-manager/root/usr/share/luci/* $(1)/usr/share/luci/
 	cp -pR $(CURDIR)/../luci-app-performance-manager/root/usr/share/rpcd/* $(1)/usr/share/rpcd/

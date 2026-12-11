@@ -17,10 +17,13 @@ import os
 import platform
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -382,6 +385,191 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+AGENT_STOP = False
+
+
+def agent_stop(_signum: int, _frame: object) -> None:
+    global AGENT_STOP
+    AGENT_STOP = True
+
+
+def agent_call(base_url: str, message: dict[str, Any], identity_dir: Path | None) -> dict[str, Any]:
+    """Sign and POST one bounded message. The router verifies the pinned key."""
+    signature, _ = endpoint_sign_payload("pm-paired-agent/v1", message, identity_dir)
+    wire_message = {**message, "signature": signature}
+    request = urllib.request.Request(
+        base_url.rstrip("/") + "/cgi-bin/performance-manager-endpoint",
+        data=json.dumps(wire_message, sort_keys=True, separators=(",", ":")).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=35) as response:
+            raw = response.read(MAX_RESULT_BYTES)
+            value = json.loads(raw)
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        return {"ok": False, "error": f"agent-transport:{type(exc).__name__}:{exc}"}
+    if not isinstance(value, dict):
+        return {"ok": False, "error": "agent-response-invalid"}
+    return value
+
+
+def agent_challenge(base_url: str, pair_id: str, role: str, identity_dir: Path | None) -> str | None:
+    result = agent_call(base_url, {"op": "challenge", "pairId": pair_id, "role": role}, identity_dir)
+    if result.get("ok") is True and re.fullmatch(r"[0-9a-f-]{36}", str(result.get("challenge", ""))):
+        return result["challenge"]
+    return None
+
+
+def agent_rpc(base_url: str, pair_id: str, role: str, op: str,
+              fields: dict[str, Any], identity_dir: Path | None) -> dict[str, Any]:
+    challenge = agent_challenge(base_url, pair_id, role, identity_dir)
+    if not challenge:
+        return {"ok": False, "error": "agent-challenge-unavailable"}
+    return agent_call(base_url, {"op": op, "pairId": pair_id, "role": role,
+                                 "challenge": challenge, **fields}, identity_dir)
+
+
+def agent_wait_server(base_url: str, pair_id: str, lease_id: str,
+                      identity_dir: Path | None, timeout: float = 45) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and not AGENT_STOP:
+        reply = agent_rpc(base_url, pair_id, "lan-client", "lan-server-status",
+                          {"leaseId": lease_id}, identity_dir)
+        if reply.get("serverStatus") == "ready":
+            return True
+        time.sleep(1.0)
+    return False
+
+
+def agent_lan_once(args: argparse.Namespace) -> bool:
+    poll = agent_rpc(args.router, args.pair_id, "lan-client", "lan-poll", {}, args.identity_dir)
+    if poll.get("ok") is not True or not poll.get("lease"):
+        return False
+    lease = poll["lease"]
+    lease_id = lease["leaseId"]
+    session_id = lease["sessionId"]
+    phase = lease["phase"]
+    if not agent_wait_server(args.router, args.pair_id, lease_id, args.identity_dir):
+        return False
+    if AGENT_STOP:
+        return False
+    parsed = argparse.Namespace(
+        host=lease["targetHost"], port=int(lease["targetPort"]), role="lan-client",
+        session_id=session_id, phase=phase, action_id=lease["actionId"], path_id=lease["pathId"],
+        topology_generation=lease["topologyGeneration"], route_identity=lease["routeIdentity"],
+        capability_hash=lease["capabilityHash"], seconds=3, latency_samples=8,
+        latency_interval_ms=1000, parallel=1, max_bandwidth_mbps=10, reverse=False,
+        timeout_slack=10, output=None,
+    )
+    argv, _ = build_client_argv(parsed)
+    result = run_iperf(argv, 25)
+    latency = run_latency_probe(lease["targetHost"], 8, 1000)
+    tool_version = (result.get("iperf3") or {}).get("start", {}).get("version")
+    methodology = {
+        "host": lease["targetHost"], "port": int(lease["targetPort"]), "reverse": False,
+        "parallel": 1, "duration": 3, "maxAggregateBitrateBps": 10_000_000,
+        "streamBitrateBps": 10_000_000, "protocol": "iperf3-tcp", "tool": "iperf3",
+        "toolVersion": tool_version, "latencyProbe": "icmp-echo",
+        "latencySamples": 8, "latencyIntervalMs": int(latency.get("latencyIntervalMs", 1000)),
+    }
+    evidence = {
+        "contract": CONTRACT, "role": "lan-client", "ok": result.get("ok") is True and latency.get("ok") is True,
+        "capturedEpoch": int(time.time()), "sessionId": session_id, "phase": phase,
+        "actionId": lease["actionId"], "pathId": lease["pathId"],
+        "topologyGeneration": lease["topologyGeneration"], "routeIdentity": lease["routeIdentity"],
+        "capabilityHash": lease["capabilityHash"],
+        "endpoint": {"host": lease["targetHost"], "port": int(lease["targetPort"]),
+                      "reverse": False, "parallel": 1, "tool": "iperf3"},
+        "methodology": methodology,
+        "trafficBudget": {"maxAggregateBitrateBps": 10_000_000,
+                           "streamBitrateBps": 10_000_000, "maxPayloadBytes": 3_750_000},
+        **{k: v for k, v in latency.items() if k.startswith("latency")},
+        "latencyEvidence": latency, **result,
+    }
+    if evidence["ok"] is not True:
+        emit({"ok": False, "error": "agent-measurement-failed", "result": result, "latency": latency})
+        return True
+    prepared = agent_rpc(args.router, args.pair_id, "lan-client", "lan-evidence",
+                         {"leaseId": lease_id, "evidence": evidence}, args.identity_dir)
+    if prepared.get("ok") is not True:
+        emit(prepared)
+        return True
+    signature, _ = endpoint_sign_payload("pm-paired-evidence/v1", prepared["payload"], args.identity_dir)
+    signed = agent_rpc(args.router, args.pair_id, "lan-client", "lan-signature",
+                       {"leaseId": lease_id, "signatureForEvidence": signature}, args.identity_dir)
+    emit({"ok": signed.get("ok") is True, "sessionId": session_id, "phase": phase, "relay": signed})
+    return True
+
+
+def agent_wan_once(args: argparse.Namespace) -> bool:
+    poll = agent_rpc(args.router, args.pair_id, "wan-server", "wan-poll", {}, args.identity_dir)
+    if poll.get("ok") is not True:
+        return False
+    if poll.get("server"):
+        job = poll["server"]
+        argv = ["iperf3", "-s", "-1", "-J", "-p", str(job["port"])]
+        try:
+            server = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                      text=True, shell=False)
+        except OSError as exc:
+            emit({"ok": False, "error": f"wan-server-spawn:{exc}"})
+            return True
+        time.sleep(0.4)
+        if server.poll() is not None:
+            stdout, stderr = server.communicate(timeout=2)
+            emit({"ok": False, "error": "wan-server-listen-failed", "stderr": stderr[-512:]})
+            return True
+        ready = agent_rpc(args.router, args.pair_id, "wan-server", "wan-ready",
+                          {"leaseId": job["leaseId"]}, args.identity_dir)
+        if ready.get("ok") is not True:
+            server.terminate()
+            server.wait(timeout=3)
+            return True
+        try:
+            stdout, stderr = server.communicate(timeout=45)
+            raw = stdout[-MAX_RESULT_BYTES:]
+            data = json.loads(raw)
+            end = data.get("end", {})
+            summary = end.get("sum_received") or end.get("sum") or end.get("sum_sent") or {}
+            result = {"ok": True, "bitsPerSecond": float(summary.get("bits_per_second") or 0.0),
+                      "iperf3": data, "returncode": server.returncode}
+        except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError) as exc:
+            server.kill()
+            server.wait()
+            result = {"ok": False, "error": f"wan-server-result:{type(exc).__name__}"}
+        emit({"ok": result.get("ok") is True, "phase": job["phase"], "sessionId": job["sessionId"],
+              "result": result})
+        return True
+    attest = poll.get("attest")
+    if attest:
+        signature, _ = endpoint_sign_payload("pm-paired-evidence/v1", attest["payload"], args.identity_dir)
+        submitted = agent_rpc(args.router, args.pair_id, "wan-server", "wan-signature",
+                              {"leaseId": attest["leaseId"], "signatureForEvidence": signature},
+                              args.identity_dir)
+        emit(submitted)
+        return True
+    return False
+
+
+def cmd_agent(args: argparse.Namespace) -> int:
+    global AGENT_STOP
+    signal.signal(signal.SIGTERM, agent_stop)
+    signal.signal(signal.SIGINT, agent_stop)
+    identity_dir = args.identity_dir
+    deadline = time.monotonic() + args.max_runtime_seconds if args.max_runtime_seconds else None
+    while not AGENT_STOP and (deadline is None or time.monotonic() < deadline):
+        try:
+            worked = agent_lan_once(args) if args.role == "lan-client" else agent_wan_once(args)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            emit({"ok": False, "error": f"agent-local:{type(exc).__name__}:{exc}"})
+            worked = False
+        if args.once:
+            return 0 if worked else 3
+        time.sleep(1.0 if worked else args.poll_interval)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Performance Manager explicit benchmark endpoint companion")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -439,6 +627,16 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--route-identity")
     c.add_argument("--output")
     c.set_defaults(func=cmd_compare)
+
+    a = sub.add_parser("agent", help="poll Core for paired measurement work; no shell or router mutation")
+    a.add_argument("--router", required=True, help="router base URL, for example http://192.168.77.1")
+    a.add_argument("--pair-id", required=True)
+    a.add_argument("--role", choices=["lan-client", "wan-server"], required=True)
+    a.add_argument("--identity-dir", type=Path)
+    a.add_argument("--poll-interval", type=float, default=2.0)
+    a.add_argument("--max-runtime-seconds", type=int, default=0)
+    a.add_argument("--once", action="store_true", help="handle at most one available job and exit")
+    a.set_defaults(func=cmd_agent)
     return p
 
 

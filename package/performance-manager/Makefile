@@ -83,6 +83,8 @@ define Package/performance-manager/install
 	$(INSTALL_DIR) $(1)/etc/init.d $(1)/etc/config $(1)/etc/uci-defaults
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/share/performance-manager/profiles
 	$(INSTALL_DIR) $(1)/usr/share/performance-manager/schemas $(1)/lib/upgrade/keep.d
+	$(INSTALL_DIR) $(1)/www/cgi-bin
+	$(INSTALL_BIN) ./files/www/cgi-bin/performance-manager-endpoint $(1)/www/cgi-bin/performance-manager-endpoint
 	$(INSTALL_BIN) ./files/etc/init.d/performance-manager $(1)/etc/init.d/performance-manager
 	$(INSTALL_CONF) ./files/etc/config/performance-manager $(1)/etc/config/performance-manager
 	$(INSTALL_BIN) ./files/etc/uci-defaults/90-performance-manager $(1)/etc/uci-defaults/90-performance-manager

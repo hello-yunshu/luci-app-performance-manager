@@ -80,9 +80,9 @@ let _pair_wan_enrolled=benchmark_endpoint_pair_enroll({pairId:_pair_wan_ticket.p
 let _pair_wan_confirmed=benchmark_endpoint_pair_confirm({pairId:_pair_wan_ticket.pairId,expectedEndpointId:_pair_wan_enrolled.endpointId});
 pair_assert(_pair_wan_enrolled.ok===true && _pair_wan_confirmed.ok===true && _pair_wan_confirmed.status=='active',
 	'user explicitly confirms the role-bound WAN server identity',_pair_wan_confirmed);
-let _pair_swapped_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_wan_ticket.pairId});
-pair_assert(_pair_swapped_challenge.ok===false && _pair_swapped_challenge.error=='active-lan-client-pair-required',
-	'WAN server identity cannot claim LAN client jobs',_pair_swapped_challenge);
+let _pair_swapped_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_wan_ticket.pairId},true);
+pair_assert(_pair_swapped_challenge.ok===true,
+	'WAN server identity may obtain its own signed-agent challenge but cannot claim LAN jobs',_pair_swapped_challenge);
 let _pair_saved_auth=authorization_record, _pair_saved_auth_allows=authorization_allows,
 	_pair_saved_task_hook=autonomy_task_read_hook,
 	_pair_saved_sync_hook=autonomy_session_sync_hook;
@@ -99,12 +99,12 @@ json_write(benchmark_path(_pair_session_id),{sessionId:_pair_session_id,state:'a
 	topologyGeneration:1,routeIdentity:'route:wan0',capabilityHash:_pair_capability_hash,workloadClass:['plain_forwarding']});
 autonomy_task_read_hook=function() { return {taskId:_pair_task_id,benchmarkSessionId:_pair_session_id,
 	authorizationGrantId:'pair-grant-12345678',authorizationRevision:4,status:'waiting_endpoint',stage:'baseline'}; };
-let _pair_bad_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_ticket.pairId}),
+let _pair_bad_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_ticket.pairId},true),
 	_pair_bad_claim=benchmark_endpoint_pair_claim({pairId:_pair_ticket.pairId,sessionId:_pair_session_id,phase:'control',
 		challenge:_pair_bad_challenge.challenge,signature:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='});
 pair_assert(_pair_bad_claim.ok===false && _pair_bad_claim.error=='endpoint-pair-request-signature-invalid',
 	'Core rejects unsigned paired request before issuing a session lease',_pair_bad_claim);
-let _pair_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_ticket.pairId}),
+let _pair_challenge=benchmark_endpoint_pair_challenge({pairId:_pair_ticket.pairId},true),
 	_pair_claim_payload={pairId:_pair_ticket.pairId,challenge:_pair_challenge.challenge,sessionId:_pair_session_id,phase:'control'},
 	_pair_claim_payload_path='/tmp/pm-m4-pair-slice/claim-payload.json';
 fs.writefile(_pair_claim_payload_path,sprintf('%.J',_pair_claim_payload));
