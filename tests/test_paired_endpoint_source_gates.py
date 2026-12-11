@@ -101,6 +101,25 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("targetHost:_pair_lease.targetHost", (ROOT / "tests/pairing_core_runtime.uc.frag").read_text())
         self.assertIn("swapped LAN and WAN signing roles are rejected", (ROOT / "tests/pairing_core_runtime.uc.frag").read_text())
 
+    def test_paired_endpoint_silence_has_bounded_transactional_recovery(self):
+        self.assertIn("PAIRED_LAN_SILENCE_TIMEOUT_MS = 20000", CORE)
+        self.assertIn("PAIRED_WAN_SILENCE_TIMEOUT_MS = 45000", CORE)
+        sweep_start = CORE.index("function benchmark_endpoint_pair_disconnect_sweep()")
+        sweep_end = CORE.index("\nbenchmark_endpoint_pair_disconnect_tick =", sweep_start)
+        sweep = CORE[sweep_start:sweep_end]
+        self.assertIn("lastLanSeenMonotonicMs", sweep)
+        self.assertIn("paired-lan-endpoint-disconnected", sweep)
+        self.assertIn("paired-wan-endpoint-disconnected", sweep)
+        self.assertIn("paired-wan-attestation-timeout", sweep)
+        self.assertGreaterEqual(sweep.count("benchmark_endpoint_pair_fail_bound_session"), 3)
+        self.assertIn("attestation?.lanSignature", sweep)
+        stop_start = CORE.index("function benchmark_stop(session_id)")
+        stop_end = CORE.index("\nfunction rill_state_path", stop_start)
+        stop = CORE[stop_start:stop_end]
+        self.assertIn("session.endpointStopRequested=true", stop)
+        self.assertIn("delete benchmark_endpoint_pair_leases[key]", stop)
+        self.assertIn("rollback_transaction(session.transactionId,'benchmark-stopped')", stop)
+
 
 if __name__ == "__main__":
     unittest.main()

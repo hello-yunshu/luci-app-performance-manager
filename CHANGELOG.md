@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r48
+
+- Detect silent paired LAN/WAN agents during autonomous forwarding experiments and fail closed through the existing session/transaction rollback path instead of waiting only for confirm timeout.
+- Revoke paired rendezvous state immediately when an autonomous session is stopped or cancelled, while preserving exact transaction read-back and lock release.
+
 ## 1.1.2-r47
 
 - Exclude transient WAN discovery labels from resolved route identity so an empty netifd cache during Core restart cannot look like a forwarding-path change.

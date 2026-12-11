@@ -150,6 +150,11 @@ let benchmark_endpoint_pair_leases = {};
 let benchmark_endpoint_pair_agent_requests = {};
 let benchmark_endpoint_pair_server_jobs = {};
 let benchmark_endpoint_pair_attestations = {};
+let benchmark_endpoint_pair_disconnect_timer = null;
+let benchmark_endpoint_pair_disconnect_tick = null;
+let benchmark_endpoint_pair_schedule_disconnect_monitor = null;
+const PAIRED_LAN_SILENCE_TIMEOUT_MS = 20000;
+const PAIRED_WAN_SILENCE_TIMEOUT_MS = 45000;
 let autonomy_task_read_hook = null;
 let autonomy_task_finalize_endpoint_stop_hook = null;
 let autonomy_task_save_hook = null;
@@ -2947,6 +2952,19 @@ function benchmark_stop(session_id) {
 			return {ok:false,error:'endpoint-worker-stop-request-failed',sessionId:session_id,state:session.state};
 		return {ok:true,pending:true,error:'endpoint-worker-stop-pending',sessionId:session_id,state:session.state};
 	}
+	if (session.executionSource == 'autonomy' && benchmark_endpoint_pair_leases[`${session_id}|${session.state=='awaiting_control'?'control':'candidate'}`]) {
+		/* Paired endpoints are remote processes, not Core-spawned workers.
+		 * Revoke their rendezvous immediately and restore any applied
+		 * candidate through the same transaction path. */
+		session.endpointStopRequested=true;
+		session.endpointStopRequestedMonotonicMs=monotonic_ms();
+		for (let phase in ['control','candidate']) {
+			let key=`${session_id}|${phase}`;
+			delete benchmark_endpoint_pair_leases[key];
+			delete benchmark_endpoint_pair_attestations[key];
+			delete benchmark_endpoint_pair_server_jobs[key];
+		}
+	}
 	if (session.state == 'candidate_applied' && session.transactionId) {
 		let r=rollback_transaction(session.transactionId,'benchmark-stopped');
 		if (!r.ok) return {ok:false,error:'candidate-rollback-failed',detail:r};
@@ -4684,7 +4702,8 @@ function benchmark_endpoint_pair_claim(args, authenticated_internal) {
 	let lease={protocol:'pm-paired-session-lease/v1',leaseId:lease_id,pairId:pair_id,endpointId:pair.endpointId,role:pair.role,
 		wanServerPairId:wan_pair.pairId,wanServerEndpointId:wan_pair.endpointId,targetHost:wan_pair.address,targetPort:wan_pair.port,
 		sessionId:session_id,taskId:session.autonomyTaskId,grantId:auth.grantId,grantRevision:auth.revision,phase:phase,nonce:nonce,
-		issuedMonotonicMs:now,expiresMonotonicMs:now+60000,pathId:session.evaluationPath,actionId:session.actionId,
+		issuedMonotonicMs:now,expiresMonotonicMs:now+60000,lastLanSeenMonotonicMs:now,lastWanSeenMonotonicMs:null,
+		pollCount:1,pathId:session.evaluationPath,actionId:session.actionId,
 		decisionId:session.rillDecision.decisionId,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,
 		capabilityHash:session.capabilityHash,goal:session.goal,workloadClass:session.workloadClass,
 		budget:{durationSeconds:30,maxAggregateBitrateBps:10000000,parallel:2}};
@@ -4720,6 +4739,65 @@ function benchmark_endpoint_pair_fail_bound_session(session_id, lease, reason) {
 	if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
 	return true;
 }
+
+function benchmark_endpoint_pair_disconnect_sweep() {
+	let now=monotonic_ms(), failed=[];
+	for (let key in keys(benchmark_endpoint_pair_leases)) {
+		let lease=benchmark_endpoint_pair_leases[key];
+		if (!lease) { delete benchmark_endpoint_pair_leases[key]; continue; }
+		let attestation=benchmark_endpoint_pair_attestations[key];
+		/* Once both evidence signatures are present submission is synchronous.
+		 * A LAN signature waiting for WAN attestation must not be killed merely
+		 * because the LAN process stops polling during that handoff. */
+		if (attestation?.lanSignature) {
+			if (!attestation.wanSignature && now-(attestation.createdMonotonicMs ?? now)>PAIRED_WAN_SILENCE_TIMEOUT_MS) {
+				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-attestation-timeout')) {
+					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-attestation-timeout'});
+				}
+				delete benchmark_endpoint_pair_leases[key];
+				delete benchmark_endpoint_pair_attestations[key];
+				delete benchmark_endpoint_pair_server_jobs[key];
+			}
+			continue;
+		}
+		let lan_last=lease.lastLanSeenMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+		if (now-lan_last>PAIRED_LAN_SILENCE_TIMEOUT_MS) {
+			if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-lan-endpoint-disconnected')) {
+				push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-lan-endpoint-disconnected'});
+			}
+			delete benchmark_endpoint_pair_leases[key];
+			delete benchmark_endpoint_pair_attestations[key];
+			delete benchmark_endpoint_pair_server_jobs[key];
+			continue;
+		}
+		let server=benchmark_endpoint_pair_server_jobs[key];
+		if (server && (server.status=='ready' || server.status=='measuring' || server.status=='dispatched')) {
+			let wan_last=lease.lastWanSeenMonotonicMs ?? server.readyMonotonicMs ?? server.dispatchedMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+			if (now-wan_last>PAIRED_WAN_SILENCE_TIMEOUT_MS) {
+				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-endpoint-disconnected')) {
+					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-endpoint-disconnected'});
+				}
+				delete benchmark_endpoint_pair_leases[key];
+				delete benchmark_endpoint_pair_attestations[key];
+				delete benchmark_endpoint_pair_server_jobs[key];
+			}
+		}
+	}
+	return {checked:length(keys(benchmark_endpoint_pair_leases)),failed:failed};
+}
+
+benchmark_endpoint_pair_disconnect_tick = function() {
+	benchmark_endpoint_pair_disconnect_timer=null;
+	let result=benchmark_endpoint_pair_disconnect_sweep();
+	if (length(keys(benchmark_endpoint_pair_leases)))
+		benchmark_endpoint_pair_disconnect_timer=uloop.timer(5000,function(){benchmark_endpoint_pair_disconnect_tick();});
+	return result;
+};
+
+benchmark_endpoint_pair_schedule_disconnect_monitor = function() {
+	if (benchmark_endpoint_pair_disconnect_timer) return;
+	benchmark_endpoint_pair_disconnect_timer=uloop.timer(5000,function(){benchmark_endpoint_pair_disconnect_tick();});
+};
 
 function benchmark_endpoint_pair_submit(args) {
 	let phase=args?.phase, session_id=args?.sessionId, pair_id=args?.pairId, lease_id=args?.leaseId,
@@ -4898,10 +4976,20 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 		return {ok:false,error:'endpoint-agent-signature-invalid'};
 	delete benchmark_endpoint_pair_challenges[challenge];
 
-	if (op=='lan-poll') return benchmark_endpoint_pair_agent_claim(pair,body);
+	if (op=='lan-poll') {
+		let reply=benchmark_endpoint_pair_agent_claim(pair,body);
+		let claimed=reply?.lease;
+		if (claimed) {
+			let key=`${claimed.sessionId}|${claimed.phase}`, live=benchmark_endpoint_pair_leases[key];
+			if (live && live.leaseId==claimed.leaseId) live.lastLanSeenMonotonicMs=now;
+			benchmark_endpoint_pair_schedule_disconnect_monitor();
+		}
+		return reply;
+	}
 	if (op=='lan-server-status' || op=='lan-server-arm') {
 		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
 		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
 		let key=`${lease.sessionId}|${lease.phase}`, server=benchmark_endpoint_pair_server_jobs[key];
 		if (op=='lan-server-arm') {
 			/* Consume a ready listener exactly once.  A failed measurement
@@ -4916,6 +5004,7 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 	if (op=='lan-measurement-failed') {
 		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
 		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
 		let key=`${lease.sessionId}|${lease.phase}`;
 		delete benchmark_endpoint_pair_leases[key];
 		delete benchmark_endpoint_pair_attestations[key];
@@ -4925,6 +5014,7 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 	if (op=='lan-evidence') {
 		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
 		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
 		let key=`${lease.sessionId}|${lease.phase}`;
 		if (benchmark_endpoint_pair_attestations[key]) return {ok:false,error:'paired-endpoint-evidence-already-submitted'};
 		let prepared=benchmark_endpoint_pair_agent_payload(lease,body.evidence);
@@ -4935,6 +5025,7 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 	}
 	if (op=='lan-signature') {
 		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		if (lease) lease.lastLanSeenMonotonicMs=now;
 		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
 		if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
 		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
@@ -4943,6 +5034,10 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 		return {ok:true,accepted:true,waiting:'wan-attestation'};
 	}
 	if (op=='wan-poll') {
+		for (let key in keys(benchmark_endpoint_pair_leases)) {
+			let live=benchmark_endpoint_pair_leases[key];
+			if (live && live.wanServerPairId==pair_id) live.lastWanSeenMonotonicMs=now;
+		}
 		let selected=null;
 		for (let key in keys(benchmark_endpoint_pair_server_jobs)) {
 			let job=benchmark_endpoint_pair_server_jobs[key], lease=benchmark_endpoint_pair_leases[key];
