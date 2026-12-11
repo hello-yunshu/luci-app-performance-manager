@@ -41,6 +41,17 @@ class BehavioralRegressions(unittest.TestCase):
         self.assertEqual(cp.returncode, 0, cp.stdout[-3000:])
         self.assertIn('benchmark action switch rebuilds path selector (no TDZ)', cp.stdout)
 
+    def test_route_identity_excludes_discovery_labels_that_change_at_core_startup(self):
+        start = CORE.index('function route_context(wan) {')
+        end = CORE.index('\nfunction topology()', start)
+        body = CORE[start:end]
+        self.assertIn('route-v4:', body)
+        raw = body[body.index('let raw=sprintf('):body.index('return {', body.index('let raw=sprintf('))]
+        self.assertNotIn('wan=%s', raw)
+        self.assertNotIn('devices=%s', raw)
+        self.assertIn('v4=%s', raw)
+        self.assertIn('rules4=%s', raw)
+
     def test_read_only_recommendations_do_not_register_rill_observations(self):
         start = CORE.index("\trecommendations: { args: rpc_args(), call:")
         end = CORE.index("\n\ttransactions:", start)

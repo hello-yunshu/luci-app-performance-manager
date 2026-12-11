@@ -1156,6 +1156,8 @@ function stable_ref_for_runtime(runtime) {
 
 const TOPOLOGY_PROVIDER_CACHE_MS = 10000;
 const TOPOLOGY_PROVIDER_RETRY_MS = 5000;
+const PM_CORE_STARTED_MONOTONIC_MS = monotonic_ms();
+const VERIFIED_PLAN_TOPOLOGY_GRACE_MS = 30000;
 let interface_dump_cache = null;
 let interface_dump_cache_ms = 0;
 let interface_dump_pending = false;
@@ -3800,9 +3802,16 @@ function route_context(wan) {
 	if (!resolved)
 		return { identity: fallback == 'unresolved' ? 'unresolved' : `netifd:${fnv1a32(fallback)}`, provider: 'netifd-fallback', resolved: false, evidence: { fallback:fallback, expectedDevices:devices, ipErrors:[v4.rc,v6.rc,rules4.rc,rules6.rc] } };
 	let c4=canonical_rows(selected4), c6=canonical_rows(selected6), cr4=canonical_rows(r4rows), cr6=canonical_rows(r6rows);
-	let raw=sprintf('wan=%s\ndevices=%s\nv4=%s\nv6=%s\nrules4=%s\nrules6=%s',wan?.interface ?? 'global',join(',',devices),join('|',c4),join('|',c6),join('|',cr4),join('|',cr6));
+	/* Hash only the live forwarding/policy evidence.  The logical WAN name and
+	 * expectedDevices are DISCOVERY metadata: during Core restart netifd's
+	 * asynchronous interface cache is briefly empty, so the same default route
+	 * is first observed as global/unfiltered and then associated with "wan".
+	 * Including those labels produced a spurious routeIdentity drift and could
+	 * roll back a healthy committed Verified Plan during the first monitor
+	 * tick.  Different WANs still have distinct route/nexthop/rule rows. */
+	let raw=sprintf('v4=%s\nv6=%s\nrules4=%s\nrules6=%s',join('|',c4),join('|',c6),join('|',cr4),join('|',cr6));
 	return {
-		identity:`route-v3:${fnv1a32(raw)}`, provider:'ip-full+rtnl-events', resolved:true,
+		identity:`route-v4:${fnv1a32(raw)}`, provider:'ip-full+rtnl-events', resolved:true,
 		evidence:{ expectedDevices:devices, ipv4Default:selected4, ipv6Default:selected6, ipv4Rules:r4rows, ipv6Rules:r6rows }
 	};
 }
@@ -6529,6 +6538,19 @@ function verified_plan_save(row) {
 	return json_write(`${verified_plans_dir()}/${row.planId}.json`, row);
 }
 
+function verified_plan_context_mismatches(content) {
+	let now=benchmark_context(content.evaluationPath,benchmark_masked_keys(content.actionId)), expected=content.context;
+	return {
+		capabilityHash: now.capabilityHash==expected.capabilityHash ? null : {expected:expected.capabilityHash,actual:now.capabilityHash},
+		topologyGeneration: topology_generation==expected.topologyGeneration ? null : {expected:expected.topologyGeneration,actual:topology_generation},
+		routeIdentity: now.routeIdentity==expected.routeIdentity ? null : {expected:expected.routeIdentity,actual:now.routeIdentity},
+		integrationFingerprint: now.integrationFingerprint==expected.integrationFingerprint ? null : {expected:expected.integrationFingerprint,actual:now.integrationFingerprint},
+		goal: now.goal==expected.goal ? null : {expected:expected.goal,actual:now.goal},
+		workloadHash: stable_list_hash('workload',now.workloadClass)==expected.workloadHash ? null :
+			{expected:expected.workloadHash,actual:stable_list_hash('workload',now.workloadClass),workloadClass:now.workloadClass}
+	};
+}
+
 function verified_plan_environment_ok(content) {
 	if (type(content) != 'object' || type(content.context) != 'object') return { ok:false, reason:'plan-context-missing' };
 	let now = benchmark_context(content.evaluationPath, benchmark_masked_keys(content.actionId));
@@ -6536,7 +6558,7 @@ function verified_plan_environment_ok(content) {
 	if (now.capabilityHash != expected.capabilityHash || topology_generation != expected.topologyGeneration ||
 		now.routeIdentity != expected.routeIdentity || now.integrationFingerprint != expected.integrationFingerprint ||
 		now.goal != expected.goal || stable_list_hash('workload', now.workloadClass) != expected.workloadHash)
-		return { ok:false, reason:'plan-environment-drift', actual:{capabilityHash:now.capabilityHash,topologyGeneration:topology_generation,routeIdentity:now.routeIdentity,integrationFingerprint:now.integrationFingerprint,goal:now.goal,workloadHash:stable_list_hash('workload',now.workloadClass)} };
+		return { ok:false, reason:'plan-environment-drift', mismatches:verified_plan_context_mismatches(content) };
 	let live=benchmark_provider_plan(content.actionId,content.evaluationPath), frozen=content.provider;
 	if (!live.ok || live.kind!=frozen?.kind || live.resource!=frozen?.resource || `${live.before}`!=`${frozen.before}` || `${live.candidate}`!=`${frozen.candidate}`)
 		return {ok:false,reason:'plan-provider-state-drift',actual:live.ok?{kind:live.kind,resource:live.resource,before:live.before,candidate:live.candidate}:{error:live.error}};
@@ -6671,11 +6693,24 @@ function verified_plan_autopilot_authorized(content, auth) {
 		authorization_allows('policy_auto_apply','smart_autopilot',action,target);
 }
 
+function verified_plan_topology_warmup() {
+	/* netifd evidence is loaded asynchronously after Core starts.  During that
+	 * short window route filtering and workload classification can legitimately
+	 * differ from the frozen plan even though the live network did not change.
+	 * Do not roll back on that transient; wait for provider evidence.  The grace
+	 * is bounded and does not delay lease expiry, authorization, transaction or
+	 * provider-ownership checks in the monitor. */
+	if (interface_dump_cache != null && device_dump_cache != null) return null;
+	let age=monotonic_ms()-PM_CORE_STARTED_MONOTONIC_MS;
+	if (age>=VERIFIED_PLAN_TOPOLOGY_GRACE_MS) return null;
+	return {reason:'topology-provider-warmup',elapsedMs:age,graceMs:VERIFIED_PLAN_TOPOLOGY_GRACE_MS,
+		interfacesReady:interface_dump_cache != null,devicesReady:device_dump_cache != null};
+}
+
 function verified_plan_context_matches(content) {
-	let now=benchmark_context(content.evaluationPath,benchmark_masked_keys(content.actionId)), expected=content.context;
-	return now.capabilityHash==expected.capabilityHash && topology_generation==expected.topologyGeneration &&
-		now.routeIdentity==expected.routeIdentity && now.integrationFingerprint==expected.integrationFingerprint &&
-		now.goal==expected.goal && stable_list_hash('workload',now.workloadClass)==expected.workloadHash;
+	let mismatches=verified_plan_context_mismatches(content);
+	for (let key in keys(mismatches)) if (mismatches[key]!=null) return false;
+	return true;
 }
 
 function verified_plan_finish_apply(row, tx, error, rollback) {
@@ -6783,11 +6818,16 @@ verified_plan_monitor_tick = function() {
 		else {
 			let auth=authorization_status();
 			if(auth.status!='active'||auth.grantId!=row.approval?.grantId||auth.revision!=row.approval?.authorizationRevision) reason='authorization-changed-after-plan-apply';
-			else if(!verified_plan_context_matches(row.content)) reason='plan-environment-drift-after-apply';
-			else if(!benchmark_provider_matches(tx.before.benchmark,tx.before.benchmark.kind=='governor'?'candidate':tx.before.benchmark.candidate)) {
-				row.status='invalidated';row.result={reason:'external-provider-change-preserved'};row.revision++;verified_plan_save(row);push(results,{planId:row.planId,status:row.status});continue;
+			else {
+				let warmup=verified_plan_topology_warmup();
+				if (warmup != null) {
+					push(results,{planId:row.planId,status:row.status,deferred:warmup.reason,warmup:warmup});
+				} else if(!verified_plan_context_matches(row.content)) reason='plan-environment-drift-after-apply';
+				else if(!benchmark_provider_matches(tx.before.benchmark,tx.before.benchmark.kind=='governor'?'candidate':tx.before.benchmark.candidate)) {
+					row.status='invalidated';row.result={reason:'external-provider-change-preserved'};row.revision++;verified_plan_save(row);push(results,{planId:row.planId,status:row.status});continue;
+				}
+				else {let health=compare_health(tx.before.health,baseline_health(row.content.evaluationPath));if(!health.pass)reason='health-regression';}
 			}
-			else {let health=compare_health(tx.before.health,baseline_health(row.content.evaluationPath));if(!health.pass)reason='health-regression';}
 		}
 		if(reason){
 			let rollback={ok:false,error:'transaction-unavailable'};

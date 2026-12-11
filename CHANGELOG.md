@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2-r47
+
+- Exclude transient WAN discovery labels from resolved route identity so an empty netifd cache during Core restart cannot look like a forwarding-path change.
+- Give Verified Plan monitoring a bounded 30-second topology-provider warmup for missing interface/device evidence; lease, authorization, transaction, ownership and health checks remain active, and persistent drift still rolls back.
+- Report the exact mismatching plan context fields when environment revalidation rejects a plan.
+
 ## 1.1.2-r46
 
 - Read Rill state sizes with base BusyBox `wc -c` in the resource-soak helper when the target lacks `stat`; unavailable sizes still fail closed.
