@@ -244,6 +244,8 @@ CORE_PATH = '/usr/sbin/performance-manager.uc'
 CORE_SRC = ROOT / 'package/performance-manager/files/usr/sbin/performance-manager.uc'
 CONTRACTS_PATH = '/usr/share/performance-manager/contracts.uc'
 CONTRACTS_SRC = ROOT / 'package/performance-manager/files/usr/share/performance-manager/contracts.uc'
+ENDPOINT_CGI_PATH = '/www/cgi-bin/performance-manager-endpoint'
+ENDPOINT_CGI_SRC = ROOT / 'package/performance-manager/files/www/cgi-bin/performance-manager-endpoint'
 TRANSLATION_PATH = '/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo'
 TRANSLATION_DEFAULT_PATH = '/etc/uci-defaults/luci-i18n-performance-manager-zh-cn'
 TRANSLATION_DEFAULT = (
@@ -866,7 +868,7 @@ def main(argv):
         if name in ('performance-manager', 'luci-app-performance-manager', ALL_IN_ONE):
             installed_payload = {}
             source_payloads = (
-                {CORE_PATH: CORE_SRC, CONTRACTS_PATH: CONTRACTS_SRC}
+                {CORE_PATH: CORE_SRC, CONTRACTS_PATH: CONTRACTS_SRC, ENDPOINT_CGI_PATH: ENDPOINT_CGI_SRC}
                 if name == 'performance-manager' else
                 luci_source_payloads() if name == 'luci-app-performance-manager' else
                 bundle_source_payloads()
