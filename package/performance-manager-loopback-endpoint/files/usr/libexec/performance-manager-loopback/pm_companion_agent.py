@@ -455,9 +455,33 @@ def agent_wait_server(base_url: str, pair_id: str, lease_id: str,
     return False
 
 
+def agent_evidence_envelope(evidence: dict[str, Any]) -> dict[str, Any]:
+    """Project measurement evidence to the bounded fields Core normalizes.
+
+    The raw iperf JSON can contain hundreds of floating-point interval rows.
+    It is not needed for promotion and makes the signed agent message large
+    and sensitive to JSON number formatting across ucode/Python.
+    """
+    keys = (
+        "contract", "role", "ok", "bitsPerSecond", "sessionId", "phase",
+        "actionId", "pathId", "topologyGeneration", "routeIdentity",
+        "capabilityHash", "endpoint", "methodology", "trafficBudget",
+        "latencyMedianMs", "latencyP95Ms",
+    )
+    bounded = {key: evidence[key] for key in keys if key in evidence}
+    if "bitsPerSecond" in bounded:
+        bounded["bitsPerSecond"] = f"{float(bounded['bitsPerSecond']):.0f}"
+    for key in ("latencyMedianMs", "latencyP95Ms"):
+        if key in bounded:
+            bounded[key] = f"{float(bounded[key]):.3f}"
+    return bounded
+
+
 def agent_lan_once(args: argparse.Namespace) -> bool:
     poll = agent_rpc(args.router, args.pair_id, "lan-client", "lan-poll", {}, args.identity_dir)
     if poll.get("ok") is not True or not poll.get("lease"):
+        if getattr(args, "verbose", False) or args.once:
+            emit({"ok": False, "stage": "lan-poll", "response": poll})
         return False
     lease = poll["lease"]
     lease_id = lease["leaseId"]
@@ -507,15 +531,19 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
         agent_rpc(args.router, args.pair_id, "lan-client", "lan-measurement-failed",
                   {"leaseId": lease_id, "reason": "measurement-failed"}, args.identity_dir)
         return True
+    bounded_evidence = agent_evidence_envelope(evidence)
     prepared = agent_rpc(args.router, args.pair_id, "lan-client", "lan-evidence",
-                         {"leaseId": lease_id, "evidence": evidence}, args.identity_dir)
+                         {"leaseId": lease_id, "evidence": bounded_evidence}, args.identity_dir)
     if prepared.get("ok") is not True:
-        emit(prepared)
+        emit({"stage": "lan-evidence", **prepared})
         return True
+    Path("/tmp/pm-last-prepared-payload.json").write_text(
+        json.dumps(prepared["payload"], sort_keys=True, indent=2) + "\n")
     signature, _ = endpoint_sign_payload("pm-paired-evidence/v1", prepared["payload"], args.identity_dir)
     signed = agent_rpc(args.router, args.pair_id, "lan-client", "lan-signature",
                        {"leaseId": lease_id, "signatureForEvidence": signature}, args.identity_dir)
-    emit({"ok": signed.get("ok") is True, "sessionId": session_id, "phase": phase, "relay": signed})
+    emit({"ok": signed.get("ok") is True, "stage": "lan-signature",
+          "sessionId": session_id, "phase": phase, "relay": signed})
     return True
 
 
@@ -558,6 +586,8 @@ def agent_wan_once(args: argparse.Namespace) -> bool:
         emit({"ok": result.get("ok") is True, "phase": job["phase"], "sessionId": job["sessionId"],
               "result": result})
         return True
+    if args.once and not poll.get("server") and not poll.get("attest"):
+        emit({"ok": False, "stage": "wan-poll", "response": poll})
     attest = poll.get("attest")
     if attest:
         signature, _ = endpoint_sign_payload("pm-paired-evidence/v1", attest["payload"], args.identity_dir)

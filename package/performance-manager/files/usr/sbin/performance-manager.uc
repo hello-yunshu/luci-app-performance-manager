@@ -4675,17 +4675,18 @@ function benchmark_endpoint_pair_claim(args, authenticated_internal) {
 function benchmark_endpoint_pair_evidence_normalize(raw) {
 	if (type(raw)!='object' || type(raw.endpoint)!='object' || type(raw.methodology)!='object' || type(raw.trafficBudget)!='object') return null;
 	let e=raw, endpoint=e.endpoint, method=e.methodology, budget=e.trafficBudget;
-	if (type(e.bitsPerSecond)!='int' && type(e.bitsPerSecond)!='double' && type(e.bitsPerSecond)!='number') return null;
+	if (type(e.bitsPerSecond)!='int' && type(e.bitsPerSecond)!='double' && type(e.bitsPerSecond)!='number' &&
+		!(type(e.bitsPerSecond)=='string' && match(e.bitsPerSecond,/^[0-9]+(\.[0-9]+)?$/))) return null;
 	return {
 		contract:e.contract,role:e.role,ok:e.ok===true,bitsPerSecond:sprintf('%.0f',+e.bitsPerSecond),
-		sessionId:e.sessionId,phase:e.phase,actionId:e.actionId,pathId:e.pathId,topologyGeneration:e.topologyGeneration,
+		sessionId:e.sessionId,phase:e.phase,actionId:e.actionId,pathId:e.pathId,topologyGeneration:int(e.topologyGeneration),
 		routeIdentity:e.routeIdentity,capabilityHash:e.capabilityHash,
-		endpoint:{host:endpoint.host,port:endpoint.port,reverse:endpoint.reverse===true,parallel:endpoint.parallel,tool:endpoint.tool},
-		methodology:{host:method.host,port:method.port,reverse:method.reverse===true,parallel:method.parallel,duration:method.duration,
-			maxAggregateBitrateBps:method.maxAggregateBitrateBps,streamBitrateBps:method.streamBitrateBps,protocol:method.protocol,
-			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:method.latencySamples,
-			latencyIntervalMs:method.latencyIntervalMs},
-		trafficBudget:{maxAggregateBitrateBps:budget.maxAggregateBitrateBps,streamBitrateBps:budget.streamBitrateBps,maxPayloadBytes:budget.maxPayloadBytes},
+		endpoint:{host:endpoint.host,port:int(endpoint.port),reverse:endpoint.reverse===true,parallel:int(endpoint.parallel),tool:endpoint.tool},
+		methodology:{host:method.host,port:int(method.port),reverse:method.reverse===true,parallel:int(method.parallel),duration:int(method.duration),
+			maxAggregateBitrateBps:int(method.maxAggregateBitrateBps),streamBitrateBps:int(method.streamBitrateBps),protocol:method.protocol,
+			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:int(method.latencySamples),
+			latencyIntervalMs:int(method.latencyIntervalMs)},
+		trafficBudget:{maxAggregateBitrateBps:int(budget.maxAggregateBitrateBps),streamBitrateBps:int(budget.streamBitrateBps),maxPayloadBytes:int(budget.maxPayloadBytes)},
 		latencyMedianMs:sprintf('%.3f',+e.latencyMedianMs),latencyP95Ms:sprintf('%.3f',+e.latencyP95Ms)
 	};
 }
@@ -4846,10 +4847,10 @@ function benchmark_endpoint_pair_agent_payload(lease, evidence) {
 	let normalized=benchmark_endpoint_pair_evidence_normalize(evidence);
 	if (!normalized) return {ok:false,error:'paired-endpoint-evidence-invalid'};
 	let payload={leaseId:lease.leaseId,pairId:lease.pairId,endpointId:lease.endpointId,sessionId:lease.sessionId,
-		taskId:lease.taskId,grantId:lease.grantId,grantRevision:lease.grantRevision,phase:lease.phase,nonce:lease.nonce,
+		taskId:lease.taskId,grantId:lease.grantId,grantRevision:int(lease.grantRevision),phase:lease.phase,nonce:lease.nonce,
 		decisionId:lease.decisionId,pathId:lease.pathId,wanServerPairId:lease.wanServerPairId,
-		wanServerEndpointId:lease.wanServerEndpointId,targetHost:lease.targetHost,targetPort:lease.targetPort,
-		actionId:lease.actionId,topologyGeneration:lease.topologyGeneration,routeIdentity:lease.routeIdentity,
+		wanServerEndpointId:lease.wanServerEndpointId,targetHost:lease.targetHost,targetPort:int(lease.targetPort),
+		actionId:lease.actionId,topologyGeneration:int(lease.topologyGeneration),routeIdentity:lease.routeIdentity,
 		capabilityHash:lease.capabilityHash,evidence:normalized};
 	return {ok:true,payload:payload,normalized:normalized};
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r42
+
+- Flush the endpoint CGI response through normal ucode teardown and bound signed evidence to the normalized measurement fields with stable numeric types.
+
 ## 1.1.2-r41
 
 - Canonicalize endpoint agent/evidence signatures and add signed LAN/WAN polling, one-shot WAN listener arming, lease recovery and bounded job re-dispatch for autonomous forwarding A/B.

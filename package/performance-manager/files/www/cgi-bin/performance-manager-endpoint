@@ -11,37 +11,36 @@ let content_length = int(getenv('CONTENT_LENGTH') ?? '0');
 
 function reply(status, value) {
 	let body = sprintf('%J', value);
-	print(`Status: ${status}\r`);
-	print('Content-Type: application/json\r');
-	print(`Content-Length: ${length(body)}\r`);
-	print('Cache-Control: no-store\r');
-	print('X-Content-Type-Options: nosniff\r');
-	print('\r');
+	let reason = status == 200 ? 'OK' : (status == 400 ? 'Bad Request' :
+		(status == 405 ? 'Method Not Allowed' : (status == 413 ? 'Payload Too Large' : 'Service Unavailable')));
+	print(`Status: ${status} ${reason}\r\n`);
+	print('Content-Type: application/json\r\n');
+	print(`Content-Length: ${length(body)}\r\n`);
+	print('Cache-Control: no-store\r\n');
+	print('X-Content-Type-Options: nosniff\r\n');
+	print('\r\n');
 	print(body);
 }
 
+/* Do not call exit(): ucode buffered stdout must flush through normal module
+ * teardown for uhttpd to accept the CGI response. */
 if (method != 'POST') {
 	reply(405, { ok: false, error: 'method-not-allowed' });
-	exit(0);
-}
-if (content_length <= 0 || content_length > MAX_BODY) {
+} else if (content_length <= 0 || content_length > MAX_BODY) {
 	reply(413, { ok: false, error: 'request-body-too-large' });
-	exit(0);
+} else {
+	let body = fs.readfile('/dev/stdin', MAX_BODY + 1) ?? '';
+	if (!length(body) || length(body) > MAX_BODY || length(body) != content_length) {
+		reply(400, { ok: false, error: 'invalid-request-body' });
+	} else {
+		let bus = connect(null, 30);
+		if (!bus) {
+			reply(503, { ok: false, error: 'core-unavailable' });
+		} else {
+			let result = bus.call('performance-manager', 'benchmark_endpoint_pair_agent', { body: body });
+			bus.disconnect();
+			if (result == null) reply(503, { ok: false, error: 'core-rpc-failed' });
+			else reply(200, result);
+		}
+	}
 }
-let body = fs.readfile('/dev/stdin', MAX_BODY + 1) ?? '';
-if (!length(body) || length(body) > MAX_BODY || length(body) != content_length) {
-	reply(400, { ok: false, error: 'invalid-request-body' });
-	exit(0);
-}
-let bus = connect(null, 30);
-if (!bus) {
-	reply(503, { ok: false, error: 'core-unavailable' });
-	exit(0);
-}
-let result = bus.call('performance-manager', 'benchmark_endpoint_pair_agent', { body: body });
-bus.disconnect();
-if (result == null) {
-	reply(503, { ok: false, error: 'core-rpc-failed' });
-	exit(0);
-}
-reply(200, result);
