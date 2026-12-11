@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=performance-manager
 include $(PKG_MAKEFILE_DIR)package-version.mk
-PKG_RELEASE:=38
+PKG_RELEASE:=39
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 

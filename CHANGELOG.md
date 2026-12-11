@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2-r39
+
+- Add signed Companion polling for paired LAN-client/WAN-server autonomous forwarding measurements while retaining one-use leases, dual endpoint signatures, frozen route/context binding and Core-owned transaction rollback.
+- Add the restricted endpoint CGI transport and include it in exact Core/AIO package payload verification.
+- Bound benchmark session list responses and restore interrupted benchmark transactions immediately after a Core restart.
+
 ## 1.1.2-r38
 
 - Fix Verified Plan monitor execution under OpenWrt ucode and use native array append semantics.
