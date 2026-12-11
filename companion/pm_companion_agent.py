@@ -106,7 +106,10 @@ def endpoint_sign_bytes(message: bytes, identity_dir: Path | None = None) -> tup
 def endpoint_sign_payload(domain: str, payload: dict[str, Any], identity_dir: Path | None = None) -> tuple[str, str]:
     if not re.fullmatch(r"pm-[a-z0-9-]{1,64}/v1", domain):
         raise ValueError("invalid-signature-domain")
-    wire = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    # Core canonicalizes object keys before verifying both agent and evidence
+    # signatures.  Python must sign the same bytes regardless of dict order.
+    wire = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"), allow_nan=False)
     return endpoint_sign_bytes((domain + "\n" + wire).encode("utf-8"), identity_dir)
 
 
@@ -178,20 +181,30 @@ def run_iperf(argv: list[str], timeout: int) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "iperf3-timeout"}
     raw = cp.stdout[-MAX_RESULT_BYTES:]
-    if cp.returncode != 0:
-        return {"ok": False, "error": "iperf3-failed", "returncode": cp.returncode, "stderr": cp.stderr[-4096:]}
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        return {"ok": False, "error": "iperf3-invalid-json"}
+        return {"ok": False, "error": "iperf3-invalid-json", "returncode": cp.returncode,
+                "stderr": cp.stderr[-4096:]}
     end = data.get("end", {})
     summary = end.get("sum_received") or end.get("sum") or end.get("sum_sent") or {}
+    bits = float(summary.get("bits_per_second") or 0.0)
+    seconds = float(summary.get("seconds") or 0.0)
+    # A complete receiver summary is usable even when the client exits
+    # nonzero while tearing down its control connection.  A connection
+    # failure has no end summary and remains a hard failure.
+    usable = bits > 0 and seconds > 0 and isinstance(end, dict) and bool(end)
+    if cp.returncode != 0 and not usable:
+        return {"ok": False, "error": "iperf3-failed", "returncode": cp.returncode,
+                "stderr": cp.stderr[-4096:], "iperf3Error": data.get("error")}
     return {
-        "ok": True,
-        "bitsPerSecond": float(summary.get("bits_per_second") or 0.0),
-        "seconds": float(summary.get("seconds") or 0.0),
+        "ok": usable,
+        "bitsPerSecond": bits,
+        "seconds": seconds,
         "retransmits": int((end.get("sum_sent") or {}).get("retransmits") or 0),
         "iperf3": data,
+        "clientReturnCode": cp.returncode,
+        "clientWarning": cp.stderr[-512:] if cp.returncode else None,
     }
 
 
@@ -425,7 +438,7 @@ def agent_rpc(base_url: str, pair_id: str, role: str, op: str,
               fields: dict[str, Any], identity_dir: Path | None) -> dict[str, Any]:
     challenge = agent_challenge(base_url, pair_id, role, identity_dir)
     if not challenge:
-        return {"ok": False, "error": "agent-challenge-unavailable"}
+        return {"ok": False, "error": "agent-challenge-unavailable", "op": op}
     return agent_call(base_url, {"op": op, "pairId": pair_id, "role": role,
                                  "challenge": challenge, **fields}, identity_dir)
 
@@ -434,9 +447,9 @@ def agent_wait_server(base_url: str, pair_id: str, lease_id: str,
                       identity_dir: Path | None, timeout: float = 45) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline and not AGENT_STOP:
-        reply = agent_rpc(base_url, pair_id, "lan-client", "lan-server-status",
+        reply = agent_rpc(base_url, pair_id, "lan-client", "lan-server-arm",
                           {"leaseId": lease_id}, identity_dir)
-        if reply.get("serverStatus") == "ready":
+        if reply.get("armed") is True:
             return True
         time.sleep(1.0)
     return False
@@ -451,6 +464,8 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
     session_id = lease["sessionId"]
     phase = lease["phase"]
     if not agent_wait_server(args.router, args.pair_id, lease_id, args.identity_dir):
+        agent_rpc(args.router, args.pair_id, "lan-client", "lan-measurement-failed",
+                  {"leaseId": lease_id, "reason": "wan-listener-not-ready"}, args.identity_dir)
         return False
     if AGENT_STOP:
         return False
@@ -489,6 +504,8 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
     }
     if evidence["ok"] is not True:
         emit({"ok": False, "error": "agent-measurement-failed", "result": result, "latency": latency})
+        agent_rpc(args.router, args.pair_id, "lan-client", "lan-measurement-failed",
+                  {"leaseId": lease_id, "reason": "measurement-failed"}, args.identity_dir)
         return True
     prepared = agent_rpc(args.router, args.pair_id, "lan-client", "lan-evidence",
                          {"leaseId": lease_id, "evidence": evidence}, args.identity_dir)

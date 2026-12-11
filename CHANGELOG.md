@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r41
+
+- Canonicalize endpoint agent/evidence signatures and add signed LAN/WAN polling, one-shot WAN listener arming, lease recovery and bounded job re-dispatch for autonomous forwarding A/B.
+
 ## 1.1.2-r40
 
 - Fix the paired endpoint CGI request-length variable shadowing the ucode length builtin.

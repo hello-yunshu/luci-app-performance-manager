@@ -51,6 +51,18 @@ class PairedEndpointCompanionTests(unittest.TestCase):
         self.assertNotIn("shell=True", source)
         self.assertIn("""proof = \"PMEP1:\" + base64.b64encode(public_der).decode(\"ascii\") + \":\" + signature""", source)
 
+    def test_payload_signature_uses_canonical_sorted_object_keys(self):
+        if not shutil_which("openssl"):
+            self.skipTest("OpenSSL is required for Ed25519 signing")
+        from companion.pm_companion_agent import endpoint_sign_payload
+        with tempfile.TemporaryDirectory() as directory:
+            identity = Path(directory)
+            first, _ = endpoint_sign_payload("pm-paired-agent/v1",
+                                             {"op": "lan-poll", "pairId": "p", "challenge": "c"}, identity)
+            second, _ = endpoint_sign_payload("pm-paired-agent/v1",
+                                              {"challenge": "c", "pairId": "p", "op": "lan-poll"}, identity)
+            self.assertEqual(first, second)
+
     def test_agent_transport_signs_every_operation_and_uses_fixed_cgi(self):
         source = (Path(__file__).resolve().parents[1] / "companion/pm_companion_agent.py").read_text()
         self.assertIn('endpoint_sign_payload("pm-paired-agent/v1", message', source)
