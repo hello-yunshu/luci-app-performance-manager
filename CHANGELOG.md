@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r40
+
+- Fix the paired endpoint CGI request-length variable shadowing the ucode length builtin.
+
 ## 1.1.2-r39
 
 - Add signed Companion polling for paired LAN-client/WAN-server autonomous forwarding measurements while retaining one-use leases, dual endpoint signatures, frozen route/context binding and Core-owned transaction rollback.
