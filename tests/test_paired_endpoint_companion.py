@@ -64,7 +64,7 @@ class PairedEndpointCompanionTests(unittest.TestCase):
         cgi = (Path(__file__).resolve().parents[1] /
                "package/performance-manager/files/www/cgi-bin/performance-manager-endpoint").read_text()
         self.assertIn("'performance-manager', 'benchmark_endpoint_pair_agent'", cgi)
-        self.assertIn("content_length = int(getenv('CONTENT_LENGTH")", cgi)
+        self.assertIn("content_length = int(getenv('CONTENT_LENGTH'", cgi)
         self.assertNotIn("let length =", cgi)
         self.assertNotIn("getenv('HTTP_UBUS", cgi)
         self.assertNotIn("args[0]", cgi)

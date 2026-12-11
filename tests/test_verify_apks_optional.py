@@ -30,7 +30,7 @@ class OptionalPackageVerifierTests(unittest.TestCase):
     def metadata(self, **overrides):
         record = {
             "pkgname": OPTIONAL,
-            "pkgver": "1.1.2-r6",
+            "pkgver": verify.expected_optional_pkgver(OPTIONAL, "1.1.2"),
             "arch": "noarch",
             "depend": sorted(REQUIRED),
         }
@@ -58,7 +58,7 @@ class OptionalPackageVerifierTests(unittest.TestCase):
         record = records[OPTIONAL]
         self.assertEqual(record["status"], "ok")
         self.assertEqual(record["pkgname"], OPTIONAL)
-        self.assertEqual(record["pkgver"], "1.1.2-r6")
+        self.assertEqual(record["pkgver"], verify.expected_optional_pkgver(OPTIONAL, "1.1.2"))
         self.assertEqual(record["arch"], "noarch")
         self.assertEqual(set(record["requiredDepends"]), REQUIRED)
         self.assertEqual(record["missingDepends"], [])
