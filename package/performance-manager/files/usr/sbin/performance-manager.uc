@@ -7529,16 +7529,6 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 	if (!candidate || task.benchmarkSessionId) return task;
 	let action=candidate.id, semantics=benchmark_semantics(action), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
 	let path_id=autonomy_evaluation_path(candidate, wanted);
-	if (path_id) {
-		let budget=autonomy_experiment_budget_status(path_id);
-		if (!budget.ok) {
-			task.status=autonomy_budget_wait_state(budget); task.stage='plan_exploration';
-			task.blockers=[{code:budget.reason,pathId:path_id,reason:budget.reason,
-				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null}];
-			task.summary='Autonomous experiments are deferred by the configured budget, maintenance window, failure cooldown or live traffic gate. No experiment was started.';
-			return task;
-		}
-	}
 	if (!path_id) {
 		task.status='waiting_endpoint'; task.stage='plan_exploration'; task.blockers=[{code:'compatible_benchmark_path_unavailable',actionId:action}];
 		task.summary='No compatible evaluation path is available for this benchmark candidate.'; return task;
@@ -7552,6 +7542,17 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 		task.summary=semantics=='local'
 			? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
 			: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
+		return task;
+	}
+	/* Check the budget only after a usable endpoint is known to exist.  A
+	 * missing runner is the actionable primary blocker and must not be
+	 * masked by an unrelated maintenance/traffic deferral. */
+	let budget=autonomy_experiment_budget_status(path_id);
+	if (!budget.ok) {
+		task.status=autonomy_budget_wait_state(budget); task.stage='plan_exploration';
+		task.blockers=[{code:budget.reason,pathId:path_id,reason:budget.reason,
+			attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null}];
+		task.summary='Autonomous experiments are deferred by the configured budget, maintenance window, failure cooldown or live traffic gate. No experiment was started.';
 		return task;
 	}
 	/* Recover the session if the process stopped after writing the session file

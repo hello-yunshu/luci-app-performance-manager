@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r63
+
+- Check trusted endpoint availability before autonomous experiment budget/maintenance deferrals, so a missing loopback or paired runner remains the primary actionable blocker; preserve the pre-Rill budget gate for usable endpoints.
+- Keep the r62 repeated-evidence and daily/failure/traffic budget requirements, with distinct waiting states and schema-valid blocker details. LuCI split package r26 includes the corresponding task status and guidance.
+
 ## 1.1.2-r62
 
 - Require a bound group of four consecutive same-candidate A/B attempts, one warm-up and three evaluated runs, with per-run rollback/p95/reward checks and aggregate throughput/variance gates before Verified Plan creation or revalidation at apply time.

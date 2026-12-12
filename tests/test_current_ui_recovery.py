@@ -78,6 +78,8 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         start = CORE[CORE.index("function autonomy_start_benchmark("):CORE.index("function autonomy_inspect(")]
         budget = CORE[CORE.index("function autonomy_experiment_budget_status("):CORE.index("function autonomy_start_benchmark(")]
         self.assertIn("autonomy_experiment_budget_status(path_id)", start)
+        self.assertLess(start.index("benchmark_endpoint_capability(semantics,path_id)"),
+                        start.index("autonomy_experiment_budget_status(path_id)"))
         self.assertLess(start.index("autonomy_experiment_budget_status(path_id)"), start.index("benchmark_start({phase:'begin'"))
         for token in ("autonomy_max_experiments_per_day", "autonomy-experiment-daily-budget-exhausted",
                       "autonomy-experiment-failure-cooldown", "outside-maintenance-window",
