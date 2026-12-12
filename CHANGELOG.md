@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r50
+
+- Reconcile an intervention-required Rill execution only after a later exact transaction rollback read-back, and only when outcome transport is provably unsent; unknown peer delivery remains blocked for intervention.
+- Make repeated verified rollback requests idempotent for reconciliation without rewriting provider state or treating a stale transaction as newly applied.
+
 ## 1.1.2-r49
 
 - Make benchmark restoration idempotent after rejected or partial provider applies: verify the exact snapshot before rewriting it, while preserving stale-state refusal and final read-back failure semantics.

@@ -62,6 +62,18 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('benchmark_provider_restore_snapshot(plan)',failed)
         self.assertNotIn('benchmark_provider_apply(plan, restore_value)',failed)
 
+    def test_verified_repeat_rollback_can_reconcile_unknown_intervention(self):
+        body=self.function('rollback_transaction')
+        self.assertIn("tx.state == 'rolled_back'",body)
+        self.assertIn("tx.verification?.rollbackReadBack == 'pass'",body)
+        self.assertIn('alreadyRolledBack: true',body)
+        start=CORE.index('rill_finalize_transaction_failure = function(tx, reason)')
+        finalize=CORE[start:CORE.index('\nfunction rill_binding_retire',start)]
+        self.assertIn("journal.executionState == 'intervention-required'",finalize)
+        self.assertIn("journal.transportState != 'not-sent'",finalize)
+        self.assertIn('journal.mayHaveReachedPeer === true',finalize)
+        self.assertIn("journal.executionState='retired-restored-after-failure'",finalize)
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]

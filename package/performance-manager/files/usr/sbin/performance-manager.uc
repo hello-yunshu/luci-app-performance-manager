@@ -2491,7 +2491,15 @@ function release_benchmark_lock(domain, session_id) {
 function rollback_transaction(txid, reason) {
 	let tx = json_read(tx_path(txid), null);
 	if (!tx) return { ok: false, error: 'transaction-not-found' };
-	if (tx.state == 'rolled_back') return { ok: false, error: 'transaction-already-rolled-back' };
+	if (tx.state == 'rolled_back') {
+		/* Repeated operator rollback is idempotent only for an already verified
+		 * restoration.  It still reconciles any journal left intervention-required
+		 * by an earlier failed attempt; it never rewrites provider state. */
+		if (tx.verification?.rollbackReadBack == 'pass' && tx.rillDecision) {
+			rill_finalize_transaction_failure(tx, reason ?? 'repeat-rollback-reconcile');
+		}
+		return { ok: false, error: 'transaction-already-rolled-back', transaction: tx, alreadyRolledBack: true };
+	}
 	if (tx.bootId != boot_id()) return { ok: false, error: 'rollback-snapshot-from-different-boot' };
 	cancel_tx_timer(tx.transactionId);
 	let lock = acquire_locks(tx.requiredLocks ?? [], tx.transactionId);
@@ -3514,8 +3522,28 @@ rill_execution_finalize_without_outcome = function(binding, terminal_state, reas
 rill_finalize_transaction_failure = function(tx, reason) {
 	if (!tx?.rillDecision) return false;
 	let journal = json_read(rill_execution_path(tx.rillDecision.decisionId), null);
-	if (!journal || journal.executionState != 'executing') return false;
+	if (!journal) return false;
 	let restored = tx.state == 'rolled_back' && tx.verification?.rollbackReadBack == 'pass';
+	if (journal.executionState == 'intervention-required') {
+		/* A failed first restoration can later be completed explicitly by the
+		 * operator.  Reconcile that intervention only from durable exact
+		 * read-back proof and only while no Runtime request may have reached
+		 * the peer.  Unknown outcome transport remains intervention-required. */
+		if (!restored || journal.transportState != 'not-sent' || journal.mayHaveReachedPeer === true)
+			return false;
+		journal.executionState='retired-restored-after-failure';
+		journal.reconciledFrom='intervention-required';
+		journal.reconciledReason=reason ?? 'verified-transaction-rollback';
+		journal.reconciledMonotonicMs=monotonic_ms();
+		journal.reconciledTransactionId=tx.transactionId ?? null;
+		journal.terminalDetail={...(journal.terminalDetail ?? {}),rollback:'exact',reconciled:true};
+		journal.terminalSequence=rill_terminal_sequence();
+		if (journal.terminalSequence == null || !json_write(rill_execution_path(tx.rillDecision.decisionId),journal)) return false;
+		runtime_history('rill.execution.intervention-reconciled',{decisionId:tx.rillDecision.decisionId,
+			transactionId:tx.transactionId ?? null,reason:journal.reconciledReason});
+		return true;
+	}
+	if (journal.executionState != 'executing') return false;
 	return rill_execution_finalize_without_outcome(tx.rillDecision,
 		restored ? 'retired-restored-after-failure' : 'intervention-required', reason,
 		{ rollback: restored ? 'exact' : 'failed' });
