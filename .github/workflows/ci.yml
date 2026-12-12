@@ -126,17 +126,19 @@ jobs:
             --out rill-evidence/runtime-v3.json
           runtime_sha=$(jq -r '.runtimeSha256' rill-evidence/runtime-v3.json)
           test "$runtime_sha" = "$(jq -r '.qualifiedTarget.binarySha256' rill-evidence/qualified-rill-selection.json)"
-          jq --arg commit "$GITHUB_SHA" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" --argjson sourceTree "$source_tree" \
-            '. + {pmCommitSha:$commit, sourceTree:$sourceTree, overallVerdict:"PASS", runtimeCompatibilityVerdict:"PASS", functionalIntegrationVerdict:"PASS", runtimeVersion:$version, functionalIntegrationReason:"generic Runtime lifecycle is exercised here; PM Core-to-Runtime production roundtrip is owned by the SDK/target gate"}' \
+          jq --arg commit "$GITHUB_SHA" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" --argjson sourceTree "$source_tree" --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+            '. + {pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, overallVerdict:"PASS", runtimeCompatibilityVerdict:"PASS", functionalIntegrationVerdict:"PASS", runtimeVersion:$version, functionalIntegrationReason:"generic Runtime lifecycle is exercised here; PM Core-to-Runtime production roundtrip is owned by the SDK/target gate"}' \
             rill-evidence/runtime-v3.json > rill-evidence/rill-runtime.json
           jq -n --arg commit "$GITHUB_SHA" --argjson sourceTree "$source_tree" --arg owner "hello-yunshu/rill-ml" \
+            --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
             --arg upstreamCommit "$(jq -r '.resolved.upstreamCommit' contracts/rill-runtime.json)" \
             --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" \
             --arg sha "$runtime_sha" \
-            '{schemaVersion:1, contract:"rill-runtime-provenance", pmCommitSha:$commit, sourceTree:$sourceTree, provenanceVerdict:"PASS", runtimeSha256:$sha, runtimeOwner:$owner, upstreamCommit:$upstreamCommit, runtimeVersion:$version}' \
+            '{schemaVersion:1, contract:"rill-runtime-provenance", pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, provenanceVerdict:"PASS", runtimeSha256:$sha, runtimeOwner:$owner, upstreamCommit:$upstreamCommit, runtimeVersion:$version}' \
             > rill-evidence/rill-provenance.json
           python3 scripts/aggregate_final_evidence.py --evidence-dir rill-evidence --scope rill-runtime \
-            --expected-commit "$GITHUB_SHA" --out rill-evidence/final-release-evidence.json
+            --expected-commit "$GITHUB_SHA" --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --out rill-evidence/final-release-evidence.json
           tar -czf rill-evidence/rill-runtime.tar.gz \
             -C rill-runtime-bin rill-runtime
       - name: Upload real Runtime evidence

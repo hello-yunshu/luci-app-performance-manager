@@ -71,6 +71,8 @@ class CurrentUiRecoveryTests(unittest.TestCase):
                       "rewardStable", "rollbackReadBack", "corePayloadSha256"):
             self.assertIn(token, group)
         self.assertIn("repeated:repeated.evidence", create)
+        begin = CORE[CORE.index("function benchmark_start(msg"):CORE.index("benchmark_start_forward = benchmark_start;")]
+        self.assertIn("corePayloadSha256:ctx.corePayloadSha256", begin)
         self.assertIn("verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds)", apply)
         self.assertIn("verified-plan-repeated-evidence-changed", apply)
 

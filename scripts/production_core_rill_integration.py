@@ -42,6 +42,9 @@ def envelope(request_id: str, request: dict, generation: int, state_generation: 
 def bind_source_tree(report: dict) -> dict:
     """Bind real Runtime/Core integration evidence to the exact PM source."""
     report["sourceTree"] = source_identity(ROOT)
+    if os.environ.get("GITHUB_RUN_ID"):
+        report["workflowRunId"] = os.environ["GITHUB_RUN_ID"]
+        report["workflowRunAttempt"] = os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     return report
 
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r65
+
+- Persist the exact Core payload SHA in newly created benchmark sessions, completing the r64 evidence binding; r64 sessions lacking that field fail closed and cannot be reused for promotion.
+- Require numeric workflow run/attempt identity in final aggregated evidence and validate separate Rill/CI and Build run bindings, rejecting cross-run splices while exposing the actual provenance in `final-release-evidence.json`.
+
 ## 1.1.2-r64
 
 - Bind every controlled benchmark and Verified Plan context to the exact installed Core payload SHA-256; repeated evidence and plan revalidation fail closed across a Core upgrade instead of mixing measurements from different implementations.

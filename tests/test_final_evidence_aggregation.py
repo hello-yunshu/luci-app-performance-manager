@@ -31,12 +31,17 @@ SOURCE_TREE = source_identity(ROOT)
 COMMIT = SOURCE_TREE["head"]
 
 
+RUN = {"workflowRunId": "1001", "workflowRunAttempt": "1"}
+BUILD_RUN = {"workflowRunId": "2002", "workflowRunAttempt": "3"}
+
+
 def _prov(commit=COMMIT, tag="PASS", index="PASS", artifact="PASS"):
     return {
         "schemaVersion": 1,
         "contract": "rill-runtime-provenance",
         "pmCommitSha": commit,
         "sourceTree": SOURCE_TREE,
+        **RUN,
         "runtimeSha256": "a" * 64,
         "runtimeOwner": "hello-yunshu/rill-ml",
         "upstreamCommit": "b" * 40,
@@ -56,6 +61,7 @@ def _runtime(commit=COMMIT, verdicts=None, top_compat=None, top_func=None):
         "contract": "pm<->rill-runtime",
         "pmCommitSha": commit,
         "sourceTree": SOURCE_TREE,
+        **RUN,
         "verdicts": v,
         "runtimeCompatibilityVerdict": top_compat if top_compat is not None else
             "PASS" if all(v.get(k) == "PASS" for k in
@@ -69,12 +75,12 @@ def _runtime(commit=COMMIT, verdicts=None, top_compat=None, top_func=None):
 
 def _core(commit=COMMIT, verdict="PASS"):
     return {"schemaVersion": 2, "contract": "pm<->rill-core-integration",
-            "pmCommitSha": commit, "sourceTree": SOURCE_TREE,
+            "pmCommitSha": commit, "sourceTree": SOURCE_TREE, **RUN,
             "verdict": verdict, "ok": verdict == "PASS"}
 
 
 def _build_meta(commit=COMMIT, build="PASS", apk="PASS"):
-    return {"schemaVersion": 1, "repositoryCommitSha": commit, "sourceTree": SOURCE_TREE,
+    return {"schemaVersion": 1, "repositoryCommitSha": commit, "sourceTree": SOURCE_TREE, **BUILD_RUN,
             "verdicts": {"pmPackagesBuildVerdict": build,
                          "apkExactVerificationVerdict": apk, "rcVerdict": "BLOCKED"},
             "verdict": "PASS" if build == apk == "PASS" else "FAIL"}
@@ -82,7 +88,7 @@ def _build_meta(commit=COMMIT, build="PASS", apk="PASS"):
 
 def _apk(commit=COMMIT, verdict="PASS"):
     return {"schemaVersion": 1, "contract": "apk-exact-verification",
-            "pmCommitSha": commit, "sourceTree": SOURCE_TREE, "verdict": verdict}
+            "pmCommitSha": commit, "sourceTree": SOURCE_TREE, **BUILD_RUN, "verdict": verdict}
 
 
 class EvidenceAggregationTest(unittest.TestCase):
@@ -173,6 +179,50 @@ class EvidenceAggregationTest(unittest.TestCase):
         self.assertEqual(r["evidenceChainVerdict"], "PASS")
         self.assertNotIn("rill-wire-harness.json", r["evidenceCommits"])
         self.assertEqual(r["verdicts"]["wireHarnessVerdict"], agg.OUT_OF_SCOPE)
+
+    def test_full_scope_binds_separate_rill_and_build_runs(self):
+        files = {
+            "rill-provenance.json": _prov(), "rill-runtime.json": _runtime(),
+            "rill-core-integration.json": _core(),
+            "build-metadata.json": _build_meta(), "apk-verification.json": _apk(),
+        }
+        td = tempfile.mkdtemp()
+        for name, obj in files.items(): (Path(td) / name).write_text(json.dumps(obj))
+        argv = ["--evidence-dir", td, "--scope", "full", "--expected-commit", COMMIT,
+                "--expected-rill-run-id", "1001", "--expected-rill-run-attempt", "1",
+                "--expected-build-run-id", "2002", "--expected-build-run-attempt", "3",
+                "--out", str(Path(td) / "final.json")]
+        code = agg.main(argv)
+        result = json.loads((Path(td) / "final.json").read_text())
+        self.assertEqual(code, 0, result.get("errors"))
+        self.assertEqual(result["evidenceWorkflowRuns"]["build-metadata.json"]["runId"], "2002")
+        self.assertEqual(result["evidenceWorkflowRuns"]["rill-runtime.json"]["runId"], "1001")
+
+    def test_cross_run_splice_and_missing_run_identity_fail(self):
+        files = {"build-metadata.json": _build_meta(), "apk-verification.json": _apk()}
+        spliced = json.loads(json.dumps(files["apk-verification.json"]))
+        spliced["workflowRunId"] = "9999"
+        code, result = self.run_agg("build", {**files, "apk-verification.json": spliced}, expected_commit=COMMIT)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(result["evidenceChainVerdict"], "FAIL")
+        self.assertTrue(any("cross-run/attempt" in e for e in result["errors"]))
+        missing = json.loads(json.dumps(files["apk-verification.json"]))
+        del missing["workflowRunAttempt"]
+        code, result = self.run_agg("build", {**files, "apk-verification.json": missing}, expected_commit=COMMIT)
+        self.assertNotEqual(code, 0)
+        self.assertTrue(any("lacks numeric workflow run/attempt" in e for e in result["errors"]))
+
+    def test_expected_run_mismatch_fails_even_without_splice(self):
+        files = {"build-metadata.json": _build_meta(), "apk-verification.json": _apk()}
+        td = tempfile.mkdtemp()
+        for name, obj in files.items(): (Path(td) / name).write_text(json.dumps(obj))
+        argv = ["--evidence-dir", td, "--scope", "build", "--expected-commit", COMMIT,
+                "--expected-build-run-id", "3003", "--expected-build-run-attempt", "1",
+                "--out", str(Path(td) / "final.json")]
+        code = agg.main(argv)
+        result = json.loads((Path(td) / "final.json").read_text())
+        self.assertNotEqual(code, 0)
+        self.assertTrue(any("run/attempt mismatch" in e for e in result["errors"]))
 
     def test_commit_mismatch_fails_chain(self):
         """A single evidence file produced at a different commit must FAIL the

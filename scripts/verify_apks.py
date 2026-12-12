@@ -806,6 +806,8 @@ def main(argv):
     report = {'schemaVersion': 2, 'contract': f'{pkgtype}-exact-verification',
               'pmCommitSha': _pm_commit(),
               'sourceTree': source_identity(ROOT),
+              'workflowRunId': os.environ.get('GITHUB_RUN_ID', 'local'),
+              'workflowRunAttempt': os.environ.get('GITHUB_RUN_ATTEMPT', 'local'),
               'openwrtVersion': os.environ.get('OPENWRT_VERSION'),
               'expectedVersion': expected_version,
               'rillRuntimeVersion': rill_runtime_version,

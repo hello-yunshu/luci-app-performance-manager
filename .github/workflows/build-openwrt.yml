@@ -615,6 +615,7 @@ jobs:
           python3 scripts/aggregate_final_evidence.py \
             --evidence-dir docs --scope build \
             --expected-commit "$GITHUB_SHA" \
+            --expected-build-run-id "$GITHUB_RUN_ID" --expected-build-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --out docs/final-release-evidence.json
       - name: Upload final build evidence
         uses: actions/upload-artifact@v7
