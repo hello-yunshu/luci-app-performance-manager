@@ -3,13 +3,13 @@
   "areas": {
     "core": {
       "files": 49,
-      "sourceBytes": 555019,
-      "knownStaticPayloadBytes": 549743
+      "sourceBytes": 556834,
+      "knownStaticPayloadBytes": 551558
     },
     "luci": {
       "files": 21,
-      "sourceBytes": 750928,
-      "knownStaticPayloadBytes": 748147
+      "sourceBytes": 754866,
+      "knownStaticPayloadBytes": 752085
     },
     "rill": {
       "files": 4,
@@ -41,7 +41,15 @@
     "rillExecutionJournalMaxBytes": 2097152,
     "retiredExecutionRetentionMax": 64,
     "fastTelemetryMinimumSeconds": 30,
-    "deepTelemetryMinimumSeconds": 300
+    "deepTelemetryMinimumSeconds": 300,
+    "autonomyMaxExperimentsPerDay": 12,
+    "autonomyMaxExperimentsPerPathDay": 6,
+    "autonomyMaxTrafficUtilization": 0.2,
+    "verifiedPlanEvidenceAttempts": 4,
+    "verifiedPlanEvidenceWarmupAttempts": 1,
+    "verifiedPlanEvidenceEvaluatedAttempts": 3,
+    "verifiedPlanMinimumMeanReward": 0.03,
+    "verifiedPlanMaximumRewardCoefficientOfVariation": 0.5
   },
   "precommittedStableBudgets": {
     "minimumElapsedSeconds": 43200,

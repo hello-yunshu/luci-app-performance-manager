@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r67
+
+- Add a separate per-path daily autonomous experiment budget, deduplicate path blockers in the task projection, and expose the new control and wait-state guidance in LuCI.
+
+## 1.1.2-r27
+
+- Show distinct device-wide and per-path budget wait states and provide the per-path experiment budget control with Chinese and English catalogs.
+
 ## 1.1.2-r66
 
 - Include workflow run ID and attempt in the aggregated matrix verification report, fixing final evidence rejection after all 12 targets and package verification passed.

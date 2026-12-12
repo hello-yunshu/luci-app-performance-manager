@@ -21,7 +21,7 @@ report={
    'idleInvariant':'Periodic Core telemetry never calls Observe. With no UI/API refresh, benchmark, or configuration/topology event, rillObserveAccepted and expectedRuntimePersistenceEvents must remain unchanged.',
    'accounting':'Core exposes logical counters inferred from the Runtime contract; these are not physical flash-block write measurements.'
  },
- 'limits':{'rillMaxMessageBytes':65536,'rillRequestsPerSecond':20,'rillCoreTimeoutMs':1000,'historyReadTailLines':512,'rillValidatedOutcomeLines':2048,'rillDecisionLedgerLines':4096,'runtimeStateFileMaxBytes':4194304,'rillBindingCacheEntries':64,'rillExecutionJournalMaxFiles':128,'rillExecutionJournalMaxBytes':2097152,'retiredExecutionRetentionMax':64,'fastTelemetryMinimumSeconds':30,'deepTelemetryMinimumSeconds':300},
+ 'limits':{'rillMaxMessageBytes':65536,'rillRequestsPerSecond':20,'rillCoreTimeoutMs':1000,'historyReadTailLines':512,'rillValidatedOutcomeLines':2048,'rillDecisionLedgerLines':4096,'runtimeStateFileMaxBytes':4194304,'rillBindingCacheEntries':64,'rillExecutionJournalMaxFiles':128,'rillExecutionJournalMaxBytes':2097152,'retiredExecutionRetentionMax':64,'fastTelemetryMinimumSeconds':30,'deepTelemetryMinimumSeconds':300,'autonomyMaxExperimentsPerDay':12,'autonomyMaxExperimentsPerPathDay':6,'autonomyMaxTrafficUtilization':0.20,'verifiedPlanEvidenceAttempts':4,'verifiedPlanEvidenceWarmupAttempts':1,'verifiedPlanEvidenceEvaluatedAttempts':3,'verifiedPlanMinimumMeanReward':0.03,'verifiedPlanMaximumRewardCoefficientOfVariation':0.50},
  'precommittedStableBudgets':{
    'minimumElapsedSeconds':43200,
    'coreMaxRssKiB':65536,

@@ -7484,7 +7484,7 @@ function autonomy_budget_wait_state(budget) {
 
 function autonomy_experiment_budget_status(path_id, current_snapshot) {
 	let now=epoch_ms(), day=int(now/86400000), max_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_day',12));
-	let attempts=0, consecutive_failures=0, latest_terminal_epoch=0;
+	let attempts=0, path_attempts=0, consecutive_failures=0, latest_terminal_epoch=0;
 	let sessions=filter(benchmark_list(),function(row){return row.executionSource=='autonomy';});
 	/* benchmark_list() is ordered by opaque session ID, not wall time.  A
 	 * success must break the failure streak only when it is actually newer. */
@@ -7496,7 +7496,10 @@ function autonomy_experiment_budget_status(path_id, current_snapshot) {
 	for (let row in sessions) {
 		let response=benchmark_session_response(row);
 		let created=smart_num(response.createdEpochMs,0);
-		if (created>0 && int(created/86400000)==day) attempts++;
+		if (created>0 && int(created/86400000)==day) {
+			attempts++;
+			if (row.evaluationPath==path_id) path_attempts++;
+		}
 		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
 		let terminal=smart_num(row.updatedEpochMs,created);
 		if (terminal>latest_terminal_epoch) latest_terminal_epoch=terminal;
@@ -7508,8 +7511,11 @@ function autonomy_experiment_budget_status(path_id, current_snapshot) {
 	}
 	let failure_cooldown=consecutive_failures>=3 ? min(21600,max(900,int_cfg('main.action_cooldown_base_seconds',600))*2**min(4,consecutive_failures-2)) : 0;
 	let cooldown_until=latest_terminal_epoch+failure_cooldown*1000;
+	let max_path_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_path_day',6));
 	if (attempts>=max_per_day)
-		return {ok:false,reason:'autonomy-experiment-daily-budget-exhausted',attempts:attempts,maxPerDay:max_per_day,day:day};
+		return {ok:false,reason:'autonomy-experiment-daily-budget-exhausted',attempts:attempts,maxPerDay:max_per_day,day:day,pathAttempts:path_attempts,pathId:path_id};
+	if (path_attempts>=max_path_per_day)
+		return {ok:false,reason:'autonomy-experiment-path-daily-budget-exhausted',attempts:path_attempts,maxPerDay:max_path_per_day,deviceAttempts:attempts,deviceMaxPerDay:max_per_day,day:day,pathId:path_id};
 	if (failure_cooldown>0 && latest_terminal_epoch<=0)
 		return {ok:false,reason:'autonomy-experiment-cooldown-time-unavailable',attempts:attempts,consecutiveFailures:consecutive_failures};
 	if (cooldown_until>now)
@@ -7535,7 +7541,7 @@ function autonomy_experiment_budget_status(path_id, current_snapshot) {
 		return {ok:false,reason:'autonomy-experiment-traffic-measurement-unavailable',pathId:path_id};
 	if (utilization>max_util || pps>0.5 || drops>0.1)
 		return {ok:false,reason:'autonomy-experiment-path-busy',pathId:path_id,trafficUtilization:utilization,ppsPressure:pps,dropErrorPressure:drops,maxTrafficUtilization:max_util};
-	return {ok:true,attempts:attempts,maxPerDay:max_per_day,consecutiveFailures:consecutive_failures,traffic:target};
+	return {ok:true,attempts:attempts,pathAttempts:path_attempts,maxPerDay:max_per_day,maxPathPerDay:max_path_per_day,consecutiveFailures:consecutive_failures,traffic:target};
 }
 
 function autonomy_start_benchmark(task, candidate, decision_id) {
@@ -7756,7 +7762,12 @@ function autonomy_inspect(reason, force) {
 		}
 		let budget_deferred=length(budget_ready)==0;
 		if (budget_deferred) {
-			for (let item in budget_blockers) push(blockers,item);
+			let seen_budget={};
+			for (let item in budget_blockers) {
+				let key=`${item.code}|${item.pathId??''}`;
+				if (seen_budget[key]) continue;
+				seen_budget[key]=true; push(blockers,item);
+			}
 			let first_budget=budget_blockers[0];
 			if (first_budget) status=autonomy_budget_wait_state(first_budget);
 			stage='plan_exploration';

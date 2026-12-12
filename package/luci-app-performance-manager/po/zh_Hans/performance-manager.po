@@ -4366,3 +4366,31 @@ msgstr "自主实验开始前需要首个真实流量样本。"
 #: view/performance-manager/optimize.js
 msgid "Current traffic utilization, packet pressure or drop measurements are unavailable."
 msgstr "当前流量利用率、包压力或丢包测量不可用。"
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Maximum autonomous experiments per path per day"
+msgstr "每路径每日自主实验上限"
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Per-path daily bound prevents one local or forwarding path from consuming the whole device budget."
+msgstr "每路径每日上限可避免某一个本地或转发路径耗尽整机预算。"
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The device-wide daily autonomous experiment budget is used. No new test starts today."
+msgstr "整机每日自主实验预算已用尽，今天不会开始新测试。"
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "This path reached its separate daily autonomous experiment limit; another path may still be eligible."
+msgstr "该路径已达到独立的每日自主实验上限；其他路径仍可能符合条件。"
+
+#: view/performance-manager/settings.js
+msgid "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
+msgstr "仅限制 Core 后台发起的整机每日实验。手动测试在各自明确授权下仍可使用。"

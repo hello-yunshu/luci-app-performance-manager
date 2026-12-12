@@ -15,9 +15,10 @@ in_maintenance_window = function() { return _aeb_hour >= 3 && _aeb_hour < 5; };
 telemetry_snapshot = function() { return { intervalSeconds: 45, trafficUtilization: _aeb_traffic.trafficUtilization,
 	ppsPressure: _aeb_traffic.ppsPressure, dropErrorPressure: _aeb_traffic.dropErrorPressure,
 	pathFeatures: { 'path:lan-to-wan': _aeb_traffic } }; };
-function aeb_row(created, state, source, reward) {
+function aeb_row(created, state, source, reward, path_id) {
 	return { sessionId: sprintf('bench-aeb-runtime-%d', created), createdEpochMs: created, createdMonotonicMs: created,
 		updatedEpochMs: created, updatedMonotonicMs: created, state: state, executionSource: source,
+		evaluationPath: path_id ?? 'path:local-endpoint',
 		result: reward == null ? null : { validated: true, reward: reward } };
 }
 _aeb_sessions = [];
@@ -62,5 +63,15 @@ aeb_check(!_aeb_unordered.ok && _aeb_unordered.reason == 'autonomy-experiment-fa
 	'created timestamps, not list order, determine the consecutive failure streak', _aeb_unordered);
 let _aeb_state = autonomy_budget_wait_state({ reason: 'autonomy-experiment-outside-maintenance-window' });
 aeb_check(_aeb_state == 'waiting_low_traffic', 'maintenance deferral maps to a distinct user-visible wait state', _aeb_state);
+_aeb_sessions = [];
+for (let i = 0; i < 2; i++) push(_aeb_sessions, aeb_row(_aeb_now - i * 1000, 'failed', 'autonomy', null, 'path:lan-to-wan'));
+let _aeb_path = autonomy_experiment_budget_status('path:local-endpoint');
+aeb_check(_aeb_path.ok === true && _aeb_path.pathAttempts == 0, 'other path history does not consume path-local daily budget', _aeb_path);
+_aeb_sessions = [];
+for (let i = 0; i < 6; i++) push(_aeb_sessions, aeb_row(_aeb_now - i * 1000, 'failed', 'autonomy', null, 'path:local-endpoint'));
+for (let i = 0; i < 2; i++) push(_aeb_sessions, aeb_row(_aeb_now - (10+i) * 1000, 'failed', 'autonomy', null, 'path:lan-to-wan'));
+let _aeb_path_exhausted = autonomy_experiment_budget_status('path:local-endpoint');
+aeb_check(!_aeb_path_exhausted.ok && _aeb_path_exhausted.reason == 'autonomy-experiment-path-daily-budget-exhausted' &&
+	_aeb_path_exhausted.attempts == 6, 'six same-path attempts exhaust only that path budget before launch', _aeb_path_exhausted);
 print('AUTONOMY_EXPERIMENT_BUDGET_RUNTIME ' + (_aeb_failures ? 'FAIL' : 'PASS') + ' failures=' + _aeb_failures + '\n');
 if (_aeb_failures) exit(1);

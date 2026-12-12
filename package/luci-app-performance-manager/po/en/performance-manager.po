@@ -4361,3 +4361,31 @@ msgstr "A first real traffic sample is needed before an autonomous experiment ca
 #: view/performance-manager/optimize.js
 msgid "Current traffic utilization, packet pressure or drop measurements are unavailable."
 msgstr "Current traffic utilization, packet pressure or drop measurements are unavailable."
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Maximum autonomous experiments per path per day"
+msgstr "Maximum autonomous experiments per path per day"
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Per-path daily bound prevents one local or forwarding path from consuming the whole device budget."
+msgstr "Per-path daily bound prevents one local or forwarding path from consuming the whole device budget."
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The device-wide daily autonomous experiment budget is used. No new test starts today."
+msgstr "The device-wide daily autonomous experiment budget is used. No new test starts today."
+
+#: view/performance-manager/settings.js
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "This path reached its separate daily autonomous experiment limit; another path may still be eligible."
+msgstr "This path reached its separate daily autonomous experiment limit; another path may still be eligible."
+
+#: view/performance-manager/settings.js
+msgid "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
+msgstr "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
