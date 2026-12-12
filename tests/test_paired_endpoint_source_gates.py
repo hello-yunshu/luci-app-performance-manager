@@ -113,6 +113,19 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("paired-wan-attestation-timeout", sweep)
         self.assertGreaterEqual(sweep.count("benchmark_endpoint_pair_fail_bound_session"), 3)
         self.assertIn("attestation?.lanSignature", sweep)
+        waiting_start = CORE.index("function benchmark_endpoint_pair_sweep_waiting_candidates")
+        waiting_end = CORE.index("\nfunction benchmark_endpoint_pair_disconnect_sweep", waiting_start)
+        waiting = CORE[waiting_start:waiting_end]
+        self.assertIn("session.state!='candidate_applied'", waiting)
+        self.assertIn("benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]", waiting)
+        self.assertIn("task.stage!='candidate_measure'", waiting)
+        self.assertIn("now-since<=PAIRED_LAN_SILENCE_TIMEOUT_MS", waiting)
+        self.assertIn("paired-lan-endpoint-disconnected", waiting)
+        forward = CORE[CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)"):CORE.index("\nfunction benchmark_active(", CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)"))]
+        self.assertIn("session.candidateAppliedMonotonicMs=monotonic_ms()", forward)
+        self.assertIn("benchmark_endpoint_pair_schedule_disconnect_monitor()", forward)
+        tick = CORE[CORE.index("benchmark_endpoint_pair_disconnect_tick = function"):CORE.index("benchmark_endpoint_pair_schedule_disconnect_monitor = function")]
+        self.assertIn("result.waitingCandidates>0", tick)
         stop_start = CORE.index("function benchmark_stop(session_id)")
         stop_end = CORE.index("\nfunction rill_state_path", stop_start)
         stop = CORE[stop_start:stop_end]

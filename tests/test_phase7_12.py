@@ -101,7 +101,7 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn("candidate.result?.benchmarkSessionId ?? candidate.applied?.benchmarkSessionId",body)
         self.assertIn("candidate.rillDecision?.decisionId == sess.rillDecision.decisionId",body)
         self.assertIn("sess.transactionId = txid;",body)
-        self.assertIn("if (txid && (!tx || tx.transactionId != txid)) tx = json_read(tx_path(txid), null);",body)
+        self.assertIn("if (txid) tx = json_read(tx_path(txid), null);",body)
         self.assertIn("tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass'",body)
         finalize=CORE[CORE.index('rill_execution_finalize_without_outcome = function'):]
         finalize=finalize[:finalize.index('\nrill_finalize_transaction_failure')]

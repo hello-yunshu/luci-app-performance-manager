@@ -2772,7 +2772,9 @@ function benchmark_fail_session(sp, sid, error) {
 	if (sess.rillDecision) {
 		let journal = json_read(rill_execution_path(sess.rillDecision.decisionId), null);
 		if (journal?.mutationStarted === true) {
-			if (txid && (!tx || tx.transactionId != txid)) tx = json_read(tx_path(txid), null);
+			/* Always reload: rollback_transaction() may have changed this same
+			 * txid from pending/applied to rolled_back just above. */
+			if (txid) tx = json_read(tx_path(txid), null);
 			let restored = tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass';
 			rill_execution_finalize_without_outcome(sess.rillDecision, restored ? 'retired-restored-after-failure' : 'intervention-required', `benchmark-failed-after-mutation:${error}`, { rollback: restored ? 'exact' : 'failed' });
 		} else {
@@ -4843,8 +4845,49 @@ function benchmark_endpoint_pair_fail_bound_session(session_id, lease, reason) {
 	return true;
 }
 
+function benchmark_endpoint_pair_sweep_waiting_candidates(now, failed) {
+	/* The control lease is consumed when evidence is submitted, while the
+	 * candidate lease is created by the next authenticated agent poll.  A
+	 * killed LAN process in that gap otherwise has no lease row and would
+	 * retain the applied tuning until the general confirm timeout.  Track the
+	 * durable candidate session itself until a candidate lease appears. */
+	let waiting=0;
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session=json_read(path,null);
+		if (!session || session.state!='candidate_applied' || session.executionSource!='autonomy' ||
+			session.evaluationSemantics!='forwarding' || !session.transactionId ||
+			benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]) continue;
+		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+		if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session.sessionId ||
+			task.status!='waiting_endpoint' || task.stage!='candidate_measure') continue;
+		waiting++;
+		let since=session.candidateAppliedMonotonicMs;
+		if (since == null || now-since<=PAIRED_LAN_SILENCE_TIMEOUT_MS) continue;
+		let synthetic={sessionId:session.sessionId,taskId:session.autonomyTaskId,
+			decisionId:session.rillDecision?.decisionId ?? null,phase:'candidate-gap'};
+		if (benchmark_endpoint_pair_fail_bound_session(session.sessionId,synthetic,'paired-lan-endpoint-disconnected'))
+			push(failed,{sessionId:session.sessionId,phase:'candidate-gap',reason:'paired-lan-endpoint-disconnected'});
+	}
+	return waiting;
+}
+
+function benchmark_endpoint_pair_waiting_candidate_count() {
+	let count=0;
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session=json_read(path,null);
+		if (!session || session.state!='candidate_applied' || session.executionSource!='autonomy' ||
+			session.evaluationSemantics!='forwarding' || !session.transactionId ||
+			benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]) continue;
+		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+		if (task?.taskId==session.autonomyTaskId && task.benchmarkSessionId==session.sessionId &&
+			task.status=='waiting_endpoint' && task.stage=='candidate_measure') count++;
+	}
+	return count;
+}
+
 function benchmark_endpoint_pair_disconnect_sweep() {
 	let now=monotonic_ms(), failed=[];
+	let waiting=benchmark_endpoint_pair_sweep_waiting_candidates(now,failed);
 	for (let key in keys(benchmark_endpoint_pair_leases)) {
 		let lease=benchmark_endpoint_pair_leases[key];
 		if (!lease) { delete benchmark_endpoint_pair_leases[key]; continue; }
@@ -4886,13 +4929,14 @@ function benchmark_endpoint_pair_disconnect_sweep() {
 			}
 		}
 	}
-	return {checked:length(keys(benchmark_endpoint_pair_leases)),failed:failed};
+	return {checked:length(keys(benchmark_endpoint_pair_leases)),waitingCandidates:benchmark_endpoint_pair_waiting_candidate_count(),
+		discoveredCandidates:waiting,failed:failed};
 }
 
 benchmark_endpoint_pair_disconnect_tick = function() {
 	benchmark_endpoint_pair_disconnect_timer=null;
 	let result=benchmark_endpoint_pair_disconnect_sweep();
-	if (length(keys(benchmark_endpoint_pair_leases)))
+	if (length(keys(benchmark_endpoint_pair_leases)) || result.waitingCandidates>0)
 		benchmark_endpoint_pair_disconnect_timer=uloop.timer(5000,function(){benchmark_endpoint_pair_disconnect_tick();});
 	return result;
 };
@@ -5935,6 +5979,9 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 				let applied=benchmark_apply_candidate(session.actionId,session.evaluationPath,session.sessionId,session.rillDecision);
 			if (!applied.ok) { benchmark_fail_session(benchmark_path(sid),sid,applied.error); return {ok:false,error:applied.error,session:session,detail:applied}; }
 			session.transactionId=applied.transaction.transactionId; session.state='candidate_applied'; session.candidateDeadlineMonotonicMs=applied.transaction.deadlineMonotonicMs;
+			session.candidateAppliedMonotonicMs=monotonic_ms();
+			if (session.evaluationSemantics=='forwarding' && session.executionSource=='autonomy')
+				benchmark_endpoint_pair_schedule_disconnect_monitor();
 			if (!json_write(benchmark_path(sid),session)) {
 				let rr=rollback_transaction(session.transactionId,'benchmark-session-write-failed');
 				release_benchmark_lock(session.benchmarkLock?.domain, sid);

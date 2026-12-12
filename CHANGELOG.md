@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r56
+
+- Detect LAN endpoint loss in the gap after control evidence is consumed and before the candidate lease is issued; previously that window waited for the full confirm timeout instead of the 20-second paired-endpoint silence bound.
+- Reload the transaction journal after failure-path rollback so verified restoration cannot be misreported as `intervention-required`.
+
 ## 1.1.2-r55
 
 - Fix two ucode declaration-order runtime defects found by booted fault injection: provider apply-failure catalog invalidation and paired-endpoint cryptographic helpers could call functions that were not initialized yet.
