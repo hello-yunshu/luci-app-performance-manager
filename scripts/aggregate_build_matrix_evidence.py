@@ -8,8 +8,11 @@ import json
 import re
 from pathlib import Path
 
+from verify_apks import package_pkginfo
+
 ROOT = Path(__file__).resolve().parents[1]
 PM_TARGETS = json.loads((ROOT / "contracts/openwrt-native-targets.json").read_text())["targets"]
+FULL_POLICY_TARGET_COUNT = len(PM_TARGETS)
 
 
 def files(root: Path, name: str, path_fragments: list[str]) -> list[Path]:
@@ -48,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.expected_arch and not args.expected_target:
         raise RuntimeError("expected target identities are required")
     expected_count = len(args.expected_target) or len(args.expected_arch)
+    if args.expected_target and expected_count != len(PM_TARGETS):
+        raise RuntimeError("full target-policy aggregation requires all 12 exact target identities")
     target_map = {
         f"{row['openwrtVersion']}:{row['packageArch']}:{row['packageManagerFormat']}": row
         for row in PM_TARGETS
@@ -62,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pairs = []
     matrix_source = None
+    matrix_run = None
     for metadata_path in metadata_files:
         metadata = json.loads(metadata_path.read_text())
         metadata_arch = metadata.get("architecture")
@@ -89,6 +95,16 @@ def main(argv: list[str] | None = None) -> int:
         if metadata.get("repositoryCommitSha") != args.expected_commit or \
                 verification.get("pmCommitSha") != args.expected_commit:
             raise RuntimeError(f"same-commit evidence mismatch under {metadata_path.parent}")
+        if args.expected_target and expected_count == FULL_POLICY_TARGET_COUNT:
+            run_id = metadata.get("workflowRunId")
+            run_attempt = metadata.get("workflowRunAttempt")
+            if not re.fullmatch(r"[1-9][0-9]*", str(run_id)) or \
+                    not re.fullmatch(r"[1-9][0-9]*", str(run_attempt)):
+                raise RuntimeError(f"workflow run/attempt identity missing under {metadata_path.parent}")
+            if matrix_run is not None and (run_id != matrix_run[0] or run_attempt != matrix_run[1]):
+                raise RuntimeError(f"cross-run/attempt evidence splice under {metadata_path.parent}")
+            if matrix_run is None:
+                matrix_run = (run_id, run_attempt)
         if metadata.get("verdict") != "PASS" or verification.get("verdict") != "PASS":
             raise RuntimeError(f"target evidence is not PASS under {metadata_path.parent}")
         if args.expected_target:
@@ -115,8 +131,88 @@ def main(argv: list[str] | None = None) -> int:
         if arch != verification.get("arch") or (args.expected_arch and arch not in args.expected_arch) or \
                 (args.expected_target and target_id not in args.expected_target):
             raise RuntimeError(f"metadata/verification architecture mismatch: {arch!r}")
-        if args.expected_target:
+        if args.expected_target and expected_count == FULL_POLICY_TARGET_COUNT:
             target_spec = target_map[target_id]
+            # Independent artifact truth: reports are only claims.  Locate the
+            # target's SHA256SUMS and actual package bytes next to the reports,
+            # recompute hashes, and read pkg name/version/architecture.
+            artifact_dir = metadata_path.parent
+            # Official artifact downloads split large SDK/evidence archives
+            # from the small pm-packages archive.  Reunite them by unique
+            # basename when reports and packages arrive in sibling directories.
+            search_dirs = [artifact_dir]
+            if artifact_dir.name.endswith("-packages-and-evidence"):
+                sibling = artifact_dir.with_name(artifact_dir.name[:-len("-packages-and-evidence")] + "-pm-packages")
+                if sibling.is_dir():
+                    search_dirs.append(sibling)
+            elif artifact_dir.name.endswith("-pm-packages"):
+                sibling = artifact_dir.with_name(artifact_dir.name[:-len("-pm-packages")] + "-packages-and-evidence")
+                if sibling.is_dir():
+                    search_dirs.append(sibling)
+            def discover(pattern):
+                found = {}
+                for directory in search_dirs:
+                    for path in directory.glob(pattern):
+                        if not path.is_file():
+                            continue
+                        if path.name in found and found[path.name] != path:
+                            raise RuntimeError(f"ambiguous artifact basename {path.name} under {root}")
+                        found[path.name] = path
+                return found
+            sums_by_name = discover("SHA256SUMS*")
+            sums_candidates = list(sums_by_name.values())
+            if len(sums_candidates) != 1:
+                raise RuntimeError(f"one SHA256SUMS file required under {artifact_dir}, found {len(sums_candidates)}")
+            recorded_hashes = {}
+            for line in sums_candidates[0].read_text().splitlines():
+                if not line.strip():
+                    continue
+                digest, rel = line.split(None, 1)
+                recorded_hashes[Path(rel.strip()).name] = digest
+            package_by_name = discover("*.ipk")
+            package_by_name.update(discover("*.apk"))
+            package_files = list(package_by_name.values())
+            actual_by_name = package_by_name
+            for filename, digest in recorded_hashes.items():
+                artifact = actual_by_name.get(filename)
+                if artifact is None or sha256(artifact) != digest:
+                    raise RuntimeError(f"artifact SHA256SUMS mismatch for {filename} under {artifact_dir}")
+            required = {
+                "luci-app-performance-manager-all",
+                "performance-manager",
+                "rill-runtime",
+                "rill-runtime-manager",
+            }
+            if target_spec["legacySplitComposition"] == "required":
+                required.update({"luci-app-performance-manager", "performance-manager-rill"})
+            artifact_identities = {}
+            for artifact in package_files:
+                info = package_pkginfo(artifact)
+                if not info or not info.get("pkgname") or not info.get("pkgver") or not info.get("arch"):
+                    raise RuntimeError(f"unreadable package metadata for {artifact}")
+                if info["pkgname"] in artifact_identities:
+                    raise RuntimeError(f"duplicate package name {info['pkgname']} under {artifact_dir}")
+                if info["arch"] not in (target_spec["packageArch"], "all", "noarch"):
+                    raise RuntimeError(f"wrong package architecture for {artifact}: {info['arch']}")
+                artifact_identities[info["pkgname"]] = {
+                    "filename": artifact.name, "pkgver": info["pkgver"], "arch": info["arch"],
+                    "sha256": sha256(artifact),
+                }
+            missing = sorted(required - set(artifact_identities))
+            if missing:
+                raise RuntimeError(f"required packages missing from actual artifacts under {artifact_dir}: {missing}")
+            for name, identity in artifact_identities.items():
+                claimed = (verification.get("packages") or {}).get(name)
+                built = (metadata.get("packages") or {}).get(name)
+                if not claimed or not built:
+                    raise RuntimeError(f"package {name} absent from build/verification reports under {artifact_dir}")
+                if claimed.get("sha256") != identity["sha256"] or built.get("apkSha256") != identity["sha256"]:
+                    raise RuntimeError(f"report/actual SHA mismatch for {name} under {artifact_dir}")
+                if claimed.get("pkgver") != identity["pkgver"] or built.get("pkgver") not in (None, identity["pkgver"]):
+                    raise RuntimeError(f"report/actual pkgver mismatch for {name} under {artifact_dir}")
+                if claimed.get("arch") not in (None, identity["arch"]):
+                    raise RuntimeError(f"report/actual arch mismatch for {name} under {artifact_dir}")
+            metadata["_artifactIdentities"] = artifact_identities
             expected_sdk_prefix = f"openwrt-sdk-{target_spec['openwrtVersion']}-{target_spec['sdkPrefix']}_"
             if metadata.get("target") != target_spec["target"]:
                 raise RuntimeError(f"SDK target identity mismatch for {target_id}: {metadata.get('target')!r}")
@@ -253,6 +349,8 @@ def main(argv: list[str] | None = None) -> int:
         "schemaVersion": 2,
         "repository": first.get("repository"),
         "repositoryCommitSha": args.expected_commit,
+        "workflowRunId": matrix_run[0] if matrix_run else None,
+        "workflowRunAttempt": matrix_run[1] if matrix_run else None,
         "sourceTree": matrix_source,
         "openwrtVersion": "multi-target",
         "architecture": "multi-target",

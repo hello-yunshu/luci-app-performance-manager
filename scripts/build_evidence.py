@@ -237,7 +237,17 @@ def main(argv):
     apk_report_path = ROOT / 'docs' / 'apk-verification.json'
     if apk_report_path.exists():
         try:
-            apk_report = json.loads(apk_report_path.read_text())
+            candidate_report = json.loads(apk_report_path.read_text())
+            # A stale or cross-SHA verification file must never become this
+            # build's exact-package truth merely because its verdict is PASS.
+            if not evidence_matches_source(candidate_report, commit, current_source_tree):
+                print(f"FAIL: apk verification source/commit mismatch under {apk_report_path}", file=sys.stderr)
+                apk_report = {
+                    'verdict': 'FAIL', 'pmCommitSha': candidate_report.get('pmCommitSha'),
+                    'failures': ['apk-verification-source-commit-mismatch'], 'packages': {},
+                }
+            else:
+                apk_report = candidate_report
         except Exception:
             apk_report = None
 
@@ -337,6 +347,8 @@ def main(argv):
         'schemaVersion': 1,
         'repository': repo,
         'repositoryCommitSha': commit,
+        'workflowRunId': env('GITHUB_RUN_ID', 'local'),
+        'workflowRunAttempt': env('GITHUB_RUN_ATTEMPT', 'local'),
         'sourceTree': current_source_tree,
         'openwrtVersion': openwrt_version,
         'architecture': arch,
