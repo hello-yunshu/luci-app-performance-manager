@@ -17,6 +17,16 @@ return view.extend({
 		s.tab('advanced', _('Advanced settings'), _('Adjust measurement, learning and automation thresholds.'));
 		s.tab('expert', _('Expert settings'), _('Review detailed provider and data-collection controls. These settings never grant authorization.'));
 		let o = s.taboption('basic', form.Flag, 'enabled', _('Enable Core')); o.default = o.enabled; o.rmempty = false; o.description = _('Enable the Performance Manager service.');
+		o = s.taboption('expert', form.ListValue, 'automation', _('Legacy automation preference')); [
+			['smart_approval', _('Smart Approval')],
+			['smart_autopilot', _('Smart Autopilot')],
+			['manual', _('Manual')],
+			['conservative', _('Conservative')],
+			['assisted', _('Assisted')]
+		].forEach(function(v) { o.value(v[0], v[1]); });
+		o.description = _('Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Overview to grant, pause or revoke Smart Approval or Smart Autopilot.');
+		o = s.taboption('expert', form.Flag, 'assisted_auto', _('Legacy assisted automation preference')); o.default = o.disabled; o.rmempty = false; o.depends('automation', 'assisted');
+		o.description = _('Preserved legacy configuration only. It does not authorize experiments, active tests or autonomous policy application.');
 		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
 		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when authorized automatic changes must stop.');
 		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.description = _('Authorized automatic changes run only while traffic is below this limit. The default is about 1 MiB/s.');

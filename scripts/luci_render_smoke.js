@@ -699,7 +699,7 @@ await expect('overview explains missing recommended tools in a disclosure withou
     if (!expandedText.includes(name)) throw new Error('overview disclosure did not list missing package: ' + name);
   }
   if (!details) throw new Error('overview did not place optional dependencies in a disclosure');
-  if (!expandedText.includes(_('Open system settings')) || !expandedText.includes(_('Review optional packages in System settings; install only what your device needs.')))
+  if (!expandedText.includes(_('Open package manager')) || !expandedText.includes(_('Review optional packages in System > Package manager; install only what your device needs.')))
     throw new Error('overview did not provide the safe package-manager route');
   if (text.includes('iperf3') || text.includes('ethtool'))
     throw new Error('overview exposed optional package identifiers before disclosure expansion');

@@ -7038,7 +7038,12 @@ function verified_plan_restore(msg) {
 	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
 	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
 	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
-	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
+	if (index(row.requestHistory??[],request)>=0) {
+		if (row.lastRequestId!=request) return {ok:false,error:'stale-idempotency-key'};
+		if (row.lastRequestOk===false || row.status!='restored' || row.result?.rollback!='verified')
+			return {ok:false,idempotent:true,error:'verified-plan-restore-previously-failed-or-unverified',plan:row};
+		return {ok:true,idempotent:true,plan:row};
+	}
 	let expected=int(msg?.expectedRevision??-1);
 	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
 	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
@@ -7048,7 +7053,7 @@ function verified_plan_restore(msg) {
 	if (!tx||tx.state!='committed') return {ok:false,error:'verified-plan-transaction-not-restorable'};
 	let restored=rollback_transaction(tx.transactionId,'verified-plan-user-restore');
 	row.status=restored.ok?'restored':'failed';row.result={reason:'user-requested-restore',rollback:restored.ok?'verified':(restored.error??'failed')};row.revision++;
-	row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;
+	row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;row.lastRequestOk=restored.ok===true;
 	if(!verified_plan_save(row))return {ok:false,error:'verified-plan-persist-failed',rollback:restored};
 	history(restored.ok?'verified-plan.restored':'verified-plan.restore-failed',{planId:row.planId,transactionId:tx.transactionId,rollback:restored.error??'verified'});
 	return {ok:restored.ok,plan:row,rollback:restored};
@@ -7513,8 +7518,8 @@ function autonomy_inspect(reason, force) {
 			deferred_retry_ms=observed?.state=='throttled'
 				? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
 		} else if (decision == 'pm.noop') {
-			push(blockers,{code:'rill_selected_noop'});
-			summary='The Runtime selected NO_OP; no experiment was started.';
+			status='no_op'; stage='analyze'; blockers=[];
+			summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
 		} else {
 			for (let entry in endpoint_candidates) {
 				let candidate=entry.candidate,candidate_path=entry.pathId;

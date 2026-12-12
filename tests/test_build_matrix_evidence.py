@@ -292,7 +292,7 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             version = ("1.5.6-r8" if name == "rill-runtime" else
                        "1.0.0-r4" if name == "rill-runtime-manager" else
                        "1.1.2-r1" if name == "performance-manager-rill" else
-                       "1.1.2-r22" if name == "luci-app-performance-manager" else "1.1.2-r59")
+                       "1.1.2-r23" if name == "luci-app-performance-manager" else "1.1.2-r60")
             return {"pkgname": name, "pkgver": version,
                     "arch": "all" if name != "rill-runtime" else path.name.split("--", 1)[1].rsplit(".", 1)[0]}
 
@@ -335,7 +335,8 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                 folder.rename(evidence_root / folder.name)
             root = evidence_root
             argv = ["--input", str(root), "--out", str(root.parent / "out"),
-                    "--expected-commit", source["head"]]
+                    "--expected-commit", source["head"],
+                    "--expected-run-id", "12345", "--expected-run-attempt", "1"]
             for target in target_ids:
                 argv += ["--expected-target", target]
             with mock.patch.object(MODULE, "package_pkginfo", side_effect=pkg_info):
@@ -377,6 +378,21 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             with mock.patch.object(MODULE, "package_pkginfo", side_effect=pkg_info):
                 with self.assertRaisesRegex(RuntimeError, "SHA256SUMS mismatch|report/actual SHA mismatch"):
                     MODULE.main([*argv, "--out", str(root / "out-hash")])
+
+            with mock.patch.object(MODULE, "package_pkginfo", side_effect=pkg_info):
+                missing_run = list(argv)
+                for option in ("--expected-run-id", "--expected-run-attempt"):
+                    index = missing_run.index(option)
+                    del missing_run[index:index + 2]
+                with self.assertRaisesRegex(RuntimeError, "requires --expected-run-id"):
+                    MODULE.main([*missing_run, "--out", str(root / "out-no-run")])
+                wrong_run = [*argv, "--expected-run-id", "99999"]
+                # Replace rather than duplicate the option under argparse.
+                wrong_run = [a for i, a in enumerate(wrong_run)
+                             if not (a == "--expected-run-id" or (i and wrong_run[i - 1] == "--expected-run-id"))]
+                wrong_run += ["--expected-run-id", "99999"]
+                with self.assertRaisesRegex(RuntimeError, "workflow run/attempt mismatch"):
+                    MODULE.main([*wrong_run, "--out", str(root / "out-wrong-run")])
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-plan-review-v9';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-plan-review-v10';
 		document.head.appendChild(link);
 	}
 
@@ -256,6 +256,14 @@ function verifiedPlanCard(plan, options) {
 			approval: plan.approval, result: plan.result }, _('Plan details'))
 	]);
 	let cardReplaced = false;
+	let liveRegion = null;
+	if (typeof document !== 'undefined' && document.createElement) {
+		liveRegion = document.createElement('p');
+		liveRegion.className = 'pm-visually-hidden pm-plan-status-announcement';
+		liveRegion.setAttribute('role', 'status');
+		liveRegion.setAttribute('aria-live', 'polite');
+		liveRegion.setAttribute('aria-atomic', 'true');
+	}
 	function send(button, call, operation) {
 		const restore = setBusy(button, _('Working...'));
 		Promise.resolve().then(call).then(function(result) {
@@ -283,7 +291,19 @@ function verifiedPlanCard(plan, options) {
 				 * actions on screen even though Core already applied the plan. */
 				if (result.plan && result.plan.planId == plan.planId && result.plan.contentDigest) {
 					cardReplaced = true;
-					root.replaceWith(verifiedPlanCard(result.plan, options));
+					const nextCard = verifiedPlanCard(result.plan, options);
+					const heading = nextCard.querySelector('h3');
+					if (heading) {
+						heading.tabIndex = -1;
+						heading.setAttribute('data-pm-plan-heading', result.plan.planId);
+					}
+					if (liveRegion) {
+						const nextStatus = statusLabels[result.plan.status] || _('Unknown');
+						liveRegion.textContent = _('Plan status updated: %s').format(nextStatus);
+						nextCard.insertBefore(liveRegion, nextCard.firstChild);
+					}
+					root.replaceWith(nextCard);
+					if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true });
 				}
 			}
 			if (!cardReplaced && typeof options.onChange == 'function') options.onChange(result);

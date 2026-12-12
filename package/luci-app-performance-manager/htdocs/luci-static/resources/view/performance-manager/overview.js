@@ -543,12 +543,12 @@ return view.extend({
 				if (missingRecommendedPackages.length &&
 					(profile.packageManager === 'apk' || profile.packageManager === 'opkg')) {
 					dependencyRows.push(E('p', { 'class': 'cbi-value-description' }, [
-						_('Review optional packages in System settings; install only what your device needs.')
+						_('Review optional packages in System > Package manager; install only what your device needs.')
 					]));
 					dependencyRows.push(E('a', {
 						'class': 'btn cbi-button',
-						'href': '/cgi-bin/luci/admin/system/system'
-					}, [ _('Open system settings') ]));
+						'href': '/cgi-bin/luci/admin/system/package-manager'
+					}, [ _('Open package manager') ]));
 				}
 			}
 			else {

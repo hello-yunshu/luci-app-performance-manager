@@ -66,7 +66,8 @@ return view.extend({
 		const nodes = [];
 		txs.forEach(function(tx) {
 			const controls = [];
-			if (tx.state === 'awaiting_confirm') {
+			const benchmarkTemporary = tx.commitPolicy === 'rollback_after_benchmark' || !!tx.before?.benchmark;
+			if (tx.state === 'awaiting_confirm' && !benchmarkTemporary) {
 				const c = E('button', { 'class': 'btn cbi-button cbi-button-positive', 'type': 'button' }, [ _('Confirm') ]);
 				c.addEventListener('click', function() {
 					const restore = pu.setBusy(c, _('Confirming...'));

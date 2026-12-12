@@ -172,7 +172,10 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("candidateCount:length(candidates)+length(benchmark_candidates)", inspect)
         self.assertIn("analysis_report(false)", inspect)
         self.assertIn("rill_observe('assisted')", inspect)
-        self.assertIn("rill_selected_noop", inspect)
+        noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)")]
+        self.assertIn("status='no_op'", noop)
+        self.assertIn("blockers=[]", noop)
+        self.assertNotIn("rill_selected_noop", noop)
         self.assertIn("rill_recommendation_not_compatible", inspect)
         self.assertIn("launch_decision_id=observed.decisionId", inspect)
         self.assertLess(inspect.index("if (!length(endpoint_candidates))"), inspect.index("rill_observe('assisted')"))

@@ -599,6 +599,7 @@ jobs:
           }
           python3 scripts/aggregate_build_matrix_evidence.py \
             --input evidence --out docs --expected-commit "$GITHUB_SHA" \
+            --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --expected-target 24.10.8:x86_64:ipk \
             --expected-target 24.10.8:aarch64_generic:ipk \
             --expected-target 24.10.8:aarch64_cortex-a53:ipk \

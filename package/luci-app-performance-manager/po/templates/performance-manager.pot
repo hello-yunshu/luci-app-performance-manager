@@ -1,14 +1,14 @@
-# SOME DESCRIPTIVE TITLE.
+# Performance Manager LuCI message template.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# This file is distributed under the same license as the performance-manager package.
+# Performance Manager contributors.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: performance-manager 1.1.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:32+0800\n"
+"POT-Creation-Date: 2026-12-12 22:22+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -29,10 +29,11 @@ msgstr ""
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:17
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:164
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:222
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:171
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:161
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:294
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:252
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:301
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:108
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:285
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:425
 msgid "Unknown"
 msgstr ""
 
@@ -90,9 +91,9 @@ msgid "Refreshing package indexes..."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:62
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:200
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:237
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:105
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:202
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:268
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:264
 msgid "Working..."
 msgstr ""
 
@@ -221,24 +222,29 @@ msgid "Unknown capability"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:25
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:23
 msgid "Manual"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:26
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:24
 msgid "Conservative"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:27
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:25
 msgid "Assisted"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:28
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:77
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:79
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:21
 msgid "Smart Approval"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:29
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:86
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:88
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:22
 msgid "Smart Autopilot"
 msgstr ""
 
@@ -567,7 +573,7 @@ msgid "The recommended action is unknown"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:133
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:462
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:463
 msgid "The Rill runtime rejected the outcome"
 msgstr ""
 
@@ -605,10 +611,11 @@ msgid "High risk"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:148
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:750
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:116
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:447
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:456
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:765
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:217
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:218
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:578
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:587
 msgid "None"
 msgstr ""
 
@@ -632,7 +639,7 @@ msgstr ""
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:156
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:203
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:248
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Wireless"
 msgstr ""
 
@@ -683,7 +690,7 @@ msgid "Pending"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:179
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:226
 msgid "Applied"
 msgstr ""
 
@@ -704,7 +711,7 @@ msgid "Rolled back"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:184
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:228
 msgid "Failed"
 msgstr ""
 
@@ -717,8 +724,8 @@ msgid "Candidate applied"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:187
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:159
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:105
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:283
 msgid "Completed"
 msgstr ""
 
@@ -737,7 +744,7 @@ msgid "netifd fallback"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:194
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:679
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:694
 msgid "Not resolved"
 msgstr ""
 
@@ -746,7 +753,7 @@ msgid "Plain forwarding"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:199
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:642
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:643
 msgid "Local endpoint"
 msgstr ""
 
@@ -804,8 +811,8 @@ msgid "Pre-existing configuration"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:221
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:7
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:476
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:9
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:607
 msgid "Performance Manager"
 msgstr ""
 
@@ -852,17 +859,17 @@ msgid "Local subprocess"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:246
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Minimal"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:247
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Recommended"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:249
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Diagnostics"
 msgstr ""
 
@@ -895,8 +902,8 @@ msgid "Needs endpoint test"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:270
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:227
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:296
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:358
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:427
 msgid "LAN client"
 msgstr ""
 
@@ -1013,6 +1020,7 @@ msgid "Adjust the kernel socket receive buffer limit."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:325
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:664
 msgid "Socket busy polling"
 msgstr ""
 
@@ -1037,6 +1045,7 @@ msgid "Enable or stop irqbalance, which spreads interrupts across CPU cores."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:337
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:666
 msgid "TCP congestion control"
 msgstr ""
 
@@ -1378,276 +1387,481 @@ msgid "The device context changed during the performance test"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:454
-msgid "The evidence from the companion test tool is not valid"
+msgid ""
+"The test did not meet the requirements for a verified plan. Review the "
+"promotion checks below."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:455
-msgid "The evidence was produced for a different test context"
+msgid "The evidence from the companion test tool is not valid"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:456
-msgid "The device context changed while the evidence was collected"
+msgid "The evidence was produced for a different test context"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:457
-msgid "The candidate change could not be rolled back"
+msgid "The device context changed while the evidence was collected"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:458
-msgid "The evaluation path was not found"
+msgid "The candidate change could not be rolled back"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:459
+msgid "The evaluation path was not found"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:460
 msgid ""
 "The ip command needed for route evidence is missing or cannot emit JSON; "
 "install either ip-tiny or ip-full"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:460
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:461
 msgid "The evaluation route could not be resolved"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:461
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:462
 msgid "The performance test action is unknown"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:463
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:464
 msgid "This Rill decision is already reserved by another operation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:464
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:465
 msgid "The Rill outcome could not be armed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:465
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:466
 msgid "The Rill outcome journal could not be written"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:466
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:467
 msgid "The Rill mutation journal could not be written"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:467
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:468
 msgid "The performance test was stopped by the user"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:471
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:472
 msgid "The signed Runtime package feed is not configured"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:472
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:473
 msgid "The package feed could not be refreshed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:473
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:474
 msgid "A legacy Rill package feed is still configured"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:474
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:475
 msgid "The legacy Preview Runtime needs a manual migration"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:475
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:476
 msgid "A legacy Preview Runtime is installed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:476
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:477
 msgid "Another package operation is already running"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:477
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:478
 msgid "The system package manager failed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:478
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:479
 msgid "The system package manager is unavailable"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:479
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:480
 msgid "This package operation is not supported here"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:480
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:481
 msgid "This package may not be changed by Performance Manager"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:481
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:482
 msgid "The package feed signing key is not installed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:482
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:483
 msgid "The Rill Runtime is not installed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:483
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:484
 msgid "The Rill Runtime executable is missing"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:484
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:485
 msgid "No Runtime package is available from the feed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:485
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:486
 msgid "The Rill Runtime needs a repair"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:486
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:487
 msgid "The Rill Runtime does not support this architecture"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:487
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:488
 msgid "The package owning the Runtime cannot be identified"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:488
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:489
 msgid "An installed consumer package is incompatible with this Runtime"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:489
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:490
 msgid "The compatibility of an installed consumer package is unknown"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:490
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:491
 msgid "This OpenWrt release is not supported"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:514
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:515
 msgid "Recorded, see technical details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:531
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:532
 msgid "About 1 second"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:531
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:532
 #, javascript-format
 msgid "About %s seconds"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:533
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:534
 msgid "About 1 minute"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:533
-#, javascript-format
-msgid "About %s minutes"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:534
 #, javascript-format
+msgid "About %s minutes"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:535
+#, javascript-format
 msgid "About %s min %s sec"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:562
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:575
-msgid "The test did not meet the requirements for a verified plan. Review the promotion checks below."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:468
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:563
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:576
 msgid "Unknown error, see technical details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:567
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:568
 #, javascript-format
 msgid "%s, see technical details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:611
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:612
 msgid "Rill Runtime installed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:613
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:614
 msgid "Rill Runtime repaired"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:616
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:617
 msgid "Package index refreshed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:617
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:618
 msgid "Package updated"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:626
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:627
 #, javascript-format
 msgid "The Rill runtime exited with code %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:633
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:634
 #, javascript-format
 msgid "Missing evidence: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:641
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:642
 msgid "LAN to WAN"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:644
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:645
 #, javascript-format
 msgid "LAN to %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:655
-msgid "Network adapter"
-msgstr ""
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:656
-#, javascript-format
-msgid "Network interface %s"
+msgid "Network adapter"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:657
 #, javascript-format
-msgid "Service %s"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:658
-msgid "System kernel"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:659
-msgid "CPU"
+msgid "Network interface %s"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:660
+msgid "Network backlog"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:661
+msgid "Network packet budget"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:662
+msgid "Maximum socket receive buffer"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:663
+msgid "Maximum socket send buffer"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:665
+msgid "Socket busy reading"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:668
+#, javascript-format
+msgid "Kernel setting %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:670
+#, javascript-format
+msgid "OpenWrt configuration %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:671
+msgid "CPU settings"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:672
+#, javascript-format
+msgid "Service %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:673
+msgid "System kernel"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:674
+msgid "CPU"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:675
 #, javascript-format
 msgid "System %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:661
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:676
 #, javascript-format
 msgid "Device %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:662
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:677
 #, javascript-format
 msgid "Wireless radio %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:674
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:689
 msgid "Change transaction"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:680
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:695
 msgid "Resolved"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:722
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:737
 msgid "This capability was detected on the device."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:724
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:739
 msgid ""
 "This capability was detected on the device. Open technical details for the "
 "raw output."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:91
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:93
 msgid "Project"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:151
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:153
 msgid "Raw JSON"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:216
+msgid "Not provided"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:226
+msgid "Awaiting approval"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:226
+msgid "Approved"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:227
+msgid "Rejected"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:227
+msgid "Restored"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:227
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:424
+msgid "Expired"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:228
+msgid "Invalidated"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:228
+msgid "Restoring"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:235
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:118
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:566
+msgid "Action"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:236
+msgid "Change"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:236
+msgid "See technical details"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:240
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:118
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:568
+msgid "Target"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:241
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:64
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:325
+msgid "Evaluation path"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:242
+msgid "Measured reward"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:243
+msgid "Latency p95"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:245
+msgid "Evidence"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:246
+msgid "Safety"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:246
+msgid ""
+"Core revalidates authorization, environment, ownership, provider value and "
+"health before applying. Rollback restores the exact captured value only "
+"while PM still owns it."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:247
+msgid "Rollback condition"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:248
+msgid ""
+"Restore the exact captured value if PM still owns the current setting; "
+"otherwise preserve external changes and refuse stale rollback."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:249
+msgid "External changes are preserved; stale rollback is refused."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:256
+msgid "Plan details"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:271
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:311
+#, javascript-format
+msgid "Plan update failed: %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:58
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:66
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:81
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:105
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:179
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:224
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:240
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:572
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:594
+msgid "Technical details"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:275
+msgid "Plan applied after verification."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:277
+msgid "Previous settings restored and verified."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:278
+msgid "Plan rejected."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:280
+msgid ""
+"The plan is temporary while safety checks finish. It will be restored if the "
+"checks fail."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:284
+msgid ""
+"The plan request returned, but its committed state could not be verified. "
+"Refresh the page before trying again."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:302
+#, javascript-format
+msgid "Plan status updated: %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:317
+msgid "Approve and apply verified plan"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:318
+msgid "Reject plan"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:332
+msgid "Apply approved plan"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:338
+msgid "Restore previous settings"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:344
+msgid "Verified optimization plan"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:22
@@ -1695,59 +1909,45 @@ msgid "Running"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:54
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:373
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:504
 msgid "System profile"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:54
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:336
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:467
 msgid "Degraded"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:54
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:336
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:467
 msgid "Healthy"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:55
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:374
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:505
 msgid "Health guard"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:55
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:374
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:505
 msgid "Passed"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:55
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:167
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:158
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:374
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:104
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:282
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:505
 msgid "Blocked"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:56
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:72
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:375
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:74
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:506
 msgid "Automation mode"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:56
 msgid "Not reported"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:58
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:66
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:80
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:104
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:109
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:242
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:266
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:287
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:303
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:441
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:463
-msgid "Technical details"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/advanced.js:60
@@ -1779,22 +1979,17 @@ msgid "Complete"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:56
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:321
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:348
 msgid "Performance test"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:62
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:297
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:324
 msgid "Benchmark action"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:64
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:298
-msgid "Evaluation path"
-msgstr ""
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:72
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:299
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:326
 msgid "Measurement class"
 msgstr ""
 
@@ -1847,43 +2042,44 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:150
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:159
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:167
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:179
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:186
 msgid ""
 "The local test worker is stopping. Waiting for restoration to be verified "
 "before another test can start."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:176
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:182
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:195
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:209
 msgid "Environment"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:176
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:182
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:453
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:195
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:209
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:584
 msgid "Path"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:176
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:182
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:195
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:209
 msgid "Compatibility"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:176
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:182
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:195
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:209
 msgid "Locks / Failsafe"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:169
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:196
 msgid "Baseline"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:169
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:196
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:39
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:41
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:60
@@ -1892,203 +2088,203 @@ msgstr ""
 msgid "Candidate"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:170
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:197
 msgid "Rollback protection"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:171
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:177
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:183
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:198
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:204
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:210
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:64
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:72
 msgid "Result"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:177
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:204
 msgid "Passive observation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:183
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:210
 msgid "Health snapshot"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:191
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:218
 msgid "Test complete. The candidate was rolled back and health checks passed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:192
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:219
 msgid ""
 "Test complete, but the result was not validated. Review the details below."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:194
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
 msgid "Prepare verified plan"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:196
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:223
 msgid "Preparing..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:200
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:227
 msgid "Promotion checks"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:201
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:228
 msgid "No plan was created"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:204
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:231
 msgid "Plan ready for review"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:205
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:232
 msgid ""
 "The evidence passed promotion checks. Review and approve the plan on the "
 "Smart optimization page."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:206
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:233
 msgid "Verified plan"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:209
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:236
 #, javascript-format
 msgid "Unable to prepare a verified plan: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:216
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:243
 msgid "Health snapshot captured. This is not a performance result."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:218
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:245
 msgid "Passive observation captured. No settings were changed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:225
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:252
 msgid "Paste the JSON evidence produced by the companion test tool"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:226
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:253
 msgid "Validate baseline and apply candidate"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:226
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:253
 msgid "Validate candidate and restore original state"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:228
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:255
 msgid "Advanced: submit evidence manually"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:229
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:256
 msgid ""
 "Run the companion test tool on a client or the router to create test "
 "evidence. Use this only for manual performance-test validation."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:230
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:257
 #, javascript-format
 msgid "Required role: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:231
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:258
 msgid ""
 "Replace <WAN_SERVER> with the router WAN address before running the command."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:240
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:267
 #, javascript-format
 msgid "Unable to submit evidence: %s. Check the evidence and try again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:243
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:270
 msgid "Baseline evidence"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:243
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:270
 msgid "Candidate evidence"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:244
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:271
 msgid "Run the companion test tool, then paste its JSON result."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:244
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:271
 msgid ""
 "The candidate is active temporarily with automatic rollback protection. Run "
 "the same endpoint test now; the system restores the original setting before "
 "checking the result."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:247
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:274
 msgid "Stop test and restore settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:249
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:276
 msgid "Stopping..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:257
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:284
 #, javascript-format
 msgid "Unable to stop test: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:262
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:289
 msgid "Benchmark session JSON"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:266
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:293
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:28
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:27
 msgid "Refreshing..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:274
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:301
 #, javascript-format
 msgid ""
 "Unable to refresh saved test status: %s. Starting another test remains "
 "disabled until status is available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:279
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:306
 msgid "Starting..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:290
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:317
 msgid "Unable to start test"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:290
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:317
 #, javascript-format
 msgid "Check the selected action and path, then try again: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:305
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:332
 msgid ""
 "No active benchmark candidate is available. Health snapshots and passive "
 "observation remain available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:308
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:335
 msgid ""
 "Saved test sessions could not be loaded. Use Refresh test status to retry."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:316
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:343
 msgid ""
 "Saved test sessions could not be loaded. Starting another test is disabled "
 "until status is available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:318
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:345
 msgid "Test setup and progress"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:320
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:347
 msgid "Unavailable benchmark providers and reasons"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:321
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/benchmark.js:348
 msgid ""
 "Run one test at a time. Controlled A/B tests check system health and restore "
 "the original settings."
@@ -2138,7 +2334,7 @@ msgid "Review capabilities detected on this device."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:23
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:126
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:127
 msgid "History and rollback"
 msgstr ""
 
@@ -2164,88 +2360,77 @@ msgstr ""
 msgid "Unable to load history records: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:70
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:71
 msgid "Confirm"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:72
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:73
 msgid "Confirming..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:75
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:76
 msgid "Transaction confirmed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:79
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:80
 #, javascript-format
 msgid ""
 "Confirmation failed: %s. Refresh the page to check the transaction state."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:86
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:87
 #, javascript-format
 msgid ""
 "Unable to confirm transaction: %s. Checking the current transaction state."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:94
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:95
 msgid "Rollback"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:96
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:97
 msgid "Rolling back..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:99
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:100
 msgid "Rollback completed and read-back verified."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:103
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:104
 #, javascript-format
 msgid ""
 "Rollback could not be completed: %s. Check the transaction details before "
 "trying again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:110
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:111
 #, javascript-format
 msgid ""
 "Unable to roll back transaction: %s. Checking the current transaction state."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:117
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:97
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:435
-msgid "Action"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:117
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:436
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:118
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:567
 msgid "State"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:117
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:437
-msgid "Target"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:120
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:121
 msgid "Transaction details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:123
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:124
 msgid "No transactions are currently recorded."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:124
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:125
 msgid "Refresh history"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:126
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:127
 msgid "Review pending confirmations, rollbacks and runtime events."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:129
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:130
 msgid "Advanced history details"
 msgstr ""
 
@@ -2259,7 +2444,7 @@ msgid "Loading recommendations when this section is reached…"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:22
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:322
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
 msgid "Smart optimization"
 msgstr ""
 
@@ -2299,962 +2484,905 @@ msgid ""
 "can still be reviewed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-msgid "Awaiting approval"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-msgid "Approved"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-msgid "Rejected"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-msgid "Restored"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:293
-msgid "Expired"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:93
-msgid "Invalidated"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:98
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:62
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:71
-msgid "Reward"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:99
-msgid "Evidence"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:101
-msgid "Plan details"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:108
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:118
-#, javascript-format
-msgid "Plan update failed: %s"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:123
-msgid "Approve and apply verified plan"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:124
-msgid "Reject plan"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:126
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:137
-msgid "Plan applied after verification."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:134
-msgid ""
-"The plan is temporary while safety checks finish. It will be restored if the "
-"checks fail."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:138
-msgid ""
-"The plan request returned, but its committed state could not be verified. "
-"Refresh the page before trying again."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:142
-msgid "Plan rejected."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:147
-msgid "Restore previous settings"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:149
-msgid "Previous settings restored and verified."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:155
-msgid "Verified optimization plan"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:160
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:97
 msgid "Verified plans are temporarily unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:163
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:100
 msgid "Background task status is temporarily unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:166
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:157
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:103
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:281
 msgid "Queued"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:166
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:157
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:103
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:281
 msgid "Analyzing"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:166
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:157
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:103
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:281
 msgid "Waiting for permission"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:167
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:158
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:104
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:282
 msgid "Waiting for a test endpoint"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:167
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:199
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:158
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:104
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:136
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:282
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:89
 msgid "Paused"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:159
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:105
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:283
 msgid "Cancelled"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:168
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:197
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:201
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:159
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:105
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:134
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:138
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:283
 msgid "No change needed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:169
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:160
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:106
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:284
 msgid "Intervention required"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:173
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:163
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:110
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:287
 msgid "Health checks block further optimization work."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:174
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:164
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:111
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:288
 msgid "Required Performance Manager components are missing."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:175
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:165
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:356
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:360
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:403
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:112
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:289
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:487
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:491
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:534
 msgid "Some recommended testing and diagnostic tools are missing."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:176
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:166
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:362
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:113
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:290
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:493
 msgid "Some profile capabilities are unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:177
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:168
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:114
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:292
 msgid "No supported network target is available for a safe optimization test."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:178
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:169
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:115
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:293
 msgid ""
 "An explicit temporary experiment grant is required before any candidate test."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:179
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:170
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:116
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:294
 msgid "Active network testing needs its separate explicit permission."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:180
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:117
 msgid ""
 "A trusted test endpoint is needed before a comparable experiment can run."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:181
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:178
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:118
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:302
 msgid "An additional task requirement is not met."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:182
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:179
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:119
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:303
 msgid ""
 "No trusted test endpoint is available. Install the optional local loopback "
 "measurement package and iperf3 tools, or pair a trusted LAN endpoint."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:183
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:180
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:120
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:304
 msgid "No supported candidate currently needs testing."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:183
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:180
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:120
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:304
 msgid "The Core is checking the system in the background."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:184
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:121
 msgid "Current optimization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:186
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:184
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:123
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:308
 msgid "The Core checks the system in the background. This page can be closed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:187
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:124
 msgid "View task and authorization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:190
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:127
 msgid "Background task status is not available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:196
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:200
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:133
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:137
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:89
 msgid "Rill unavailable"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:198
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:135
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:39
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:89
 msgid "Eligible"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:199
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:136
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:89
 msgid "Not evaluated"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:202
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:139
 msgid "Ready for automatic action"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:140
 msgid "Automatic action paused"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:140
 msgid "Automatic action not evaluated"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:211
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:148
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:95
 msgid "Selected action"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:212
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:149
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:96
 msgid "Automatic action"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:222
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:159
 msgid "Learning and policy details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:224
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:161
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:102
 msgid "Smart policy"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:226
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:163
 msgid "Performance changed too much. Automatic Rill decisions paused."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:227
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:164
 msgid "No changes are recommended right now."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:229
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:166
 msgid "Apply safely"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:231
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:276
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:168
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:213
 msgid "Applying..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:234
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:171
 msgid "Action committed after verification."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:237
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:282
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:174
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:219
 msgid ""
 "The change is temporary while safety checks finish. It will be restored if "
 "the checks fail."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:241
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:178
 #, javascript-format
 msgid ""
 "Action was not committed: %s. Check the transaction details and try again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:247
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:184
 #, javascript-format
 msgid ""
 "Unable to apply action: %s. Check the transaction details and try again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:254
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:191
 msgid "Applies to"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:255
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:192
 msgid "Risk"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:256
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:193
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:100
 msgid "Why"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:258
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:195
 msgid "Affected targets and evaluation details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:270
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:207
 msgid "Observations"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 msgid "Authority"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 msgid "Execution path"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 msgid "Controlled benchmark"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 msgid "No mutation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 msgid "Safe direct apply"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:272
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:209
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:97
 msgid "Confidence"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:274
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:211
 msgid "Apply this Rill recommendation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:279
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:216
 msgid "Rill recommendation applied and verified."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:286
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:223
 #, javascript-format
 msgid ""
 "Rill recommendation was not applied: %s. Review the safety state and try "
 "again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:292
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:229
 #, javascript-format
 msgid ""
 "Unable to apply Rill recommendation: %s. Review the safety state and try "
 "again."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:301
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:238
 msgid ""
 "Run a performance test for this action. Use the companion tool for both "
 "stages; do not apply it directly."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:304
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:241
 msgid "Rill recommendation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:304
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:241
 #, javascript-format
 msgid "Rill recommendation: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:312
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:249
 msgid "Expert tools"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:317
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:254
 msgid ""
 "Transaction state is temporarily unavailable. Refresh this page before "
 "retrying a change."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:319
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:256
 msgid "Most recent transaction"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:319
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:256
 msgid "Transaction state"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:320
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:257
 msgid "No recent transaction is recorded."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:321
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:258
 msgid "Latest transaction state"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:322
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
 msgid ""
 "Review the current task and any verified plan. Performance Manager checks "
 "safety before applying changes."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:43
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:45
 msgid "Service status"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:44
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:46
 msgid ""
 "Service status is unavailable. Other panels remain available; retry to "
 "refresh the status."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:47
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:49
 msgid "Network path"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:48
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:50
 msgid "Network path details are unavailable. Retry to load them."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:51
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:53
 msgid "Recent activity"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:52
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:54
 msgid "Recent transactions are unavailable. Retry to load them."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:58
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:60
 msgid "Performance Manager is running"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:58
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:60
 msgid "Performance Manager is stopped"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:59
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:61
 msgid "Review safeguards and system information below."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:65
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:67
 msgid "Authorization is active"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:66
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:68
 msgid "Authorization is paused"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:67
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:69
 msgid "Authorization is revoked"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:68
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:70
 msgid "Authorization has expired"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:68
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:70
 msgid "Not authorized"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:74
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:76
 msgid ""
 "Authorization applies only to the scopes and targets listed below. You can "
 "pause or revoke it at any time."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:75
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:77
 msgid ""
 "No authorization has been granted. Passive checks remain available; new side "
 "effects stay disabled."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:78
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:80
 msgid ""
 "Smart Approval expires after 30 minutes. New persistent changes still need "
 "your approval; active network tests need separate permission."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:81
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:83
 msgid "Allow active LAN-to-WAN tests when a verified endpoint is available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. It runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "NIC ring-floor action: select adapter targets"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Choose either NIC ring-floor targets or one benchmark action/provider target. No action or target is selected by default; the Core only accepts one scope shape per grant."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Benchmark action and provider targets"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Core reports this benchmark provider as unavailable."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Core does not allow this action/provider target for Smart Autopilot."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Benchmark authorization is unavailable because current provider eligibility could not be checked."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Core reports no benchmark action candidates right now."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Separately allow active LAN-to-WAN tests for the selected forwarding benchmark. Off by default; a verified endpoint is still required."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "No Core-eligible NIC targets are currently available for the ring-floor action."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "NIC ring-floor authorization is unavailable because the current target list could not be checked."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Explicitly allow active LAN-to-WAN tests for this forwarding benchmark before granting it."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Select an eligible NIC target or one benchmark action/provider target to enable Smart Autopilot."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Choose NIC ring-floor targets or one benchmark action/provider target, not both."
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js
-msgid "Authorized action IDs: %s"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:83
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:85
 msgid "Enable Smart Approval"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:95
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:90
+msgid ""
+"Choose an eligible NIC ring-floor action or one exact benchmark action/"
+"provider target. It runs only in the maintenance window under low traffic. "
+"Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days "
+"or on reboot."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:134
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:150
+msgid "Core reports this benchmark provider as unavailable."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:150
+msgid "Core does not allow this action/provider target for Smart Autopilot."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:153
 msgid ""
 "Unable to check adapter targets. Smart Autopilot is unavailable until the "
 "target list loads."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:111
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:157
+msgid "NIC ring-floor action: select adapter targets"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:168
+msgid ""
+"NIC ring-floor authorization is unavailable because the current target list "
+"could not be checked."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:169
+msgid ""
+"No Core-eligible NIC targets are currently available for the ring-floor "
+"action."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:171
+msgid ""
+"Choose either NIC ring-floor targets or one benchmark action/provider "
+"target. No action or target is selected by default; the Core only accepts "
+"one scope shape per grant."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:173
+msgid "Benchmark action and provider targets"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:176
+msgid ""
+"Benchmark authorization is unavailable because current provider eligibility "
+"could not be checked."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:179
+msgid "Core reports no benchmark action candidates right now."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:195
+msgid ""
+"Separately allow active LAN-to-WAN tests for the selected forwarding "
+"benchmark. Off by default; a verified endpoint is still required."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:197
 msgid "Enable Smart Autopilot"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:116
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:217
+#, javascript-format
+msgid "Authorized action IDs: %s"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:218
 msgid "Authorized targets"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:120
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:222
 msgid "Pause authorization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:120
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:222
 msgid "Resume authorization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:121
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:223
 msgid "Revoke authorization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:124
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:226
 msgid "Authorization"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:130
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:232
 msgid "Saving authorization..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:149
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:247
+msgid ""
+"Choose NIC ring-floor targets or one benchmark action/provider target, not "
+"both."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:257
+msgid ""
+"Explicitly allow active LAN-to-WAN tests for this forwarding benchmark "
+"before granting it."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:266
+msgid ""
+"Select an eligible NIC target or one benchmark action/provider target to "
+"enable Smart Autopilot."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:273
 msgid "Authorization update failed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:150
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:274
 msgid "Authorization updated. Reloading status..."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:153
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:277
 #, javascript-format
 msgid "Unable to save authorization: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:156
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:280
 msgid "Task status unavailable"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:158
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:282
 msgid "Stopping and restoring"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:161
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:285
 msgid "Starting first system check"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:167
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:291
 msgid "Conditional components for available capabilities are missing."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:171
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:295
 msgid "A test endpoint is required before experiments can start."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:172
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:296
 msgid ""
 "Local tests need the optional loopback measurement package and iperf3 tools. "
 "Install the package in System > Software."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:173
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:297
 msgid ""
 "Forwarding tests need an explicitly paired LAN measurement endpoint in "
 "Settings."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:174
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:298
 msgid ""
 "Stopping the local test and verifying restoration before completing this "
 "request."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:175
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:299
 msgid ""
 "The test stopped, but restoration needs attention. The tuning lock remains "
 "held."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:177
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:301
 msgid "Task details are unavailable. Retry to read the current task."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:182
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:306
 msgid "Background optimization task"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:187
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:311
 msgid "Task status is temporarily unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:191
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:315
 msgid "Resume"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:192
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:316
 msgid "Pause"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:194
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:318
 msgid "Recheck"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:195
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:319
 msgid "Cancel task"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:203
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:327
 msgid "Task update failed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:206
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:330
 #, javascript-format
 msgid "Unable to update task: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:220
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:345
+msgid ""
+"Verified plans are temporarily unavailable. Other status panels remain "
+"available."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:351
 msgid ""
 "Pair a LAN client or WAN server by verifying the key created on that "
 "endpoint. This only registers identity; active tests still require separate "
 "authorization."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:222
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:353
 msgid "Measurement endpoints"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:223
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:354
 msgid "Temporary ticket"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:224
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:355
 msgid "Companion proof token"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:228
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:296
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:359
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:427
 msgid "WAN server"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:230
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:233
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:361
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:364
 msgid "WAN server IPv4 address"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:234
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:365
 msgid "iperf3 port"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:236
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:367
 msgid "Create temporary pairing ticket"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:237
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:368
 msgid "Verify endpoint proof"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:240
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:371
 msgid ""
 "Secure endpoint pairing needs OpenSSL with Ed25519 support on this router."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:241
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:372
 msgid "Endpoint role"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:249
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:380
 msgid ""
 "On the endpoint, run the Companion pairing command with this ticket and "
 "selected role. Paste its proof token below; the endpoint fingerprint will be "
 "shown before you confirm."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:261
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:392
 msgid "Pairing ticket could not be created."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:265
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:396
 msgid "Ticket created. It expires after five minutes and works once."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:267
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:398
 #, javascript-format
 msgid "Unable to create pairing ticket: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:273
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:404
 msgid "Enter the temporary ticket and the Companion proof token."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:278
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:409
 msgid "Endpoint proof was rejected."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:279
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:410
 msgid ""
 "Proof verified. Review the pending fingerprint below and confirm only if it "
 "matches the endpoint."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:282
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:413
 #, javascript-format
 msgid "Unable to verify endpoint proof: %s"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:286
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:417
 msgid "Endpoint pairing status is unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:288
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:419
 msgid "No endpoints are paired."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:291
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:422
 msgid "Waiting for Companion proof"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:292
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:423
 msgid "Needs your confirmation"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:293
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:424
 msgid "Paired"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:293
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:424
 msgid "Revoked"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:298
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:429
 msgid "WAN target: "
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:299
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:430
 msgid "Fingerprint: "
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:302
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:433
 msgid "Confirm this endpoint identity"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:305
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:436
 msgid "Pair confirmation failed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:312
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:443
 msgid "Revoke pairing"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:315
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:446
 msgid "Pair revocation failed."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:337
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:468
 msgid "Incomplete"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:353
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:484
 msgid "Recommended tools missing"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:358
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:489
 msgid "Required components are unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:364
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:495
 msgid "Review profile details for unavailable components."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:367
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:498
 msgid "Some optional components are missing."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:376
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:507
 msgid "Rill runtime"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:390
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:521
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:61
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:70
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:23
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:35
 msgid "Goal"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:391
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:522
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Profile"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:392
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:523
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:44
 msgid "Failsafe"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:392
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:523
 msgid "Enabled"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:392
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:523
 msgid "Disabled"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:396
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:527
 msgid "System Information"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:408
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:539
 msgid "Missing recommended packages"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:410
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:541
 msgid "Missing commands"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:415
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:546
 msgid ""
-"Review optional packages in System settings; install only what your device "
-"needs."
+"Review optional packages in System > Package manager; install only what your "
+"device needs."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:420
-msgid "Open system settings"
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:551
+msgid "Open package manager"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:424
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:555
 msgid "All recommended dependencies are available."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:428
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:559
 msgid "Dependency Status"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:444
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:575
 msgid "System health guard"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:445
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:576
 msgid "Health guard passed"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:445
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:576
 msgid "Blocked by health guard"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:447
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:578
 msgid "Reasons"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:451
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:582
 msgid "Recent transaction"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:451
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:582
 msgid "Recent transactions are unavailable."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:451
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:582
 msgid "No transactions are available yet."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:455
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:586
 msgid "LAN → WAN"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:456
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:587
 msgid "Workload"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:466
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:473
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:597
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:604
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:107
 msgid "Advanced details"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:470
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:601
 msgid "Status, path and provider details"
 msgstr ""
 
@@ -3321,6 +3449,11 @@ msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:54
 msgid "Loading feedback…"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:62
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:71
+msgid "Reward"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:63
@@ -3396,221 +3529,252 @@ msgid ""
 "changes."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:13
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:15
 msgid "Core"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:14
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:16
 msgid "Basic settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:15
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
 msgid "Advanced settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:15
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
 msgid "Adjust measurement, learning and automation thresholds."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:16
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
 msgid "Expert settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:16
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
 msgid ""
 "Review detailed provider and data-collection controls. These settings never "
 "grant authorization."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:19
 msgid "Enable Core"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:19
 msgid "Enable the Performance Manager service."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:20
+msgid "Legacy automation preference"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:27
+msgid ""
+"Compatibility preference for migration and expert diagnostics. It neither "
+"grants nor extends permissions; use Overview to grant, pause or revoke Smart "
+"Approval or Smart Autopilot."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:28
+msgid "Legacy assisted automation preference"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+msgid ""
+"Preserved legacy configuration only. It does not authorize experiments, "
+"active tests or autonomous policy application."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
 msgid "Maintenance window start"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
 msgid "Local time when authorized automatic changes may start."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:19
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
 msgid "Maintenance window end"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:19
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
 msgid "Local time when authorized automatic changes must stop."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:20
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
 msgid "Low-traffic threshold (bytes/s)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:20
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
 msgid ""
 "Authorized automatic changes run only while traffic is below this limit. The "
 "default is about 1 MiB/s."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:24
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:36
 msgid "Balanced (requires latency and CPU evidence)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:25
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:37
 msgid "Throughput"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:26
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:38
 msgid "Latency (requires latency evidence)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:27
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:39
 msgid "CPU efficiency (requires Core CPU evidence)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:28
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:40
 msgid "Rank supported actions and evaluate results against this goal."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Performance x86"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:29
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
 msgid "Load this profile and its expected capabilities."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:42
 msgid "Telemetry"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:42
 msgid "Collect data for health checks and decisions."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:43
 msgid "History"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:43
 msgid "Save events for review and rollback."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:44
 msgid "Protect changes with locks, health checks and verified rollback."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:33
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:45
 msgid "Fast telemetry interval (seconds)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:33
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:45
 msgid "How often to collect fast measurements."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:34
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:46
 msgid "Deep telemetry interval (seconds)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:34
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:46
 msgid "How often to collect deeper measurements."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:35
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:47
 msgid "Rill Runtime"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:36
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:48
 msgid "Expert Runtime settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:36
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:48
 msgid ""
 "The Runtime is advisory only; Core retains all device access and "
 "authorization."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:37
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:49
 msgid "Enable Runtime"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:37
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:49
 msgid ""
 "Enable Rill. Performance Manager still checks safety and applies changes."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:38
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:50
 msgid "Generic Runtime binary"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:38
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:50
 msgid "Path to the external Rill program."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:39
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:51
 msgid "Use Rill ranking in automatic modes"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:39
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:51
 msgid ""
 "Let Rill rank eligible actions. Performance Manager still chooses and "
 "applies them."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:40
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:52
 msgid "Minimum validated samples"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:40
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:52
 msgid ""
 "Validated samples needed before an action can be considered automatically."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:53
 msgid "Conservative minimum confidence (0–1 ratio)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:41
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:53
 msgid "Minimum confidence for conservative mode. 0.65 = 65%."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:42
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:54
 msgid "Assisted minimum confidence (0–1 ratio)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:42
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:54
 msgid "Minimum confidence for assisted mode. 0.75 = 75%."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:43
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:55
 msgid "Performance drift threshold (0–1 ratio)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:43
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:55
 msgid ""
 "Pause automatic Rill decisions when performance changes by more than this "
 "value. 0.20 = 20%."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:44
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:56
 msgid "Action cooldown (seconds)"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:44
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:56
 msgid "Minimum time between repeated applications of the same action."
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:47
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:49
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:79
+msgid "Save settings"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:89
+msgid "Settings saved and applied."
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:92
+msgid "Save failed: "
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid "Settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:47
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:49
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid ""
 "Choose Smart Approval or Smart Autopilot on Overview. Legacy automation "
 "settings do not grant permission."

@@ -205,6 +205,7 @@ class LocalValidationTests(unittest.TestCase):
             "scripts/build_synthetic_prior_fixture.py",
             "scripts/ucode_declaration_order.py",
             "tests/test_ucode_declaration_order.py",
+            "tests/test_current_ui_recovery.py",
         ):
             destination = repo / relative
             destination.parent.mkdir(parents=True, exist_ok=True)

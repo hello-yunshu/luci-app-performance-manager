@@ -36,6 +36,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--expected-commit", required=True)
+    parser.add_argument("--expected-run-id",
+                        help="exact GitHub Actions run ID required for a full 12-target matrix")
+    parser.add_argument("--expected-run-attempt",
+                        help="exact GitHub Actions run attempt required for a full 12-target matrix")
     parser.add_argument("--expected-arch", action="append", default=[])
     parser.add_argument("--expected-target", action="append", default=[],
                         help="exact release:package-arch:package-format target identity")
@@ -59,6 +63,13 @@ def main(argv: list[str] | None = None) -> int:
     }
     if args.expected_target and set(args.expected_target) != set(target_map):
         raise RuntimeError("requested target coverage differs from the checked-in PM target policy")
+    if expected_count == FULL_POLICY_TARGET_COUNT and (
+            not args.expected_run_id or not args.expected_run_attempt or
+            not re.fullmatch(r"[1-9][0-9]*", args.expected_run_id) or
+            not re.fullmatch(r"[1-9][0-9]*", args.expected_run_attempt)):
+        raise RuntimeError("full 12-target aggregation requires --expected-run-id and --expected-run-attempt")
+    if bool(args.expected_run_id) != bool(args.expected_run_attempt):
+        raise RuntimeError("--expected-run-id and --expected-run-attempt must be supplied together")
     if len(metadata_files) != expected_count or len(verification_files) != expected_count:
         raise RuntimeError(
             f"expected {expected_count} target metadata and verification files, "
@@ -101,10 +112,22 @@ def main(argv: list[str] | None = None) -> int:
             if not re.fullmatch(r"[1-9][0-9]*", str(run_id)) or \
                     not re.fullmatch(r"[1-9][0-9]*", str(run_attempt)):
                 raise RuntimeError(f"workflow run/attempt identity missing under {metadata_path.parent}")
+            if (run_id != args.expected_run_id or run_attempt != args.expected_run_attempt):
+                raise RuntimeError(
+                    f"workflow run/attempt mismatch under {metadata_path.parent}: "
+                    f"expected {args.expected_run_id}/{args.expected_run_attempt}, "
+                    f"found {run_id}/{run_attempt}"
+                )
             if matrix_run is not None and (run_id != matrix_run[0] or run_attempt != matrix_run[1]):
                 raise RuntimeError(f"cross-run/attempt evidence splice under {metadata_path.parent}")
             if matrix_run is None:
                 matrix_run = (run_id, run_attempt)
+        elif args.expected_run_id or args.expected_run_attempt:
+            run_id = metadata.get("workflowRunId")
+            run_attempt = metadata.get("workflowRunAttempt")
+            if (run_id != args.expected_run_id or run_attempt != args.expected_run_attempt):
+                raise RuntimeError(f"workflow run/attempt mismatch under {metadata_path.parent}")
+            matrix_run = (run_id, run_attempt)
         if metadata.get("verdict") != "PASS" or verification.get("verdict") != "PASS":
             raise RuntimeError(f"target evidence is not PASS under {metadata_path.parent}")
         if args.expected_target:

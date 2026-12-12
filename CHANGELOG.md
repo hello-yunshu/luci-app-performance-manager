@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2-r60
+
+- Do not offer manual confirmation for benchmark transactions whose Core policy forbids it; open the actual package-manager route for missing dependencies; restore legacy automation preference fields without treating them as grants; announce and focus authoritative plan-card status changes.
+- Return a failed/unverified Verified Plan restore result when its original request is replayed instead of reporting idempotent success.
+- Classify a Runtime `pm.noop` decision as stable `no_op` rather than an endpoint failure while retaining environment/authorization-triggered re-evaluation.
+- Require an explicit expected GitHub Actions run ID and attempt for full 12-target evidence aggregation.
+
 ## 1.1.2-r59
 
 - Replace a verified-plan card from the authoritative Core response after approve/apply/restore instead of relying on a full page reload that could leave stale actions visible; preserve the existing refresh fallback for unsuccessful or incomplete responses.
