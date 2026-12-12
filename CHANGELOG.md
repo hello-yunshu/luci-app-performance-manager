@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r57
+
+- Apply the 45-second WAN silence bound to pending jobs as well as ready/measuring/dispatched jobs, using the job creation time until WAN polling or readiness proves progress. A WAN disappearance before dispatch can no longer surface only as a later LAN timeout.
+
 ## 1.1.2-r56
 
 - Detect LAN endpoint loss in the gap after control evidence is consumed and before the candidate lease is issued; previously that window waited for the full confirm timeout instead of the 20-second paired-endpoint silence bound.

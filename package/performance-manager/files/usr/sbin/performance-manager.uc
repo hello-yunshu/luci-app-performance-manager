@@ -4917,8 +4917,9 @@ function benchmark_endpoint_pair_disconnect_sweep() {
 			continue;
 		}
 		let server=benchmark_endpoint_pair_server_jobs[key];
-		if (server && (server.status=='ready' || server.status=='measuring' || server.status=='dispatched')) {
-			let wan_last=lease.lastWanSeenMonotonicMs ?? server.readyMonotonicMs ?? server.dispatchedMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+		if (server && index([ 'pending', 'ready', 'measuring', 'dispatched' ], server.status) >= 0) {
+			let wan_last=lease.lastWanSeenMonotonicMs ?? server.readyMonotonicMs ?? server.dispatchedMonotonicMs ??
+				server.createdMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
 			if (now-wan_last>PAIRED_WAN_SILENCE_TIMEOUT_MS) {
 				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-endpoint-disconnected')) {
 					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-endpoint-disconnected'});

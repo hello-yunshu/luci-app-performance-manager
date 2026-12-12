@@ -110,6 +110,8 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("lastLanSeenMonotonicMs", sweep)
         self.assertIn("paired-lan-endpoint-disconnected", sweep)
         self.assertIn("paired-wan-endpoint-disconnected", sweep)
+        self.assertIn("index([ 'pending', 'ready', 'measuring', 'dispatched' ], server.status) >= 0", sweep)
+        self.assertIn("server.createdMonotonicMs ?? lease.issuedMonotonicMs", sweep)
         self.assertIn("paired-wan-attestation-timeout", sweep)
         self.assertGreaterEqual(sweep.count("benchmark_endpoint_pair_fail_bound_session"), 3)
         self.assertIn("attestation?.lanSignature", sweep)
