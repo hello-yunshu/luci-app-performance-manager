@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r52
+
+- Move provider failure-runtime state ahead of its first possible ucode execution to fix an undeclared-variable crash loop found by the r51 booted-package smoke test.
+- Add a source-order regression assertion; host syntax alone remains insufficient for ucode declaration-order behavior.
+
 ## 1.1.2-r51
 
 - Isolate a provider resource for the remainder of the current Core runtime after a rejected apply, invalidating the benchmark/Rill catalog so the same unsupported device is not selected repeatedly.

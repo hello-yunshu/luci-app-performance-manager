@@ -75,6 +75,9 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn("journal.executionState='retired-restored-after-failure'",finalize)
 
     def test_rejected_provider_is_isolated_for_remainder_of_core_runtime(self):
+        declaration=CORE.index('let benchmark_provider_apply_failures = {};')
+        guard_at=CORE.index('function benchmark_provider_plan_with_failure_guard')
+        self.assertLess(declaration,guard_at,'ucode runtime requires declaration before first executing caller')
         guard=self.function('benchmark_provider_plan_with_failure_guard')
         self.assertIn('benchmark_provider_apply_failures[key]',guard)
         self.assertIn('provider-unavailable:apply-rejected-for-runtime',guard)

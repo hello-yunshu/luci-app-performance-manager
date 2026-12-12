@@ -152,6 +152,9 @@ let benchmark_endpoint_pair_server_jobs = {};
 let benchmark_endpoint_pair_attestations = {};
 let benchmark_endpoint_pair_disconnect_timer = null;
 let benchmark_endpoint_pair_disconnect_tick = null;
+/* Declared before any provider-plan function executes: ucode rejects access
+ * to later top-level `let` declarations at runtime even when syntax passes. */
+let benchmark_provider_apply_failures = {};
 let benchmark_endpoint_pair_schedule_disconnect_monitor = null;
 const PAIRED_LAN_SILENCE_TIMEOUT_MS = 20000;
 const PAIRED_WAN_SILENCE_TIMEOUT_MS = 45000;
@@ -4370,7 +4373,6 @@ function benchmark_provider_record_apply_failure(plan, error, output) {
  * every interface/network/firewall/rtnl event, so a provider that appears or
  * disappears still shows up through the event that caused it. */
 let benchmark_catalog_cache = null, benchmark_catalog_cache_ms = 0;
-let benchmark_provider_apply_failures = {};
 const BENCHMARK_CATALOG_TTL_MS = 10000;
 
 function benchmark_catalog_invalidate() {
