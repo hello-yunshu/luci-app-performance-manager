@@ -5567,6 +5567,15 @@ function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision
 	return { ok:true, transaction:tx, plan:plan };
 }
 
+let core_payload_fingerprint_cache = null;
+function core_payload_fingerprint() {
+	if (core_payload_fingerprint_cache) return core_payload_fingerprint_cache;
+	let result=run([ 'sha256sum', '/usr/sbin/performance-manager.uc' ]);
+	let m=result.rc==0?match(result.out ?? '',/^([a-fA-F0-9]{64})\s/):null;
+	core_payload_fingerprint_cache=m?lc(m[1]):null;
+	return core_payload_fingerprint_cache;
+}
+
 function benchmark_context(path_id, masked_keys) {
 	let caps=capabilities(), topo=topology(), path=primary_path(path_id);
 	/* Blocker B: fastpath sessions verify the live nft ruleset via expected
@@ -5582,6 +5591,7 @@ function benchmark_context(path_id, masked_keys) {
 		capabilityHash:capability_hash(caps), topologyGeneration:topology_generation,
 		routeIdentity:path?.routeIdentity ?? 'unresolved', routeProvider:path?.routeProvider ?? null,
 		integrationState:integration_state(), integrationFingerprint:integration_fingerprint(masked_keys, fastpath ? null : nft),
+		corePayloadSha256:core_payload_fingerprint(),
 		nftSnapshot:nft,
 		workloadClass:path?.workloadClass ?? [ 'plain_forwarding' ], goal:goal()
 	};
@@ -6802,6 +6812,7 @@ function verified_plan_context_mismatches(content) {
 		topologyGeneration: topology_generation==expected.topologyGeneration ? null : {expected:expected.topologyGeneration,actual:topology_generation},
 		routeIdentity: now.routeIdentity==expected.routeIdentity ? null : {expected:expected.routeIdentity,actual:now.routeIdentity},
 		integrationFingerprint: now.integrationFingerprint==expected.integrationFingerprint ? null : {expected:expected.integrationFingerprint,actual:now.integrationFingerprint},
+		corePayloadSha256: now.corePayloadSha256==expected.corePayloadSha256 ? null : {expected:expected.corePayloadSha256,actual:now.corePayloadSha256},
 		goal: now.goal==expected.goal ? null : {expected:expected.goal,actual:now.goal},
 		workloadHash: stable_list_hash('workload',now.workloadClass)==expected.workloadHash ? null :
 			{expected:expected.workloadHash,actual:stable_list_hash('workload',now.workloadClass),workloadClass:now.workloadClass}
@@ -6814,6 +6825,7 @@ function verified_plan_environment_ok(content) {
 	let expected = content.context;
 	if (now.capabilityHash != expected.capabilityHash || topology_generation != expected.topologyGeneration ||
 		now.routeIdentity != expected.routeIdentity || now.integrationFingerprint != expected.integrationFingerprint ||
+		now.corePayloadSha256 != expected.corePayloadSha256 || now.corePayloadSha256 == null ||
 		now.goal != expected.goal || stable_list_hash('workload', now.workloadClass) != expected.workloadHash)
 		return { ok:false, reason:'plan-environment-drift', mismatches:verified_plan_context_mismatches(content) };
 	let live=benchmark_provider_plan_with_failure_guard(content.actionId,content.evaluationPath), frozen=content.provider;
@@ -6888,6 +6900,7 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 		let identity=session.candidateId ?? session.authorizationTargetRef ?? null;
 		if (session.actionId!=anchor?.actionId || session.evaluationPath!=anchor?.evaluationPath ||
 			identity!=wanted || session.goal!=anchor?.goal || session.measurementClass!='controlled_ab' ||
+			session.corePayloadSha256!=anchor?.corePayloadSha256 || session.corePayloadSha256==null ||
 			session.capabilityHash!=anchor?.capabilityHash || session.topologyGeneration!=anchor?.topologyGeneration ||
 			session.routeIdentity!=anchor?.routeIdentity || session.integrationFingerprint!=anchor?.integrationFingerprint ||
 			stable_list_hash('workload',session.workloadClass ?? [])!=stable_list_hash('workload',anchor?.workloadClass ?? []) ||
@@ -6980,13 +6993,13 @@ function verified_plan_create(msg) {
 		return {ok:false,error:'benchmark-restore-proof-missing'};
 	let env=verified_plan_environment_ok({actionId:session.actionId,evaluationPath:session.evaluationPath,provider:provider,context:{
 		capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,
-		integrationFingerprint:session.integrationFingerprint,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)
+		integrationFingerprint:session.integrationFingerprint,corePayloadSha256:session.corePayloadSha256,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)
 	}});
 	if (!env.ok) return {ok:false,error:env.reason,detail:env.actual ?? null};
 	let auth=authorization_status(), now=monotonic_ms(), content={
 		schemaVersion:1,actionId:session.actionId,targetRef:provider.targetRef?.stableId ?? provider.resource,
 		provider:{kind:provider.kind,resource:provider.resource,path:provider.path ?? null,key:provider.key ?? null,service:provider.service ?? null,targetRef:provider.targetRef ?? null,rows:provider.rows ?? null,before:provider.before,candidate:provider.candidate},
-		evaluationPath:session.evaluationPath,context:{capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,integrationFingerprint:session.integrationFingerprint,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)},
+		evaluationPath:session.evaluationPath,context:{capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,integrationFingerprint:session.integrationFingerprint,corePayloadSha256:session.corePayloadSha256,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)},
 		evidence:{benchmarkSessionId:sid,transactionId:session.transactionId,measurementClass:session.measurementClass,reward:reward,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,healthPass:true,rollbackReadBack:'pass',repeated:repeated.evidence},
 		authorization:{grantId:session.authorization?.grantId ?? null,revision:session.authorization?.revision ?? 0},
 		generatedBootId:boot_id(),generatedMonotonicMs:now,expiresMonotonicMs:now+1800000,runtimeLeaseSeconds:1800,risk:'caution',rollback:'restore exact captured provider value if current value remains PM-owned',

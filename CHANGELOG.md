@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r64
+
+- Bind every controlled benchmark and Verified Plan context to the exact installed Core payload SHA-256; repeated evidence and plan revalidation fail closed across a Core upgrade instead of mixing measurements from different implementations.
+
 ## 1.1.2-r63
 
 - Check trusted endpoint availability before autonomous experiment budget/maintenance deferrals, so a missing loopback or paired runner remains the primary actionable blocker; preserve the pre-Rill budget gate for usable endpoints.

@@ -10,7 +10,7 @@ let _vpe_anchor = {
 	actionId: 'network.busy_poll', evaluationPath: 'path:local-endpoint',
 	candidateId: 'network.busy_poll@target=test|path=test', goal: 'latency',
 	capabilityHash: 'cap-test', topologyGeneration: 1, routeIdentity: 'route-test',
-	integrationFingerprint: 'integ-test', workloadClass: [ 'plain_loopback' ],
+	integrationFingerprint: 'integ-test', corePayloadSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', workloadClass: [ 'plain_loopback' ],
 	companion: { methodology: { host: '127.0.0.1', port: 55461, duration: 3, latencySamples: 24, latencyIntervalMs: 1000 } }
 };
 benchmark_list = function() { let rows=[]; for (let id in _vpe_sessions) push(rows,_vpe_sessions[id]); return rows; };
@@ -31,6 +31,7 @@ function vpe_reset(rewards, throughput_deltas) {
 			evaluationPath: _vpe_anchor.evaluationPath, candidateId: _vpe_anchor.candidateId,
 			goal: 'latency', capabilityHash: 'cap-test', topologyGeneration: 1,
 			routeIdentity: 'route-test', integrationFingerprint: 'integ-test',
+			corePayloadSha256: _vpe_anchor.corePayloadSha256,
 			workloadClass: [ 'plain_loopback' ], measurementClass: 'controlled_ab',
 			createdEpochMs: 1000 + i, updatedEpochMs: 2000 + i, companion: _vpe_anchor.companion,
 			state: 'completed', result: { validated: true, health: { pass: true }, rolledBack: true,
@@ -75,5 +76,10 @@ let _vpe_other = verified_plan_evidence_group({ ..._vpe_anchor, sessionId: 'benc
 vpe_check(_vpe_other.ok === true && _vpe_other.evidence.sessionIds[3] == 'bench-vpe-runtime-05' &&
 	index(_vpe_other.evidence.sessionIds, 'bench-vpe-runtime-04') < 0,
 	'other candidate history remains isolated while all recent same-candidate runs are retained', _vpe_other);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions[_vpe_pass.evidence.sessionIds[1]].corePayloadSha256 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+let _vpe_upgrade = verified_plan_evidence_group({ ..._vpe_anchor, sessionId: 'bench-vpe-runtime-04' });
+vpe_check(_vpe_upgrade.ok === false && _vpe_upgrade.error == 'verified-plan-evidence-context-mismatch',
+	'a Core payload upgrade between attempts invalidates the repeated evidence group', _vpe_upgrade);
 print('VERIFIED_PLAN_EVIDENCE_RUNTIME ' + (_vpe_failures ? 'FAIL' : 'PASS') + ' failures=' + _vpe_failures + '\n');
 if (_vpe_failures) exit(1);

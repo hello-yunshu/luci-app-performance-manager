@@ -68,7 +68,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
             self.assertIn(token, CORE)
         for token in ("recent-consecutive-same-candidate",
                       "eachEvaluatedRewardAtLeastMinimum", "noSevereThroughputRegression",
-                      "rewardStable", "rollbackReadBack"):
+                      "rewardStable", "rollbackReadBack", "corePayloadSha256"):
             self.assertIn(token, group)
         self.assertIn("repeated:repeated.evidence", create)
         self.assertIn("verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds)", apply)
