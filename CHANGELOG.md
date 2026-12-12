@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r49
+
+- Make benchmark restoration idempotent after rejected or partial provider applies: verify the exact snapshot before rewriting it, while preserving stale-state refusal and final read-back failure semantics.
+- Treat an unchanged failed apply as restored only when the live value independently matches the snapshot; unsupported or drifted devices remain explicitly failed instead of reporting a false rollback success.
+
 ## 1.1.2-r48
 
 - Detect silent paired LAN/WAN agents during autonomous forwarding experiments and fail closed through the existing session/transaction rollback path instead of waiting only for confirm timeout.

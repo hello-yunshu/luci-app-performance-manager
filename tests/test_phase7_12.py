@@ -49,6 +49,19 @@ class Phase712Tests(unittest.TestCase):
         candidate=body[body.index("phase == 'candidate'"):]
         self.assertLess(candidate.index("rollback_transaction(session.transactionId,'benchmark-complete')"),candidate.index('build_reward('))
         self.assertIn("validated:reward_result.validated",candidate)
+    def test_failed_provider_apply_confirms_snapshot_before_blind_rewrite(self):
+        restore=self.function('benchmark_provider_restore_snapshot')
+        self.assertIn('benchmark_provider_matches(plan, restore_value)',restore)
+        self.assertLess(restore.index('if (benchmark_provider_matches(plan, restore_value))'),
+                        restore.index('benchmark_provider_apply(plan, restore_value)'))
+        rollback=self.function('benchmark_restore_transaction')
+        self.assertIn("live-state-drift-refuses-stale-rollback",rollback)
+        self.assertIn('benchmark_provider_restore_snapshot(plan)',rollback)
+        candidate=self.function('benchmark_apply_candidate')
+        failed=candidate[candidate.index("if (ap.rc != 0)"):candidate.index("tx.state='applied'")]
+        self.assertIn('benchmark_provider_restore_snapshot(plan)',failed)
+        self.assertNotIn('benchmark_provider_apply(plan, restore_value)',failed)
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]

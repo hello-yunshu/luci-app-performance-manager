@@ -2358,17 +2358,33 @@ function benchmark_provider_matches(plan, value) {
 	return false;
 }
 
+function benchmark_provider_restore_snapshot(plan) {
+	/* An unsuccessful apply may not have changed anything.  Writing the
+	 * original value again can itself fail (for example ethtool rejects an
+	 * unchanged rx-usecs with rc=80), so verify the snapshot first and make
+	 * restoration idempotent without weakening final read-back checks. */
+	let restore_value=plan.kind == 'governor' ? 'before' : plan.before;
+	if (benchmark_provider_matches(plan, restore_value))
+		return { rc:0, out:'already-at-snapshot', alreadyAtSnapshot:true };
+	let r=benchmark_provider_apply(plan, restore_value);
+	let restored=r.rc == 0 && benchmark_provider_matches(plan, restore_value);
+	return { rc:restored ? 0 : (r.rc ?? 1), out:r.out ?? '', restored:restored,
+		alreadyAtSnapshot:false };
+}
+
 function benchmark_restore_transaction(tx, reason) {
 	let plan=tx.before?.benchmark;
 	if (!plan) return { ok:false, error:'benchmark-snapshot-missing' };
-	/* Refuse to overwrite somebody else's same-knob change. */
+	/* Refuse to overwrite somebody else's same-knob change.  If the failed
+	 * apply never reached the candidate, the original snapshot is also a
+	 * valid expected state and may be confirmed without another write. */
 	let expected = plan.kind == 'governor' ? 'candidate' : plan.candidate;
-	if (!benchmark_provider_matches(plan, expected)) return { ok:false, error:'live-state-drift-refuses-stale-rollback' };
 	let restore_value = plan.kind == 'governor' ? 'before' : plan.before;
-	let r=benchmark_provider_apply(plan, restore_value);
-	let restored=r.rc == 0 && benchmark_provider_matches(plan, restore_value);
-	if (!restored) return { ok:false, error:'rollback-apply-or-readback-failed', output:r.out ?? '' };
-	return { ok:true, reason:reason ?? 'benchmark-rollback' };
+	if (!benchmark_provider_matches(plan, expected) && !benchmark_provider_matches(plan, restore_value))
+		return { ok:false, error:'live-state-drift-refuses-stale-rollback' };
+	let r=benchmark_provider_restore_snapshot(plan);
+	if (r.rc != 0) return { ok:false, error:'rollback-apply-or-readback-failed', output:r.out ?? '' };
+	return { ok:true, reason:reason ?? 'benchmark-rollback', alreadyAtSnapshot:r.alreadyAtSnapshot===true };
 }
 
 function transaction_list() {
@@ -5385,29 +5401,29 @@ function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision
 		/* Provider application may have partially changed a multi-value target
 		 * (for example per-CPU governors, or a UCI delta before firewall reload).
 		 * Always attempt exact snapshot restoration before releasing the lock. */
-		let rr=benchmark_provider_apply(plan, restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan, restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification={readBack:'apply-failed',healthRegression:'not-evaluated',rollbackReadBack:restored?'pass':'fail',commitConfirm:'not_armed'};
-		tx.state=restored?'rolled_back':'failed'; tx.result={error:'apply-failed',output:ap.out,rollback:restored?'restored':'failed',benchmarkSessionId:session_id};
+		tx.state=restored?'rolled_back':'failed'; tx.result={error:'apply-failed',output:ap.out,rollback:restored?(rr.alreadyAtSnapshot?'already-at-snapshot':'restored'):'failed',rollbackOutput:rr.out ?? '',benchmarkSessionId:session_id};
 		tx_save(tx); if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-provider-apply-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'apply-failed',rollback:restored?'restored':'failed',transaction:tx};
 	}
 	tx.state='applied'; tx.applied={ benchmark:plan, candidate:plan.candidate, benchmarkSessionId:session_id };
 	if (!tx_save(tx)) {
-		let rr=benchmark_provider_apply(plan,restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan,restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification.rollbackReadBack=restored?'pass':'fail'; tx.state=restored?'rolled_back':'failed'; tx.result={error:'transaction-journal-write-failed-after-apply',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx);
 		if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-post-apply-journal-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'transaction-journal-write-failed-after-apply',rollback:restored?'restored':'failed',transaction:tx};
 	}
 	let matches=benchmark_provider_matches(plan, candidate_value);
 	let hcmp=compare_health(before_health, baseline_health(path_id));
 	if (!matches || !hcmp.pass) {
-		let rr=benchmark_provider_apply(plan, restore_value);
-		let restored=rr.rc == 0 && benchmark_provider_matches(plan, restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan);
+		let restored=rr.rc == 0;
 		tx.verification={readBack:matches?'pass':'fail',healthRegression:hcmp.pass?'none':hcmp.failures,rollbackReadBack:restored?'pass':'fail',commitConfirm:'not_required'};
 		tx.state=restored?'rolled_back':'failed'; tx.result={error:'verification-failed',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx); if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-verification-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId);
 		return {ok:false,error:'verification-failed',transaction:tx};
 	}
 	tx.state='verified'; tx.verification={readBack:'pass',healthRegression:'none',commitConfirm:'pending'}; tx.result={benchmarkSessionId:session_id};
 	if (!tx_save(tx)) {
-		let rr=benchmark_provider_apply(plan,restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan,restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification.rollbackReadBack=restored?'pass':'fail'; tx.state=restored?'rolled_back':'failed'; tx.result={error:'transaction-journal-write-failed-after-verify',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx);
 		if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-post-verify-journal-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'transaction-journal-write-failed-after-verify',rollback:restored?'restored':'failed'};
 	}
