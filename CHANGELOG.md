@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r59
+
+- Replace a verified-plan card from the authoritative Core response after approve/apply/restore instead of relying on a full page reload that could leave stale actions visible; preserve the existing refresh fallback for unsuccessful or incomplete responses.
+
 ## 1.1.2-r58
 
 - Keep candidate-gap disconnect monitoring alive during the task reconciliation window and record bounded LAN/WAN silence ages and server state. When both endpoints are stale, prefer the WAN-specific reason once the longer WAN threshold has elapsed.

@@ -255,6 +255,7 @@ function verifiedPlanCard(plan, options) {
 			reason: plan.reason, transactionId: plan.transactionId, risk: plan.risk,
 			approval: plan.approval, result: plan.result }, _('Plan details'))
 	]);
+	let cardReplaced = false;
 	function send(button, call, operation) {
 		const restore = setBusy(button, _('Working...'));
 		Promise.resolve().then(call).then(function(result) {
@@ -276,12 +277,20 @@ function verifiedPlanCard(plan, options) {
 					tone = 'warning';
 				}
 				ui.addNotification(null, E('p', {}, [ message ]), tone);
+				/* Replace this card from the authoritative Core response instead
+				 * of forcing a full document reload.  A reload can race LuCI's
+				 * unsaved-change handling and leave the old awaiting/approved
+				 * actions on screen even though Core already applied the plan. */
+				if (result.plan && result.plan.planId == plan.planId && result.plan.contentDigest) {
+					cardReplaced = true;
+					root.replaceWith(verifiedPlanCard(result.plan, options));
+				}
 			}
-			if (typeof options.onChange == 'function') options.onChange(result);
+			if (!cardReplaced && typeof options.onChange == 'function') options.onChange(result);
 		}).catch(function(error) {
 			ui.addNotification(null, E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(error)) ]), 'error');
-			if (typeof options.onChange == 'function') options.onChange(null, error);
-		}).finally(restore);
+			if (!cardReplaced && typeof options.onChange == 'function') options.onChange(null, error);
+		}).finally(function() { if (!cardReplaced) restore(); });
 	}
 	if (status == 'awaiting_approval') {
 		const approve = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' },
@@ -312,7 +321,8 @@ function verifiedPlanCard(plan, options) {
 		});
 		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ restore ]));
 	}
-	return card(_('Verified optimization plan'), body);
+	const root = card(_('Verified optimization plan'), body);
+	return root;
 }
 
 return baseclass.extend({ badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,

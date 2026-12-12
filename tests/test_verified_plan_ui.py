@@ -39,6 +39,9 @@ class VerifiedPlanUiTests(unittest.TestCase):
         self.assertIn("'net.core.rmem_max': _('Maximum socket receive buffer')", labels)
         self.assertIn("'net.core.busy_poll': _('Socket busy polling')", labels)
         self.assertIn("Restore the exact captured value if PM still owns", shared)
+        self.assertIn("root.replaceWith(verifiedPlanCard(result.plan, options))", card)
+        self.assertIn("result.plan.planId == plan.planId", card)
+        self.assertIn("!cardReplaced && typeof options.onChange", card)
 
     def test_plan_status_projection_contains_review_fields_without_content(self):
         start = CORE.index("function verified_plan_status_projection(")
