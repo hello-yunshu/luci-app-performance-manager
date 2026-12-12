@@ -2738,12 +2738,30 @@ function benchmark_fail_session(sp, sid, error) {
 	let sess = json_read(sp, null);
 	if (!sess) return;
 	let rollback = null;
-	if (sess.transactionId) {
-		let tx = json_read(tx_path(sess.transactionId), null);
+	let tx = null;
+	let txid = sess.transactionId ?? sess.appliedTransactionId ?? null;
+	if (!txid) {
+		/* A crash can land between the transaction journal's benchmarkSessionId
+		 * write and the session.transactionId update.  Recovery then rolls the
+		 * transaction back before this function runs.  Recover that durable
+		 * ownership link instead of losing the rollback evidence and turning a
+		 * verified retirement into intervention-required. */
+		for (let candidate in transaction_list()) {
+			let candidate_sid = candidate.result?.benchmarkSessionId ?? candidate.applied?.benchmarkSessionId ?? null;
+			if (candidate_sid == sid && (!sess.rillDecision?.decisionId ||
+				candidate.rillDecision?.decisionId == sess.rillDecision.decisionId)) {
+				tx = candidate; txid = candidate.transactionId;
+				sess.transactionId = txid;
+				break;
+			}
+		}
+	}
+	if (txid) {
+		tx ??= json_read(tx_path(txid), null);
 		if (tx?.state == 'rolled_back')
 			rollback = { ok: tx.verification?.rollbackReadBack == 'pass', restored: tx.verification?.rollbackReadBack == 'pass' };
 		else if (tx && index([ 'failed', 'intervention_required' ], tx.state) < 0)
-			rollback = rollback_transaction(sess.transactionId, `benchmark-failed:${error}`);
+			rollback = rollback_transaction(txid, `benchmark-failed:${error}`);
 		else if (tx)
 			rollback = { ok: false, restored: false, error: tx.result?.error ?? 'transaction-terminal-without-verified-rollback' };
 	}
@@ -2754,7 +2772,7 @@ function benchmark_fail_session(sp, sid, error) {
 	if (sess.rillDecision) {
 		let journal = json_read(rill_execution_path(sess.rillDecision.decisionId), null);
 		if (journal?.mutationStarted === true) {
-			let tx = sess.transactionId ? json_read(tx_path(sess.transactionId), null) : null;
+			if (txid && (!tx || tx.transactionId != txid)) tx = json_read(tx_path(txid), null);
 			let restored = tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass';
 			rill_execution_finalize_without_outcome(sess.rillDecision, restored ? 'retired-restored-after-failure' : 'intervention-required', `benchmark-failed-after-mutation:${error}`, { rollback: restored ? 'exact' : 'failed' });
 		} else {
@@ -3507,6 +3525,19 @@ rill_execution_finalize_without_outcome = function(binding, terminal_state, reas
 	let path = rill_execution_path(binding?.decisionId), journal = json_read(path, null);
 	if (!journal || journal.ownerId != binding?.ownerId || journal.ownerType != binding?.ownerType || journal.mutationStarted !== true)
 		return false;
+	if (journal.executionState == terminal_state) return true;
+	/* Recovery can roll back a transaction and then reach its benchmark session
+	 * through a second path.  Never let that later duplicate replace verified
+	 * retirement with intervention, or downgrade an uncertain outcome transport
+	 * state.  outcome-prepared is still local-only and may fail before send. */
+	if (index(RILL_EXECUTION_TERMINAL_STATES, journal.executionState) >= 0 ||
+		journal.executionState == 'outcome-pending' || journal.executionState == 'sent-unknown') {
+		runtime_history('rill.execution.terminal-transition-ignored', {
+			decisionId: binding.decisionId, currentState: journal.executionState,
+			requestedState: terminal_state, reason: reason ?? 'duplicate-terminal-finalize'
+		});
+		return false;
+	}
 	journal.executionState = terminal_state;
 	journal.terminalReason = reason ?? 'post-mutation-failure';
 	journal.terminalDetail = detail ?? null;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r54
+
+- Reconnect an orphaned benchmark session to its durable transaction by session/decision ownership when a Core restart lands before `session.transactionId` is persisted.
+- Make Rill no-outcome finalization monotonic: duplicate recovery cannot replace verified restoration with `intervention-required`, silently clear an intervention, or downgrade an in-flight outcome state.
+
 ## 1.1.2-r53
 
 - Abandon `reserved` Rill decisions after any Core process restart, including the same OpenWrt boot, because mutation has not started and the old in-memory owner cannot resume.

@@ -95,6 +95,21 @@ class Phase712Tests(unittest.TestCase):
         self.assertLess(body.index("if (row.executionState == 'reserved')"),
                         body.index("row.executionState == 'executing'"))
 
+    def test_orphan_session_recovers_tx_link_and_uses_actual_rollback_result(self):
+        body=self.function('benchmark_fail_session')
+        self.assertIn("let txid = sess.transactionId ?? sess.appliedTransactionId ?? null;",body)
+        self.assertIn("candidate.result?.benchmarkSessionId ?? candidate.applied?.benchmarkSessionId",body)
+        self.assertIn("candidate.rillDecision?.decisionId == sess.rillDecision.decisionId",body)
+        self.assertIn("sess.transactionId = txid;",body)
+        self.assertIn("if (txid && (!tx || tx.transactionId != txid)) tx = json_read(tx_path(txid), null);",body)
+        self.assertIn("tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass'",body)
+        finalize=CORE[CORE.index('rill_execution_finalize_without_outcome = function'):]
+        finalize=finalize[:finalize.index('\nrill_finalize_transaction_failure')]
+        self.assertIn("index(RILL_EXECUTION_TERMINAL_STATES, journal.executionState) >= 0",finalize)
+        self.assertIn("journal.executionState == 'outcome-pending'",finalize)
+        self.assertIn("journal.executionState == 'sent-unknown'",finalize)
+        self.assertIn('rill.execution.terminal-transition-ignored',finalize)
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]
