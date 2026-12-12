@@ -4878,9 +4878,11 @@ function benchmark_endpoint_pair_waiting_candidate_count() {
 		if (!session || session.state!='candidate_applied' || session.executionSource!='autonomy' ||
 			session.evaluationSemantics!='forwarding' || !session.transactionId ||
 			benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]) continue;
-		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
-		if (task?.taskId==session.autonomyTaskId && task.benchmarkSessionId==session.sessionId &&
-			task.status=='waiting_endpoint' && task.stage=='candidate_measure') count++;
+		/* Keep the timer alive across the tiny control-submit window where
+		 * the session is already candidate_applied but task reconciliation
+		 * has not yet changed baseline -> candidate_measure.  Failure itself
+		 * still requires the exact task binding in the sweep above. */
+		count++;
 	}
 	return count;
 }
@@ -4907,27 +4909,27 @@ function benchmark_endpoint_pair_disconnect_sweep() {
 			continue;
 		}
 		let lan_last=lease.lastLanSeenMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
-		if (now-lan_last>PAIRED_LAN_SILENCE_TIMEOUT_MS) {
-			if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-lan-endpoint-disconnected')) {
-				push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-lan-endpoint-disconnected'});
+		let server=benchmark_endpoint_pair_server_jobs[key];
+		let wan_last=lease.lastWanSeenMonotonicMs ?? server?.readyMonotonicMs ?? server?.dispatchedMonotonicMs ??
+			server?.createdMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+		let wan_stale=server && index([ 'pending', 'ready', 'measuring', 'dispatched' ], server.status) >= 0 &&
+			now-wan_last>PAIRED_WAN_SILENCE_TIMEOUT_MS;
+		let lan_stale=now-lan_last>PAIRED_LAN_SILENCE_TIMEOUT_MS;
+		if (wan_stale || lan_stale) {
+			/* When both disappear during the same window, report the WAN path
+			 * only after its longer threshold has also elapsed; otherwise LAN
+			 * remains the first actionable disconnected endpoint. */
+			let reason=wan_stale?'paired-wan-endpoint-disconnected':'paired-lan-endpoint-disconnected';
+			history('benchmark.paired-endpoint-silence',{sessionId:lease.sessionId,phase:lease.phase,
+				reason:reason,lanSilenceMs:now-lan_last,wanSilenceMs:now-wan_last,
+				serverStatus:server?.status ?? null,leaseId:lease.leaseId});
+			if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,reason)) {
+				push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:reason,
+					lanSilenceMs:now-lan_last,wanSilenceMs:now-wan_last,serverStatus:server?.status ?? null});
 			}
 			delete benchmark_endpoint_pair_leases[key];
 			delete benchmark_endpoint_pair_attestations[key];
 			delete benchmark_endpoint_pair_server_jobs[key];
-			continue;
-		}
-		let server=benchmark_endpoint_pair_server_jobs[key];
-		if (server && index([ 'pending', 'ready', 'measuring', 'dispatched' ], server.status) >= 0) {
-			let wan_last=lease.lastWanSeenMonotonicMs ?? server.readyMonotonicMs ?? server.dispatchedMonotonicMs ??
-				server.createdMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
-			if (now-wan_last>PAIRED_WAN_SILENCE_TIMEOUT_MS) {
-				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-endpoint-disconnected')) {
-					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-endpoint-disconnected'});
-				}
-				delete benchmark_endpoint_pair_leases[key];
-				delete benchmark_endpoint_pair_attestations[key];
-				delete benchmark_endpoint_pair_server_jobs[key];
-			}
 		}
 	}
 	return {checked:length(keys(benchmark_endpoint_pair_leases)),waitingCandidates:benchmark_endpoint_pair_waiting_candidate_count(),

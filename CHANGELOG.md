@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r58
+
+- Keep candidate-gap disconnect monitoring alive during the task reconciliation window and record bounded LAN/WAN silence ages and server state. When both endpoints are stale, prefer the WAN-specific reason once the longer WAN threshold has elapsed.
+
 ## 1.1.2-r57
 
 - Apply the 45-second WAN silence bound to pending jobs as well as ready/measuring/dispatched jobs, using the job creation time until WAN polling or readiness proves progress. A WAN disappearance before dispatch can no longer surface only as a later LAN timeout.
