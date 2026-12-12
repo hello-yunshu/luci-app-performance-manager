@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r53
+
+- Abandon `reserved` Rill decisions after any Core process restart, including the same OpenWrt boot, because mutation has not started and the old in-memory owner cannot resume.
+- Keep `executing`/uncertain mutation recovery fail-closed; this does not automatically clear intervention-required journals.
+
 ## 1.1.2-r52
 
 - Move provider failure-runtime state ahead of its first possible ucode execution to fix an undeclared-variable crash loop found by the r51 booted-package smoke test.

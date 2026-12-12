@@ -86,6 +86,15 @@ class Phase712Tests(unittest.TestCase):
         candidate=self.function('benchmark_apply_candidate')
         self.assertIn("benchmark_provider_record_apply_failure(plan,'apply-failed'",candidate)
 
+    def test_core_restart_retires_unstarted_reservation_but_not_executing(self):
+        start=CORE.index('function recover_rill_executions()')
+        body=CORE[start:CORE.index('\nrill_outcome_schedule_hook',start)]
+        self.assertIn("if (row.executionState == 'reserved')",body)
+        self.assertIn('core-restart-unstarted-reservation-abandoned',body)
+        self.assertIn("row.executionState == 'executing' && row.createdBootId != boot_id()",body)
+        self.assertLess(body.index("if (row.executionState == 'reserved')"),
+                        body.index("row.executionState == 'executing'"))
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]

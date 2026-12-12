@@ -7703,8 +7703,15 @@ function recover_rill_executions() {
 			else rill_runtime_counters.rillOutcomeRecoveredAfterBoot++;
 			json_write(path,row); recovered++; continue;
 		}
-		if (row.executionState == 'reserved' && row.createdBootId != boot_id()) {
-			row.executionState='retired-abandoned'; row.retiredReason='boot-recovery-no-auto-actuation';
+		if (row.executionState == 'reserved') {
+			/* A fresh Core process has no live owner for an in-memory task,
+			 * even when the OpenWrt boot id is unchanged.  reserved means
+			 * mutationStarted=false, so no device change can be in flight and
+			 * the decision must not block every later retry forever. */
+			row.executionState='retired-abandoned';
+			row.retiredReason=row.createdBootId == boot_id() ?
+				'core-restart-unstarted-reservation-abandoned' : 'boot-recovery-no-auto-actuation';
+			row.recoveredBootId=boot_id();
 			json_write(path,row); retired++;
 		} else if (row.executionState == 'executing' && row.createdBootId != boot_id()) {
 			row.executionState='intervention-required'; row.retiredReason='boot-recovery-mutation-state-uncertain';

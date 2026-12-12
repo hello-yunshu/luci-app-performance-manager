@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-performance-manager-all
 include $(PKG_MAKEFILE_DIR)package-version.mk
-PKG_RELEASE:=52
+PKG_RELEASE:=53
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 PKG_BUILD_DEPENDS:=luci-base/host
