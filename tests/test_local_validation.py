@@ -203,6 +203,8 @@ class LocalValidationTests(unittest.TestCase):
             "scripts/full_upgrade_gate.py",
             "scripts/portable_docker_gate.py",
             "scripts/build_synthetic_prior_fixture.py",
+            "scripts/ucode_declaration_order.py",
+            "tests/test_ucode_declaration_order.py",
         ):
             destination = repo / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -308,6 +310,8 @@ class LocalValidationTests(unittest.TestCase):
             "scripts/full_upgrade_gate.py",
             "scripts/portable_docker_gate.py",
             "scripts/build_synthetic_prior_fixture.py",
+            "scripts/ucode_declaration_order.py",
+            "tests/test_ucode_declaration_order.py",
         ], cwd=repo, check=True, capture_output=True, text=True)
         # Source-identified docs reports are run outputs in this fixture. Keep
         # their contents available to the audit, but do not bake parent-checkout
