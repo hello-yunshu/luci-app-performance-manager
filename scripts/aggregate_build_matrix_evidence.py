@@ -399,6 +399,8 @@ def main(argv: list[str] | None = None) -> int:
         "contract": "apk-exact-verification-matrix",
         "pmCommitSha": args.expected_commit,
         "sourceTree": matrix_source,
+        "workflowRunId": matrix_run[0] if matrix_run else None,
+        "workflowRunAttempt": matrix_run[1] if matrix_run else None,
         "expectedVersion": next((v.get("expectedVersion") for _, _, _, v in pairs
                                   if v.get("expectedVersion")), None),
         "arch": "multi-target",

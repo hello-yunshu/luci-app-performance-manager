@@ -87,7 +87,10 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             self.assertEqual(
                 len(metadata["packages"]["rill-runtime"]["targets"]), 2
             )
-            self.assertEqual(json.loads((out / "apk-verification.json").read_text())["verdict"], "PASS")
+            verification = json.loads((out / "apk-verification.json").read_text())
+            self.assertEqual(verification["verdict"], "PASS")
+            self.assertIsNone(verification["workflowRunId"])
+            self.assertIsNone(verification["workflowRunAttempt"])
 
     def test_split_package_absence_is_explicit_contract_na(self):
         original_policy = MODULE.PM_TARGETS
@@ -292,7 +295,7 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             version = ("1.5.6-r8" if name == "rill-runtime" else
                        "1.0.0-r4" if name == "rill-runtime-manager" else
                        "1.1.2-r1" if name == "performance-manager-rill" else
-                       "1.1.2-r26" if name == "luci-app-performance-manager" else "1.1.2-r65")
+                       "1.1.2-r26" if name == "luci-app-performance-manager" else "1.1.2-r66")
             return {"pkgname": name, "pkgver": version,
                     "arch": "all" if name != "rill-runtime" else path.name.split("--", 1)[1].rsplit(".", 1)[0]}
 
@@ -341,6 +344,9 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                 argv += ["--expected-target", target]
             with mock.patch.object(MODULE, "package_pkginfo", side_effect=pkg_info):
                 self.assertEqual(MODULE.main(argv), 0)
+                aggregate_verification = json.loads((root.parent / "out" / "apk-verification.json").read_text())
+                self.assertEqual(aggregate_verification["workflowRunId"], "12345")
+                self.assertEqual(aggregate_verification["workflowRunAttempt"], "1")
                 x64dir = root / "25.12.6-x86_64-apk"
                 core_file = x64dir / "performance-manager--x86_64.apk"
                 core_file.unlink()

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r66
+
+- Include workflow run ID and attempt in the aggregated matrix verification report, fixing final evidence rejection after all 12 targets and package verification passed.
+
 ## 1.1.2-r65
 
 - Persist the exact Core payload SHA in newly created benchmark sessions, completing the r64 evidence binding; r64 sessions lacking that field fail closed and cannot be reused for promotion.
