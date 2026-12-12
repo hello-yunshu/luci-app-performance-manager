@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r51
+
+- Isolate a provider resource for the remainder of the current Core runtime after a rejected apply, invalidating the benchmark/Rill catalog so the same unsupported device is not selected repeatedly.
+- Keep the failure non-persistent across Core restart: a later restart may probe once, while stale environment and transaction ownership checks remain enforced.
+
 ## 1.1.2-r50
 
 - Reconcile an intervention-required Rill execution only after a later exact transaction rollback read-back, and only when outcome transport is provably unsent; unknown peer delivery remains blocked for intervention.

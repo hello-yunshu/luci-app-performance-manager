@@ -348,7 +348,7 @@ class SmartDecisionTests(unittest.TestCase):
         end = CORE.index("function rill_advisory_get()", start)
         body = CORE[start:end]
         self.assertIn("benchmark_endpoint_capability(b.evaluationSemantics, path_id)", body)
-        self.assertLess(body.index("benchmark_endpoint_capability"), body.index("benchmark_provider_plan(b.id, path_id)"))
+        self.assertLess(body.index("benchmark_endpoint_capability"), body.index("benchmark_provider_plan_with_failure_guard(b.id, path_id)"))
         self.assertIn("if (!endpoint.ok) continue;", body)
 
     def test_current_config_has_one_runtime_binary_key(self):

@@ -74,6 +74,15 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('journal.mayHaveReachedPeer === true',finalize)
         self.assertIn("journal.executionState='retired-restored-after-failure'",finalize)
 
+    def test_rejected_provider_is_isolated_for_remainder_of_core_runtime(self):
+        guard=self.function('benchmark_provider_plan_with_failure_guard')
+        self.assertIn('benchmark_provider_apply_failures[key]',guard)
+        self.assertIn('provider-unavailable:apply-rejected-for-runtime',guard)
+        record=self.function('benchmark_provider_record_apply_failure')
+        self.assertIn('benchmark_catalog_invalidate()',record)
+        candidate=self.function('benchmark_apply_candidate')
+        self.assertIn("benchmark_provider_record_apply_failure(plan,'apply-failed'",candidate)
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]

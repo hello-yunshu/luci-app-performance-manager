@@ -4251,6 +4251,10 @@ function benchmark_netdev(path_id) {
 	return null;
 }
 
+function benchmark_provider_failure_key(plan) {
+	return plan?.resource ?? null;
+}
+
 function benchmark_provider_plan(action_id, path_id) {
 	let ref = benchmark_netdev(path_id);
 	if (action_id == 'network.backlog') {
@@ -4340,6 +4344,24 @@ function benchmark_provider_plan(action_id, path_id) {
 	return { ok:false, error:'provider-unavailable:unknown-action' };
 }
 
+function benchmark_provider_plan_with_failure_guard(action_id, path_id) {
+	let plan=benchmark_provider_plan(action_id,path_id);
+	if (!plan.ok) return plan;
+	let key=benchmark_provider_failure_key(plan), failed=key ? benchmark_provider_apply_failures[key] : null;
+	if (failed) return { ok:false, error:'provider-unavailable:apply-rejected-for-runtime',
+		resource:key, lastFailure:failed.error ?? 'apply-failed', retryAfterCoreRestart:true };
+	return plan;
+}
+
+function benchmark_provider_record_apply_failure(plan, error, output) {
+	let key=benchmark_provider_failure_key(plan);
+	if (!key) return false;
+	benchmark_provider_apply_failures[key]={atMonotonicMs:monotonic_ms(),error:error ?? 'apply-failed',
+		output:substr(trimstr(output ?? ''),0,512),actionId:plan.actionId ?? null};
+	benchmark_catalog_invalidate();
+	return true;
+}
+
 /* The catalog probes a provider plan for 13 action ids on every forwarding path
  * (ethtool / tc / sysctl / /proc reads), which costs ~200 ms.  It is a pure
  * observation of topology plus live provider availability, and every caller
@@ -4348,6 +4370,7 @@ function benchmark_provider_plan(action_id, path_id) {
  * every interface/network/firewall/rtnl event, so a provider that appears or
  * disappears still shows up through the event that caused it. */
 let benchmark_catalog_cache = null, benchmark_catalog_cache_ms = 0;
+let benchmark_provider_apply_failures = {};
 const BENCHMARK_CATALOG_TTL_MS = 10000;
 
 function benchmark_catalog_invalidate() {
@@ -4367,14 +4390,14 @@ function benchmark_catalog() {
 	for (let id in ids) {
 		let semantics=benchmark_semantics(id), paths=semantics=='local' ? ['path:local-endpoint'] : forwarding, usable=[], provider_rows=[], blockers=[];
 		for (let path_id in paths) {
-			let path=primary_path(path_id), c=compatibility(id,null,path_id), plan=c.allowed ? benchmark_provider_plan(id,path_id) : {ok:false,error:'compatibility-blocked'};
+			let path=primary_path(path_id), c=compatibility(id,null,path_id), plan=c.allowed ? benchmark_provider_plan_with_failure_guard(id,path_id) : {ok:false,error:'compatibility-blocked'};
 			if (c.allowed && plan.ok && path) { push(usable,path_id); push(provider_rows,{pathId:path_id,kind:plan.kind,resource:plan.resource}); }
 			else push(blockers,{pathId:path_id,error:plan.error ?? 'compatibility-blocked',compatibility:c});
 		}
 		/* Keep provider-level refusals visible even when no route is currently
 		 * usable, so qdisc/SFE absence is a capability decision, not a hidden gap. */
 		if (!length(paths)) {
-			let path_id=semantics=='local'?'path:local-endpoint':'path:lan-to-wan', c=compatibility(id,null,path_id), plan=c.allowed?benchmark_provider_plan(id,path_id):{ok:false,error:'compatibility-blocked'};
+			let path_id=semantics=='local'?'path:local-endpoint':'path:lan-to-wan', c=compatibility(id,null,path_id), plan=c.allowed?benchmark_provider_plan_with_failure_guard(id,path_id):{ok:false,error:'compatibility-blocked'};
 			push(blockers,{pathId:path_id,error:plan.error ?? 'route-unresolved',compatibility:c});
 		}
 		push(out,{id:id,applyScope:length(provider_rows) && match(provider_rows[0].resource ?? '',/^netdev:/)?'device':'system',risk:'benchmark',oneVariableDefault:true,evaluationSemantics:semantics,evaluationPaths:usable,requiresExplicitEndpoints:true,requiredClientRole:semantics=='local'?'router-local-client':'lan-client',status:length(usable)?'endpoint-required':'blocked',providers:provider_rows,blockers:blockers,integrationState:integ});
@@ -5387,7 +5410,7 @@ function loopback_endpoint_worker_start(session_id) {
 }
 
 function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision) {
-	let plan=benchmark_provider_plan(action_id, path_id);
+	let plan=benchmark_provider_plan_with_failure_guard(action_id, path_id);
 	if (!plan.ok) return plan;
 	let action=benchmark_action_contract(action_id, path_id, plan);
 	let tx=tx_new(action, rill_decision ? 'benchmark-rill' : 'manual', rill_decision); tx.result={ benchmarkSessionId:session_id };
@@ -5429,6 +5452,7 @@ function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision
 		/* Provider application may have partially changed a multi-value target
 		 * (for example per-CPU governors, or a UCI delta before firewall reload).
 		 * Always attempt exact snapshot restoration before releasing the lock. */
+		benchmark_provider_record_apply_failure(plan,'apply-failed',ap.out ?? '');
 		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification={readBack:'apply-failed',healthRegression:'not-evaluated',rollbackReadBack:restored?'pass':'fail',commitConfirm:'not_armed'};
 		tx.state=restored?'rolled_back':'failed'; tx.result={error:'apply-failed',output:ap.out,rollback:restored?(rr.alreadyAtSnapshot?'already-at-snapshot':'restored'):'failed',rollbackOutput:rr.out ?? '',benchmarkSessionId:session_id};
@@ -5488,7 +5512,7 @@ function rill_action_descriptor(action_id) {
 			return { exists: true, kind: 'safe-direct', authority: 'advisory-only', executionAuthority: 'safe-direct', executionPath: 'apply', action: action };
 	for (let action in benchmark_catalog()) if (action.status != 'blocked') {
 		for (let path_id in action.evaluationPaths ?? []) {
-			let plan = benchmark_provider_plan(action.id, path_id);
+			let plan = benchmark_provider_plan_with_failure_guard(action.id, path_id);
 			if (!plan.ok) continue;
 			let candidate = benchmark_action_contract(action.id, path_id, plan);
 			if (smart_candidate_identity(candidate) == action_id)
@@ -5526,7 +5550,7 @@ function rill_available_actions(mode) {
 			 * endpoint capability gate even though local actions are available. */
 			let endpoint = benchmark_endpoint_capability(b.evaluationSemantics, path_id);
 			if (!endpoint.ok) continue;
-			let plan = benchmark_provider_plan(b.id, path_id);
+			let plan = benchmark_provider_plan_with_failure_guard(b.id, path_id);
 			if (!plan.ok) continue;
 			let candidate = benchmark_action_contract(b.id, path_id, plan);
 			/* Autopilot grants name the provider resource (or its stable target
@@ -5955,7 +5979,7 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 		if ((semantics == 'local' && path_id != 'path:local-endpoint') || (semantics == 'forwarding' && path_id == 'path:local-endpoint')) return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
 		if (!bool_cfg('benchmark.one_variable',true)) return {ok:false,error:'one-variable-contract-disabled'};
 		let comp=compatibility(action,null,path_id); if (!comp.allowed) return {ok:false,error:'compatibility-blocked',compatibility:comp};
-		let plan=benchmark_provider_plan(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
+		let plan=benchmark_provider_plan_with_failure_guard(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
 		let authorization_target=plan.targetRef?.stableId ?? plan.resource;
 		let authorization_probe={authorization:{grantId:grant?.grantId,revision:grant?.revision},actionId:action,
 			evaluationSemantics:semantics,authorizationTargetRef:authorization_target};
@@ -6698,7 +6722,7 @@ function verified_plan_environment_ok(content) {
 		now.routeIdentity != expected.routeIdentity || now.integrationFingerprint != expected.integrationFingerprint ||
 		now.goal != expected.goal || stable_list_hash('workload', now.workloadClass) != expected.workloadHash)
 		return { ok:false, reason:'plan-environment-drift', mismatches:verified_plan_context_mismatches(content) };
-	let live=benchmark_provider_plan(content.actionId,content.evaluationPath), frozen=content.provider;
+	let live=benchmark_provider_plan_with_failure_guard(content.actionId,content.evaluationPath), frozen=content.provider;
 	if (!live.ok || live.kind!=frozen?.kind || live.resource!=frozen?.resource || `${live.before}`!=`${frozen.before}` || `${live.candidate}`!=`${frozen.candidate}`)
 		return {ok:false,reason:'plan-provider-state-drift',actual:live.ok?{kind:live.kind,resource:live.resource,before:live.before,candidate:live.candidate}:{error:live.error}};
 	return { ok:true };
@@ -6884,7 +6908,7 @@ function verified_plan_apply(msg) {
 		if (!verified_plan_autopilot_authorized(row.content,auth)) return {ok:false,error:'autopilot-plan-scope-mismatch'};
 	} else return {ok:false,error:'verified-plan-application-mode-not-qualified'};
 	if (!verified_plan_context_matches(row.content)) { row.status='invalidated';row.result={reason:'plan-environment-drift'};row.revision++;verified_plan_save(row);return {ok:false,error:'plan-environment-drift'}; }
-	let frozen=row.content.provider, live=benchmark_provider_plan(row.content.actionId,row.content.evaluationPath);
+	let frozen=row.content.provider, live=benchmark_provider_plan_with_failure_guard(row.content.actionId,row.content.evaluationPath);
 	let normalized=live.ok?{kind:live.kind,resource:live.resource,path:live.path??null,key:live.key??null,service:live.service??null,targetRef:live.targetRef??null,rows:live.rows??null,before:live.before,candidate:live.candidate}:null;
 	if (!live.ok||sha256_json(normalized)!=sha256_json(frozen)) { row.status='invalidated';row.result={reason:'plan-provider-state-drift'};row.revision++;verified_plan_save(row);return {ok:false,error:'plan-provider-state-drift'}; }
 	let guard=system_guard();
@@ -7408,7 +7432,7 @@ function autonomy_inspect(reason, force) {
 		} else {
 			for (let entry in endpoint_candidates) {
 				let candidate=entry.candidate,candidate_path=entry.pathId;
-				let plan=benchmark_provider_plan(candidate.id,candidate_path);
+				let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
 				if (!plan?.ok) continue;
 				let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
 				let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
