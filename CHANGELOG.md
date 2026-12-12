@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r55
+
+- Fix two ucode declaration-order runtime defects found by booted fault injection: provider apply-failure catalog invalidation and paired-endpoint cryptographic helpers could call functions that were not initialized yet.
+- Add a whole-Core forward-function-call audit with positive/negative fixtures; wire it into host syntax validation so `ucode -c`-only misses fail before packaging.
+
 ## 1.1.2-r54
 
 - Reconnect an orphaned benchmark session to its durable transaction by session/decision ownership when a Core restart lands before `session.transactionId` is persisted.

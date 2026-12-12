@@ -4387,6 +4387,14 @@ function benchmark_provider_plan_with_failure_guard(action_id, path_id) {
 	return plan;
 }
 
+let benchmark_catalog_cache = null, benchmark_catalog_cache_ms = 0;
+const BENCHMARK_CATALOG_TTL_MS = 10000;
+
+function benchmark_catalog_invalidate() {
+	benchmark_catalog_cache = null;
+	benchmark_catalog_cache_ms = 0;
+}
+
 function benchmark_provider_record_apply_failure(plan, error, output) {
 	let key=benchmark_provider_failure_key(plan);
 	if (!key) return false;
@@ -4403,14 +4411,6 @@ function benchmark_provider_record_apply_failure(plan, error, output) {
  * snapshot and the integration fingerprint are reused.  refresh() drops it on
  * every interface/network/firewall/rtnl event, so a provider that appears or
  * disappears still shows up through the event that caused it. */
-let benchmark_catalog_cache = null, benchmark_catalog_cache_ms = 0;
-const BENCHMARK_CATALOG_TTL_MS = 10000;
-
-function benchmark_catalog_invalidate() {
-	benchmark_catalog_cache = null;
-	benchmark_catalog_cache_ms = 0;
-}
-
 function benchmark_catalog() {
 	let catalog_now = monotonic_ms();
 	if (benchmark_catalog_cache != null && (catalog_now - benchmark_catalog_cache_ms) < BENCHMARK_CATALOG_TTL_MS)
@@ -4494,6 +4494,43 @@ function benchmark_endpoint_core_key_path() {
 	return `${persist_dir()}/endpoint-core-signing.key`;
 }
 
+/* ucode binds function declarations against names already initialized when
+ * the caller is defined.  Keep these low-level helpers ahead of every crypto
+ * caller; syntax-only checks do not catch a later-declared function. */
+function benchmark_endpoint_pair_temp(prefix, contents) {
+	let nonce=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	if (!match(nonce,/^[0-9a-f-]{36}$/)) return null;
+	let dir=`/tmp/performance-manager-pair-${prefix}-${nonce}`;
+	if (run(['mkdir','-m','700',dir]).rc!=0) return null;
+	let path=`${dir}/data`;
+	if (fs.writefile(path,contents ?? '')==null) { run(['rm','-rf',dir]); return null; }
+	if (run(['chmod','600',path]).rc!=0) { run(['rm','-rf',dir]); return null; }
+	return path;
+}
+
+function benchmark_endpoint_pair_temp_cleanup(path) {
+	if (type(path)!='string') return;
+	let m=match(path,/^(\/tmp\/performance-manager-pair-[A-Za-z0-9_.-]+)\/data[.A-Za-z0-9_-]*$/);
+	if (m) run(['rm','-rf',m[1]]);
+}
+
+function benchmark_endpoint_pair_sha256(path) {
+	let result=run(['sha256sum',path]);
+	let m=match(result.out ?? '',/^([a-fA-F0-9]{64})\s/);
+	return result.rc==0 && m ? lc(m[1]) : null;
+}
+
+function benchmark_endpoint_pair_decode(value, prefix) {
+	if (type(value)!='string' || !length(value) || length(value)>2048 || !match(value,/^[A-Za-z0-9+/_=-]+$/)) return null;
+	let input=benchmark_endpoint_pair_temp(`${prefix}-b64`,value);
+	if (!input) return null;
+	let output=`${input}.bin`;
+	let result=run(['openssl','base64','-d','-A','-in',input,'-out',output]);
+	if (result.rc!=0 || !fs.stat(output)) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
+	if (run(['chmod','600',output]).rc!=0) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
+	return output;
+}
+
 function benchmark_endpoint_core_key_ensure() {
 	let path=benchmark_endpoint_core_key_path(), stat=fs.stat(path);
 	if (stat?.uid==0 && file_read(path)!=null) return true;
@@ -4556,40 +4593,6 @@ function benchmark_endpoint_pair_crypto_ready() {
 	if (!file_executable('/usr/bin/openssl')) return false;
 	let result=run(['openssl','list','-public-key-algorithms']);
 	return result.rc==0 && match(result.out ?? '',/ED25519/i) != null;
-}
-
-function benchmark_endpoint_pair_temp(prefix, contents) {
-	let nonce=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
-	if (!match(nonce,/^[0-9a-f-]{36}$/)) return null;
-	let dir=`/tmp/performance-manager-pair-${prefix}-${nonce}`;
-	if (run(['mkdir','-m','700',dir]).rc!=0) return null;
-	let path=`${dir}/data`;
-	if (fs.writefile(path,contents ?? '')==null) { run(['rm','-rf',dir]); return null; }
-	if (run(['chmod','600',path]).rc!=0) { run(['rm','-rf',dir]); return null; }
-	return path;
-}
-
-function benchmark_endpoint_pair_temp_cleanup(path) {
-	if (type(path)!='string') return;
-	let m=match(path,/^(\/tmp\/performance-manager-pair-[A-Za-z0-9_.-]+)\/data[.A-Za-z0-9_-]*$/);
-	if (m) run(['rm','-rf',m[1]]);
-}
-
-function benchmark_endpoint_pair_sha256(path) {
-	let result=run(['sha256sum',path]);
-	let m=match(result.out ?? '',/^([a-fA-F0-9]{64})\s/);
-	return result.rc==0 && m ? lc(m[1]) : null;
-}
-
-function benchmark_endpoint_pair_decode(value, prefix) {
-	if (type(value)!='string' || !length(value) || length(value)>2048 || !match(value,/^[A-Za-z0-9+/_=-]+$/)) return null;
-	let input=benchmark_endpoint_pair_temp(`${prefix}-b64`,value);
-	if (!input) return null;
-	let output=`${input}.bin`;
-	let result=run(['openssl','base64','-d','-A','-in',input,'-out',output]);
-	if (result.rc!=0 || !fs.stat(output)) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
-	if (run(['chmod','600',output]).rc!=0) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
-	return output;
 }
 
 function benchmark_endpoint_pair_hash_text(value, prefix) {

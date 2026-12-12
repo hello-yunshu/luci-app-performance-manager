@@ -13,6 +13,8 @@ def run(name, cmd, *, input_text=None):
     checks.append({'name':name,'status':'pass' if p.returncode==0 else 'fail','output':p.stdout[-4000:]})
     if p.returncode: errors.append(f'{name}: {p.stdout.strip()}')
 
+run('ucode declaration order', [sys.executable, 'scripts/ucode_declaration_order.py'])
+
 for rel in [
     'package/performance-manager/files/etc/init.d/performance-manager',
     'package/performance-manager/files/etc/uci-defaults/90-performance-manager',
