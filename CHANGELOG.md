@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r61
+
+- Declare the LuCI `ui` dependency explicitly in the shared plan card so approve/apply notifications cannot abort authoritative card replacement with `ui is not defined`; add an asynchronous interaction smoke regression for the applied/restore transition.
+
 ## 1.1.2-r60
 
 - Do not offer manual confirmation for benchmark transactions whose Core policy forbids it; open the actual package-manager route for missing dependencies; restore legacy automation preference fields without treating them as grants; announce and focus authoritative plan-card status changes.

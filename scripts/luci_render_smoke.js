@@ -72,15 +72,34 @@ class FakeEl {
      * element inside a children array renders as the literal text "null".
      * Mirror that exactly, otherwise the smoke run cannot see the leak. */
     if (Array.isArray(children))
-      children.forEach((c) => this.children.push(c instanceof FakeEl ? c : String(c)));
+      children.forEach((c) => {
+        if (c instanceof FakeEl) this.appendChild(c);
+        else this.children.push(String(c));
+      });
     else if (children != null)
       this.appendChild(children);
   }
   get value() { return this._value !== undefined ? this._value : (this.attrs.value !== undefined ? String(this.attrs.value) : (this.options.length ? this.options[0].attrs.value : '')); }
   set value(v) { this._value = v; }
-  appendChild(c) { if (c != null) this.children.push(c); return c; }
+  appendChild(c) { if (c != null) this.children.push(c); if (c instanceof FakeEl) c.parent = this; return c; }
   replaceChildren(...nodes) { this.children = []; nodes.forEach((n) => this.appendChild(n)); }
+  insertBefore(node, before) { const i = this.children.indexOf(before); if (i < 0) this.appendChild(node); else this.children.splice(i, 0, node); node.parent = this; return node; }
+  replaceWith(node) {
+    if (!this.parent) throw new Error('replaceWith requires a parent');
+    const i = this.parent.children.indexOf(this);
+    this.parent.children[i] = node; node.parent = this.parent; return node;
+  }
+  focus() { globalThis.__pmFocusedElement = this; }
   querySelector(selector) {
+    if (selector === 'h3') {
+      const visit = (n) => {
+        if (!(n instanceof FakeEl)) return null;
+        if (n.tag === 'h3') return n;
+        for (const c of n.children || []) { const hit = visit(c); if (hit) return hit; }
+        return null;
+      };
+      return visit(this);
+    }
     if (selector.startsWith('.')) return byClass(this, selector.slice(1));
     return null;
   }
@@ -116,6 +135,8 @@ class FakeEl {
     visit(this);
     return matches;
   }
+  get className() { return String(this.attrs.class || ''); }
+  set className(value) { this.attrs.class = String(value); }
   getAttribute(name) { return this.attrs[name] == null ? null : String(this.attrs[name]); }
   addEventListener(evt, fn) { (this._listeners[evt] = this._listeners[evt] || []).push(fn); }
   setAttribute(name, value) { this.attrs[name] = String(value); }
@@ -124,6 +145,7 @@ class FakeEl {
   dispatch(evt) { (this._listeners[evt] || []).forEach((fn) => fn({})); }
   get options() { return this.children.filter((c) => c.tag === 'option'); }
   get textContent() { return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
+  set textContent(value) { this.children = value == null ? [] : [String(value)]; }
 }
 
 function E(a, b, c) {
@@ -254,6 +276,7 @@ const pm = { status: rpc.declare({}), capabilities: rpc.declare({}), topology: r
   verifiedPlanCreate: rpc.declare({}), verifiedPlanApprove: rpc.declare({}), verifiedPlanReject: rpc.declare({}),
   verifiedPlanApply: rpc.declare({}), verifiedPlanRestore: rpc.declare({}) };
 const notifications = [];
+globalThis.document = { createElement: (tag) => E(tag, null) };
 const ui = { addNotification: (level, node, type) => { notifications.push({ level, node, type }); } };
 const view = { extend: (o) => o };
 /* LuCI 26 loads module factories through baseclass.extend(); a plain object
@@ -988,6 +1011,45 @@ await expect('raw-value scanner self-test', () => {
 });
 
 /* ---------- interactive error branches surface readable reasons ---------- */
+await expect('verified plan approval replaces the card after apply without a missing-ui exception', async () => {
+  const planId = 'plan-' + 'a'.repeat(64);
+  const digest = 'a'.repeat(64);
+  const plan = {
+    planId, contentDigest: digest, revision: 1, status: 'awaiting_approval',
+    actionId: 'network.busy_poll', targetRef: 'sysctl:net.core.busy_poll',
+    evaluationPath: 'path:local-endpoint', provider: { before: '0', candidate: '50' },
+    evidence: { reward: 0.1, benchmarkSessionId: 'bench-smoke', controlLatencyP95Ms: 0.4, candidateLatencyP95Ms: 0.3 },
+  };
+  const originalApprove = pm.verifiedPlanApprove, originalApply = pm.verifiedPlanApply;
+  notifications.length = 0;
+  try {
+    pm.verifiedPlanApprove = () => Promise.resolve({ ok: true, plan: { ...plan, revision: 2, status: 'approved' } });
+    pm.verifiedPlanApply = () => Promise.resolve({ ok: true,
+      plan: { ...plan, revision: 3, status: 'applied', transactionId: 'tx-smoke' },
+      transaction: { state: 'committed', transactionId: 'tx-smoke' } });
+    const root = pu.verifiedPlanCard(plan, {});
+    const host = E('div', null, [root]);
+    const approve = findByText(root, 'button', _('Approve and apply verified plan'));
+    if (!approve) throw new Error('approve button missing');
+    approve.dispatch('click');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (!notifications.length) throw new Error('approval notification did not run');
+    if (findByText(host, 'button', _('Approve and apply verified plan')))
+      throw new Error('old awaiting card remains after authoritative apply response');
+    const restore = findByText(host, 'button', _('Restore previous settings'));
+    if (!restore) throw new Error('applied card/restore action was not rendered: ' + allText(host).slice(-1800));
+    const heading = host.querySelector('h3');
+    if (globalThis.__pmFocusedElement !== heading || heading.getAttribute('data-pm-plan-heading') !== planId)
+      throw new Error('new plan heading was not focused');
+    const live = byClass(host, 'pm-plan-status-announcement');
+    if (!live || live.getAttribute('aria-live') !== 'polite' || !live.textContent.includes(_('Applied')) && !live.textContent.includes('已应用'))
+      throw new Error('applied status was not announced: ' + JSON.stringify({ text: live && live.textContent, children: live && live.children, attrs: live && live.attrs, applied: _('Applied'), updated: _('Plan status updated: %s') }));
+  } finally {
+    pm.verifiedPlanApprove = originalApprove;
+    pm.verifiedPlanApply = originalApply;
+  }
+});
 await expect('optimize apply failure shows a readable reason and details', async () => {
   notifications.length = 0;
   pm.apply = () => Promise.resolve({ ok: false, error: 'lock-conflict: lock exists' });

@@ -1,5 +1,6 @@
 'use strict';
 'require baseclass';
+'require ui';
 'require performance-manager.api as pm';
 'require performance-manager.labels as labels';
 

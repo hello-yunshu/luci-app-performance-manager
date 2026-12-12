@@ -37,6 +37,9 @@ class CurrentUiRecoveryTests(unittest.TestCase):
 
     def test_plan_replacement_moves_focus_and_announces_status(self):
         shared = (UI / "performance-manager/ui.js").read_text()
+        self.assertIn("'require ui';", shared)
+        self.assertLess(shared.index("'require ui';"), shared.index("function verifiedPlanCard("))
+        self.assertIn("ui.addNotification", shared)
         self.assertIn("pm-plan-status-announcement", shared)
         self.assertIn("setAttribute('aria-live', 'polite')", shared)
         self.assertIn("_('Plan status updated: %s')", shared)

@@ -292,7 +292,7 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             version = ("1.5.6-r8" if name == "rill-runtime" else
                        "1.0.0-r4" if name == "rill-runtime-manager" else
                        "1.1.2-r1" if name == "performance-manager-rill" else
-                       "1.1.2-r23" if name == "luci-app-performance-manager" else "1.1.2-r60")
+                       "1.1.2-r24" if name == "luci-app-performance-manager" else "1.1.2-r61")
             return {"pkgname": name, "pkgver": version,
                     "arch": "all" if name != "rill-runtime" else path.name.split("--", 1)[1].rsplit(".", 1)[0]}
 
