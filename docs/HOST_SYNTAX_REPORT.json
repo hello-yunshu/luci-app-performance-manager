@@ -1,6 +1,11 @@
 {
   "checks": [
     {
+      "name": "ucode declaration order",
+      "status": "pass",
+      "output": "{\n  \"core\": \"/Users/yunshu/Documents/GitHub/luci-app-performance-manager/package/performance-manager/files/usr/sbin/performance-manager.uc\",\n  \"violations\": [],\n  \"verdict\": \"PASS\"\n}\n"
+    },
+    {
       "name": "sh -n package/performance-manager/files/etc/init.d/performance-manager",
       "status": "pass",
       "output": ""
@@ -204,6 +209,10 @@
     },
     {
       "name": "py_compile scripts/stage_bundled_runtime.py",
+      "status": "pass"
+    },
+    {
+      "name": "py_compile scripts/ucode_declaration_order.py",
       "status": "pass"
     },
     {

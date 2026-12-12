@@ -3779,3 +3779,53 @@ msgid ""
 "Choose Smart Approval or Smart Autopilot on Overview. Legacy automation "
 "settings do not grant permission."
 msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for experiment budget or failure cooldown"
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for the maintenance window or low traffic"
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for path traffic measurements"
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The daily autonomous experiment budget is used. No new test starts today."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Recent failed experiments entered a bounded cooldown before another attempt."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The failure cooldown cannot be timed safely because persistent completion time is unavailable."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "New autonomous experiments wait for the configured maintenance window."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The measured path is above the configured traffic, packet or drop limit."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "A first real traffic sample is needed before an autonomous experiment can start."
+msgstr ""
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Current traffic utilization, packet pressure or drop measurements are unavailable."
+msgstr ""

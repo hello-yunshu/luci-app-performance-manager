@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2-r62
+
+- Require a bound group of four consecutive same-candidate A/B attempts, one warm-up and three evaluated runs, with per-run rollback/p95/reward checks and aggregate throughput/variance gates before Verified Plan creation or revalidation at apply time.
+- Enforce autonomous experiment daily budget, failure cooldown, maintenance window and live path-traffic gates in the Core launch path; manual authorized benchmarks remain separate.
+- Expose the autonomous experiment budget controls in Advanced settings and validate the new evidence schema and real-ucode runtime fixtures in CI.
+
 ## 1.1.2-r61
 
 - Declare the LuCI `ui` dependency explicitly in the shared plan card so approve/apply notifications cannot abort authoritative card replacement with `ui is not defined`; add an asynchronous interaction smoke regression for the applied/restore transition.

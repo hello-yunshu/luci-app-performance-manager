@@ -279,7 +279,9 @@ return view.extend({
 		});
 		const taskStatusLabel = taskResult._loadError ? _('Task status unavailable') : task ? ({
 			queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
-			waiting_endpoint: _('Waiting for a test endpoint'), stopping: _('Stopping and restoring'), blocked: _('Blocked'), paused: _('Paused'),
+			waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
+			waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
+			stopping: _('Stopping and restoring'), blocked: _('Blocked'), paused: _('Paused'),
 			cancelled: _('Cancelled'), completed: _('Completed'), no_op: _('No change needed'),
 			intervention_required: _('Intervention required')
 		}[task.status] || _('Unknown')) : _('Starting first system check');
@@ -296,7 +298,14 @@ return view.extend({
 			loopback_endpoint_unavailable: _('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.'),
 			paired_forwarding_endpoint_required: _('Forwarding tests need an explicitly paired LAN measurement endpoint in Settings.'),
 			benchmark_restore_pending: _('Stopping the local test and verifying restoration before completing this request.'),
-			benchmark_rollback_intervention_required: _('The test stopped, but restoration needs attention. The tuning lock remains held.')
+			benchmark_rollback_intervention_required: _('The test stopped, but restoration needs attention. The tuning lock remains held.'),
+			'autonomy-experiment-daily-budget-exhausted': _('The daily autonomous experiment budget is used. No new test starts today.'),
+			'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
+			'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
+			'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
+			'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
+			'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
+			'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.')
 		};
 		const taskReason = taskResult._loadError ? _('Task details are unavailable. Retry to read the current task.') : task && task.blockers && task.blockers.length
 			? task.blockers.map(function(blocker) { return taskBlockerLabels[blocker.code] || _('An additional task requirement is not met.'); }).join(' ')
@@ -314,7 +323,7 @@ return view.extend({
 			if (task.status != 'stopping') {
 				if (task.status == 'paused') taskActions.push([ 'resume', _('Resume') ]);
 				else if ([ 'completed', 'no_op', 'cancelled' ].indexOf(task.status) < 0) taskActions.push([ 'pause', _('Pause') ]);
-				if ([ 'blocked', 'waiting_permission', 'waiting_endpoint', 'no_op', 'completed', 'cancelled' ].indexOf(task.status) >= 0)
+				if ([ 'blocked', 'waiting_permission', 'waiting_endpoint', 'waiting_budget', 'waiting_low_traffic', 'waiting_telemetry', 'no_op', 'completed', 'cancelled' ].indexOf(task.status) >= 0)
 					taskActions.push([ 'retry', _('Recheck') ]);
 				if ([ 'completed', 'no_op', 'cancelled' ].indexOf(task.status) < 0) taskActions.push([ 'cancel', _('Cancel task') ]);
 			}

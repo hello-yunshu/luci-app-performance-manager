@@ -192,3 +192,22 @@ ssh windows-ubuntu 'ssh -p 12244 root@127.0.0.1 "cat /proc/sys/net/core/rmem_max
 | LAN→WAN | **PARTIAL（配对+真实手动测量）/ BLOCKED（自主晋升）** | 既有 signed pairing + 19.74 Mbps 真实转发证据仍有效；当前 `benchmark_endpoint_capability` 不提供 paired-forwarding，缺少自动 endpoint broker/worker，故不能宣称自主 LAN→WAN A/B/Verified Plan |
 | 硬件/主题/人工 | **未覆盖** | 无物理 NIC/驱动/offload；pm32 仅 bootstrap，Aurora 在 CI 容器覆盖；未做人工全矩阵/无障碍复核 |
 | 最终结论 | **Goal 未完成** | 构建/包身份/负例/双语视觉/授权/主要事务链已显著推进，但上述 P0 故障矩阵、LAN→WAN 自主、完整用户旅程、soak 与硬件/人工缺口仍阻止 DoD |
+
+## 13. 2026-12-12 增量：r43/r44 worktree（尚未提交，不能替代最终 SHA）
+
+**身份边界：** 基线 HEAD `cd5c04bab33154842686be1127e45aad88534f3c`。r43 worktree fingerprint `ef55c2e1…`；r44 当前 fingerprint `0670b17436ca946eb4f99de17df5b6489ed12922e30db727f291482054ddfaee`。两者均包含未提交产品/测试 diff；证据目录和台账按 `source_identity.py` 排除，不改变产品指纹。r43 包/设备证据对 r44 只作历史，最终矩阵与关键旅程必须在最终提交/fingerprint 上重跑。
+
+| 项 | 新证据 | 不能据此声称的内容 |
+|---|---|---|
+| M4 LAN→WAN 自动协作 | **r43 真实闭环 PASS（单条，无收益）**：`bench-7a7393d0-1889020` 由 autonomy 创建，单组 LAN/WAN agent 完成 control/candidate，`validated=true`、reward `-0.0023197`、Rill `outcome.accepted`，tx `tx-7a7393d0-1930220-1` rolled_back/readback pass；正式 r43 Core/CGI/r9 agent，pairing harness PASS。r42 首跑暴露 canonical 数字字符串被 `smart_num` 当缺失，已由 `smart_evidence_num()` 修复 | 不等于 forwarding 有 ≥3% 收益或 Verified Plan 正向；不等于撤权/超时/断网/进程中断/重启/拓扑漂移全矩阵通过；不等于物理 NIC/硬件转发验收 |
+| M5 非 Hyper-V 正向 | **r43 loopback 生命周期 PASS（有噪声 caveat）**：`network.busy_poll` latency 目标，第一次 8 样本 reward 0.14677，plan `plan-c1e7c115…` create/approve/apply/restore；20×500ms 样本 reward 0.2698055，plan `plan-660720e9…`。`0→50→0` 读回、tx rolled_back/readback pass、locks `[]`。另有 buffers 与 busy-poll 负向尝试均保留 | 不是稳定性能改善或普适晋升证明；loopback/QEMU TCG 的延迟易受调度噪声影响；r44 需重跑当前包关键路径 |
+| M7 真实浏览器 | **r43 优化页 approve/apply/restore PASS**：Playwright + 真实 LuCI/rpcd/ubus，plan `plan-5e752770…`，tx `tx-7a7393d0-5716970-7` rolled_back/readback pass，busy_poll 恢复 0。修复测试驱动的登录时序后成功；截图/RPC 存 `pm2-current-r43wip-2026-12-11/m7-plan/` | 不是概览审批（当时尚无该卡），不是 J03–J20 全旅程、键盘/读屏/人工逐图或六主题矩阵；r44 的概览计划卡尚需实包复测 |
+| r44 UI 合同 | **host PASS**：340 tests OK、82 syntax、contracts/release/version、render smoke；新增 `test_verified_plan_ui.py`。概览加载并渲染 actionable plans，共享卡展示 before→after/path/reward/p95/rollback，approved 可单独 apply；Core plan status 增加有界 review 字段。Core/AIO r44、split LuCI r17 | r44 APK/IPK 尚在构建/安装；真实浏览器概览审批尚未执行；完整专家功能迁移仍需逐项复核 |
+| B03/B04 | r43 正式 x86 APK 构建、r42→r43 正常升级 rc=0、payload hash match；`verify_apks.py` 仍因 3 个 split LuCI minifier 变体 **FAIL**。B04 旧 `--rdepends` 误判已由 simulate 更正 | r43/r44 都不是 12 目标矩阵通过；未完成 postinst 失败注入、pm33 IPK/pm35 aarch64 当前源码安装、独立 consumer booted 共存、50 包 provenance 重算 |
+| M9/资源/其余 | 无当前 SHA 新增闭合；.223 非计划重启后 QEMU 已按原参数恢复，未重置磁盘；r43 授权已撤销（rev 266）、goal 恢复 throughput、busy_poll/backlog/rmem 恢复、locks `[]` | 真实 reboot、committed plan lease 崩溃、完整故障矩阵、12h soak、活动/故障资源采样仍未完成；Goal 仍不可完成 |
+
+**下一步优先级：** 完成 r44 包构建与 pm32 安装 → 概览真实审批/恢复与窄屏检查 → forwarding 故障/撤权/恢复及收益候选矩阵 → 最终提交后的 12 目标矩阵、三机生命周期、provenance、soak 和完整 UI/人工审计。
+
+## 14. r62 重复证据/预算增量（待提交，非当前设备 PASS）
+
+M4/M5/M6 的“预热、重复、方差、预算、冷却、维护窗/低流量”新增真实 Core 实现与 ucode 正反向 fixture；当前只覆盖源码和 harness。尚缺同一正式包上连续四轮真实 A/B、plan digest 重算、预算到期/恢复与真实任务 UI。不得据此把 M4/M5/M6、J20 或资源预算判为完成；r62 之前所有正向 plan 均为旧单轮策略，不能作为 r62 当前证据。

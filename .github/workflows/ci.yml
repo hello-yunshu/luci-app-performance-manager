@@ -222,6 +222,18 @@ jobs:
           PYCODE
       - name: Exercise authorization lifecycle in official OpenWrt ucode
         run: python3 scripts/authorization_runtime_test.py --docker-image pm-production-ucode:ci --out production-evidence/authorization-runtime.json
+      - name: Exercise repeated Verified Plan evidence in real ucode
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/verified-plan-evidence.uc" tests/verified_plan_evidence_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/verified-plan-evidence.uc:/tmp/verified-plan-evidence.uc:ro" \
+            pm-production-ucode:ci /tmp/verified-plan-evidence.uc | tee production-evidence/verified-plan-evidence-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/autonomy-experiment-budget.uc" tests/autonomy_experiment_budget_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/autonomy-experiment-budget.uc:/tmp/autonomy-experiment-budget.uc:ro" \
+            pm-production-ucode:ci /tmp/autonomy-experiment-budget.uc | tee production-evidence/autonomy-experiment-budget-runtime.log
       - name: Upload production Core evidence
         if: always()
         uses: actions/upload-artifact@v7

@@ -172,7 +172,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("candidateCount:length(candidates)+length(benchmark_candidates)", inspect)
         self.assertIn("analysis_report(false)", inspect)
         self.assertIn("rill_observe('assisted')", inspect)
-        noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)")]
+        noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)", inspect.index("decision == 'pm.noop'"))]
         self.assertIn("status='no_op'", noop)
         self.assertIn("blockers=[]", noop)
         self.assertNotIn("rill_selected_noop", noop)
@@ -375,9 +375,11 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         change = function_body("verified_plan_change")
         env = function_body("verified_plan_environment_ok")
         self.assertIn("session.result?.validated !== true", create)
-        self.assertIn("reward < 0.03", create)
-        self.assertIn("c1 <= c0", create)
-        self.assertIn("l1 > l0 * 1.10", create)
+        group = function_body("verified_plan_evidence_group")
+        self.assertIn("VERIFIED_PLAN_MIN_REWARD", group)
+        self.assertIn("throughputImprovement", group)
+        self.assertIn("l1>l0*1.10", group)
+        self.assertIn("verified_plan_evidence_group(session)", create)
         self.assertIn("tx.state != 'rolled_back'", create)
         self.assertIn("rollbackReadBack != 'pass'", create)
         self.assertIn("provider:provider", create)

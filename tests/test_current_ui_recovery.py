@@ -58,10 +58,47 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertLess(restore.index("index(row.requestHistory??[],request)"),
                         restore.index("let expected=int(msg?.expectedRevision"))
 
+    def test_verified_plan_requires_bound_repeated_evidence_group(self):
+        create = CORE[CORE.index("function verified_plan_create("):CORE.index("function verified_plan_status_projection(")]
+        apply_start = CORE.index("function verified_plan_apply(")
+        apply = CORE[apply_start:CORE.index("function verified_plan_restore(", apply_start)]
+        group = CORE[CORE.index("function verified_plan_evidence_group("):CORE.index("function verified_plan_create(")]
+        for token in ("VERIFIED_PLAN_EVIDENCE_ATTEMPTS = 4", "VERIFIED_PLAN_EVIDENCE_WARMUP = 1",
+                      "VERIFIED_PLAN_MAX_REWARD_CV = 0.50"):
+            self.assertIn(token, CORE)
+        for token in ("recent-consecutive-same-candidate",
+                      "eachEvaluatedRewardAtLeastMinimum", "noSevereThroughputRegression",
+                      "rewardStable", "rollbackReadBack"):
+            self.assertIn(token, group)
+        self.assertIn("repeated:repeated.evidence", create)
+        self.assertIn("verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds)", apply)
+        self.assertIn("verified-plan-repeated-evidence-changed", apply)
+
+    def test_autonomous_launch_enforces_budget_window_cooldown_and_traffic(self):
+        start = CORE[CORE.index("function autonomy_start_benchmark("):CORE.index("function autonomy_inspect(")]
+        budget = CORE[CORE.index("function autonomy_experiment_budget_status("):CORE.index("function autonomy_start_benchmark(")]
+        self.assertIn("autonomy_experiment_budget_status(path_id)", start)
+        self.assertLess(start.index("autonomy_experiment_budget_status(path_id)"), start.index("benchmark_start({phase:'begin'"))
+        for token in ("autonomy_max_experiments_per_day", "autonomy-experiment-daily-budget-exhausted",
+                      "autonomy-experiment-failure-cooldown", "outside-maintenance-window",
+                      "autonomy-experiment-path-busy", "traffic-measurement-unavailable",
+                      "path:local-endpoint", "updatedEpochMs"):
+            self.assertIn(token, budget)
+        inspect = CORE[CORE.index("function autonomy_inspect("):CORE.index("let now=monotonic_ms(), task_id=previous?.taskId;", CORE.index("function autonomy_inspect("))]
+        self.assertLess(inspect.index("autonomy_experiment_budget_status(entry.pathId"), inspect.index("rill_observe('assisted')"))
+        self.assertIn("waiting_budget", CORE)
+        self.assertIn("waiting_low_traffic", CORE)
+        self.assertIn("waiting_telemetry", CORE)
+        # Manual benchmark RPC remains available under its existing grant and
+        # global lock; it must not be routed through the autonomous budget.
+        manual_start = CORE.index("function benchmark_start(msg")
+        manual = CORE[manual_start:manual_start + 12000]
+        self.assertNotIn("autonomy_experiment_budget_status", manual)
+
     def test_rill_noop_is_a_stable_reevaluable_task_not_an_endpoint_blocker(self):
         inspect = CORE[CORE.index("function autonomy_inspect("):CORE.index("function autonomy_task_response(")]
         self.assertIn("decision == 'pm.noop'", inspect)
-        noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)")]
+        noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)", inspect.index("decision == 'pm.noop'"))]
         self.assertIn("status='no_op'", noop)
         self.assertIn("stage='analyze'", noop)
         self.assertIn("blockers=[]", noop)

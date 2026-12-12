@@ -4296,3 +4296,73 @@ msgstr "请在概览中选择智能确认或智能托管。旧版自动化设置
 #~ "Tune measurement, learning and assisted-automation thresholds. The "
 #~ "recommended defaults are suitable for most users."
 #~ msgstr "调整测量、学习和辅助自动化阈值。推荐默认值适合大多数用户。"
+
+#: view/performance-manager/settings.js
+msgid "Controlled experiments"
+msgstr "受控实验"
+
+#: view/performance-manager/settings.js
+msgid "Maximum autonomous experiments per day"
+msgstr "每日自主实验上限"
+
+#: view/performance-manager/settings.js
+msgid "Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
+msgstr "仅限制 Core 后台发起的实验。手动测试在各自明确授权下仍可使用。"
+
+#: view/performance-manager/settings.js
+msgid "Maximum path utilization for autonomous experiments (0–1 ratio)"
+msgstr "自主实验允许的最高路径利用率（0–1 比例）"
+
+#: view/performance-manager/settings.js
+msgid "New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable."
+msgstr "路径繁忙或流量测量不可用时，新的自主实验将等待。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for experiment budget or failure cooldown"
+msgstr "等待实验预算或失败冷却结束"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for the maintenance window or low traffic"
+msgstr "等待维护窗口或低流量时段"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Waiting for path traffic measurements"
+msgstr "等待路径流量测量"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The daily autonomous experiment budget is used. No new test starts today."
+msgstr "每日自主实验次数已用尽，今天不会开始新测试。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Recent failed experiments entered a bounded cooldown before another attempt."
+msgstr "连续实验失败已进入有界冷却，稍后才会再次尝试。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The failure cooldown cannot be timed safely because persistent completion time is unavailable."
+msgstr "缺少可靠的持久化完成时间，无法安全计算失败冷却。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "New autonomous experiments wait for the configured maintenance window."
+msgstr "新的自主实验会等待已配置的维护窗口。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "The measured path is above the configured traffic, packet or drop limit."
+msgstr "测得路径超过已配置的流量、包速率或丢包限制。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "A first real traffic sample is needed before an autonomous experiment can start."
+msgstr "自主实验开始前需要首个真实流量样本。"
+
+#: view/performance-manager/overview.js
+#: view/performance-manager/optimize.js
+msgid "Current traffic utilization, packet pressure or drop measurements are unavailable."
+msgstr "当前流量利用率、包压力或丢包测量不可用。"

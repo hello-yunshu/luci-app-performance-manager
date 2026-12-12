@@ -86,7 +86,28 @@
           "type": "object"
         },
         "evidence": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "repeated": {
+              "type": "object",
+              "required": ["schemaVersion", "selection", "sessionIds", "warmupSessionIds", "evaluatedSessionIds", "attempts", "rewardMean", "rewardMedian", "rewardVariance", "gates"],
+              "properties": {
+                "schemaVersion": {"const": 1},
+                "selection": {"const": "recent-consecutive-same-candidate"},
+                "sessionIds": {"type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": {"type": "string"}},
+                "warmupSessionIds": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "string"}},
+                "evaluatedSessionIds": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"type": "string"}},
+                "attempts": {"type": "array", "minItems": 4, "maxItems": 4},
+                "rewardMean": {"type": "number"},
+                "rewardMedian": {"type": "number"},
+                "rewardVariance": {"type": "number", "minimum": 0},
+                "throughputMedianImprovement": {"type": ["number", "null"]},
+                "worstP95Ratio": {"type": "number", "minimum": 0},
+                "gates": {"type": "object"}
+              },
+              "additionalProperties": true
+            }
+          }
         },
         "authorization": {
           "type": "object"

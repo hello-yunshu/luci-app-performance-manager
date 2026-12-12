@@ -101,7 +101,9 @@ return view.extend({
 		} else if (task) {
 			const taskLabels = {
 				queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
-				waiting_endpoint: _('Waiting for a test endpoint'), blocked: _('Blocked'), paused: _('Paused'),
+				waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
+				waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
+				blocked: _('Blocked'), paused: _('Paused'),
 				cancelled: _('Cancelled'), completed: _('Completed'), no_op: _('No change needed'),
 				intervention_required: _('Intervention required')
 			};
@@ -114,7 +116,14 @@ return view.extend({
 				supported_target_unavailable: _('No supported network target is available for a safe optimization test.'),
 				temporary_experiment_permission_required: _('An explicit temporary experiment grant is required before any candidate test.'),
 				active_network_test_permission_required: _('Active network testing needs its separate explicit permission.'),
-				trusted_test_endpoint_required: _('A trusted test endpoint is needed before a comparable experiment can run.')
+				trusted_test_endpoint_required: _('A trusted test endpoint is needed before a comparable experiment can run.'),
+				'autonomy-experiment-daily-budget-exhausted': _('The daily autonomous experiment budget is used. No new test starts today.'),
+				'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
+				'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
+				'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
+				'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
+				'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
+				'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.')
 			}[task.blockers[0].code] || _('An additional task requirement is not met.')) :
 				task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.') :
 				task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.');

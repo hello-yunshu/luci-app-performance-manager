@@ -2,14 +2,14 @@
   "schemaVersion": 2,
   "areas": {
     "core": {
-      "files": 48,
-      "sourceBytes": 490168,
-      "knownStaticPayloadBytes": 485036
+      "files": 49,
+      "sourceBytes": 555019,
+      "knownStaticPayloadBytes": 549743
     },
     "luci": {
       "files": 21,
-      "sourceBytes": 712954,
-      "knownStaticPayloadBytes": 710173
+      "sourceBytes": 750928,
+      "knownStaticPayloadBytes": 748147
     },
     "rill": {
       "files": 4,
@@ -18,7 +18,7 @@
     },
     "allInOne": {
       "files": 4,
-      "sourceBytes": 6954,
+      "sourceBytes": 7129,
       "knownStaticPayloadBytes": 0
     }
   },

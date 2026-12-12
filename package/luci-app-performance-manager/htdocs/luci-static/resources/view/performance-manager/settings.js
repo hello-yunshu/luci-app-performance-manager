@@ -30,6 +30,10 @@ return view.extend({
 		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
 		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when authorized automatic changes must stop.');
 		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.description = _('Authorized automatic changes run only while traffic is below this limit. The default is about 1 MiB/s.');
+		let b = m.section(form.NamedSection, 'benchmark', 'benchmark', _('Controlled experiments'));
+		b.tab('advanced', _('Advanced settings'));
+		o = b.taboption('advanced', form.Value, 'autonomy_max_experiments_per_day', _('Maximum autonomous experiments per day')); o.datatype='uinteger'; o.default='12'; o.description = _('Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization.');
+		o = b.taboption('advanced', form.Value, 'autonomy_max_traffic_utilization', _('Maximum path utilization for autonomous experiments (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable.');
 		// Every goal uses controlled A/B; latency and CPU efficiency require the
 		// corresponding real evidence rather than a throughput proxy.
 		o = s.taboption('basic', form.ListValue, 'goal', _('Goal')); [
@@ -57,7 +61,7 @@ return view.extend({
 		/* Options that live in a tab which is not currently shown are treated
 		 * as inactive by the generic save path and would be deleted on save.
 		 * Retain every option so saving one tab preserves the other tabs. */
-		[s, r].forEach(function(section) {
+		[s, r, b].forEach(function(section) {
 			(section.children || []).forEach(function(option) { option.retain = true; });
 		});
 		const rendered = m.render();

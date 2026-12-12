@@ -45,6 +45,9 @@
         "analyzing",
         "waiting_permission",
         "waiting_endpoint",
+        "waiting_budget",
+        "waiting_low_traffic",
+        "waiting_telemetry",
         "stopping",
         "blocked",
         "paused",
@@ -187,6 +190,22 @@
           "reason": {
             "type": "string",
             "maxLength": 128
+          },
+          "pathId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "attempts": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "maxPerDay": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "retryAfterSeconds": {
+            "type": ["integer", "null"],
+            "minimum": 0
           }
         }
       }

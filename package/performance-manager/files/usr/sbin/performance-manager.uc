@@ -6752,6 +6752,14 @@ function refresh(reason) {
 const AUTONOMY_TASK_SCHEMA_VERSION = 1;
 const VERIFIED_PLAN_SCHEMA_VERSION = 1;
 const VERIFIED_PLAN_STATES = [ 'awaiting_approval', 'approved', 'rejected', 'applied', 'restored', 'expired', 'invalidated', 'failed' ];
+/* Promotion evidence is a bounded group, not one favorable A/B.  Four recent
+ * consecutive valid attempts are required; the first is warm-up and the
+ * remaining three must all clear the existing per-attempt safety gates. */
+const VERIFIED_PLAN_EVIDENCE_ATTEMPTS = 4;
+const VERIFIED_PLAN_EVIDENCE_WARMUP = 1;
+const VERIFIED_PLAN_EVIDENCE_EVALUATED = 3;
+const VERIFIED_PLAN_MIN_REWARD = 0.03;
+const VERIFIED_PLAN_MAX_REWARD_CV = 0.50;
 
 function verified_plans_dir() {
 	return `${persist_dir()}/plans`;
@@ -6814,6 +6822,136 @@ function verified_plan_environment_ok(content) {
 	return { ok:true };
 }
 
+function verified_plan_evidence_number(value) {
+	return smart_num(value, null);
+}
+
+function verified_plan_median(values) {
+	if (!length(values)) return null;
+	let sorted=slice(values,0);
+	sort(sorted,function(a,b){return a-b;});
+	let middle=int(length(sorted)/2);
+	return length(sorted)%2 ? sorted[middle] : (sorted[middle-1]+sorted[middle])/2;
+}
+
+function verified_plan_evidence_group(anchor, expected_session_ids) {
+	/* The group is deliberately selected from consecutive attempts for the
+	 * exact same candidate.  Callers cannot omit an unfavorable prior run and
+	 * then ask the aggregator to cherry-pick the remaining sessions. */
+	let wanted=anchor?.candidateId ?? anchor?.authorizationTargetRef ?? null;
+	let selected=[];
+	if (type(expected_session_ids)=='array') {
+		if (length(expected_session_ids)!=VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+			return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'session-count'};
+		for (let sid in expected_session_ids) {
+			if (type(sid)!='string' || !match(sid,/^bench-[A-Za-z0-9_.-]{8,100}$/))
+				return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'session-id'};
+			let row=json_read(benchmark_path(sid),null);
+			if (!row) return {ok:false,error:'verified-plan-evidence-session-missing',sessionId:sid};
+			push(selected,row);
+		}
+	} else {
+		let matching=[];
+		for (let row in benchmark_list()) {
+			let identity=row.candidateId ?? row.authorizationTargetRef ?? null;
+			/* Select the latest consecutive attempts for this exact candidate.
+			 * Other candidates have separate evidence histories; unfavorable
+			 * runs of THIS candidate are never filtered out. */
+			if (row.measurementClass=='controlled_ab' && row.actionId==anchor?.actionId &&
+				row.evaluationPath==anchor?.evaluationPath && identity==wanted && row.goal==anchor?.goal)
+				push(matching,row);
+		}
+		sort(matching,function(a,b){
+			let ae=smart_num(benchmark_session_response(a).createdEpochMs,0);
+			let be=smart_num(benchmark_session_response(b).createdEpochMs,0);
+			if (ae!=be) return ae-be;
+			return smart_num(a.createdMonotonicMs,0)-smart_num(b.createdMonotonicMs,0);
+		});
+		if (length(matching)<VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+			return {ok:false,error:'verified-plan-insufficient-repeated-evidence',gates:{
+				requiredAttempts:VERIFIED_PLAN_EVIDENCE_ATTEMPTS,availableAttempts:length(matching),
+				warmupAttempts:VERIFIED_PLAN_EVIDENCE_WARMUP,evaluatedAttempts:VERIFIED_PLAN_EVIDENCE_EVALUATED}};
+		selected=slice(matching,length(matching)-VERIFIED_PLAN_EVIDENCE_ATTEMPTS);
+	}
+	if (length(selected)!=VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+		return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'selection-count'};
+	if (anchor?.sessionId) {
+		let anchor_included=false;
+		for (let row in selected) if (row.sessionId==anchor.sessionId) anchor_included=true;
+		if (!anchor_included) return {ok:false,error:'verified-plan-anchor-not-in-recent-evidence-group'};
+	}
+	let ids=[], attempts=[], rewards=[], throughput_deltas=[], p95_ratios=[], provider_signature=null;
+	for (let session in selected) {
+		let sid=session.sessionId;
+		if (index(ids,sid)>=0) return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'duplicate-session'};
+		push(ids,sid);
+		let identity=session.candidateId ?? session.authorizationTargetRef ?? null;
+		if (session.actionId!=anchor?.actionId || session.evaluationPath!=anchor?.evaluationPath ||
+			identity!=wanted || session.goal!=anchor?.goal || session.measurementClass!='controlled_ab' ||
+			session.capabilityHash!=anchor?.capabilityHash || session.topologyGeneration!=anchor?.topologyGeneration ||
+			session.routeIdentity!=anchor?.routeIdentity || session.integrationFingerprint!=anchor?.integrationFingerprint ||
+			stable_list_hash('workload',session.workloadClass ?? [])!=stable_list_hash('workload',anchor?.workloadClass ?? []) ||
+			!methodology_matches(anchor.companion?.methodology ?? anchor.companion,session.companion?.methodology ?? session.companion))
+			return {ok:false,error:'verified-plan-evidence-context-mismatch',sessionId:sid};
+		let reward=verified_plan_evidence_number(session.result?.reward);
+		let c0=verified_plan_evidence_number(session.result?.controlBitsPerSecond);
+		let c1=verified_plan_evidence_number(session.result?.candidateBitsPerSecond);
+		let l0=verified_plan_evidence_number(session.controlEvidence?.latencyP95Ms);
+		let l1=verified_plan_evidence_number(session.candidateEvidence?.latencyP95Ms);
+		let tx=json_read(tx_path(session.transactionId),null);
+		let provider=tx?.before?.benchmark;
+		let current_provider_signature=provider?sha256_json({kind:provider.kind,resource:provider.resource,path:provider.path??null,key:provider.key??null,service:provider.service??null,targetRef:provider.targetRef??null,before:provider.before,candidate:provider.candidate}):null;
+		if (!provider_signature) provider_signature=current_provider_signature;
+		if (!provider || current_provider_signature!=provider_signature)
+			return {ok:false,error:'verified-plan-evidence-provider-mismatch',sessionId:sid};
+		if (session.state!='completed' || session.result?.validated!==true || session.result?.health?.pass!==true ||
+			session.result?.rolledBack!==true || session.result?.oneVariable!==true || session.measurementClass!='controlled_ab' ||
+			reward==null || c0==null || c1==null || c0<=0 || c1<=0 || l0==null || l1==null || l0<=0 || l1>l0*1.10 ||
+			!tx || tx.state!='rolled_back' || tx.verification?.rollbackReadBack!='pass')
+			return {ok:false,error:'verified-plan-evidence-attempt-invalid',sessionId:sid,gates:{
+				completed:session.state=='completed',validated:session.result?.validated===true,
+				healthPass:session.result?.health?.pass===true,rolledBack:session.result?.rolledBack===true,
+				oneVariable:session.result?.oneVariable===true,p95LatencyWithinTenPercent:l0!=null&&l1!=null&&l0>=0&&l1<=l0*1.10,
+				rollbackReadBack:tx?.verification?.rollbackReadBack=='pass'}};
+		let throughput_delta=(c1-c0)/c0;
+		push(attempts,{sessionId:sid,transactionId:session.transactionId,reward:reward,
+			controlBitsPerSecond:c0,candidateBitsPerSecond:c1,throughputImprovement:throughput_delta,
+			controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,rollbackReadBack:'pass',
+			warmup:length(attempts)<VERIFIED_PLAN_EVIDENCE_WARMUP});
+	}
+	let evaluated=slice(attempts,VERIFIED_PLAN_EVIDENCE_WARMUP);
+	for (let row in evaluated) {
+		push(rewards,row.reward);push(throughput_deltas,row.throughputImprovement);push(p95_ratios,row.candidateLatencyP95Ms/row.controlLatencyP95Ms);
+	}
+	let mean=0;for (let value in rewards) mean+=value;mean/=length(rewards);
+	let median=verified_plan_median(rewards), throughput_median=verified_plan_median(throughput_deltas);
+	let variance=0;for (let value in rewards) variance+=(value-mean)**2;variance/=length(rewards);
+	let worst_p95=0;for (let value in p95_ratios) if (value>worst_p95) worst_p95=value;
+	let gates={
+		requiredAttempts:VERIFIED_PLAN_EVIDENCE_ATTEMPTS,evaluatedAttempts:length(evaluated),
+		minimumMeanReward:VERIFIED_PLAN_MIN_REWARD,meanReward:mean,medianReward:median,
+		maximumRewardVariance:mean>0?(mean*VERIFIED_PLAN_MAX_REWARD_CV)**2:null,rewardVariance:variance,
+		medianThroughputImproved:throughput_median!=null&&throughput_median>0,
+		noSevereThroughputRegression:true,p95LatencyWithinTenPercent:worst_p95<=1.10,
+		allRollbackReadBackPass:true};
+	for (let row in evaluated) {
+		if (row.throughputImprovement < -0.02) gates.noSevereThroughputRegression=false;
+	}
+	gates.eachEvaluatedRewardAtLeastMinimum=true;
+	for (let row in evaluated) if (row.reward<VERIFIED_PLAN_MIN_REWARD) gates.eachEvaluatedRewardAtLeastMinimum=false;
+	gates.rewardStable=mean>0&&variance<=(mean*VERIFIED_PLAN_MAX_REWARD_CV)**2;
+	gates.promotion=mean>=VERIFIED_PLAN_MIN_REWARD&&median>=VERIFIED_PLAN_MIN_REWARD&&
+		gates.rewardStable&&gates.medianThroughputImproved&&gates.noSevereThroughputRegression&&
+		gates.p95LatencyWithinTenPercent&&gates.eachEvaluatedRewardAtLeastMinimum;
+	let evidence={schemaVersion:1,selection:'recent-consecutive-same-candidate',sessionIds:ids,
+		warmupSessionIds:slice(ids,0,VERIFIED_PLAN_EVIDENCE_WARMUP),
+		evaluatedSessionIds:slice(ids,VERIFIED_PLAN_EVIDENCE_WARMUP),
+		attempts:attempts,rewardMean:mean,rewardMedian:median,rewardVariance:variance,
+		throughputMedianImprovement:throughput_median,worstP95Ratio:worst_p95,gates:gates};
+	return {ok:gates.promotion===true,error:gates.promotion?'verified-plan-evidence-group-qualified':'verified-plan-repeated-evidence-gates-failed',
+		evidence:evidence,gates:gates};
+}
+
 function verified_plan_create(msg) {
 	let sid=msg?.sessionId;
 	if (type(sid) != 'string' || !match(sid,/^bench-[A-Za-z0-9_.-]{8,100}$/)) return {ok:false,error:'invalid-benchmark-session-id'};
@@ -6831,10 +6969,11 @@ function verified_plan_create(msg) {
 		if (prior?.content?.evidence?.benchmarkSessionId == sid && index(['awaiting_approval','approved','applied','restored'],prior.status)>=0)
 			return {ok:true,idempotent:true,plan:prior};
 	}
-	let reward=smart_num(session.result.reward, null), c0=smart_evidence_num(session.result.controlBitsPerSecond, null), c1=smart_evidence_num(session.result.candidateBitsPerSecond, null);
+	let repeated=verified_plan_evidence_group(session);
+	if (!repeated.ok)
+		return {ok:false,error:repeated.error,gates:repeated.gates ?? null,evidence:repeated.evidence ?? null};
+	let reward=repeated.evidence.rewardMean, c0=smart_evidence_num(session.result.controlBitsPerSecond, null), c1=smart_evidence_num(session.result.candidateBitsPerSecond, null);
 	let l0=smart_evidence_num(session.controlEvidence?.latencyP95Ms, -1), l1=smart_evidence_num(session.candidateEvidence?.latencyP95Ms, -1);
-	if (reward == null || c0 == null || c1 == null || reward < 0.03 || c1 <= c0 || l0 < 0 || l1 > l0 * 1.10)
-		return {ok:false,error:'benchmark-evidence-does-not-meet-promotion-gates',gates:{minimumReward:0.03,throughputImproved:c1>c0,p95LatencyWithinTenPercent:l0>=0&&l1<=l0*1.10}};
 	let tx=json_read(tx_path(session.transactionId),null), provider=tx?.before?.benchmark;
 	if (!tx || tx.state != 'rolled_back' || tx.verification?.rollbackReadBack != 'pass' ||
 		(provider?.before == null && provider?.kind != 'uci-firewall') || provider?.candidate == null)
@@ -6848,7 +6987,7 @@ function verified_plan_create(msg) {
 		schemaVersion:1,actionId:session.actionId,targetRef:provider.targetRef?.stableId ?? provider.resource,
 		provider:{kind:provider.kind,resource:provider.resource,path:provider.path ?? null,key:provider.key ?? null,service:provider.service ?? null,targetRef:provider.targetRef ?? null,rows:provider.rows ?? null,before:provider.before,candidate:provider.candidate},
 		evaluationPath:session.evaluationPath,context:{capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,integrationFingerprint:session.integrationFingerprint,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)},
-		evidence:{benchmarkSessionId:sid,transactionId:session.transactionId,measurementClass:session.measurementClass,reward:reward,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,healthPass:true,rollbackReadBack:'pass'},
+		evidence:{benchmarkSessionId:sid,transactionId:session.transactionId,measurementClass:session.measurementClass,reward:reward,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,healthPass:true,rollbackReadBack:'pass',repeated:repeated.evidence},
 		authorization:{grantId:session.authorization?.grantId ?? null,revision:session.authorization?.revision ?? 0},
 		generatedBootId:boot_id(),generatedMonotonicMs:now,expiresMonotonicMs:now+1800000,runtimeLeaseSeconds:1800,risk:'caution',rollback:'restore exact captured provider value if current value remains PM-owned',
 		impact:{actionId:session.actionId,target:provider.targetRef?.stableId ?? provider.resource,pathId:session.evaluationPath}
@@ -7000,8 +7139,11 @@ function verified_plan_apply(msg) {
 	let guard=system_guard();
 	if (!guard.pass) return {ok:false,error:'health-guard-blocked',guard:guard};
 	let session=json_read(benchmark_path(row.content.evidence.benchmarkSessionId),null);
-	if (!session||session.state!='completed'||session.result?.validated!==true||session.result?.reward<0.03)
+	if (!session||session.state!='completed'||session.result?.validated!==true||session.result?.reward==null)
 		return {ok:false,error:'verified-plan-evidence-no-longer-valid'};
+	let repeated=verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds);
+	if (!repeated.ok || sha256_json(repeated.evidence)!=sha256_json(row.content.evidence.repeated))
+		return {ok:false,error:'verified-plan-repeated-evidence-changed',detail:repeated.error??'digest-mismatch',gates:repeated.gates??null};
 	let action=benchmark_action_contract(row.content.actionId,row.content.evaluationPath,live);
 	action.risk='caution';action.requiresBenchmark=false;action.commitPolicy='verified_policy_lease';action.requiresCommitConfirm=false;
 	let tx=tx_new(action,'verified-plan',null);tx.result={verifiedPlanId:row.planId,contentDigest:row.contentDigest};
@@ -7109,7 +7251,7 @@ function autonomy_task_read() {
 	let row=json_read(autonomy_task_path(),null);
 	if (type(row) != 'object' || row.schemaVersion != AUTONOMY_TASK_SCHEMA_VERSION ||
 		type(row.revision) != 'int' || type(row.taskId) != 'string' ||
-		index([ 'queued', 'analyzing', 'waiting_permission', 'waiting_endpoint', 'blocked', 'stopping', 'paused', 'cancelled', 'completed', 'no_op', 'plan_ready', 'intervention_required' ], row.status) < 0 ||
+		index([ 'queued', 'analyzing', 'waiting_permission', 'waiting_endpoint', 'waiting_budget', 'waiting_low_traffic', 'waiting_telemetry', 'blocked', 'stopping', 'paused', 'cancelled', 'completed', 'no_op', 'plan_ready', 'intervention_required' ], row.status) < 0 ||
 		type(row.topologySignature) != 'string' || type(row.authorizationRevision) != 'int' ||
 		type(row.createdBootId) != 'string' || type(row.createdMonotonicMs) != 'int' ||
 		type(row.updatedMonotonicMs) != 'int' || type(row.blockers) != 'array')
@@ -7231,7 +7373,19 @@ function autonomy_reconcile_benchmark_task(session_id) {
 		task.stage='evaluate_evidence'; task.benchmarkTransactionId=session.transactionId ?? null;
 		if (session.result?.validated === true) {
 			let created=verified_plan_create({sessionId:session.sessionId});
-			if (!created.ok) {
+			if (!created.ok && created.error=='verified-plan-insufficient-repeated-evidence') {
+				/* Collection is intentionally multi-run.  Retire this session
+				 * from the task link and allow the next scheduled, budgeted
+				 * experiment for the same candidate; this is not a negative
+				 * promotion verdict and must not fabricate a plan. */
+				autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
+				task.benchmarkTransactionId=null; task.stage='plan_exploration';
+				task.status='waiting_endpoint';
+				task.summary='Repeated evidence collection continues: one valid A/B is recorded, and more consecutive same-candidate runs are required before a plan can be reviewed.';
+				task.blockers=[{code:'verified_plan_more_evidence_required',
+					reason:created.error,attempts:created.gates?.availableAttempts??1,
+					maxPerDay:created.gates?.requiredAttempts??VERIFIED_PLAN_EVIDENCE_ATTEMPTS}];
+			} else if (!created.ok) {
 				task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
 				task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
 			} else if (created.plan?.status == 'restored') {
@@ -7307,10 +7461,84 @@ function autonomy_evaluation_path(candidate, wanted) {
 	return null;
 }
 
+function autonomy_budget_wait_state(budget) {
+	if (budget?.reason=='autonomy-experiment-daily-budget-exhausted' ||
+		budget?.reason=='autonomy-experiment-failure-cooldown') return 'waiting_budget';
+	if (budget?.reason=='autonomy-experiment-outside-maintenance-window' ||
+		budget?.reason=='autonomy-experiment-path-busy') return 'waiting_low_traffic';
+	return 'waiting_telemetry';
+}
+
+function autonomy_experiment_budget_status(path_id, current_snapshot) {
+	let now=epoch_ms(), day=int(now/86400000), max_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_day',12));
+	let attempts=0, consecutive_failures=0, latest_terminal_epoch=0;
+	let sessions=filter(benchmark_list(),function(row){return row.executionSource=='autonomy';});
+	/* benchmark_list() is ordered by opaque session ID, not wall time.  A
+	 * success must break the failure streak only when it is actually newer. */
+	sort(sessions,function(a,b){
+		let ae=smart_num(a.createdEpochMs,0),be=smart_num(b.createdEpochMs,0);
+		if (ae!=be) return be-ae;
+		return smart_num(b.createdMonotonicMs,0)-smart_num(a.createdMonotonicMs,0);
+	});
+	for (let row in sessions) {
+		let response=benchmark_session_response(row);
+		let created=smart_num(response.createdEpochMs,0);
+		if (created>0 && int(created/86400000)==day) attempts++;
+		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
+		let terminal=smart_num(row.updatedEpochMs,created);
+		if (terminal>latest_terminal_epoch) latest_terminal_epoch=terminal;
+	}
+	for (let row in sessions) {
+		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
+		if (row.state=='completed' && row.result?.validated===true && row.result?.reward>=VERIFIED_PLAN_MIN_REWARD) break;
+		consecutive_failures++;
+	}
+	let failure_cooldown=consecutive_failures>=3 ? min(21600,max(900,int_cfg('main.action_cooldown_base_seconds',600))*2**min(4,consecutive_failures-2)) : 0;
+	let cooldown_until=latest_terminal_epoch+failure_cooldown*1000;
+	if (attempts>=max_per_day)
+		return {ok:false,reason:'autonomy-experiment-daily-budget-exhausted',attempts:attempts,maxPerDay:max_per_day,day:day};
+	if (failure_cooldown>0 && latest_terminal_epoch<=0)
+		return {ok:false,reason:'autonomy-experiment-cooldown-time-unavailable',attempts:attempts,consecutiveFailures:consecutive_failures};
+	if (cooldown_until>now)
+		return {ok:false,reason:'autonomy-experiment-failure-cooldown',attempts:attempts,consecutiveFailures:consecutive_failures,retryAfterSeconds:int((cooldown_until-now+999)/1000)};
+	if (!in_maintenance_window())
+		return {ok:false,reason:'autonomy-experiment-outside-maintenance-window',maintenanceWindow:[cfg('main.maintenance_start','03:00'),cfg('main.maintenance_end','05:00')]};
+	let current=current_snapshot ?? telemetry_snapshot(), target=null;
+	if (path_id=='path:local-endpoint') {
+		/* Local experiments are not WAN topology paths.  Use the aggregate
+		 * netdev interval and fail closed until a real previous counter
+		 * baseline exists rather than looking for a nonexistent path ID. */
+		target={available:smart_num(current?.intervalSeconds,0)>0,source:'aggregate-netdev-interval',
+			intervalSeconds:current?.intervalSeconds??null,trafficUtilization:current?.trafficUtilization,
+			ppsPressure:current?.ppsPressure,dropErrorPressure:current?.dropErrorPressure};
+	} else {
+		for (let path in current?.pathFeatures ?? {}) if (path==path_id) target=current.pathFeatures[path];
+	}
+	if (!target || target.available!==true)
+		return {ok:false,reason:'autonomy-experiment-traffic-unavailable',pathId:path_id};
+	let utilization=smart_num(target.trafficUtilization,null), pps=smart_num(target.ppsPressure,null), drops=smart_num(target.dropErrorPressure,null);
+	let max_util=smart_float_cfg('benchmark.autonomy_max_traffic_utilization',0.20);
+	if (utilization==null || pps==null || drops==null)
+		return {ok:false,reason:'autonomy-experiment-traffic-measurement-unavailable',pathId:path_id};
+	if (utilization>max_util || pps>0.5 || drops>0.1)
+		return {ok:false,reason:'autonomy-experiment-path-busy',pathId:path_id,trafficUtilization:utilization,ppsPressure:pps,dropErrorPressure:drops,maxTrafficUtilization:max_util};
+	return {ok:true,attempts:attempts,maxPerDay:max_per_day,consecutiveFailures:consecutive_failures,traffic:target};
+}
+
 function autonomy_start_benchmark(task, candidate, decision_id) {
 	if (!candidate || task.benchmarkSessionId) return task;
 	let action=candidate.id, semantics=benchmark_semantics(action), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
 	let path_id=autonomy_evaluation_path(candidate, wanted);
+	if (path_id) {
+		let budget=autonomy_experiment_budget_status(path_id);
+		if (!budget.ok) {
+			task.status=autonomy_budget_wait_state(budget); task.stage='plan_exploration';
+			task.blockers=[{code:budget.reason,pathId:path_id,reason:budget.reason,
+				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null}];
+			task.summary='Autonomous experiments are deferred by the configured budget, maintenance window, failure cooldown or live traffic gate. No experiment was started.';
+			return task;
+		}
+	}
 	if (!path_id) {
 		task.status='waiting_endpoint'; task.stage='plan_exploration'; task.blockers=[{code:'compatible_benchmark_path_unavailable',actionId:action}];
 		task.summary='No compatible evaluation path is available for this benchmark candidate.'; return task;
@@ -7502,38 +7730,64 @@ function autonomy_inspect(reason, force) {
 					? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
 					: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
 		} else {
+		/* Budgets and live-traffic gates are side-effect-free, but they must be
+		 * checked BEFORE Rill Observe: a deferred experiment must not consume
+		 * an advisory/decision or create pending ledger state. */
+		let budget_snapshot=telemetry_snapshot(), budget_ready=[], budget_blockers=[];
+		for (let entry in endpoint_candidates) {
+			let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot);
+			if (budget.ok) { push(budget_ready,entry); continue; }
+			push(budget_blockers,{code:budget.reason,pathId:entry.pathId,reason:budget.reason,
+				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null});
+		}
+		let budget_deferred=length(budget_ready)==0;
+		if (budget_deferred) {
+			for (let item in budget_blockers) push(blockers,item);
+			let first_budget=budget_blockers[0];
+			if (first_budget) status=autonomy_budget_wait_state(first_budget);
+			stage='plan_exploration';
+			summary='An autonomous experiment is deferred by its daily budget, failure cooldown, maintenance window or measured traffic. No experiment was started.';
+			let retry=0;
+			for (let item in blockers) if (item.retryAfterSeconds) retry=max(retry,int(item.retryAfterSeconds)*1000);
+			if (retry) deferred_retry_ms=min(21600000,max(30000,retry));
+		} else {
+			/* A busy forwarding path must not block an eligible local path. */
+			endpoint_candidates=budget_ready;
+		}
 		/* Do not launch the first provider that happens to be enumerated. Ask
 		 * the Runtime for an advisory over the complete Assisted set and map its
 		 * exact candidate identity back to the currently compatible provider.
 		 * Cold/unavailable Runtime, NO_OP, throttling, and an incompatible pick
 		 * all remain wait states with no benchmark session or lock. */
-		let observed=rill_observe('assisted'), decision=observed?.recommendation?.actionId;
-		if (!observed?.ok) {
-			push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
-			summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
-			/* A throttled/outage Observe is transient.  Without a bounded retry
-			 * the unchanged task was not re-probed until the 30-minute periodic
-			 * tick, so the UI stayed "waiting endpoint" long after the Runtime
-			 * recovered.  Schedule an independent deferred re-check. */
-			deferred_retry_ms=observed?.state=='throttled'
-				? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
-		} else if (decision == 'pm.noop') {
-			status='no_op'; stage='analyze'; blockers=[];
-			summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
-		} else {
-			for (let entry in endpoint_candidates) {
-				let candidate=entry.candidate,candidate_path=entry.pathId;
-				let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
-				if (!plan?.ok) continue;
-				let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
-				let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
-				if (identity == decision && binding?.actionId == identity && binding?.executionAuthority == 'benchmark') {
-					launch_candidate=candidate; launch_decision_id=observed.decisionId; break;
+		let observed=budget_deferred?null:rill_observe('assisted'), decision=observed?.recommendation?.actionId;
+		if (!budget_deferred) {
+			if (!observed?.ok) {
+				push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
+				summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
+				/* A throttled/outage Observe is transient.  Without a bounded retry
+				 * the unchanged task was not re-probed until the 30-minute periodic
+				 * tick, so the UI stayed "waiting endpoint" long after the Runtime
+				 * recovered.  Schedule an independent deferred re-check. */
+				deferred_retry_ms=observed?.state=='throttled'
+					? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
+			} else if (decision == 'pm.noop') {
+				status='no_op'; stage='analyze'; blockers=[];
+				summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
+			} else {
+				for (let entry in endpoint_candidates) {
+					let candidate=entry.candidate,candidate_path=entry.pathId;
+					let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
+					if (!plan?.ok) continue;
+					let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
+					let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
+					if (identity == decision && binding?.actionId == identity && binding?.executionAuthority == 'benchmark') {
+						launch_candidate=candidate; launch_decision_id=observed.decisionId; break;
+					}
 				}
-			}
-			if (!launch_candidate) {
-				push(blockers,{code:'rill_recommendation_not_compatible',actionId:decision});
-				summary='The Runtime recommendation does not match a currently compatible autonomous benchmark candidate.';
+				if (!launch_candidate) {
+					push(blockers,{code:'rill_recommendation_not_compatible',actionId:decision});
+					summary='The Runtime recommendation does not match a currently compatible autonomous benchmark candidate.';
+				}
 			}
 		}
 		}
