@@ -572,6 +572,12 @@ jobs:
           path: evidence
           pattern: openwrt-*-packages-and-evidence
           merge-multiple: false
+      - name: Download exact PM package bytes for independent aggregation
+        uses: actions/download-artifact@v8
+        with:
+          path: evidence
+          pattern: openwrt-*-pm-packages
+          merge-multiple: false
       - name: Aggregate final build evidence (same-commit SDK/APK chain)
         shell: bash
         run: |
