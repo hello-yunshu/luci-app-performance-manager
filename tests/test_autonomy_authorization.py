@@ -107,6 +107,8 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("dependency-install-authorization-required", prepare)
         self.assertIn("request_id_valid(request_id)", prepare)
         self.assertIn("prior.status=='running'", prepare)
+        self.assertIn("prior.status!='deferred'", prepare)
+        self.assertIn("fs.unlink(dependency_operation_path(request_id))", prepare)
         self.assertIn("idempotent:true", prepare)
         self.assertIn("'--no-interactive'", prepare)
         self.assertNotIn("--allow-untrusted", prepare)

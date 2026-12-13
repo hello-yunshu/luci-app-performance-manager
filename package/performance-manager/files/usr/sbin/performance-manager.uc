@@ -6633,7 +6633,12 @@ function dependency_prepare(msg) {
 	let prior=json_read(dependency_operation_path(request_id),null);
 	if (prior) {
 		if (prior.status=='running') return {ok:true,accepted:true,idempotent:true,operation:prior};
-		return {ok:prior.ok===true,idempotent:true,operation:prior,error:prior.error??null};
+		/* Deferred means no package command was ever started. Reusing the same
+		 * autonomy request ID after a competing A/B finishes must be able to
+		 * retry safely. Terminal install outcomes remain idempotent records. */
+		if (prior.status!='deferred')
+			return {ok:prior.ok===true,idempotent:true,operation:prior,error:prior.error??null};
+		fs.unlink(dependency_operation_path(request_id));
 	}
 	let requested=msg?.packages ?? [];
 	if (type(requested)!='array' || length(requested)>8)

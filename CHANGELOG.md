@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r74
+
+- Allow a deferred dependency-preparation request to be retried after a competing experiment releases the global lock; deferred records mean no package command ran, while terminal install outcomes remain idempotent.
+
 ## 1.1.2-r73
 
 - Add a separately authorized, allowlisted diagnostic-dependency preparation path with normal signed package-manager resolution, bounded detached execution, persisted idempotency, lock exclusion from A/B transactions and package/command read-back. PM/Rill upgrades and kernel/conflicting packages remain outside this path.
