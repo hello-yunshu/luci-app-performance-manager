@@ -52,6 +52,15 @@
 	margin: 0;
 }
 .pm-grid > .alert-message { grid-column: 1 / -1; }
+/* LuCI's global heading rule sets a dark text variable on h3 inside alerts,
+ * while bootstrap success alerts use white body text.  Keep the theme-owned
+ * background and alert color, but let PM headings/body inherit that contrast. */
+#maincontent .alert-message.pm-status-banner h3,
+#maincontent .alert-message.pm-status-banner p,
+#maincontent .alert-message.pm-status-banner strong,
+#maincontent .alert-message.pm-note h3,
+#maincontent .alert-message.pm-note p,
+#maincontent .alert-message.pm-note strong { color: inherit; }
 .pm-overview-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pm-rill-ranking-actions { margin-bottom: .75em; }
 /* The package card states the facts first (native cbi-value rows) and then

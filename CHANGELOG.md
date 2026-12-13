@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r72
+
+- Keep alert heading and body text on the active theme's alert color, fixing dark headings on green Bootstrap success surfaces without replacing theme backgrounds.
+
+## 1.1.2-r31
+
+- Apply the same theme-native contrast inheritance to PM status banners and inline notes.
+
 ## 1.1.2-r71
 
 - Explain when multiple active LAN/WAN pairings prevent autonomous forwarding and point users to the obsolete pairings that must be revoked; keep the one-pair lease and signature binding unchanged.

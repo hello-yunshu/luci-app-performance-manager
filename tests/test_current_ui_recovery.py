@@ -24,6 +24,16 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("p.catch(function(err)", overview)
         self.assertIn("_loadError", overview)
 
+    def test_alert_headings_inherit_theme_contrast(self):
+        ui_js = (UI / "performance-manager/ui.js").read_text()
+        overview = (UI / "view/performance-manager/overview.js").read_text()
+        css = (UI / "performance-manager/ui.css").read_text()
+        self.assertIn("'alert-message pm-note ' + tone", ui_js)
+        self.assertIn("alert-message pm-status-banner", overview)
+        self.assertIn(".alert-message.pm-status-banner h3", css)
+        self.assertIn(".alert-message.pm-note strong", css)
+        self.assertIn("color: inherit", css)
+
     def test_dependency_action_opens_actual_package_manager_route(self):
         overview = (UI / "view/performance-manager/overview.js").read_text()
         self.assertIn("'/cgi-bin/luci/admin/system/package-manager'", overview)

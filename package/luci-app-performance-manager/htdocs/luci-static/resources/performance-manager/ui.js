@@ -166,7 +166,7 @@ function toolbar(items) {
 
 function note(text, kind) {
 	const tone = ({ success: 'success', warning: 'warning', danger: 'danger', info: 'info' })[kind || 'info'] || 'info';
-	return E('div', { 'class': 'alert-message ' + tone, 'role': 'status' }, [ text ]);
+	return E('div', { 'class': 'alert-message pm-note ' + tone, 'role': 'status' }, [ text ]);
 }
 
 function field(label, control, help) {

@@ -54,7 +54,7 @@ return view.extend({
 				pu.note(_('Recent transactions are unavailable. Retry to load them.'), 'warning'), reloadButton()
 			])));
 		const statusBanner = E('div', {
-			'class': 'cbi-section alert-message ' + (s.running ? 'success' : 'warning'),
+			'class': 'cbi-section alert-message pm-status-banner ' + (s.running ? 'success' : 'warning'),
 			'role': 'status'
 		}, [
 			E('h3', {}, s.running ? _('Performance Manager is running') : _('Performance Manager is stopped')),
