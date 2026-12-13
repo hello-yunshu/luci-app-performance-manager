@@ -20,6 +20,11 @@ class ResourceSoakContractTests(unittest.TestCase):
         ).hexdigest()
         self.evidence["subchecks"] = evaluate_raw_facts(self.evidence, "resource-soak")
 
+    def test_diagnostics_calls_allow_slow_tcg_targets(self):
+        script = (ROOT / "scripts/openwrt-resource-soak.sh").read_text()
+        self.assertEqual(script.count("ubus -t 180 call performance-manager diagnostics"), 2)
+        self.assertNotIn("ubus call performance-manager diagnostics", script)
+
     def test_complete_positive_fixture_passes_end_to_end(self):
         self.assertEqual(validate_evidence(self.evidence, "resource-soak", self.commit), [])
         self.assertEqual(set(self.evidence["subchecks"]), set(GATE_CHECKS["resource-soak"]))

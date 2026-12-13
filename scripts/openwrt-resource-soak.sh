@@ -63,7 +63,7 @@ EOF_JSON
   exit 1
 }
 
-D0=$(ubus call performance-manager diagnostics '{}' 2>/dev/null || true)
+D0=$(ubus -t 180 call performance-manager diagnostics '{}' 2>/dev/null || true)
 [ -n "$D0" ] || blocked core-diagnostics-unavailable
 core_pid=$(jget "$D0" '@.resources.corePid')
 is_uint "$core_pid" || blocked core-pid-unavailable
@@ -133,7 +133,7 @@ while :; do
 done
 
 end_epoch=$(date +%s); elapsed=$((end_epoch-start_epoch))
-D1=$(ubus call performance-manager diagnostics '{}' 2>/dev/null || true)
+D1=$(ubus -t 180 call performance-manager diagnostics '{}' 2>/dev/null || true)
 [ -n "$D1" ] || blocked final-core-diagnostics-unavailable
 core_w1=$(jget "$D1" '@.resources.corePersistentWritesSinceStart')
 obs1=$(jget "$D1" '@.resources.rillCounters.rillObserveAccepted')
