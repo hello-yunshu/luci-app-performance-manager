@@ -2372,7 +2372,11 @@ function benchmark_provider_restore_snapshot(plan) {
 		return { rc:0, out:'already-at-snapshot', alreadyAtSnapshot:true };
 	let r=benchmark_provider_apply(plan, restore_value);
 	let restored=r.rc == 0 && benchmark_provider_matches(plan, restore_value);
-	return { rc:restored ? 0 : (r.rc ?? 1), out:r.out ?? '', restored:restored,
+	/* A zero write status is not proof of restoration: some providers can
+	 * accept a write call without changing the live value.  Preserve a real
+	 * nonzero command error, but never let rc=0 plus a failed read-back
+	 * propagate as successful rollback. */
+	return { rc:restored ? 0 : (r.rc != null && r.rc != 0 ? r.rc : 1), out:r.out ?? '', restored:restored,
 		alreadyAtSnapshot:false };
 }
 

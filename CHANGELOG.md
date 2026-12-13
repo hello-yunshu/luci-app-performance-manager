@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r78
+
+- Treat a zero provider write status with failed rollback read-back as a failed restoration instead of allowing the transaction to be recorded as rolled back and verified.
+
 ## 1.1.2-r77
 
 - Recognize LuCI read-only view permission, disable PM mutation controls and settings while retaining explicit refresh actions, and apply the same state to dynamically replaced task/plan cards.

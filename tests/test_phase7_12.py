@@ -54,6 +54,8 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('benchmark_provider_matches(plan, restore_value)',restore)
         self.assertLess(restore.index('if (benchmark_provider_matches(plan, restore_value))'),
                         restore.index('benchmark_provider_apply(plan, restore_value)'))
+        self.assertIn('r.rc != null && r.rc != 0 ? r.rc : 1', restore)
+        self.assertIn('restored ? 0 :', restore)
         rollback=self.function('benchmark_restore_transaction')
         self.assertIn("live-state-drift-refuses-stale-rollback",rollback)
         self.assertIn('benchmark_provider_restore_snapshot(plan)',rollback)
