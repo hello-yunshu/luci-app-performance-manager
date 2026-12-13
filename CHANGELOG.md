@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r85
+
+- Make benchmark-list evidence-availability projection idempotent so the RPC response wrapper cannot clear `controlEvidenceAvailable`, `candidateEvidenceAvailable`, `beforeAvailable`, or `afterAvailable` after the shared list builder has removed the raw evidence.
+
+## 1.1.2-r42
+
+- Carry the idempotent benchmark-list projection regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r84
 
 - Apply evidence stripping inside the shared benchmark-list projection used by both `benchmark_status` and embedded diagnostics, so diagnostics no longer serializes full control/candidate telemetry after selecting the latest 50 sessions.

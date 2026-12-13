@@ -2952,10 +2952,13 @@ function benchmark_session_response(session) {
 function benchmark_session_list_response(session) {
 	let response = benchmark_session_response(session);
 	if (type(response) != 'object') return response;
-	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object';
-	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object';
-	response.beforeAvailable = type(session.before) == 'object';
-	response.afterAvailable = type(session.after) == 'object';
+	/* Idempotent projection: benchmark_status_list() strips evidence before
+	 * benchmark_response() sees it.  On that second pass the raw fields are
+	 * already absent, so preserve the flags computed by the first pass. */
+	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object' || session.controlEvidenceAvailable === true;
+	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object' || session.candidateEvidenceAvailable === true;
+	response.beforeAvailable = type(session.before) == 'object' || session.beforeAvailable === true;
+	response.afterAvailable = type(session.after) == 'object' || session.afterAvailable === true;
 	delete response.controlEvidence;
 	delete response.candidateEvidence;
 	delete response.before;

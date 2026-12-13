@@ -91,6 +91,8 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         for field in ('controlEvidence','candidateEvidence','before','after'):
             self.assertIn(f'delete response.{field};',projection)
             self.assertIn(f'{field}Available',projection)
+            self.assertIn(f"session.{field}Available === true",projection)
+        self.assertIn('Idempotent projection',projection)
         self.assertIn('benchmark_status_list(msg.limit)',rpc)
         self.assertIn('for (let s in selected) push(projected,benchmark_session_list_response(s));',list_body)
         self.assertIn('sessions:projected',list_body)
