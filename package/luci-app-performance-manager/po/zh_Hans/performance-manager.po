@@ -4394,3 +4394,15 @@ msgstr "该路径已达到独立的每日自主实验上限；其他路径仍可
 #: view/performance-manager/settings.js
 msgid "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
 msgstr "仅限制 Core 后台发起的整机每日实验。手动测试在各自明确授权下仍可使用。"
+
+#: view/performance-manager/overview.js
+msgid "More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr "当前有多个 LAN 客户端配对处于启用状态。请在下方撤销不再使用的配对，仅保留当前的一个 LAN 客户端和一个 WAN 服务器。"
+
+#: view/performance-manager/overview.js
+msgid "More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr "当前有多个 WAN 服务器配对处于启用状态。请在下方撤销不再使用的配对，仅保留当前的一个 LAN 客户端和一个 WAN 服务器。"
+
+#: view/performance-manager/overview.js
+msgid "Revoked and expired endpoint history (%s)"
+msgstr "已撤销和已过期的端点历史（%s）"

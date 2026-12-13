@@ -3857,3 +3857,15 @@ msgstr ""
 #: view/performance-manager/settings.js
 msgid "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
 msgstr ""
+
+#: view/performance-manager/overview.js
+msgid "More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr ""
+
+#: view/performance-manager/overview.js
+msgid "More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr ""
+
+#: view/performance-manager/overview.js
+msgid "Revoked and expired endpoint history (%s)"
+msgstr ""

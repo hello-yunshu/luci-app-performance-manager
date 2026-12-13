@@ -306,10 +306,17 @@ return view.extend({
 			'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
 			'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
 			'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
-			'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.')
+			'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.'),
+			'multiple-lan-client-pairs-require-revocation': _('More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.'),
+			'multiple-wan-server-pairs-require-revocation': _('More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.')
 		};
 		const taskReason = taskResult._loadError ? _('Task details are unavailable. Retry to read the current task.') : task && task.blockers && task.blockers.length
-			? task.blockers.map(function(blocker) { return taskBlockerLabels[blocker.code] || _('An additional task requirement is not met.'); }).join(' ')
+			? task.blockers.filter(function(blocker, index, rows) {
+				return rows.findIndex(function(other) { return other.code == blocker.code && other.reason == blocker.reason; }) == index;
+			}).map(function(blocker) {
+				const label = taskBlockerLabels[blocker.code] || _('An additional task requirement is not met.');
+				return blocker.pathId ? label + ' (' + labels.path(blocker.pathId) + ')' : label;
+			}).join(' ')
 			: task && task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.')
 			: (task && task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.'));
 		const taskCard = E('div', { 'class': 'cbi-section pm-autonomy-task', 'aria-live': 'polite' }, [
@@ -427,7 +434,10 @@ return view.extend({
 			pairBody.appendChild(pu.note(_('Endpoint pairing status is unavailable.'), 'warning'));
 		else if (!endpointPairs.length)
 			pairBody.appendChild(pu.note(_('No endpoints are paired.'), 'info'));
-		else endpointPairs.forEach(function(pair) {
+		else {
+			const activePairs = endpointPairs.filter(function(pair) { return [ 'active', 'awaiting_enrollment', 'awaiting_user_confirmation' ].indexOf(pair.status) >= 0; });
+			const inactivePairs = endpointPairs.filter(function(pair) { return activePairs.indexOf(pair) < 0; });
+			const appendPair = function(pair, container) {
 			const pairStatusLabel = {
 				awaiting_enrollment: _('Waiting for Companion proof'),
 				awaiting_user_confirmation: _('Needs your confirmation'),
@@ -459,8 +469,19 @@ return view.extend({
 				});
 				row.appendChild(revokePair);
 			}
-			pairBody.appendChild(row);
-		});
+			container.appendChild(row);
+			};
+			activePairs.forEach(function(pair) { appendPair(pair, pairBody); });
+			if (inactivePairs.length) {
+				const history = E('details', { 'class': 'pm-disclosure pm-overview-secondary' }, [
+					E('summary', {}, [ _('Revoked and expired endpoint history (%s)').format(inactivePairs.length) ])
+				]);
+				const historyBody = E('div', {});
+				inactivePairs.forEach(function(pair) { appendPair(pair, historyBody); });
+				history.appendChild(historyBody);
+				pairBody.appendChild(history);
+			}
+		}
 		overview.push(pairCard);
 
 		function statCard(label, value, note) {

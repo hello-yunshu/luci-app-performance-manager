@@ -12,7 +12,7 @@ HARNESS = (ROOT / "tools/docker-validate/harness/production_core_rill_test.uc.fr
 
 
 class PairedEndpointSourceGateTests(unittest.TestCase):
-    def test_forwarding_endpoint_capability_requires_exactly_one_active_pair_of_each_role(self):
+    def test_forwarding_endpoint_capability_binds_one_active_pair_of_each_role(self):
         start = CORE.index("function benchmark_endpoint_capability(")
         end = CORE.index("\nfunction benchmark_endpoint_pair_dir(", start)
         capability = CORE[start:end]
@@ -23,6 +23,8 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("row.status!='active'", capability)
         self.assertIn("active-lan-client-pair-required", capability)
         self.assertIn("active-wan-server-pair-required", capability)
+        self.assertIn("multiple-lan-client-pairs-require-revocation", capability)
+        self.assertIn("multiple-wan-server-pairs-require-revocation", capability)
 
     def test_autonomy_gates_endpoint_before_any_benchmark_start(self):
         start = CORE.index("function autonomy_start_benchmark(")

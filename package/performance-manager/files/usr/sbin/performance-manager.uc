@@ -4495,8 +4495,10 @@ function benchmark_endpoint_capability(semantics, path_id) {
 		if (length(lan)==1 && length(wan)==1 && file_executable('/usr/bin/openssl'))
 			return {ok:true,state:'available',kind:'paired-forwarding',semantics:semantics,pathId:path_id,
 				lanPairId:lan[0].pairId,wanPairId:wan[0].pairId,targetHost:wan[0].address,targetPort:wan[0].port};
-		return {ok:false,state:'waiting_endpoint',reason:length(lan)!=1?'active-lan-client-pair-required':
-			(length(wan)!=1?'active-wan-server-pair-required':'paired-endpoint-crypto-unavailable'),
+		return {ok:false,state:'waiting_endpoint',reason:length(lan)==0?'active-lan-client-pair-required':
+			(length(lan)>1?'multiple-lan-client-pairs-require-revocation':
+			(length(wan)==0?'active-wan-server-pair-required':
+			(length(wan)>1?'multiple-wan-server-pairs-require-revocation':'paired-endpoint-crypto-unavailable'))),
 			semantics:semantics,pathId:path_id,lanPairCount:length(lan),wanPairCount:length(wan)};
 	}
 	return { ok:false, state:'unavailable', reason:'trusted-benchmark-endpoint-not-installed-or-paired', semantics:semantics, pathId:path_id };

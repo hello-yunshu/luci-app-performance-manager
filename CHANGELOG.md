@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2-r71
+
+- Explain when multiple active LAN/WAN pairings prevent autonomous forwarding and point users to the obsolete pairings that must be revoked; keep the one-pair lease and signature binding unchanged.
+- Include the evaluated path in task blocker messages and deduplicate identical blocker reasons; fold revoked/expired endpoint history out of the primary Overview flow.
+
+## 1.1.2-r30
+
+- Improve Overview task blockers with path context and deduplication, make multiple-active-pair remediation actionable, and collapse revoked/expired endpoint history.
+
 ## 1.1.2-r70
 
 - Build the autonomous experiment-day and failure-cooldown journal summary once per inspection instead of once per candidate/path, eliminating repeated parsing of all full benchmark evidence blobs that blocked the Core event loop for tens of seconds during Overview retry/status reads; all budget, cooldown, maintenance and traffic gates remain unchanged.

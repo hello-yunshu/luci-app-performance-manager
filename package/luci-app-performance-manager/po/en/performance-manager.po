@@ -4389,3 +4389,15 @@ msgstr "This path reached its separate daily autonomous experiment limit; anothe
 #: view/performance-manager/settings.js
 msgid "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
 msgstr "Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
+
+#: view/performance-manager/overview.js
+msgid "More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr "More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+
+#: view/performance-manager/overview.js
+msgid "More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+msgstr "More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain."
+
+#: view/performance-manager/overview.js
+msgid "Revoked and expired endpoint history (%s)"
+msgstr "Revoked and expired endpoint history (%s)"
