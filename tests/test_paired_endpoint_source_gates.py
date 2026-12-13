@@ -57,6 +57,7 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("if (path_id != null && type(path_id)!='string')", body)
         self.assertIn("if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};", body)
         self.assertIn("measurement-path-semantics-mismatch", body)
+        self.assertIn("if (action != 'observe' &&", body)
         validation = body.index("if (!selected_path)")
         context = body.index("let ctx=benchmark_context", validation)
         controlled = body.index("if (measurement == 'controlled_ab')", context)

@@ -6104,8 +6104,12 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 	 * Resolve it through the authoritative topology before building context,
 	 * even for health_only/passive runs which do not enter the A/B gate. */
 	if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};
-	if ((semantics == 'local' && path_id != 'path:local-endpoint') ||
-		(semantics == 'forwarding' && path_id == 'path:local-endpoint'))
+	/* Observe is a non-mutating health/passive snapshot, not a candidate
+	 * experiment: the expert UI intentionally lets the operator inspect either
+	 * topology path.  Concrete actions must still match their own semantics. */
+	if (action != 'observe' &&
+		((semantics == 'local' && path_id != 'path:local-endpoint') ||
+		(semantics == 'forwarding' && path_id == 'path:local-endpoint')))
 		return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
 	let ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
 	if (measurement == 'controlled_ab') {

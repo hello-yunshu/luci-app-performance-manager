@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r82
+
+- Keep strict evaluation-path validation for every measurement class while allowing non-mutating `observe` health/passive runs to inspect either valid topology path; concrete benchmark actions remain bound to their local or forwarding semantics.
+
+## 1.1.2-r39
+
+- Carry the observe-path regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r81
 
 - Validate every benchmark evaluation path against the authoritative topology before context construction, including health-only and passive runs, so path-traversal or semantics-mismatched identifiers cannot be persisted as measurement attribution.
