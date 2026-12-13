@@ -4474,3 +4474,7 @@ msgstr "未报告"
 #: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
 msgid "unknown"
 msgstr "未知"
+
+#: htdocs/luci-static/resources/performance-manager/ui.js:165
+msgid "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
+msgstr "只读视图：可查看状态和历史。授权、设置、测试或恢复操作请联系管理员变更。"

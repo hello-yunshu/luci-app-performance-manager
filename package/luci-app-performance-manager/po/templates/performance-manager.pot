@@ -3977,3 +3977,7 @@ msgstr ""
 #: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
 msgid "unknown"
 msgstr ""
+
+#: htdocs/luci-static/resources/performance-manager/ui.js:165
+msgid "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
+msgstr ""

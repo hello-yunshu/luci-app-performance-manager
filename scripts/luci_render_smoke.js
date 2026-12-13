@@ -127,6 +127,9 @@ class FakeEl {
       else if (selector === 'input[name="pm-auth-active-network-tests"]:checked' &&
           node.tag === 'input' && attrs.name === 'pm-auth-active-network-tests' && node.checked)
         matches.push(node);
+      else if (selector === 'button, input, select, textarea' &&
+          ['button', 'input', 'select', 'textarea'].includes(node.tag))
+        matches.push(node);
       else if (selector === 'input[name="pm-autopilot-active-network-tests"]:checked' &&
           node.tag === 'input' && attrs.name === 'pm-autopilot-active-network-tests' && node.checked)
         matches.push(node);
@@ -283,12 +286,13 @@ const view = { extend: (o) => o };
  * literal is rejected as "factory yields invalid constructor". */
 const baseclass = { extend: (o) => o };
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
-const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui });
+const L = { hasViewPermission: () => true };
+const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui, L, MutationObserver: undefined });
 const pu = puModule;
 
 const uci = { load: () => Promise.resolve([]), apply: () => Promise.resolve(0) };
 
-const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, JSON, Object, Array, String, Number };
+const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, L, JSON, Object, Array, String, Number };
 baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
 
 /* ---------- mock backend payloads ---------- */
@@ -1245,6 +1249,28 @@ await expect('overview polling replaces stale permission task after authorizatio
     pm.autonomyTask = original;
     global.window = previousWindow;
     global.document = previousDocument;
+  }
+});
+
+await expect('read-only LuCI pages disable mutations but retain refresh controls', async () => {
+  const previousPermission = L.hasViewPermission;
+  try {
+    L.hasViewPermission = () => false;
+    const write = E('button', { type: 'button', 'data-pm-auth': 'approval' }, [_('Enable Smart Approval')]);
+    const refresh = E('button', { type: 'button', 'data-pm-readonly-allow': 'true' }, [_('Refresh history')]);
+    const input = E('input', { type: 'checkbox', name: 'pm-auth-active-network-tests' });
+    const root = pu.page(_('Overview'), null, [write, refresh, input]);
+    if (!write.disabled || write.attrs['aria-disabled'] !== 'true') throw new Error('write button was not disabled');
+    if (!input.disabled) throw new Error('input was not disabled');
+    if (refresh.disabled) throw new Error('explicit refresh action was disabled');
+    if (!visibleText(root).includes(_('Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions.')))
+      throw new Error('read-only explanation missing');
+    L.hasViewPermission = () => true;
+    const allowed = E('button', { type: 'button' }, [_('Enable Smart Approval')]);
+    pu.page(_('Overview'), null, [allowed]);
+    if (allowed.disabled) throw new Error('write control disabled in writable view');
+  } finally {
+    L.hasViewPermission = previousPermission;
   }
 });
 

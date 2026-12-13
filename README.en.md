@@ -27,7 +27,7 @@
 - **Phase-7 benchmark orchestration**: irqbalance, backlog/budget, buffers, busy poll, tx queue, coalescing, CC, qdisc, SFO/HFO/SFE and CPU governor; providers run only when an exact reversible contract exists
 - **Controlled A/B truthfulness**: persisted control evidence → one-variable transactional candidate → candidate evidence → verified rollback → result persistence → optional Rill outcome; missing/invalid evidence never becomes `validated=true`
 - **Rill Runtime v3 Smart Decision**: an external `rill-runtime` ranks a stable feature vector; Core owns the unified Conservative/Assisted selector, safe allowlist, `pm.noop`, confidence, drift and cooldown gates, and never delegates actuation authority
-- **Assisted Auto**: explicit opt-in only — maintenance window + low-traffic gate + safe allowlist
+- **Smart Autopilot**: no active grant by default; explicit Overview consent with exact action/target binding, maintenance window, low-traffic gate and safe allowlist. Legacy `assisted_auto` is migration input, not an authorization grant
 - **Multi-platform guidance**: generic x86, Hyper-V and KVM (including Proxmox VE guest guidance)
 - **Companion Agent**: an explicit LAN/WAN iperf3 endpoint tool with no router-mutation authority
 - **LuCI Supported-first UI** with Simplified Chinese translation
@@ -71,8 +71,8 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.6 APK; verify each target against CI and release assets |
 | Current source candidate | `1.1.2` |
-| Unified PM package version (current source build candidate) | `1.1.2-r76` |
-| Split LuCI package version (current source build candidate) | `1.1.2-r34` |
+| Unified PM package version (current source build candidate) | `1.1.2-r77` |
+| Split LuCI package version (current source build candidate) | `1.1.2-r35` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
@@ -211,7 +211,7 @@ The entry point reuses the existing source audit, OpenWrt ucode harness, artifac
 |---|---|---|---|
 | `enabled` | boolean | 1 | Enable Core |
 | `automation` | enum | smart_approval | automation level |
-| `assisted_auto` | boolean | 0 | explicit Assisted Auto opt-in (second confirmation) |
+| `assisted_auto` | boolean | 0 | legacy Assisted Auto migration preference; not a versioned grant and never starts autonomous changes by itself |
 | `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | maintenance window |
 | `goal` | enum | balanced | optimization goal |
 | `profile` | string | recommended | capability profile |

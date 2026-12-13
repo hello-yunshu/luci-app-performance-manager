@@ -77,7 +77,7 @@ return view.extend({
 		if (!actions.length)
 			measurement.value = 'health_only';
 		const start = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' }, [ _('Start test') ]);
-		const refresh = E('button', { 'class': 'btn cbi-button', type: 'button' }, [ _('Refresh test status') ]);
+		const refresh = E('button', { 'class': 'btn cbi-button', type: 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh test status') ]);
 		const output = E('div');
 		const sessions = (rec && rec._benchmarkSessions) || [];
 		const sessionIsActive = function(s) {

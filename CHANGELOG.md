@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2-r77
+
+- Recognize LuCI read-only view permission, disable PM mutation controls and settings while retaining explicit refresh actions, and apply the same state to dynamically replaced task/plan cards.
+- Clarify that legacy `assisted_auto` is migration preference rather than authorization in the Chinese and English README.
+
+## 1.1.2-r35
+
+- Add the shared read-only control state, refresh-action allowlist, settings readonly binding and `pm-readonly-v14` cache key.
+
 ## 1.1.2-r76
 
 - Keep Overview task polling in a stable host so an authoritative task revision arriving before the view is mounted replaces the stale permission card instead of leaving contradictory next steps visible.

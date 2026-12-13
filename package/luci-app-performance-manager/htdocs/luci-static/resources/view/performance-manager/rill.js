@@ -22,7 +22,7 @@ return view.extend({
 		if ((payload || []).some(function(d) { return d && d._loadError; }))
 			return pu.page(_('Rill decisions'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const r = (payload && payload[0]) || {}, rec = (payload && payload[1]) || null, s = (rec && rec.smartSelection) || {};
-		const refresh = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button' }, [ _('Refresh Rill decision') ]);
+		const refresh = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh Rill decision') ]);
 		refresh.addEventListener('click', function() {
 			const restore = pu.setBusy(refresh, _('Refreshing...'));
 			pm.rillRefresh().then(function(result) {

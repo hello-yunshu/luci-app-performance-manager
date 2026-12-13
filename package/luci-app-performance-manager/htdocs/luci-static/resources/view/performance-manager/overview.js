@@ -20,7 +20,7 @@ return view.extend({
 	},
 	render: function(data) {
 		const reloadButton = function() {
-			const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, [ _('Retry') ]);
+			const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Retry') ]);
 			retry.addEventListener('click', function() { window.location.reload(); });
 			return retry;
 		};

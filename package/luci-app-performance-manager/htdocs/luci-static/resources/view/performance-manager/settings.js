@@ -12,6 +12,7 @@ return view.extend({
 	},
 	render: function(data) {
 		let m = new form.Map('performance-manager', null, null);
+		m.readonly = typeof L !== 'undefined' && L.hasViewPermission && L.hasViewPermission() === false;
 		let s = m.section(form.NamedSection, 'main', 'core', _('Core'));
 		s.tab('basic', _('Basic settings'));
 		s.tab('advanced', _('Advanced settings'), _('Adjust measurement, learning and automation thresholds.'));

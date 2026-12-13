@@ -27,7 +27,7 @@
 - **Phase-7 Benchmark 编排**：irqbalance、backlog/budget、buffers、busy poll、tx queue、coalescing、CC、qdisc、SFO/HFO/SFE、CPU governor；只有存在精确可逆契约时才执行 provider
 - **受控 A/B 真值**：持久 control evidence → 单变量事务 candidate → candidate evidence → 验证后回滚 → 结果持久化 → 可选 Rill outcome；缺失 / 无效 evidence 永远不会变成 `validated=true`
 - **Rill Runtime v3 Smart Decision**：源码与 canonical package 由外部 Rill feed 拥有；统一 PM 包依赖共享的 `rill-runtime`，自身不含 Runtime 二进制，Core 统一执行 Conservative/Assisted selector，保留安全 allowlist、NO_OP、置信度、漂移和冷却门禁。
-- **Assisted Auto**：默认关闭，必须显式选择 + 维护窗口 + 低流量门禁 + 安全 allowlist
+- **智能托管**：默认无活动授权；必须在概览显式授予 Smart Autopilot，并通过目标/动作绑定、维护窗口、低流量门禁与安全 allowlist。旧 `assisted_auto` 仅作迁移偏好，不是授权
 - **多平台指导**：Generic x86、Hyper-V、KVM（含 Proxmox VE guest 建议）
 - **Companion Agent**：显式 LAN/WAN iperf3 端点工具，不拥有路由器修改权限
 - **LuCI Supported-first UI**：简体中文界面
@@ -72,8 +72,8 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r76` |
-| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r34` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r77` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r35` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |
@@ -213,7 +213,7 @@ make portable-macos
 |---|---|---|---|
 | `enabled` | boolean | 1 | 启用 Core |
 | `automation` | enum | smart_approval | 自动化级别 |
-| `assisted_auto` | boolean | 0 | 显式开启 Assisted Auto（二次确认） |
+| `assisted_auto` | boolean | 0 | 旧 Assisted Auto 迁移偏好；不能替代版本化授权，也不会单独启动自动变更 |
 | `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | 维护窗口 |
 | `goal` | enum | balanced | 优化目标 |
 | `profile` | string | recommended | 能力 profile |

@@ -122,7 +122,7 @@ return view.extend({
 			nodes.push(pu.card(labels.transaction(tx.transactionId), E('div', {}, body)));
 		});
 		if (!txs.length) nodes.push(pu.note(_('No transactions are currently recorded.'), 'success'));
-		const refresh = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, [ _('Refresh history') ]);
+		const refresh = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh history') ]);
 		refresh.addEventListener('click', function() { refreshState(refresh); });
 		pageNode = pu.page(_('History and rollback'), _('Review pending confirmations, rollbacks and runtime events.'), [
 			E('div', { 'class': 'pm-history-toolbar' }, [ refresh ]),

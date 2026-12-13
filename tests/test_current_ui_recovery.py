@@ -65,7 +65,22 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("_('Plan status updated: %s')", shared)
         self.assertIn("heading.tabIndex = -1", shared)
         self.assertIn("heading.focus({ preventScroll: true })", shared)
-        self.assertIn("?ui=pm-task-live-v13", shared)
+
+    def test_read_only_luci_view_disables_mutations_and_keeps_refresh_controls(self):
+        shared = (UI / "performance-manager/ui.js").read_text()
+        self.assertIn("?ui=pm-readonly-v14", shared)
+        settings = (UI / "view/performance-manager/settings.js").read_text()
+        self.assertIn("L.hasViewPermission() === false", shared)
+        self.assertIn("root.querySelectorAll('button, input, select, textarea')", shared)
+        self.assertIn("control.disabled = true", shared)
+        self.assertIn("data-pm-readonly-allow", shared)
+        self.assertIn("new MutationObserver", shared)
+        self.assertIn("observer.observe(root, { childList: true, subtree: true })", shared)
+        self.assertIn("m.readonly =", settings)
+        self.assertIn("L.hasViewPermission() === false", settings)
+        for view in ("overview.js", "history.js", "rill.js", "benchmark.js"):
+            text = (UI / "view/performance-manager" / view).read_text()
+            self.assertIn("data-pm-readonly-allow", text)
 
     def test_failed_restore_request_cannot_replay_as_success(self):
         start = CORE.index("function verified_plan_restore(")

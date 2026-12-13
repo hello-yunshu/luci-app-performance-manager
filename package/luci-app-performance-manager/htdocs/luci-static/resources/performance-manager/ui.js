@@ -17,7 +17,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-task-live-v13';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-readonly-v14';
 		document.head.appendChild(link);
 	}
 
@@ -122,17 +122,56 @@ function badge(text, kind) {
 	}, [ text ]);
 }
 
+function readOnlyView() {
+	return typeof L !== 'undefined' && typeof L.hasViewPermission === 'function' && L.hasViewPermission() === false;
+}
+
+function applyReadOnly(root) {
+	if (!readOnlyView() || !root || !root.querySelectorAll) return;
+	root.querySelectorAll('button, input, select, textarea').forEach(function(control) {
+		if (control.hasAttribute('data-pm-readonly-allow')) return;
+		control.disabled = true;
+		control.setAttribute('aria-disabled', 'true');
+	});
+}
+
+function observeReadOnly(root) {
+	if (!readOnlyView()) return;
+	applyReadOnly(root);
+	if (typeof MutationObserver === 'undefined') return;
+	const observer = new MutationObserver(function(records) {
+		for (const record of records) {
+			for (const node of record.addedNodes) {
+				if (node.nodeType !== 1) continue;
+				if (node.matches && node.matches('button, input, select, textarea') &&
+					!node.hasAttribute('data-pm-readonly-allow')) {
+					node.disabled = true;
+					node.setAttribute('aria-disabled', 'true');
+				}
+				applyReadOnly(node);
+			}
+		}
+	});
+	observer.observe(root, { childList: true, subtree: true });
+}
+
 function page(title, description, content) {
 	ensureStyles();
 	const body = (Array.isArray(content) ? content : [ content ]).filter(function(node) { return node != null; });
 	const header = [ E('h2', { 'name': 'content' }, [ title ]) ];
 	if (description)
 		header.push(E('p', { 'class': 'cbi-map-descr' }, [ description ]));
-	return E('div', { 'class': 'cbi-map pm-page', 'data-pm-view': '1' }, [
+	const nodes = [];
+	if (readOnlyView())
+		nodes.push(note(_('Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions.'), 'info'));
+	const root = E('div', { 'class': 'cbi-map pm-page', 'data-pm-view': '1' }, [
 		...header,
+		...nodes,
 		...body,
 		renderFooter(FOOTER_OPTIONS)
 	]);
+	observeReadOnly(root);
+	return root;
 }
 
 function card(title, body) {

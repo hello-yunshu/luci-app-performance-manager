@@ -88,7 +88,7 @@ return baseclass.extend({
 				button.addEventListener('click', function() { run(action, packageName, button); });
 				actions.push(pu.field(label, button, help));
 			}
-			const statusButton = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, [ _('Refresh component status') ]);
+			const statusButton = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh component status') ]);
 			statusButton.addEventListener('click', function() { refresh(); });
 			actions.push(E('div', {}, [ statusButton ]));
 			const refreshButton = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'disabled': busy || !supported }, [ _('Check for updates') ]);
@@ -99,7 +99,7 @@ return baseclass.extend({
 			const previewConflict = legacyPreview;
 			if (!available) {
 				warning = pu.note(_('Component manager status is unavailable. Retry the status check before changing packages.'), 'warning');
-				const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, [ _('Retry status') ]);
+				const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Retry status') ]);
 				retry.addEventListener('click', function() { refresh(); });
 				actions.push(E('div', {}, [ retry ]));
 			} else if (manager.supported === false) {
