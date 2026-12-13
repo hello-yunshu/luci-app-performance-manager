@@ -10,6 +10,15 @@ CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.u
 
 
 class PairedEndpointAclUiTests(unittest.TestCase):
+    def test_readonly_luci_bootstrap_has_only_nonmutating_feature_probes(self):
+        acl = ACL["luci-app-performance-manager"]
+        self.assertIn("getFeatures", acl["read"]["ubus"]["luci"])
+        self.assertEqual(acl["read"]["ubus"]["session"], ["access"])
+        self.assertNotIn("login", acl["read"]["ubus"]["session"])
+        self.assertNotIn("network", acl["read"]["uci"])
+        self.assertNotIn("network", acl["read"]["ubus"])
+        self.assertNotIn("session", acl["write"]["ubus"])
+
     def test_pair_management_is_available_to_ui_but_worker_claims_are_not(self):
         acl = ACL["luci-app-performance-manager"]
         readable = acl["read"]["ubus"]["performance-manager"]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r79
+
+- Grant authenticated read-only LuCI sessions the non-mutating `luci/getFeatures` and `session/access` probes so a limited PM role does not trigger a false “session expired” modal; no network UCI or PM write permission is added.
+
+## 1.1.2-r36
+
+- Include the minimal LuCI feature/session-access reads in the PM ACL while retaining server-side rejection of all mutation methods for read-only users.
+
 ## 1.1.2-r78
 
 - Treat a zero provider write status with failed rollback read-back as a failed restoration instead of allowing the transaction to be recorded as rolled back and verified.

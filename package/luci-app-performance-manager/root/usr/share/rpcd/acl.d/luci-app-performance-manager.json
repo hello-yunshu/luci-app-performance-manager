@@ -3,6 +3,12 @@
     "description": "Grant access to OpenWrt Performance Manager",
     "read": {
       "ubus": {
+        "luci": [
+          "getFeatures"
+        ],
+        "session": [
+          "access"
+        ],
         "performance-manager": [
           "status",
           "autonomy_task",
