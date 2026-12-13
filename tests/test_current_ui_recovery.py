@@ -14,6 +14,16 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("!!tx.before?.benchmark", history)
         self.assertIn("tx.state === 'awaiting_confirm' && !benchmarkTemporary", history)
 
+    def test_slow_and_critical_overview_reads_use_independent_rpc_requests(self):
+        api = (UI / "performance-manager/api.js").read_text()
+        for method in ("status", "autonomyTask", "transactions", "recommendations", "verifiedPlanStatus"):
+            start = api.index(f"this.{method} = rpc.declare(")
+            end = api.index(");", start)
+            self.assertIn("nobatch: true", api[start:end], method)
+        overview = (UI / "view/performance-manager/overview.js").read_text()
+        self.assertIn("p.catch(function(err)", overview)
+        self.assertIn("_loadError", overview)
+
     def test_dependency_action_opens_actual_package_manager_route(self):
         overview = (UI / "view/performance-manager/overview.js").read_text()
         self.assertIn("'/cgi-bin/luci/admin/system/package-manager'", overview)

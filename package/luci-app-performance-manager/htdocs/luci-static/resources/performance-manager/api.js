@@ -4,8 +4,8 @@
 
 return baseclass.extend({
 	__init__: function() {
-		this.status = rpc.declare({ object: 'performance-manager', method: 'status', params: [] });
-		this.autonomyTask = rpc.declare({ object: 'performance-manager', method: 'autonomy_task', params: [] });
+		this.status = rpc.declare({ object: 'performance-manager', method: 'status', params: [], nobatch: true });
+		this.autonomyTask = rpc.declare({ object: 'performance-manager', method: 'autonomy_task', params: [], nobatch: true });
 		this.autonomyControl = rpc.declare({ object: 'performance-manager', method: 'autonomy_control', params: [ 'operation', 'taskId', 'expectedRevision', 'requestId' ] });
 		this.authorizationStatus = rpc.declare({ object: 'performance-manager', method: 'authorization_status', params: [] });
 		this.authorizationGrant = rpc.declare({ object: 'performance-manager', method: 'authorization_grant', params: [ 'mode', 'scopes', 'actionIds', 'targetRefs', 'durationSeconds', 'expectedRevision', 'requestId' ] });
@@ -13,8 +13,8 @@ return baseclass.extend({
 		this.capabilities = rpc.declare({ object: 'performance-manager', method: 'capabilities', params: [] });
 		this.topology = rpc.declare({ object: 'performance-manager', method: 'topology', params: [] });
 		this.targets = rpc.declare({ object: 'performance-manager', method: 'targets', params: [] });
-		this.recommendations = rpc.declare({ object: 'performance-manager', method: 'recommendations', params: [] });
-		this.transactions = rpc.declare({ object: 'performance-manager', method: 'transactions', params: [] });
+		this.recommendations = rpc.declare({ object: 'performance-manager', method: 'recommendations', params: [], nobatch: true });
+		this.transactions = rpc.declare({ object: 'performance-manager', method: 'transactions', params: [], nobatch: true });
 		this.locks = rpc.declare({ object: 'performance-manager', method: 'locks', params: [] });
 		this.history = rpc.declare({ object: 'performance-manager', method: 'history', params: [ 'limit' ] });
 		this.historySummary = rpc.declare({ object: 'performance-manager', method: 'history_summary', params: [ 'limit' ] });
@@ -39,7 +39,7 @@ return baseclass.extend({
 		this.endpointPairEnroll = rpc.declare({ object: 'performance-manager', method: 'benchmark_endpoint_pair_enroll', params: [ 'pairId', 'ticket', 'proof' ] });
 		this.endpointPairConfirm = rpc.declare({ object: 'performance-manager', method: 'benchmark_endpoint_pair_confirm', params: [ 'pairId', 'expectedEndpointId' ] });
 		this.endpointPairRevoke = rpc.declare({ object: 'performance-manager', method: 'benchmark_endpoint_pair_revoke', params: [ 'pairId' ] });
-		this.verifiedPlanStatus = rpc.declare({ object: 'performance-manager', method: 'verified_plan_status', params: [] });
+		this.verifiedPlanStatus = rpc.declare({ object: 'performance-manager', method: 'verified_plan_status', params: [], nobatch: true });
 		this.verifiedPlanCreate = rpc.declare({ object: 'performance-manager', method: 'verified_plan_create', params: [ 'sessionId' ] });
 		this.verifiedPlanApprove = rpc.declare({ object: 'performance-manager', method: 'verified_plan_approve', params: [ 'planId', 'contentDigest', 'expectedRevision', 'requestId' ] });
 		this.verifiedPlanReject = rpc.declare({ object: 'performance-manager', method: 'verified_plan_reject', params: [ 'planId', 'contentDigest', 'expectedRevision', 'requestId' ] });

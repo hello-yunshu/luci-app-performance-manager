@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2-r68
+
+- Keep Core/AIO release metadata aligned; Core executable payload is unchanged from r67.
+- Ship the r28 LuCI overview transport fix while retaining Core r67: slow recommendations, status, transactions, task and plan reads no longer share one 20-second batched RPC that can fail every panel together.
+
+## 1.1.2-r28
+
+- Use independent non-batched requests for slow/critical overview reads so a recommendation timeout cannot take down the authorization/task/status panels; retain per-panel error isolation.
+
 ## 1.1.2-r67
 
 - Add a separate per-path daily autonomous experiment budget, deduplicate path blockers in the task projection, and expose the new control and wait-state guidance in LuCI.
