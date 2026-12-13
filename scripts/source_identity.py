@@ -39,6 +39,7 @@ GENERATED_PATHSPEC_EXCLUDES = (
     ":(exclude)rill-runtime-bin/**",
     ":(exclude)rill-runtime-input/**",
     ":(exclude)production-evidence/**",
+    ":(exclude).portable-core-rootfs/**",
     ":(exclude)evidence/**",
     ":(exclude)release-evidence/**",
     ":(exclude)release-public/**",

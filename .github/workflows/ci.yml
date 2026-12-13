@@ -212,16 +212,6 @@ jobs:
             --harness "$RUNNER_TEMP/production_core_rill_test.uc" \
             --expected-commit "$GITHUB_SHA" \
             --out production-evidence/rill-core-integration.json
-          python3 - <<'PYCODE'
-          import json, sys
-          from pathlib import Path
-          sys.path.insert(0, "scripts")
-          from source_identity import source_identity
-          path = Path("production-evidence/rill-core-integration.json")
-          report = json.loads(path.read_text())
-          report["sourceTree"] = source_identity(Path("."))
-          path.write_text(json.dumps(report, indent=2) + "\n")
-          PYCODE
       - name: Exercise authorization lifecycle in official OpenWrt ucode
         run: python3 scripts/authorization_runtime_test.py --docker-image pm-production-ucode:ci --out production-evidence/authorization-runtime.json
       - name: Exercise repeated Verified Plan evidence in real ucode
