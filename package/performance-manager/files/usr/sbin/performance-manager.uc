@@ -2995,7 +2995,12 @@ function benchmark_status_list(limit) {
 		if (chosen[s.sessionId]) continue;
 		push(selected,s); chosen[s.sessionId]=true;
 	}
-	return {ok:true,found:length(all)>0,sessions:selected,total:length(all),returned:length(selected),truncated:length(all)>length(selected)};
+	/* Strip large evidence inside the shared list builder, not only in the RPC
+	 * response wrapper: diagnostics embeds this result directly and must get
+	 * the same bounded representation as benchmark_status. */
+	let projected=[];
+	for (let s in selected) push(projected,benchmark_session_list_response(s));
+	return {ok:true,found:length(all)>0,sessions:projected,total:length(all),returned:length(selected),truncated:length(all)>length(selected)};
 }
 
 function benchmark_stop(session_id) {

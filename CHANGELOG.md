@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r84
+
+- Apply evidence stripping inside the shared benchmark-list projection used by both `benchmark_status` and embedded diagnostics, so diagnostics no longer serializes full control/candidate telemetry after selecting the latest 50 sessions.
+
+## 1.1.2-r41
+
+- Carry the shared bounded-list regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r83
 
 - Bound the full diagnostics benchmark section through the same limited, evidence-stripped list projection as `benchmark_status`, preventing accumulated sessions from turning a liveness/resource diagnostic into a multi-megabyte serialization operation.

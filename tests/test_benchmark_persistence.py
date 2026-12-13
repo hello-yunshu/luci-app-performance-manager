@@ -92,6 +92,8 @@ class BenchmarkPersistenceTests(unittest.TestCase):
             self.assertIn(f'delete response.{field};',projection)
             self.assertIn(f'{field}Available',projection)
         self.assertIn('benchmark_status_list(msg.limit)',rpc)
+        self.assertIn('for (let s in selected) push(projected,benchmark_session_list_response(s));',list_body)
+        self.assertIn('sessions:projected',list_body)
         self.assertIn("limit: 0",rpc)
         # The page must fetch full detail by id before rendering promotion.
         self.assertIn('controlEvidenceAvailable',UI)
