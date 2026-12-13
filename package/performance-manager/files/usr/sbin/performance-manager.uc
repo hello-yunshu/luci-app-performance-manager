@@ -6964,7 +6964,7 @@ function diagnostics() {
 		 * projected through the same response shaper as benchmark_status so the
 		 * frozen nftSnapshot/health evidence cannot grow the ubus reply past the
 		 * transport limit and take the whole Core down. */
-		benchmarks: map(benchmark_list(), benchmark_session_response), history: read_lines(`${persist_dir()}/history.jsonl`, 100), telemetry: telemetry_snapshot(), resources: resource_usage(), profile: profile_status(), analysis: analysis_report(false)
+		benchmarks: benchmark_status_list(50), history: read_lines(`${persist_dir()}/history.jsonl`, 100), telemetry: telemetry_snapshot(), resources: resource_usage(), profile: profile_status(), analysis: analysis_report(false)
 	};
 }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r83
+
+- Bound the full diagnostics benchmark section through the same limited, evidence-stripped list projection as `benchmark_status`, preventing accumulated sessions from turning a liveness/resource diagnostic into a multi-megabyte serialization operation.
+
+## 1.1.2-r40
+
+- Carry the bounded diagnostics regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r82
 
 - Keep strict evaluation-path validation for every measurement class while allowing non-mutating `observe` health/passive runs to inspect either valid topology path; concrete benchmark actions remain bound to their local or forwarding semantics.

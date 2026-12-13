@@ -75,7 +75,8 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         # projection as benchmark_status.
         body=function_body(CORE,'diagnostics')
         self.assertNotIn('benchmarks: benchmark_list()',body)
-        self.assertIn('benchmarks: map(benchmark_list(), benchmark_session_response)',body)
+        self.assertIn('benchmarks: benchmark_status_list(50)',body)
+        self.assertNotIn('benchmarks: map(benchmark_list(), benchmark_session_response)',body)
 
     def test_benchmark_list_is_bounded_and_omits_raw_evidence(self):
         list_body=function_body(CORE,'benchmark_status_list')
