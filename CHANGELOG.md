@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r81
+
+- Validate every benchmark evaluation path against the authoritative topology before context construction, including health-only and passive runs, so path-traversal or semantics-mismatched identifiers cannot be persisted as measurement attribution.
+
+## 1.1.2-r38
+
+- Carry the benchmark path-validation regression contract and current UI matrix documentation; no LuCI runtime behavior change.
+
 ## 1.1.2-r80
 
 - Treat a legacy `failsafe=0` setting as an explicit health-guard blocker for every new guarded mutation and dependency installation; stop, rollback and restore remain available instead of leaving a cosmetic switch that appeared to disable protection without enforcing it.

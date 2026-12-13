@@ -4073,7 +4073,8 @@ function primary_path(path_id) {
 	 * does not exist is an error, never a silent fallback to the primary path:
 	 * recording one evaluationPath while evaluating another would pollute
 	 * every A/B attribution.  Only an absent path id may default to primary. */
-	if (path_id != null && length(`${path_id}`)) {
+	if (path_id != null) {
+		if (type(path_id)!='string' || !length(path_id)) return null;
 		let topo = topology();
 		for (let p in topo.paths ?? []) if (p.id == path_id) return p;
 		return null;
@@ -6095,7 +6096,18 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 	if (index(['controlled_ab','passive_before_after','health_only'],measurement)<0) return {ok:false,error:'invalid-measurement-class'};
 	let semantics=action == 'observe' ? 'forwarding' : benchmark_semantics(action);
 	let expected_path=semantics == 'local' ? 'path:local-endpoint' : 'path:lan-to-wan';
-	let path_id=msg?.pathId ?? expected_path, selected_path=primary_path(path_id), ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
+	let path_id=msg?.pathId ?? expected_path;
+	if (path_id != null && type(path_id)!='string')
+		return {ok:false,error:'invalid-evaluation-path'};
+	let selected_path=primary_path(path_id);
+	/* Every measurement class persists and attributes its evaluation path.
+	 * Resolve it through the authoritative topology before building context,
+	 * even for health_only/passive runs which do not enter the A/B gate. */
+	if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};
+	if ((semantics == 'local' && path_id != 'path:local-endpoint') ||
+		(semantics == 'forwarding' && path_id == 'path:local-endpoint'))
+		return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
+	let ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
 	if (measurement == 'controlled_ab') {
 		if (action == 'observe') return {ok:false,error:'controlled-ab-requires-action'};
 		let grant = authorization_record();
@@ -6105,8 +6117,6 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 		 * experiment fails-closed instead of degrading to throughput. */
 		let cur_goal = goal(), goal_meas = goal_measurable(cur_goal);
 		if (goal_meas == null) return {ok:false,error:'goal-unsupported-for-controlled-ab',goal:cur_goal,required:{methodology:goal_meas}};
-		if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};
-		if ((semantics == 'local' && path_id != 'path:local-endpoint') || (semantics == 'forwarding' && path_id == 'path:local-endpoint')) return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
 		if (!bool_cfg('benchmark.one_variable',true)) return {ok:false,error:'one-variable-contract-disabled'};
 		let comp=compatibility(action,null,path_id); if (!comp.allowed) return {ok:false,error:'compatibility-blocked',compatibility:comp};
 		let plan=benchmark_provider_plan_with_failure_guard(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};

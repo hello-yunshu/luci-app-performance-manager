@@ -49,6 +49,21 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertNotIn("benchmark_endpoint_pair_claim", writable)
         self.assertNotIn("benchmark_endpoint_pair_submit", writable)
 
+    def test_all_measurement_classes_validate_path_before_context(self):
+        start = CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)")
+        end = CORE.index("\nfunction benchmark_active(", start)
+        body = CORE[start:end]
+        self.assertIn("let path_id=msg?.pathId ?? expected_path;", body)
+        self.assertIn("if (path_id != null && type(path_id)!='string')", body)
+        self.assertIn("if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};", body)
+        self.assertIn("measurement-path-semantics-mismatch", body)
+        validation = body.index("if (!selected_path)")
+        context = body.index("let ctx=benchmark_context", validation)
+        controlled = body.index("if (measurement == 'controlled_ab')", context)
+        self.assertLess(validation, context)
+        self.assertLess(context, controlled)
+        self.assertEqual(body.count("if (!selected_path)"), 1)
+
     def test_reward_and_plan_gates_parse_canonical_evidence_numbers(self):
         start = CORE.index("function smart_evidence_num(")
         end = CORE.index("\nfunction smart_abs(", start)
