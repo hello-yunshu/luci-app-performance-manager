@@ -55,6 +55,7 @@ const RUNTIME_STATUS_OVERVIEW = {
 };
 
 const GUARD_REASON = {
+	'failsafe-required': _('Failsafe is disabled; enable it before new changes'),
 	'low-memory': _('Low available memory'),
 	'recent-oom': _('Recent out-of-memory kill'),
 	'high-cpu-load': _('High CPU load'),

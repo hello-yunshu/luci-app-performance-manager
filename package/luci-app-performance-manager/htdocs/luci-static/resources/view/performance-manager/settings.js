@@ -47,7 +47,7 @@ return view.extend({
 		o = s.taboption('expert', form.ListValue, 'profile', _('Profile')); [['minimal', _('Minimal')], ['recommended', _('Recommended')], ['performance-x86', _('Performance x86')], ['wireless', _('Wireless')], ['diagnostics', _('Diagnostics')]].forEach(function(v){ o.value(v[0], v[1]); }); o.default='recommended'; o.description = _('Load this profile and its expected capabilities.');
 		o = s.taboption('expert', form.Flag, 'telemetry', _('Telemetry')); o.default=o.enabled; o.rmempty = false; o.description = _('Collect data for health checks and decisions.');
 		o = s.taboption('expert', form.Flag, 'history', _('History')); o.default=o.enabled; o.rmempty = false; o.description = _('Save events for review and rollback.');
-		o = s.taboption('expert', form.Flag, 'failsafe', _('Failsafe')); o.default=o.enabled; o.rmempty = false; o.description = _('Protect changes with locks, health checks and verified rollback.');
+		o = s.taboption('expert', form.Flag, 'failsafe', _('Failsafe')); o.default=o.enabled; o.rmempty = false; o.description = _('Required for new changes: when disabled, all new experiments, policy applications and dependency installation are blocked. Stop, rollback and restore remain available.');
 		o = s.taboption('expert', form.Value, 'telemetry_interval', _('Fast telemetry interval (seconds)')); o.datatype='uinteger'; o.default='45'; o.description = _('How often to collect fast measurements.');
 		o = s.taboption('expert', form.Value, 'deep_interval', _('Deep telemetry interval (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('How often to collect deeper measurements.');
 	let r = m.section(form.NamedSection, 'runtime', 'rill', _('Rill Runtime'));

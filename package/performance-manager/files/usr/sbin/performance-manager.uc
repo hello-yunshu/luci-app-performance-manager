@@ -4136,6 +4136,11 @@ function system_guard() {
 	let max_load_per_cpu = max(1, int_cfg('main.max_load_per_cpu', 2));
 	let max_steal_pct = max(1, int_cfg('main.max_cpu_steal_percent', 20)) / 100;
 	let max_temp = max(60000, int_cfg('main.max_thermal_millicelsius', 90000));
+	/* Failsafe is a mandatory safety invariant, not a cosmetic status flag.
+	 * A legacy UCI value of 0 must fail closed for every new mutation that
+	 * uses the shared health guard.  Rollback/restore/stop do not take this
+	 * path and remain available to recover existing transactions. */
+	if (!bool_cfg('main.failsafe', true)) push(reasons, 'failsafe-required');
 	if (h.memAvailableKiB > 0 && h.memAvailableKiB < 16384) push(reasons, 'low-memory');
 	if (h.recentOom) push(reasons, 'recent-oom');
 	if (h.load1 > (h.cpu?.count ?? 1) * max_load_per_cpu) push(reasons, 'high-cpu-load');
@@ -6634,6 +6639,8 @@ function dependency_prepare(msg) {
 	if (!request_id_valid(request_id)) return {ok:false,error:'invalid-idempotency-key'};
 	if (!authorization_allows('dependency_install'))
 		return {ok:false,error:'dependency-install-authorization-required'};
+	if (!bool_cfg('main.failsafe', true))
+		return {ok:false,error:'failsafe-required'};
 	let prior=json_read(dependency_operation_path(request_id),null);
 	if (prior) {
 		if (prior.status=='running') return {ok:true,accepted:true,idempotent:true,operation:prior};

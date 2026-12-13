@@ -79,6 +79,20 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("selectedScopes.push('active_network_tests')", OVERVIEW)
         self.assertIn("data[6]", OVERVIEW)
 
+    def test_failsafe_cannot_be_disabled_for_new_mutations_but_recovery_stays_open(self):
+        guard = function_body("system_guard")
+        self.assertIn("if (!bool_cfg('main.failsafe', true)) push(reasons, 'failsafe-required')", guard)
+        self.assertIn("let guard = system_guard();", function_body("apply_ring"))
+        self.assertIn("let guard=system_guard();", function_body("benchmark_start"))
+        self.assertIn("let guard=system_guard();", function_body("verified_plan_apply"))
+        dependency = function_body("dependency_prepare")
+        self.assertIn("if (!bool_cfg('main.failsafe', true))", dependency)
+        self.assertIn("'failsafe-required'", dependency)
+        self.assertNotIn("system_guard()", function_body("rollback_transaction"))
+        self.assertNotIn("system_guard()", function_body("verified_plan_restore"))
+        settings = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js").read_text()
+        self.assertIn("Required for new changes", settings)
+
     def test_legacy_auto_ticks_require_explicit_autopilot_grant(self):
         assisted = function_body("assisted_auto_tick")
         self.assertIn("authorization_allows('policy_auto_apply', 'smart_autopilot')", assisted)

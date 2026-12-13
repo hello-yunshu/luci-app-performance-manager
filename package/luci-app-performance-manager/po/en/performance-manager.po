@@ -315,6 +315,10 @@ msgid "Available"
 msgstr "Available"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:58
+msgid "Failsafe is disabled; enable it before new changes"
+msgstr "Failsafe is disabled; enable it before new changes"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:59
 msgid "Low available memory"
 msgstr "Low available memory"
 
@@ -3650,9 +3654,12 @@ msgstr "History"
 msgid "Save events for review and rollback."
 msgstr "Save events for review and rollback."
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:44
-msgid "Protect changes with locks, health checks and verified rollback."
-msgstr "Protect changes with locks, health checks and verified rollback."
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:50
+msgid "Required for new changes: when disabled, all new experiments, policy applications and dependency installation are blocked. Stop, rollback and restore remain available."
+msgstr "Required for new changes: when disabled, all new experiments, policy applications and dependency installation are blocked. Stop, rollback and restore remain available."
+
+#~ msgid "Protect changes with locks, health checks and verified rollback."
+#~ msgstr "Protect changes with locks, health checks and verified rollback."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:45
 msgid "Fast telemetry interval (seconds)"

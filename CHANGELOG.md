@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2-r80
+
+- Treat a legacy `failsafe=0` setting as an explicit health-guard blocker for every new guarded mutation and dependency installation; stop, rollback and restore remain available instead of leaving a cosmetic switch that appeared to disable protection without enforcing it.
+- Explain the mandatory failsafe behavior in the Chinese and English settings/guard labels.
+
+## 1.1.2-r37
+
+- Show the enforced failsafe semantics and localized guard reason; no mutation-control ACL or stylesheet cache change is required.
+
 ## 1.1.2-r79
 
 - Grant authenticated read-only LuCI sessions the non-mutating `luci/getFeatures` and `session/access` probes so a limited PM role does not trigger a false “session expired” modal; no network UCI or PM write permission is added.
