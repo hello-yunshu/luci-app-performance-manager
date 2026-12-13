@@ -1210,6 +1210,44 @@ await expect('verified-plan timeout refetches authoritative plan, task, recommen
 		else global.window = previousWindow;
 	}
 });
+await expect('overview polling replaces stale permission task after authorization changes in Core', async () => {
+  const original = pm.autonomyTask;
+  const previousWindow = global.window;
+  const previousDocument = global.document;
+  let timer = null;
+  const reloads = [];
+  global.window = { setInterval: (fn) => { timer = fn; return 1; }, location: { reload: () => reloads.push('reload') } };
+  global.document = { hidden: false };
+  const initialTask = { taskId: 'task-auth-fresh', revision: 30, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
+  const nextTask = { taskId: 'task-auth-fresh', revision: 31, status: 'waiting_low_traffic', blockers: [{ code: 'autonomy-experiment-outside-maintenance-window', pathId: 'path:local-endpoint' }] };
+  let pollCalls = 0;
+  pm.autonomyTask = () => { pollCalls++; return Promise.resolve({ found: true, task: nextTask, authorization: { revision: 37 } }); };
+  try {
+    const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+    const status = { ...mockStatus, authorization: { revision: 37, status: 'active', mode: 'smart_approval', scopes: [] } };
+    const root = module.render([status, mockTopology, { transactions: [] }, { targets: [] },
+      { found: true, task: initialTask }, { pairs: [] }, mockRec, { plans: [] }]);
+    const before = visibleText(root);
+    if (!before.includes(_('Waiting for permission'))) throw new Error('initial task fixture not rendered');
+    if (typeof timer !== 'function') throw new Error('overview task polling was not scheduled');
+    timer();
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    const after = visibleText(root);
+    if (pollCalls !== 1) throw new Error('expected exactly one poll call, got ' + pollCalls);
+    if (reloads.length) throw new Error('same authorization revision triggered an unnecessary full reload');
+    if (!after.includes(_('Waiting for the maintenance window or low traffic')) ||
+        !after.includes(_('New autonomous experiments wait for the configured maintenance window.')))
+      throw new Error('polled task revision did not replace the stale permission card: ' + after.slice(-1200));
+    if (after.includes(_('An explicit temporary experiment grant is required before any candidate test.')))
+      throw new Error('old permission reason remains in the rendered overview');
+  } finally {
+    pm.autonomyTask = original;
+    global.window = previousWindow;
+    global.document = previousDocument;
+  }
+});
+
 await expect('benchmark start failure shows a readable reason and details', async () => {
   pm.benchmarkStart = () => Promise.resolve({ ok: false, error: 'benchmark-session-not-running' });
   const module = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);

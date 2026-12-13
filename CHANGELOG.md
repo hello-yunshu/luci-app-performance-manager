@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r76
+
+- Keep Overview task polling in a stable host so an authoritative task revision arriving before the view is mounted replaces the stale permission card instead of leaving contradictory next steps visible.
+
+## 1.1.2-r34
+
+- Fix the pre-mount Overview task-card replacement race and invalidate the plugin stylesheet/resource cache key.
+
 ## 1.1.2-r75
 
 - Show stopped, failed, expired and intervention-required benchmark sessions with visible reason, restoration state, session and transaction identity instead of leaving only pending stage rows and collapsed raw JSON.
