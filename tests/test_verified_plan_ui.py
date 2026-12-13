@@ -15,7 +15,11 @@ class VerifiedPlanUiTests(unittest.TestCase):
         self.assertIn("pu.verifiedPlanCard(plan", overview)
         self.assertIn("'awaiting_approval', 'approved', 'applied', 'restoring', 'failed'", overview)
         self.assertLess(overview.index("overview.push(pu.verifiedPlanCard"),
-                        overview.index("overview.push(taskCard)"))
+                        overview.index("overview.push(taskHost)"))
+        self.assertIn("const taskHost = E('div', { 'class': 'pm-task-host' })", overview)
+        self.assertIn("taskHost.replaceChildren(replacement)", overview)
+        self.assertIn("taskHost.appendChild(taskCard)", overview)
+        self.assertNotIn("overview.push(taskCard)", overview)
 
     def test_shared_card_reviews_change_and_supports_approved_retry(self):
         shared = (UI / "performance-manager/ui.js").read_text()
