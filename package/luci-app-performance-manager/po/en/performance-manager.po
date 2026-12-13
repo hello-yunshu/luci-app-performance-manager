@@ -4437,3 +4437,35 @@ msgstr "You may also authorize PM to prepare only the supported diagnostic tools
 #: view/performance-manager/overview.js
 msgid "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
 msgstr "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "Restoration: %s"
+msgstr "Restoration: %s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:220
+msgid "Session: %s"
+msgstr "Session: %s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "State: %s"
+msgstr "State: %s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:227
+msgid "Test stopped and restoration needs attention"
+msgstr "Test stopped and restoration needs attention"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:228
+msgid "Test stopped before a validated result"
+msgstr "Test stopped before a validated result"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:225
+msgid "Transaction: %s"
+msgstr "Transaction: %s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "not reported"
+msgstr "not reported"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "unknown"
+msgstr "unknown"

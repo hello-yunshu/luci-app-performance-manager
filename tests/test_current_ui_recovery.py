@@ -65,7 +65,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("_('Plan status updated: %s')", shared)
         self.assertIn("heading.tabIndex = -1", shared)
         self.assertIn("heading.focus({ preventScroll: true })", shared)
-        self.assertIn("?ui=pm-overview-live-v11", shared)
+        self.assertIn("?ui=pm-benchmark-terminal-v12", shared)
 
     def test_failed_restore_request_cannot_replay_as_success(self):
         start = CORE.index("function verified_plan_restore(")

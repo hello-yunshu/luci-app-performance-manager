@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r75
+
+- Show stopped, failed, expired and intervention-required benchmark sessions with visible reason, restoration state, session and transaction identity instead of leaving only pending stage rows and collapsed raw JSON.
+
+## 1.1.2-r33
+
+- Add the terminal benchmark explanation and identity panel, invalidate the LuCI stylesheet cache key, and synchronize bilingual/template catalogs including the r73 dependency-preparation strings.
+
 ## 1.1.2-r74
 
 - Allow a deferred dependency-preparation request to be retried after a competing experiment releases the global lock; deferred records mean no package command ran, while terminal install outcomes remain idempotent.

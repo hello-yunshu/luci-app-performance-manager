@@ -4442,3 +4442,35 @@ msgstr "你也可以授权 PM 仅准备受支持的诊断工具。"
 #: view/performance-manager/overview.js
 msgid "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
 msgstr "允许 PM 仅从已配置且验证签名的软件源安装缺失的推荐诊断工具。不包含 PM/Rill 升级和内核模块。"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "Restoration: %s"
+msgstr "恢复状态：%s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:220
+msgid "Session: %s"
+msgstr "会话：%s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "State: %s"
+msgstr "状态：%s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:227
+msgid "Test stopped and restoration needs attention"
+msgstr "测试已停止，恢复操作需要处理"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:228
+msgid "Test stopped before a validated result"
+msgstr "测试已停止，尚未形成已验证结果"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:225
+msgid "Transaction: %s"
+msgstr "事务：%s"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "not reported"
+msgstr "未报告"
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "unknown"
+msgstr "未知"

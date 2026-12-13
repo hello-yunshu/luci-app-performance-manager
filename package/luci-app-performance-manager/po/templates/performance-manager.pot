@@ -3889,3 +3889,91 @@ msgstr ""
 #: view/performance-manager/overview.js
 msgid "Revoked and expired endpoint history (%s)"
 msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:306
+msgid "A separate dependency-install permission is required before PM can install recommended tools."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:74
+msgid "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:305
+msgid "Authorized package installation and read-back verification are still running."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:670
+msgid "Enable the dependency-install permission in an explicit authorization to use automatic preparation. It is off by default."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:657
+msgid "Package preparation could not start."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:658
+msgid "Package preparation started. Status will update after package-manager completion and read-back."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:651
+msgid "Prepare recommended tools"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:290 htdocs/luci-static/resources/view/performance-manager/overview.js:341
+msgid "Preparing recommended tools"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:658
+msgid "Recommended tools are already present."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "Restoration: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:220
+msgid "Session: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:654
+msgid "Starting package preparation..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "State: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:227
+msgid "Test stopped and restoration needs attention"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:228
+msgid "Test stopped before a validated result"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:308
+msgid "The package command finished, but the expected package or command could not be verified. Check status before retrying."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:307
+msgid "The package manager failed. Review its output and the configured software feeds before retrying."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:225
+msgid "Transaction: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:661
+msgid "Unable to prepare recommended tools: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/overview.js:645
+msgid "You may also authorize PM to prepare only the supported diagnostic tools."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:222
+msgid "not reported"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/performance-manager/benchmark.js:221
+msgid "unknown"
+msgstr ""

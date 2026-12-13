@@ -212,6 +212,24 @@ return view.extend({
 			}
 			const stages = E('ol', { 'class': 'pm-stage-list' }, stageItems);
 			output.appendChild(stages);
+			const terminalStates = [ 'stopped', 'failed', 'cancelled', 'canceled', 'expired', 'invalidated', 'intervention_required' ];
+			if (terminalStates.indexOf(s.state) >= 0 || (s.result && s.state !== 'completed' && s.state !== 'awaiting_control' && s.state !== 'candidate_applied')) {
+				const intervention = s.state === 'intervention_required' || s.result?.rollback === 'failed';
+				const reason = s.result?.error || s.error || s.reason || s.state;
+				const details = [
+					E('p', {}, [ _('Session: %s').format(s.sessionId || '-') ]),
+					E('p', {}, [ _('State: %s').format(s.state || _('unknown')) ]),
+					E('p', {}, [ _('Restoration: %s').format(s.result?.rollback || _('not reported')) ])
+				];
+				if (s.transactionId)
+					details.push(E('p', {}, [ _('Transaction: %s').format(s.transactionId) ]));
+				output.appendChild(pu.inset(intervention
+					? _('Test stopped and restoration needs attention')
+					: _('Test stopped before a validated result'), E('div', {}, [
+						pu.note(labels.errorSummary({ error: reason }), intervention ? 'danger' : 'warning'),
+						...details
+					]), intervention ? 'danger' : 'warning'));
+			}
 			if (s.measurementClass === 'controlled_ab' && s.state === 'completed' && s.result) {
 				const validated = s.result.validated === true && s.result.rolledBack === true && s.result.health?.pass === true;
 				output.appendChild(pu.note(validated

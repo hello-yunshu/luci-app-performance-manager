@@ -1250,8 +1250,13 @@ await expect('benchmark view restores a persisted session and stops it through C
     await new Promise((resolve) => setImmediate(resolve));
     if (calls.length !== 1 || calls[0] !== activeSession.sessionId)
       throw new Error('stop action did not use the restored Core session id');
-    if (!visibleText(root).includes(_('stopped-by-user')) && !allText(root).includes(_('stopped-by-user')))
-      throw new Error('stopped session state was not rendered after Core accepted cancellation');
+    const stoppedText = visibleText(root);
+    if (!stoppedText.includes(_('Test stopped before a validated result')) ||
+        !stoppedText.includes(_('The performance test was stopped by the user')) ||
+        !stoppedText.includes(activeSession.sessionId))
+      throw new Error('stopped session lacks a visible terminal explanation and session identity');
+    if (start.disabled)
+      throw new Error('stopped terminal session did not release the start control');
   } finally {
     pm.benchmarkStatus = original.status;
     pm.benchmarkStop = original.stop;
