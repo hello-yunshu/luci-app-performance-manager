@@ -73,5 +73,18 @@ for (let i = 0; i < 2; i++) push(_aeb_sessions, aeb_row(_aeb_now - (10+i) * 1000
 let _aeb_path_exhausted = autonomy_experiment_budget_status('path:local-endpoint');
 aeb_check(!_aeb_path_exhausted.ok && _aeb_path_exhausted.reason == 'autonomy-experiment-path-daily-budget-exhausted' &&
 	_aeb_path_exhausted.attempts == 6, 'six same-path attempts exhaust only that path budget before launch', _aeb_path_exhausted);
+let _aeb_list_loads=0, _aeb_list_previous=benchmark_list;
+benchmark_list = function() { _aeb_list_loads++; return _aeb_sessions; };
+let _aeb_shared_history=autonomy_experiment_budget_snapshot();
+let _aeb_shared_local=autonomy_experiment_budget_status('path:local-endpoint',null,_aeb_shared_history);
+let _aeb_shared_wan=autonomy_experiment_budget_status('path:lan-to-wan',null,_aeb_shared_history);
+aeb_check(_aeb_list_loads == 1 && _aeb_shared_history.attempts == 8 &&
+	_aeb_shared_history.pathAttempts['path:local-endpoint'] == 6 &&
+	_aeb_shared_history.pathAttempts['path:lan-to-wan'] == 2 &&
+	_aeb_shared_local.attempts == 6 && _aeb_shared_wan.attempts == 8 &&
+	_aeb_shared_local.reason == 'autonomy-experiment-path-daily-budget-exhausted',
+	'multiple path checks share one normalized journal snapshot without mixing path counts',
+	{ loads: _aeb_list_loads, history: _aeb_shared_history, local: _aeb_shared_local, wan: _aeb_shared_wan });
+benchmark_list=_aeb_list_previous;
 print('AUTONOMY_EXPERIMENT_BUDGET_RUNTIME ' + (_aeb_failures ? 'FAIL' : 'PASS') + ' failures=' + _aeb_failures + '\n');
 if (_aeb_failures) exit(1);

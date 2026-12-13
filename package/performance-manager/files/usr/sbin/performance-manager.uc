@@ -7496,9 +7496,13 @@ function autonomy_budget_wait_state(budget) {
 	return 'waiting_telemetry';
 }
 
-function autonomy_experiment_budget_status(path_id, current_snapshot) {
-	let now=epoch_ms(), day=int(now/86400000), max_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_day',12));
-	let attempts=0, path_attempts=0, consecutive_failures=0, latest_terminal_epoch=0;
+function autonomy_experiment_budget_snapshot() {
+	/* One retry can inspect several actions on several paths.  Parse and
+	 * normalize the session journal ONCE for that inspection; reparsing every
+	 * full evidence blob per candidate blocked the single Core event loop for
+	 * tens of seconds on a device with ~105 sessions. */
+	let now=epoch_ms(), day=int(now/86400000), attempts=0, latest_terminal_epoch=0, consecutive_failures=0;
+	let path_attempts={};
 	let sessions=filter(benchmark_list(),function(row){return row.executionSource=='autonomy';});
 	/* benchmark_list() is ordered by opaque session ID, not wall time.  A
 	 * success must break the failure streak only when it is actually newer. */
@@ -7507,22 +7511,34 @@ function autonomy_experiment_budget_status(path_id, current_snapshot) {
 		if (ae!=be) return be-ae;
 		return smart_num(b.createdMonotonicMs,0)-smart_num(a.createdMonotonicMs,0);
 	});
+	let rows=[];
 	for (let row in sessions) {
 		let response=benchmark_session_response(row);
+		push(rows,response);
 		let created=smart_num(response.createdEpochMs,0);
 		if (created>0 && int(created/86400000)==day) {
 			attempts++;
-			if (row.evaluationPath==path_id) path_attempts++;
+			let path_id=row.evaluationPath ?? '';
+			path_attempts[path_id]=(path_attempts[path_id] ?? 0)+1;
 		}
 		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
 		let terminal=smart_num(row.updatedEpochMs,created);
 		if (terminal>latest_terminal_epoch) latest_terminal_epoch=terminal;
 	}
-	for (let row in sessions) {
+	for (let row in rows) {
 		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
 		if (row.state=='completed' && row.result?.validated===true && row.result?.reward>=VERIFIED_PLAN_MIN_REWARD) break;
 		consecutive_failures++;
 	}
+	return { now:now, day:day, attempts:attempts, pathAttempts:path_attempts,
+		latestTerminalEpoch:latest_terminal_epoch, consecutiveFailures:consecutive_failures };
+}
+
+function autonomy_experiment_budget_status(path_id, current_snapshot, history_snapshot) {
+	let history=history_snapshot ?? autonomy_experiment_budget_snapshot();
+	let now=history.now, day=history.day, max_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_day',12));
+	let attempts=history.attempts, path_attempts=history.pathAttempts[path_id] ?? 0;
+	let consecutive_failures=history.consecutiveFailures, latest_terminal_epoch=history.latestTerminalEpoch;
 	let failure_cooldown=consecutive_failures>=3 ? min(21600,max(900,int_cfg('main.action_cooldown_base_seconds',600))*2**min(4,consecutive_failures-2)) : 0;
 	let cooldown_until=latest_terminal_epoch+failure_cooldown*1000;
 	let max_path_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_path_day',6));
@@ -7767,9 +7783,9 @@ function autonomy_inspect(reason, force) {
 		/* Budgets and live-traffic gates are side-effect-free, but they must be
 		 * checked BEFORE Rill Observe: a deferred experiment must not consume
 		 * an advisory/decision or create pending ledger state. */
-		let budget_snapshot=telemetry_snapshot(), budget_ready=[], budget_blockers=[];
+		let budget_snapshot=telemetry_snapshot(), budget_history=autonomy_experiment_budget_snapshot(), budget_ready=[], budget_blockers=[];
 		for (let entry in endpoint_candidates) {
-			let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot);
+			let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history);
 			if (budget.ok) { push(budget_ready,entry); continue; }
 			push(budget_blockers,{code:budget.reason,pathId:entry.pathId,reason:budget.reason,
 				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null});

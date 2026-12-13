@@ -88,7 +88,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
 
     def test_autonomous_launch_enforces_budget_window_cooldown_and_traffic(self):
         start = CORE[CORE.index("function autonomy_start_benchmark("):CORE.index("function autonomy_inspect(")]
-        budget = CORE[CORE.index("function autonomy_experiment_budget_status("):CORE.index("function autonomy_start_benchmark(")]
+        budget = CORE[CORE.index("function autonomy_experiment_budget_snapshot("):CORE.index("function autonomy_start_benchmark(")]
         self.assertIn("autonomy_experiment_budget_status(path_id)", start)
         self.assertLess(start.index("benchmark_endpoint_capability(semantics,path_id)"),
                         start.index("autonomy_experiment_budget_status(path_id)"))
@@ -100,6 +100,8 @@ class CurrentUiRecoveryTests(unittest.TestCase):
             self.assertIn(token, budget)
         inspect = CORE[CORE.index("function autonomy_inspect("):CORE.index("let now=monotonic_ms(), task_id=previous?.taskId;", CORE.index("function autonomy_inspect("))]
         self.assertLess(inspect.index("autonomy_experiment_budget_status(entry.pathId"), inspect.index("rill_observe('assisted')"))
+        self.assertIn("budget_history=autonomy_experiment_budget_snapshot()", inspect)
+        self.assertIn("autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history)", inspect)
         self.assertIn("waiting_budget", CORE)
         self.assertIn("waiting_low_traffic", CORE)
         self.assertIn("waiting_telemetry", CORE)

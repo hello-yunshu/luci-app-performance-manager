@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r70
+
+- Build the autonomous experiment-day and failure-cooldown journal summary once per inspection instead of once per candidate/path, eliminating repeated parsing of all full benchmark evidence blobs that blocked the Core event loop for tens of seconds during Overview retry/status reads; all budget, cooldown, maintenance and traffic gates remain unchanged.
+
 ## 1.1.2-r69
 
 - Cache the complete Rill health/status probe for 15 seconds, including unavailable results, so Overview status cannot repeatedly spawn competing Runtime calls during active autonomy work; Rill diagnostics explicitly requests a fresh probe.
