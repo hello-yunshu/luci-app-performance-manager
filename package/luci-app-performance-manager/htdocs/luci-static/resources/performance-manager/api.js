@@ -27,6 +27,8 @@ return baseclass.extend({
 		this.runtimeManagerRepair = rpc.declare({ object: 'rill-runtime-manager', method: 'repair', params: [ 'package' ] });
 		this.runtimeManagerUpdate = rpc.declare({ object: 'rill-runtime-manager', method: 'update', params: [ 'package' ] });
 		this.resources = rpc.declare({ object: 'performance-manager', method: 'resources', params: [] });
+		this.dependencyStatus = rpc.declare({ object: 'performance-manager', method: 'dependency_status', params: [] });
+		this.dependencyPrepare = rpc.declare({ object: 'performance-manager', method: 'dependency_prepare', params: [ 'packages', 'requestId' ] });
 		this.diagnostics = rpc.declare({ object: 'performance-manager', method: 'diagnostics', params: [] });
 		this.apply = rpc.declare({ object: 'performance-manager', method: 'apply', params: [ 'actionId', 'target', 'executionSource', 'decisionId' ] });
 		this.confirm = rpc.declare({ object: 'performance-manager', method: 'confirm', params: [ 'transactionId' ] });

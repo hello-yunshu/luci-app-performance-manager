@@ -69,12 +69,17 @@ return view.extend({
 			authStatus == 'revoked' ? _('Authorization is revoked') :
 			authStatus == 'expired' ? _('Authorization has expired') : _('Not authorized');
 		const authStatusTone = authStatus == 'active' ? 'success' : authStatus == 'paused' ? 'warning' : 'info';
+		const dependencyScope = E('label', { 'class': 'pm-authorization-target' }, [
+			E('input', { 'type': 'checkbox', 'name': 'pm-auth-dependency-install' }),
+			' ', _('Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded.')
+		]);
 		const authBody = [
 			pu.badge(authStatusLabel, authStatusTone),
 			pu.kv([[_('Automation mode'), labels.automation(s.automation)]]),
 			E('p', { 'class': 'cbi-value-description' }, [ authStatus == 'active' || authStatus == 'paused'
 				? _('Authorization applies only to the scopes and targets listed below. You can pause or revoke it at any time.')
 				: _('No authorization has been granted. Passive checks remain available; new side effects stay disabled.') ]),
+			dependencyScope,
 			E('div', { 'class': 'pm-authorization-mode' }, [
 				E('h4', {}, [ _('Smart Approval') ]),
 				E('p', {}, [ _('Smart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.') ]),
@@ -92,6 +97,9 @@ return view.extend({
 			])
 		];
 		const autopilotMode = authBody[authBody.length - 1].children[1];
+		const selectedDependencyScopes = function() {
+			return dependencyScope.querySelector('input:checked') ? [ 'dependency_install' ] : [];
+		};
 		const eligibleRingTargets = targetRefs.filter(function(target) {
 			return typeof target.stableId == 'string' && /^nic:(pci|vmbus|device):[A-Za-z0-9_.:-]{1,128}$/.test(target.stableId);
 		});
@@ -232,7 +240,7 @@ return view.extend({
 			const restore = pu.setBusy(button, _('Saving authorization...'));
 			let request;
 			if (operation == 'approval') {
-				const scopes = [ 'temporary_experiments' ];
+				const scopes = [ 'temporary_experiments' ].concat(selectedDependencyScopes());
 				if (authCard.querySelectorAll('input[name="pm-auth-active-network-tests"]:checked').length)
 					scopes.push('active_network_tests');
 				request = pm.authorizationGrant('smart_approval', scopes, [], [], 1800, expectedRevision, requestId);
@@ -240,7 +248,7 @@ return view.extend({
 			else if (operation == 'autopilot') {
 				const selectedTargets = Array.from(authCard.querySelectorAll('input[name="pm-autopilot-target"]:checked')).map(function(input) { return input.value; });
 				const selectedBenchmarks = Array.from(authCard.querySelectorAll('input[name="pm-autopilot-benchmark"]:checked'));
-				const selectedScopes = [ 'temporary_experiments', 'policy_auto_apply' ];
+				const selectedScopes = [ 'temporary_experiments', 'policy_auto_apply' ].concat(selectedDependencyScopes());
 				let actionIds = [], selected = selectedTargets;
 				if (selectedBenchmarks.length > 1 || (selectedTargets.length && selectedBenchmarks.length)) {
 					restore();
@@ -279,6 +287,7 @@ return view.extend({
 		});
 		const taskStatusLabel = taskResult._loadError ? _('Task status unavailable') : task ? ({
 			queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
+			preparing_environment: _('Preparing recommended tools'),
 			waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
 			waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
 			stopping: _('Stopping and restoring'), blocked: _('Blocked'), paused: _('Paused'),
@@ -293,6 +302,10 @@ return view.extend({
 			conditional_components_missing: _('Conditional components for available capabilities are missing.'),
 			supported_target_unavailable: _('No supported network target is available for a safe optimization test.'),
 			temporary_experiment_permission_required: _('An explicit temporary experiment grant is required before any candidate test.'),
+			dependency_preparation_running: _('Authorized package installation and read-back verification are still running.'),
+			'dependency-install-authorization-required': _('A separate dependency-install permission is required before PM can install recommended tools.'),
+			'package-manager-exit-nonzero': _('The package manager failed. Review its output and the configured software feeds before retrying.'),
+			'dependency-read-back-incomplete': _('The package command finished, but the expected package or command could not be verified. Check status before retrying.'),
 			active_network_test_permission_required: _('Active network testing needs its separate explicit permission.'),
 			trusted_test_endpoint_required: _('A test endpoint is required before experiments can start.'),
 			loopback_endpoint_unavailable: _('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.'),
@@ -319,37 +332,89 @@ return view.extend({
 			}).join(' ')
 			: task && task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.')
 			: (task && task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.'));
-		const taskCard = E('div', { 'class': 'cbi-section pm-autonomy-task', 'aria-live': 'polite' }, [
-			E('h3', {}, [ _('Background optimization task') ]),
-			pu.badge(taskStatusLabel, task && task.status == 'blocked' ? 'warning' : 'info'),
-			E('p', {}, [ taskReason || _('The Core checks the system in the background. This page can be closed.') ])
-		]);
-		if (taskResult._loadError)
-			taskCard.appendChild(pu.note(_('Task status is temporarily unavailable.'), 'warning'));
-		if (task) {
-			const taskActions = [];
-			if (task.status != 'stopping') {
-				if (task.status == 'paused') taskActions.push([ 'resume', _('Resume') ]);
-				else if ([ 'completed', 'no_op', 'cancelled' ].indexOf(task.status) < 0) taskActions.push([ 'pause', _('Pause') ]);
-				if ([ 'blocked', 'waiting_permission', 'waiting_endpoint', 'waiting_budget', 'waiting_low_traffic', 'waiting_telemetry', 'no_op', 'completed', 'cancelled' ].indexOf(task.status) >= 0)
-					taskActions.push([ 'retry', _('Recheck') ]);
-				if ([ 'completed', 'no_op', 'cancelled' ].indexOf(task.status) < 0) taskActions.push([ 'cancel', _('Cancel task') ]);
-			}
-			taskActions.forEach(function(action) {
-				const button = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-task-action': action[0] }, [ action[1] ]);
-				button.addEventListener('click', function() {
-					button.disabled = true;
-					const requestId = 'luci-autonomy-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
-					pm.autonomyControl(action[0], task.taskId, task.revision, requestId).then(function(result) {
-						if (!result || result.ok !== true) throw new Error(result && result.error || _('Task update failed.'));
-						window.location.reload();
-					}).catch(function(error) {
-						ui.addNotification(null, E('p', {}, [ _('Unable to update task: %s').format(labels.errorSummary(error)) ]), 'error');
-						button.disabled = false;
+		let taskCard = null;
+		let latestTask = task;
+		let taskRequestPending = false;
+		function renderTaskCard(current, loadError) {
+			const currentStatus = loadError ? _('Task status unavailable') : current ? ({
+				queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
+				preparing_environment: _('Preparing recommended tools'),
+				waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
+				waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
+				stopping: _('Stopping and restoring'), blocked: _('Blocked'), paused: _('Paused'),
+				cancelled: _('Cancelled'), completed: _('Completed'), no_op: _('No change needed'),
+				intervention_required: _('Intervention required')
+			}[current.status] || _('Unknown')) : _('Starting first system check');
+			const reason = loadError ? _('Task details are unavailable. Retry to read the current task.') : current && current.blockers && current.blockers.length
+				? current.blockers.filter(function(blocker, index, rows) {
+					return rows.findIndex(function(other) { return other.code == blocker.code && other.reason == blocker.reason; }) == index;
+				}).map(function(blocker) {
+					const label = taskBlockerLabels[blocker.code] || _('An additional task requirement is not met.');
+					return blocker.pathId ? label + ' (' + labels.path(blocker.pathId) + ')' : label;
+				}).join(' ')
+				: current && current.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.')
+				: current && current.status == 'no_op' ? _('No supported candidate currently needs testing.')
+				: _('The Core is checking the system in the background.');
+			const card = E('div', { 'class': 'cbi-section pm-autonomy-task', 'aria-live': 'polite' }, [
+				E('h3', {}, [ _('Background optimization task') ]),
+				pu.badge(currentStatus, current && current.status == 'blocked' ? 'warning' : 'info'),
+				E('p', {}, [ reason || _('The Core checks the system in the background. This page can be closed.') ])
+			]);
+			if (loadError) card.appendChild(pu.note(_('Task status is temporarily unavailable.'), 'warning'));
+			if (current) {
+				const taskActions = [];
+				if (current.status != 'stopping') {
+					if (current.status == 'paused') taskActions.push([ 'resume', _('Resume') ]);
+					else if ([ 'completed', 'no_op', 'cancelled' ].indexOf(current.status) < 0) taskActions.push([ 'pause', _('Pause') ]);
+					if ([ 'blocked', 'waiting_permission', 'preparing_environment', 'waiting_endpoint', 'waiting_budget', 'waiting_low_traffic', 'waiting_telemetry', 'no_op', 'completed', 'cancelled' ].indexOf(current.status) >= 0)
+						taskActions.push([ 'retry', _('Recheck') ]);
+					if ([ 'completed', 'no_op', 'cancelled' ].indexOf(current.status) < 0) taskActions.push([ 'cancel', _('Cancel task') ]);
+				}
+				taskActions.forEach(function(action) {
+					const button = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-task-action': action[0] }, [ action[1] ]);
+					button.addEventListener('click', function() {
+						button.disabled = true;
+						const requestId = 'luci-autonomy-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
+						pm.autonomyControl(action[0], current.taskId, current.revision, requestId).then(function(result) {
+							if (!result || result.ok !== true) throw new Error(result && result.error || _('Task update failed.'));
+							if (result.task) replaceTask(result.task);
+							else window.location.reload();
+						}).catch(function(error) {
+							ui.addNotification(null, E('p', {}, [ _('Unable to update task: %s').format(labels.errorSummary(error)) ]), 'error');
+							button.disabled = false;
+						});
 					});
+					card.appendChild(button);
 				});
-				taskCard.appendChild(button);
-			});
+			}
+			return card;
+		}
+		function replaceTask(current) {
+			latestTask = current;
+			const replacement = renderTaskCard(current, false);
+			if (taskCard && taskCard.parentNode) taskCard.replaceWith(replacement);
+			taskCard = replacement;
+		}
+		taskCard = renderTaskCard(task, !task || !!taskResult._loadError);
+		if (typeof window !== 'undefined' && window.setInterval) {
+			window.setInterval(function() {
+				if (document.hidden || taskRequestPending) return;
+				taskRequestPending = true;
+				pm.autonomyTask().then(function(result) {
+					const next = result && result.task;
+					const nextAuth = result && result.authorization;
+					if (nextAuth && authorization.revision != null && nextAuth.revision !== authorization.revision) {
+						window.location.reload();
+						return;
+					}
+					if (next && (!latestTask || next.revision !== latestTask.revision || next.status !== latestTask.status))
+						replaceTask(next);
+				}).catch(function() {
+					/* Keep the last authoritative state and its timestamp-free
+					 * unknown indication; a transient poll failure must not
+					 * blank the whole overview or fabricate a new task. */
+				}).finally(function() { taskRequestPending = false; });
+			}, 8000);
 		}
 		if (!(data[0] && data[0]._loadError)) overview.push(authCard);
 		const actionablePlans = ((planResult && planResult.plans) || []).filter(function(plan) {
@@ -576,10 +641,33 @@ return view.extend({
 					dependencyRows.push(E('p', { 'class': 'cbi-value-description' }, [
 						_('Review optional packages in System > Package manager; install only what your device needs.')
 					]));
+					dependencyRows.push(E('p', { 'class': 'cbi-value-description' }, [
+						_('You may also authorize PM to prepare only the supported diagnostic tools.')
+					]));
+					const canPrepare = authStatus == 'active' && (authorization.scopes || []).indexOf('dependency_install') >= 0;
+					const prepareButton = E('button', {
+						'class': 'btn cbi-button cbi-button-action', 'type': 'button',
+						'data-pm-dependency-prepare': '1', 'disabled': !canPrepare
+					}, [ _('Prepare recommended tools') ]);
+					prepareButton.addEventListener('click', function() {
+						if (!canPrepare) return;
+						const restore = pu.setBusy(prepareButton, _('Starting package preparation...'));
+						const requestId = 'pmui-dep-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+						pm.dependencyPrepare([], requestId).then(function(result) {
+							if (!result || result.ok !== true) throw new Error(result && result.error || _('Package preparation could not start.'));
+							ui.addNotification(null, E('p', {}, [ result.accepted ? _('Package preparation started. Status will update after package-manager completion and read-back.') : _('Recommended tools are already present.') ]));
+							window.setTimeout(function() { window.location.reload(); }, 1200);
+						}).catch(function(error) {
+							ui.addNotification(null, E('p', {}, [ _('Unable to prepare recommended tools: %s').format(labels.errorSummary(error)) ]), 'error');
+						}).finally(restore);
+					});
+					dependencyRows.push(prepareButton);
 					dependencyRows.push(E('a', {
 						'class': 'btn cbi-button',
 						'href': '/cgi-bin/luci/admin/system/package-manager'
 					}, [ _('Open package manager') ]));
+					if (!canPrepare)
+						dependencyRows.push(pu.note(_('Enable the dependency-install permission in an explicit authorization to use automatic preparation. It is off by default.'), 'info'));
 				}
 			}
 			else {

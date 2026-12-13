@@ -44,6 +44,7 @@
         "queued",
         "analyzing",
         "waiting_permission",
+        "preparing_environment",
         "waiting_endpoint",
         "waiting_budget",
         "waiting_low_traffic",

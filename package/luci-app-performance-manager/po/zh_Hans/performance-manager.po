@@ -4406,3 +4406,39 @@ msgstr "当前有多个 WAN 服务器配对处于启用状态。请在下方撤�
 #: view/performance-manager/overview.js
 msgid "Revoked and expired endpoint history (%s)"
 msgstr "已撤销和已过期的端点历史（%s）"
+
+
+#: view/performance-manager/overview.js
+msgid "A separate dependency-install permission is required before PM can install recommended tools."
+msgstr "必须先在明确授权中授予独立的依赖安装权限，PM 才能安装推荐工具。"
+msgid "Authorized package installation and read-back verification are still running."
+msgstr "已授权的软件包安装和读回核验仍在进行。"
+msgid "Enable the dependency-install permission in an explicit authorization to use automatic preparation. It is off by default."
+msgstr "如需自动准备，请在明确授权中启用依赖安装权限。该权限默认关闭。"
+msgid "Package preparation could not start."
+msgstr "无法开始准备软件包。"
+msgid "Package preparation started. Status will update after package-manager completion and read-back."
+msgstr "软件包准备已开始。包管理器完成并读回核验后会更新状态。"
+msgid "Prepare recommended tools"
+msgstr "准备推荐工具"
+msgid "Preparing recommended tools"
+msgstr "正在准备推荐工具"
+msgid "Recommended tools are already present."
+msgstr "推荐工具均已就绪。"
+msgid "Starting package preparation..."
+msgstr "正在开始准备软件包…"
+msgid "The package command finished, but the expected package or command could not be verified. Check status before retrying."
+msgstr "软件包命令已结束，但无法核实预期软件包或命令。重试前请先检查状态。"
+msgid "The package manager failed. Review its output and the configured software feeds before retrying."
+msgstr "包管理器执行失败。重试前请检查其输出和已配置的软件源。"
+msgid "Unable to prepare recommended tools: %s"
+msgstr "无法准备推荐工具：%s"
+
+
+#: view/performance-manager/overview.js
+msgid "You may also authorize PM to prepare only the supported diagnostic tools."
+msgstr "你也可以授权 PM 仅准备受支持的诊断工具。"
+
+#: view/performance-manager/overview.js
+msgid "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
+msgstr "允许 PM 仅从已配置且验证签名的软件源安装缺失的推荐诊断工具。不包含 PM/Rill 升级和内核模块。"

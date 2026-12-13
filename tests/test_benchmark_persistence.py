@@ -163,7 +163,8 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         body=function_body(CORE,'acquire_benchmark_lock')
         self.assertIn('benchmark_session_active(holder)', body)
         self.assertIn('benchmark_session_expired(holder, monotonic_ms())', body)
-        self.assertLess(body.index('benchmark_session_active(holder)'), body.index('conflict: existing'))
+        live_branch = body[body.index('let holder = json_read'):]
+        self.assertLess(live_branch.index('benchmark_session_active(holder)'), live_branch.index('conflict: existing'))
 
     def test_history_limit_is_rejected_not_silently_clamped(self):
         self.assertIn("error:'invalid-limit'", CORE)

@@ -1,9 +1,26 @@
-# External Validation Profiles for 1.0.4
+# External Validation Profiles
+
+> **HISTORICAL ARCHIVE:** The `1.0.4` / OpenWrt `25.12.5` / three-architecture
+> profile and old workflow job list below are historical records, not current
+> 1.1.2 guidance or Stable authorization. Older evidence is intentionally
+> preserved without rewriting.
+
+## CURRENT — 1.1.2 target and CI scope (not a PASS claim)
+
+The current target contract covers OpenWrt **24.10.8 IPK** and **25.12.6 APK**,
+with six architectures/targets for each release and **12 native target rows**
+total. Current CI/build workflow jobs include `static`, `rill-runtime-v3`,
+`production-core-rill-integration`, and `openwrt-sdk-build`. This is a scope
+correction only: it does not assert a current same-SHA PASS, matrix completion,
+hardware coverage, or Stable authorization. Those verdicts require exact
+current-source workflow and target evidence.
 
 Checked-in JSON snapshots under `docs/` and `evidence/` that carry
 `historicalOnly: true` are audit history only. Current release decisions must
 use same-commit workflow artifacts collected by `collect_stable_evidence.py`;
 the historical snapshots never authorize Stable.
+
+## Historical 1.0.4 profile and workflow record
 
 `1.0.4` keeps the official OpenWrt SDK build compiling and verifying every PM-owned split package plus three architecture-specific all-in-one APKs. The package matrix is OpenWrt 25.12.5 x86_64, armsr/armv8 (`aarch64_generic`), and mediatek/filogic (`aarch64_cortex-a53`). Each full APK physically contains Core, LuCI, zh-cn, glue and keep rules, and depends on the exact qualified `rill-runtime` provider from `rill-openwrt-packages`. PM, CFI and other consumers share that one package owner. The split `performance-manager-rill` + `rill-runtime` path remains available for developers. This profile does not claim Hyper-V, router hardware, firmware sysupgrade reboot, or a 12-hour soak until those evidence gates complete.
 

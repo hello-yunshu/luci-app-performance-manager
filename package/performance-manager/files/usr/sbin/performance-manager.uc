@@ -86,6 +86,7 @@ let autonomy_refresh_hook = null;
 let autonomy_authorization_hook = null;
 let autonomy_session_sync_hook = null;
 let rill_outcome_timer = null;
+let dependency_poll_timer = null;
 let rill_outcome_schedule_hook = null;
 let rill_recover_execution_hook = null;
 let rill_prepare_outcome = null;
@@ -2471,12 +2472,20 @@ function acquire_benchmark_lock(domain, session_id) {
 	let p = benchmark_lock_path(domain);
 	let existing = json_read(p, null);
 	if (existing && existing.bootId == boot_id() && existing.sessionId != session_id) {
-		/* Only a live experiment may keep the experiment domain. If the
-		 * recorded holder is gone, terminal, or idled out, reclaim the lock
-		 * instead of blocking every later benchmark until the next boot. */
-		let holder = json_read(benchmark_path(existing.sessionId), null);
-		if (holder && benchmark_session_active(holder) && !benchmark_session_expired(holder, monotonic_ms()))
-			return { ok: false, conflict: existing };
+		if (match(existing.sessionId ?? '', /^dependency:/)) {
+			/* Package preparation is synchronous. A live holder excludes A/B
+			 * transactions; only an obviously abandoned same-boot record may
+			 * be reclaimed, never a different live operation. */
+			if ((monotonic_ms() - (existing.acquiredMonotonicMs ?? 0)) < 300000)
+				return { ok: false, conflict: existing };
+		} else {
+			/* Only a live experiment may keep the experiment domain. If the
+			 * recorded holder is gone, terminal, or idled out, reclaim the lock
+			 * instead of blocking every later benchmark until the next boot. */
+			let holder = json_read(benchmark_path(existing.sessionId), null);
+			if (holder && benchmark_session_active(holder) && !benchmark_session_expired(holder, monotonic_ms()))
+				return { ok: false, conflict: existing };
+		}
 	}
 	if (!json_write(p, { schemaVersion: 1, domain: domain, sessionId: session_id, bootId: boot_id(), acquiredMonotonicMs: monotonic_ms() }))
 		return { ok: false, conflict: null };
@@ -6516,6 +6525,186 @@ function profile_status() {
 	return {id:id,chain:p.chain,healthy:healthy,degraded:healthy && length(missing_recommended)>0,targetMatched:target_ok,architecture:arch,packageManager:command_exists('apk') ? 'apk' : (command_exists('opkg') ? 'opkg' : null),missingRequiredPackages:missing_required,missingRecommendedPackages:missing_recommended,missingConditionalPackages:missing_conditional,missingCommands:missing_commands,missingCapabilities:missing_caps,requiredPackages:p.requiredPackages,recommendedPackages:p.recommendedPackages,conditionalPackages:p.conditionalPackages,expectedCommands:p.expectedCommands,expectedCapabilities:p.expectedCapabilities,targets:p.targets};
 }
 
+const DEPENDENCY_PREPARATION_ALLOWLIST = {
+	ethtool: 'ethtool',
+	ss: 'ss',
+	nstat: 'nstat',
+	conntrack: 'conntrack',
+	iperf3: 'iperf3'
+};
+const DEPENDENCY_OPERATION_RETENTION = 32;
+
+function dependency_operation_dir() {
+	return `${persist_dir()}/dependency-operations`;
+}
+
+function dependency_operation_path(request_id) {
+	return `${dependency_operation_dir()}/${safe_name(request_id)}.json`;
+}
+
+function dependency_operation_save(row) {
+	ensure_dir(dependency_operation_dir());
+	if (!json_write(dependency_operation_path(row.requestId), row)) return false;
+	let rows=[];
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let old=json_read(path,null);
+		if (old?.requestId && old.status!='running') push(rows,{path:path,at:old.finishedMonotonicMs ?? old.createdMonotonicMs ?? 0});
+	}
+	sort(rows,function(a,b){return b.at-a.at;});
+	for (let i=DEPENDENCY_OPERATION_RETENTION;i<length(rows);i++) fs.unlink(rows[i].path);
+	return true;
+}
+
+function dependency_status() {
+	let rows=[];
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (row?.requestId) push(rows,row);
+	}
+	sort(rows,function(a,b){return (b.createdMonotonicMs??0)-(a.createdMonotonicMs??0);});
+	let running=null;
+	for (let row in rows) if (row.status=='running') { running=row; break; }
+	return {ok:true,operations:slice(rows,0,12),running:running,
+		allowlist:keys(DEPENDENCY_PREPARATION_ALLOWLIST)};
+}
+
+function dependency_poll_operations() {
+	dependency_poll_timer=null;
+	let pending=false;
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (!row || row.status!='running') continue;
+		let done_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.done`;
+		if (!file_exists(done_path)) { pending=true; continue; }
+		let rc_text=trimstr(read(done_path,64) ?? ''), rc=+rc_text;
+		let output=read(row.outputPath ?? '',8192) ?? '';
+		row.exitCode=match(rc_text,/^[0-9]+$/) ? rc : null;
+		row.output=substr(trimstr(output),0,8192);
+		installed_fields_invalidate();
+		row.verified=[];row.missing=[];
+		for (let name in row.packages ?? []) {
+			let command=DEPENDENCY_PREPARATION_ALLOWLIST[name];
+			let package_ok=package_installed(name), command_ok=command_exists(command);
+			push(row.verified,{package:name,command:command,packageInstalled:package_ok,commandAvailable:command_ok});
+			if (!package_ok || !command_ok) push(row.missing,name);
+		}
+		row.finishedMonotonicMs=monotonic_ms();
+		row.ok=row.exitCode==0 && !length(row.missing);
+		row.status=row.ok?'completed':(row.exitCode==0?'uncertain':'failed');
+		row.error=row.ok?null:(row.exitCode==0?(length(row.missing)?'dependency-read-back-incomplete':'package-manager-exit-uncertain'):'package-manager-exit-nonzero');
+		json_write(path,row);
+		fs.unlink(done_path);
+		if (row.outputPath) fs.unlink(row.outputPath);
+		release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
+		history('dependency.prepare',{requestId:row.requestId,grantId:row.authorizationGrantId??null,
+			packages:row.packages??[],ok:row.ok,exitCode:row.exitCode,missing:row.missing??[],error:row.error});
+		if (autonomy_authorization_hook) autonomy_authorization_hook('dependencies-changed');
+	}
+	if (pending) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
+}
+
+let dependency_recovery_done_boot = null;
+function dependency_recover_interrupted() {
+	let current_boot=boot_id();
+	if (dependency_recovery_done_boot==current_boot) return;
+	dependency_recovery_done_boot=current_boot;
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (!row || row.status!='running') continue;
+		let done_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.done`;
+		if (file_exists(done_path)) { dependency_poll_operations(); continue; }
+		let pid_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.pid`;
+		let pid=trimstr(read(pid_path,32) ?? '');
+		let alive=row.createdBootId==boot_id() && match(pid,/^[0-9]+$/) && run_shell(`kill -0 ${pid} 2>/dev/null`).rc==0;
+		if (alive) { if (!dependency_poll_timer) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations); continue; }
+		row.status='uncertain';row.ok=false;row.error=row.createdBootId==boot_id()?'package-worker-exit-without-completion':'package-operation-interrupted-by-boot';
+		row.finishedMonotonicMs=monotonic_ms();row.recoveredBootId=current_boot;
+		row.recoveryRequiresStatusReadback=true;
+		json_write(path,row);
+		release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
+	}
+}
+
+function dependency_prepare(msg) {
+	let request_id=msg?.requestId;
+	if (!request_id_valid(request_id)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!authorization_allows('dependency_install'))
+		return {ok:false,error:'dependency-install-authorization-required'};
+	let prior=json_read(dependency_operation_path(request_id),null);
+	if (prior) {
+		if (prior.status=='running') return {ok:true,accepted:true,idempotent:true,operation:prior};
+		return {ok:prior.ok===true,idempotent:true,operation:prior,error:prior.error??null};
+	}
+	let requested=msg?.packages ?? [];
+	if (type(requested)!='array' || length(requested)>8)
+		return {ok:false,error:'invalid-dependency-package-selection'};
+	if (!length(requested)) {
+		let profile=profile_status();
+		for (let name in profile.missingRecommendedPackages ?? [])
+			if (DEPENDENCY_PREPARATION_ALLOWLIST[name]) push(requested,name);
+	}
+	let selected=[];
+	for (let name in requested) {
+		if (type(name)!='string' || !DEPENDENCY_PREPARATION_ALLOWLIST[name])
+			return {ok:false,error:'dependency-package-not-preauthorized-or-not-automatic',package:name??null};
+		if (index(selected,name)<0) push(selected,name);
+	}
+	let packages=[];
+	for (let name in selected) if (!package_installed(name)) push(packages,name);
+	let auth=authorization_status(), now=monotonic_ms();
+	let row={schemaVersion:1,requestId:request_id,status:'running',ok:false,createdBootId:boot_id(),
+		createdMonotonicMs:now,finishedMonotonicMs:null,authorizationGrantId:auth.grantId??null,
+		authorizationRevision:auth.revision??0,packages:packages,packageManager:command_exists('apk')?'apk':(command_exists('opkg')?'opkg':null),
+		exitCode:null,output:null,verified:[],missing:[],error:null};
+	if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+	if (!length(packages)) {
+		row.status='completed';row.ok=true;row.finishedMonotonicMs=monotonic_ms();row.error=null;
+		for (let name in requested) push(row.verified,{package:name,alreadyPresent:true,command:DEPENDENCY_PREPARATION_ALLOWLIST[name],commandAvailable:command_exists(DEPENDENCY_PREPARATION_ALLOWLIST[name])});
+		if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+		return {ok:true,idempotent:false,operation:row};
+	}
+	if (!row.packageManager) {
+		row.status='failed';row.error='package-manager-unavailable';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);return {ok:false,error:row.error,operation:row};
+	}
+	let lock_domain='benchmark:global';
+	let lock=acquire_benchmark_lock(lock_domain,`dependency:${request_id}`);
+	if (!lock.ok) {
+		row.status='deferred';row.error='benchmark-domain-lock-conflict';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);return {ok:false,error:row.error,operation:row,detail:lock.conflict??null};
+	}
+	/* Re-check authorization and the experiment lock immediately before the
+	 * package-manager side effect. Revocation after this point cannot undo a
+	 * completed installation, but no further package command is started. */
+	if (!authorization_allows('dependency_install')) {
+		row.status='cancelled';row.error='dependency-install-authorization-revoked';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);release_benchmark_lock(lock_domain,`dependency:${request_id}`);
+		return {ok:false,error:row.error,operation:row};
+	}
+	let argv=row.packageManager=='apk'
+		? [ 'timeout','-k','5','240','apk','add','--no-interactive' ]
+		: [ 'timeout','-k','5','240','opkg','install' ];
+	for (let name in packages) push(argv,name);
+	let output_path=`${state_dir()}/dependency-${safe_name(request_id)}.log`;
+	let done_path=`${state_dir()}/dependency-${safe_name(request_id)}.done`;
+	fs.unlink(output_path);fs.unlink(done_path);
+	row.outputPath=output_path;
+	if (!dependency_operation_save(row)) {
+		release_benchmark_lock(lock_domain,`dependency:${request_id}`);
+		return {ok:false,error:'dependency-operation-persist-failed'};
+	}
+	let pid_path=`${state_dir()}/dependency-${safe_name(request_id)}.pid`;
+	let shell_command=`(echo $$ >${shell_quote(pid_path)}; ${join(' ',map(argv,shell_quote))} >${shell_quote(output_path)} 2>&1; echo $? >${shell_quote(done_path)}) </dev/null >/dev/null 2>&1 &`;
+	let spawn=run_shell(shell_command);
+	if (!spawn.spawned || spawn.rc!=0) {
+		row.status='failed';row.ok=false;row.error='dependency-worker-spawn-failed';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);release_benchmark_lock(lock_domain,`dependency:${request_id}`);
+		return {ok:false,error:row.error,operation:row};
+	}
+	if (!dependency_poll_timer) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
+	return {ok:true,accepted:true,idempotent:false,operation:row};
+}
+
 function clock_hhmm() {
 	let r = run([ 'date', '+%H%M' ]);
 	if (r.rc != 0) return null;
@@ -7673,6 +7862,20 @@ function autonomy_inspect(reason, force) {
 	if (previous && !force && previous.topologySignature == signature && previous.authorizationRevision == auth_revision && previous.authorizationSignature == auth_signature &&
 		index(AUTONOMY_TERMINAL_STATES, previous.status) >= 0) return previous;
 
+	let dependency_preparation=null;
+	if (authorization_allows('dependency_install')) {
+		let dependency_profile=profile_status(), wanted=[];
+		for (let name in dependency_profile.missingRecommendedPackages ?? [])
+			if (DEPENDENCY_PREPARATION_ALLOWLIST[name]) push(wanted,name);
+		if (length(wanted)) {
+			let attempt=force && reason=='user-retry' ? `retry-${previous?.revision ?? 0}` : 'initial';
+			let prepared=dependency_prepare({requestId:`autonomy-dependencies-${fnv1a32(`${boot_id()}|${signature}|${attempt}`)}`,packages:wanted});
+			dependency_preparation=prepared;
+			runtime_history('autonomy.dependency-preparation',{requestId:prepared.operation?.requestId??null,
+				ok:prepared.ok===true,accepted:prepared.accepted===true,error:prepared.error??null,packages:wanted});
+			installed_fields_invalidate();
+		}
+	}
 	let analysis=analysis_report(false), targets=target_refs(), candidates=candidate_actions();
 	/* Benchmark providers can be valid at service/path scope without a tunable
 	 * physical NIC target (for example firewall flow offload).  Do not suppress
@@ -7686,7 +7889,16 @@ function autonomy_inspect(reason, force) {
 			length(candidate.blockers ?? []) == 0;
 	});
 	let blockers=[], status='waiting_endpoint', stage='prepare_environment', summary='Read-only environment analysis is ready.', launch_candidate=null, launch_decision_id=null;
-	if (!analysis.guard?.pass) {
+	if (dependency_preparation?.accepted === true && dependency_preparation?.operation?.status=='running') {
+		status='preparing_environment';stage='prepare_environment';
+		summary='Authorized diagnostic package preparation is running. No experiment or policy change starts until package-manager completion and command read-back pass.';
+		push(blockers,{code:'dependency_preparation_running',requestId:dependency_preparation.operation.requestId,packages:dependency_preparation.operation.packages??[]});
+	} else if (dependency_preparation && dependency_preparation.ok!==true && dependency_preparation.operation?.status!=='completed') {
+		status='blocked';stage='prepare_environment';
+		summary='Authorized dependency preparation did not verify successfully. Review the package operation before retrying; no automatic retry storm will be started.';
+		push(blockers,{code:dependency_preparation.error??'dependency-preparation-failed',requestId:dependency_preparation.operation?.requestId??null,
+			packages:dependency_preparation.operation?.packages??[],exitCode:dependency_preparation.operation?.exitCode??null});
+	} else if (!analysis.guard?.pass) {
 		status='blocked'; stage='analyze'; summary='Health checks block further optimization work.';
 		push(blockers,{code:'health_guard_blocked',count:length(analysis.guard?.reasons ?? [])});
 	} else if (!(analysis.profile?.targetMatched ?? false) ||
@@ -8158,6 +8370,7 @@ uloop.init();
 core_instance_identity=sprintf('%s-%d-%d',boot_id(),epoch_ms(),run_pid());
 recover_pending();
 reconcile_orphaned_benchmark_sessions();
+dependency_recover_interrupted();
 recover_rill_executions();
 let obj = conn.publish(UBUS_NAME, {
 	status: { args: rpc_args(), call: function(req, msg) { reply(req, status()); } },
@@ -8169,6 +8382,8 @@ let obj = conn.publish(UBUS_NAME, {
 	verified_plan_restore: { args: rpc_args({ planId: 'string', contentDigest: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, verified_plan_restore(req.args ?? {})); } },
 	autonomy_task: { args: rpc_args(), call: function(req) { reply(req, autonomy_task_response()); } },
 	autonomy_control: { args: rpc_args({ operation: 'string', taskId: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, autonomy_task_control(req.args ?? {})); } },
+	dependency_status: { args: rpc_args(), call: function(req) { reply(req, dependency_status()); } },
+	dependency_prepare: { args: rpc_args({ packages: [], requestId: 'string' }), call: function(req) { reply(req, dependency_prepare(req.args ?? {})); } },
 	authorization_status: { args: rpc_args(), call: function(req) { reply(req, authorization_status()); } },
 	authorization_grant: { args: rpc_args({ mode: 'string', scopes: [], actionIds: [], targetRefs: [], durationSeconds: 0, expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, authorization_grant(req.args ?? {})); } },
 	authorization_change: { args: rpc_args({ operation: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, authorization_change(req.args ?? {})); } },

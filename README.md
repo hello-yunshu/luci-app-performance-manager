@@ -72,8 +72,8 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r72` |
-| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r31` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r73` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r32` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |
@@ -212,7 +212,7 @@ make portable-macos
 | 选项 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `enabled` | boolean | 1 | 启用 Core |
-| `automation` | enum | conservative | 自动化级别 |
+| `automation` | enum | smart_approval | 自动化级别 |
 | `assisted_auto` | boolean | 0 | 显式开启 Assisted Auto（二次确认） |
 | `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | 维护窗口 |
 | `goal` | enum | balanced | 优化目标 |
@@ -230,11 +230,12 @@ make portable-macos
 | 选项 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `enabled` | boolean | 1 | 启用外部 Runtime |
-| `mode` | 固定语义 | advisory | Runtime 只返回 advisory，无 Apply 权限；旧 `shadow` section 仅在升级迁移时读取一次 |
 | `binary` | string | (空) | 外部 Runtime 路径；空值使用 `/usr/bin/rill-runtime`，缺失或不兼容时集成 fail-closed / 阻塞 |
 | `max_message` | integer | 65536 | 最大消息字节 |
 | `timeout_ms` | integer | 1000 | 调用超时 |
-| `state_dir` | string | /etc/performance-manager/rill | Rill 持久状态 |
+| `state_file` | string | /etc/performance-manager/rill/runtime-state.json | Rill 持久状态文件 |
+
+`mode` 不是 UCI 配置项：Runtime 固定为 advisory-only，没有 Apply 权限；旧 `shadow` section 仅在升级迁移时读取一次。
 
 Smart Decision 默认使用 8 个已验证样本进入 `ready`，Conservative/Assisted 的最低置信度分别为 0.65/0.75；性能分布漂移阈值为 0.20，漂移恢复需要 3 个新样本，动作冷却默认 600 秒。
 
@@ -293,7 +294,7 @@ make package        # 生成发布包
 - 资源 / 写入 soak：`scripts/openwrt-resource-soak.sh`
 - 外部验证证据：`docs/EXTERNAL_VALIDATION.md`
 
-> 历史公开 `1.0.3` 的 portable-docker profile 不宣称 Hyper-V、真实路由器 A/B、firmware sysupgrade 或 24 小时 soak 覆盖；这些仍需单独的 `hardware` profile 证据。当前 `1.0.4` 及以后 Stable 只接受所有 hardware gates 为 PASS 的证据；Runtime qualification 是独立的发布门禁。
+> 历史公开 `1.0.3` 的 portable-docker profile 不宣称 Hyper-V、真实路由器 A/B、firmware sysupgrade 或 24 小时 soak 覆盖；若要宣称这些覆盖，仍需单独的 `hardware` profile 证据。自 2026-11-22 起，`v1.0.7+` 的 `portable-docker` 档位全部 gate PASS 即可授权 Stable，但必须披露 `hardwareCoverage=NOT_EVALUATED`，且不得宣称硬件 PASS；只有 `hardware` profile 可以报告硬件 PASS。当前 `hardware` profile 的 soak 证据门槛是 12h+，不是 24h；Runtime qualification 仍是独立的发布门禁。
 
 ## 文档
 

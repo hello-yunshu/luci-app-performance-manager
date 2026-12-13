@@ -3780,6 +3780,26 @@ msgid ""
 "settings do not grant permission."
 msgstr ""
 
+#: view/performance-manager/settings.js
+msgid "Controlled experiments"
+msgstr ""
+
+#: view/performance-manager/settings.js
+msgid "Maximum autonomous experiments per day"
+msgstr ""
+
+#: view/performance-manager/settings.js
+msgid "Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
+msgstr ""
+
+#: view/performance-manager/settings.js
+msgid "Maximum path utilization for autonomous experiments (0–1 ratio)"
+msgstr ""
+
+#: view/performance-manager/settings.js
+msgid "New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable."
+msgstr ""
+
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
 msgid "Waiting for experiment budget or failure cooldown"

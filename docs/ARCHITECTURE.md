@@ -1,4 +1,4 @@
-# Architecture — 1.0.4
+# Architecture — 1.1.2
 
 ## Authority boundary
 

@@ -35,7 +35,7 @@
 ## Safety invariants
 
 - Core has no hard dependency on LuCI / rpcd / Rill and runs standalone
-- Rill accepts only the root Core peer over UDS, cannot execute commands and cannot write UCI / sysctl / firewall
+- Rill accepts only the root Core peer over a bounded stdin/stdout subprocess transport (protocol v3), cannot execute commands and cannot write UCI / sysctl / firewall
 - Direct apply uses a fixed safe Action allowlist; benchmark-class actions are never silently promoted into direct writes
 - Existing user / external / preexisting state takes precedence; uninstall restores only a current PM-owned runtime lease and never stale-rolls back over live drift
 - Transactions verify read-back and baseline-relative health; a failed restore is recorded as a failure, not a successful rollback
@@ -71,8 +71,8 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.6 APK; verify each target against CI and release assets |
 | Current source candidate | `1.1.2` |
-| Unified PM package version (current source build candidate) | `1.1.2-r72` |
-| Split LuCI package version (current source build candidate) | `1.1.2-r31` |
+| Unified PM package version (current source build candidate) | `1.1.2-r73` |
+| Split LuCI package version (current source build candidate) | `1.1.2-r32` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
@@ -167,7 +167,7 @@ package/luci-app-performance-manager-all/Makefile  # merges PM-owned content and
 │   LuCI UI    │ ─────────→ │  performance-manager   │
 │  (8 views)   │ ←───────── │  Core (ucode/ubus)     │
 └──────────────┘  JSON     └───────────┬────────────┘
-                                      │ UDS (bounded, Runtime v3)
+                                      │ stdin/stdout subprocess (bounded, v3)
                           ┌───────────▼────────────┐
                           │ performance-manager-rill │
                           │   (external glue)        │
@@ -210,7 +210,7 @@ The entry point reuses the existing source audit, OpenWrt ucode harness, artifac
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | boolean | 1 | Enable Core |
-| `automation` | enum | conservative | automation level |
+| `automation` | enum | smart_approval | automation level |
 | `assisted_auto` | boolean | 0 | explicit Assisted Auto opt-in (second confirmation) |
 | `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | maintenance window |
 | `goal` | enum | balanced | optimization goal |
@@ -228,11 +228,12 @@ The entry point reuses the existing source audit, OpenWrt ucode harness, artifac
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `enabled` | boolean | 1 | enable external Runtime |
-| `mode` | fixed semantic | advisory | advisory ranking only, no apply authority; legacy `shadow` is read once by upgrade migration |
 | `binary` | string | (empty) | external Runtime path; empty uses `/usr/bin/rill-runtime` |
 | `max_message` | integer | 65536 | max message bytes |
 | `timeout_ms` | integer | 1000 | call timeout |
-| `state_dir` | string | /etc/performance-manager/rill | Rill persistent state |
+| `state_file` | string | /etc/performance-manager/rill/runtime-state.json | Rill persistent state file |
+
+`mode` is not a UCI option: Runtime is fixed to advisory-only behavior and has no apply authority. The legacy `shadow` section is read once by upgrade migration.
 
 ### benchmark section
 
@@ -289,7 +290,7 @@ make package        # build release artifacts
 - Resource / write soak: `scripts/openwrt-resource-soak.sh`
 - External validation evidence: `docs/EXTERNAL_VALIDATION.md`
 
-> Historical public `1.0.3` uses the explicit `portable-docker` release profile and does not claim Hyper-V, real-router A/B, firmware sysupgrade, or 24-hour soak coverage. Current `1.0.4` and later Stable releases require every `hardware` gate to pass; the external `rill-runtime` package is qualified and published by its own feed.
+> Historical public `1.0.3` uses the explicit `portable-docker` release profile and does not claim Hyper-V, real-router A/B, firmware sysupgrade, or 24-hour soak coverage; claiming that coverage still requires separate `hardware`-profile evidence. Since 2026-11-22, a `portable-docker` profile with all gates PASS may authorize Stable for `v1.0.7+`, provided it discloses `hardwareCoverage=NOT_EVALUATED` and does not claim hardware PASS. Only the `hardware` profile may report hardware PASS. The current `hardware`-profile soak threshold is 12h+, not 24h; Runtime qualification remains a separate release gate, and the external `rill-runtime` package is qualified and published by its own feed.
 
 ## Documentation
 

@@ -1,4 +1,4 @@
-# Implementation Status — 1.0.4
+# Implementation Status — 1.1.2
 
 ## Current Smart Decision v2 state
 
@@ -95,7 +95,14 @@ This repository implements the frozen planning pack v0.3.2 through Phase 12 as a
 | 11 Platforms | Complete for RC | Generic x86, Hyper-V, KVM/Proxmox-compatible guest detection/guidance |
 | 12 Companion | Complete | `pm-companion/v2` endpoint evidence, exact context binding, no router mutation |
 
-## Stable-only evidence still required
+## Historical hardware-profile checklist (not current portable Stable policy)
+
+The list below is retained as the separate `hardware` profile checklist and is
+not the current `portable-docker` prerequisite list; portable validation keeps
+its own same-SHA CI/Build and package gates. Since 2026-11-22, a fully passing
+portable profile may authorize Stable with `hardwareCoverage=NOT_EVALUATED`
+disclosed. Only the `hardware` profile may report hardware PASS; its current
+resource/write soak requirement is 12h+.
 
 1. Official OpenWrt 25.12.x x86_64 rootfs and SDK CI plus the `rill-contract` gate must actually pass (Rill itself is external; no native Rust build is required here).
 2. Core-alone boot/runtime on real OpenWrt must pass.

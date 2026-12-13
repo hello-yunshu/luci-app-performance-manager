@@ -4401,3 +4401,39 @@ msgstr "More than one WAN server pairing is active. Revoke obsolete pairings bel
 #: view/performance-manager/overview.js
 msgid "Revoked and expired endpoint history (%s)"
 msgstr "Revoked and expired endpoint history (%s)"
+
+
+#: view/performance-manager/overview.js
+msgid "A separate dependency-install permission is required before PM can install recommended tools."
+msgstr "A separate dependency-install permission is required before PM can install recommended tools."
+msgid "Authorized package installation and read-back verification are still running."
+msgstr "Authorized package installation and read-back verification are still running."
+msgid "Enable the dependency-install permission in an explicit authorization to use automatic preparation. It is off by default."
+msgstr "Enable the dependency-install permission in an explicit authorization to use automatic preparation. It is off by default."
+msgid "Package preparation could not start."
+msgstr "Package preparation could not start."
+msgid "Package preparation started. Status will update after package-manager completion and read-back."
+msgstr "Package preparation started. Status will update after package-manager completion and read-back."
+msgid "Prepare recommended tools"
+msgstr "Prepare recommended tools"
+msgid "Preparing recommended tools"
+msgstr "Preparing recommended tools"
+msgid "Recommended tools are already present."
+msgstr "Recommended tools are already present."
+msgid "Starting package preparation..."
+msgstr "Starting package preparation..."
+msgid "The package command finished, but the expected package or command could not be verified. Check status before retrying."
+msgstr "The package command finished, but the expected package or command could not be verified. Check status before retrying."
+msgid "The package manager failed. Review its output and the configured software feeds before retrying."
+msgstr "The package manager failed. Review its output and the configured software feeds before retrying."
+msgid "Unable to prepare recommended tools: %s"
+msgstr "Unable to prepare recommended tools: %s"
+
+
+#: view/performance-manager/overview.js
+msgid "You may also authorize PM to prepare only the supported diagnostic tools."
+msgstr "You may also authorize PM to prepare only the supported diagnostic tools."
+
+#: view/performance-manager/overview.js
+msgid "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."
+msgstr "Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded."

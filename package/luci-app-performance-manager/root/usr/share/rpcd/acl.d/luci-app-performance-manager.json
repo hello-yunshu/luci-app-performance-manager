@@ -23,6 +23,7 @@
           "rill_status",
           "rill_refresh",
           "resources",
+          "dependency_status",
           "diagnostics",
           "benchmark_endpoint_pair_status"
         ],
@@ -56,6 +57,7 @@
           "verified_plan_reject",
           "verified_plan_apply",
           "verified_plan_restore",
+          "dependency_prepare",
           "benchmark_endpoint_pair_begin",
           "benchmark_endpoint_pair_enroll",
           "benchmark_endpoint_pair_confirm",

@@ -14,7 +14,7 @@
 | 路由根 | `admin/services/performance-manager` — first level: overview / optimize / history / settings; expert tools live under optimize/expert (benchmark / capabilities / rill / advanced) |
 | 视图 | `package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/*.js` |
 | 共享 CSS | `package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css` |
-| 注入与缓存键 | `performance-manager/ui.js`：`L.resource('performance-manager/ui.css') + '?ui=pm-overview-rhythm-v7'` —— **改 CSS 必须递增 `-vN`** |
+| 注入与缓存键 | `performance-manager/ui.js`：`L.resource('performance-manager/ui.css') + '?ui=pm-overview-live-v11'` —— **改 CSS 必须递增 `-vN`** |
 | i18n | `package/luci-app-performance-manager/po/{zh_Hans,en,templates}`；`make lint` 会校验 JS 里每个 `_()` 字面量都在 zh_Hans 里 |
 | UI 门禁 | `node scripts/luci_render_smoke.js`（渲染）+ `.github/workflows/real-luci-ui.yml`；矩阵参数与复现步骤见 `docs/UI_MATRIX_RUNBOOK.md` |
 | 构建 | `.github/workflows/build-luci-ui.yml`（仅 UI 包）/ `build-openwrt.yml`（多架构 all-in-one） |

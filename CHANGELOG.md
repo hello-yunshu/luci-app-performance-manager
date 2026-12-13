@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2-r73
+
+- Add a separately authorized, allowlisted diagnostic-dependency preparation path with normal signed package-manager resolution, bounded detached execution, persisted idempotency, lock exclusion from A/B transactions and package/command read-back. PM/Rill upgrades and kernel/conflicting packages remain outside this path.
+- Refresh Overview task state in place from the authoritative task RPC and reload only when authorization revision changes, preventing stale permission/blocker text after background progress.
+
+## 1.1.2-r32
+
+- Add the explicit dependency-install consent control and authorized recommended-tools action; live task revisions update the task card without a full-page polling reload.
+- Invalidate the plugin stylesheet cache key for the r72 contrast correction and synchronize bilingual/template text.
+
 ## 1.1.2-r72
 
 - Keep alert heading and body text on the active theme's alert color, fixing dark headings on green Bootstrap success surfaces without replacing theme backgrounds.
