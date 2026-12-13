@@ -3277,7 +3277,9 @@ function rill_validate_outcome_response(request, response) {
 	return { ok: true };
 }
 
-function rill_status() {
+let rill_status_cache = null, rill_status_cache_ms = 0;
+const RILL_STATUS_CACHE_MS = 15000;
+function rill_status_uncached() {
 	let enabled = bool_cfg('runtime.enabled', true);
 	if (!enabled) return { enabled: false, mode: 'advisory', status: 'Runtime · Disabled', state: RILL_STATES.disabled, reason: 'disabled', compatibility: 'not-applicable', transport: 'unavailable', protocolVersion: RILL_RUNTIME_API_VERSION, binary: { configured: str_cfg('runtime.binary', ''), effective: null, source: 'n/a' } };
 	/* External dependency check driven by the unique binary-resolution
@@ -3314,6 +3316,18 @@ function rill_status() {
 			return { enabled: true, mode: 'advisory', status: 'Runtime · Unhealthy', state: RILL_STATES.unhealthy, reason: 'model-unhealthy', compatibility: 'compatible', transport: 'connected', modelHealth: health, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
 	let learning = resp.state == 'learning';
 	return { enabled: true, mode: 'advisory', authority: 'advisory-only', status: learning ? 'Runtime · Learning' : 'Runtime · Available', state: learning ? RILL_STATES.learning : RILL_STATES.available, reason: null, compatibility: 'compatible', transport: 'subprocess', rillVersion: resp.rillVersion, resolvedRillVersion: RILL_RESOLVED_VERSION, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
+}
+
+function rill_status(force_refresh) {
+	let now=monotonic_ms();
+	if (!force_refresh && rill_status_cache && now-rill_status_cache_ms<RILL_STATUS_CACHE_MS)
+		return rill_status_cache;
+	let result=rill_status_uncached();
+	/* Cache failures too: a stalled Runtime must not make every status panel
+	 * spawn another competing probe within the same bounded interval.  Start
+	 * the TTL when the probe finishes so a slow probe is not immediately stale. */
+	rill_status_cache=result; rill_status_cache_ms=monotonic_ms();
+	return result;
 }
 
 function rill_integrations_payload() {
@@ -8197,7 +8211,7 @@ let obj = conn.publish(UBUS_NAME, {
 		} else reply(req, benchmark_response(benchmark_status_list(msg.limit)));
 	} },
 	benchmark_stop: { args: rpc_args({ sessionId: 'string' }), call: function(req) { let sid=req.args?.sessionId, result=benchmark_stop(sid); autonomy_reconcile_benchmark_task(sid); reply(req, result); } },
-	rill_status: { args: rpc_args(), call: function(req, msg) { reply(req, rill_status()); } },
+	rill_status: { args: rpc_args({ refresh: 0 }), call: function(req, msg) { reply(req, rill_status((req.args ?? {}).refresh === 1)); } },
 	rill_refresh: { args: rpc_args(), call: function(req, msg) { reply(req, rill_refresh_advisory()); } },
 	/* Lightweight observability surface: callers that only need bounded
 	 * process/Rill counters must not pay for the full synchronous topology,

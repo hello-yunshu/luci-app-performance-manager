@@ -19,7 +19,7 @@ return baseclass.extend({
 		this.history = rpc.declare({ object: 'performance-manager', method: 'history', params: [ 'limit' ] });
 		this.historySummary = rpc.declare({ object: 'performance-manager', method: 'history_summary', params: [ 'limit' ] });
 		this.rillFeedback = rpc.declare({ object: 'performance-manager', method: 'rill_feedback', params: [ 'limit' ] });
-		this.rill = rpc.declare({ object: 'performance-manager', method: 'rill_status', params: [] });
+		this.rill = rpc.declare({ object: 'performance-manager', method: 'rill_status', params: [ 'refresh' ] });
 		this.rillRefresh = rpc.declare({ object: 'performance-manager', method: 'rill_refresh', params: [] });
 		this.runtimeManagerStatus = rpc.declare({ object: 'rill-runtime-manager', method: 'status', params: [] });
 		this.runtimeManagerRefresh = rpc.declare({ object: 'rill-runtime-manager', method: 'refresh', params: [] });

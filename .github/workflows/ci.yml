@@ -236,6 +236,10 @@ jobs:
           docker run --rm --entrypoint /usr/bin/ucode \
             --volume "$RUNNER_TEMP/autonomy-experiment-budget.uc:/tmp/autonomy-experiment-budget.uc:ro" \
             pm-production-ucode:ci /tmp/autonomy-experiment-budget.uc | tee production-evidence/autonomy-experiment-budget-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/rill-status-cache.uc" tests/rill_status_cache_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/rill-status-cache.uc:/tmp/rill-status-cache.uc:ro" \
+            pm-production-ucode:ci /tmp/rill-status-cache.uc | tee production-evidence/rill-status-cache-runtime.log
       - name: Upload production Core evidence
         if: always()
         uses: actions/upload-artifact@v7

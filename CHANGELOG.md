@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r69
+
+- Cache the complete Rill health/status probe for 15 seconds, including unavailable results, so Overview status cannot repeatedly spawn competing Runtime calls during active autonomy work; Rill diagnostics explicitly requests a fresh probe.
+
+## 1.1.2-r29
+
+- Request an explicit fresh Runtime status when opening Rill Intelligence while Overview benefits from the bounded Core status cache.
+
 ## 1.1.2-r68
 
 - Keep Core/AIO release metadata aligned; Core executable payload is unchanged from r67.

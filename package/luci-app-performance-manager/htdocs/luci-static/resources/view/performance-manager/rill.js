@@ -11,7 +11,7 @@ return view.extend({
 	handleReset: null,
 
 	load: function() {
-		return Promise.all([ pm.rill() ].map(function(p) {
+		return Promise.all([ pm.rill(1) ].map(function(p) {
 			return p.catch(function(err) {
 				console.error('performance-manager: Rill status load failed', err);
 				return { _loadError: err };
