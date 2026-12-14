@@ -7687,7 +7687,17 @@ function autonomy_reconcile_benchmark_task(session_id) {
 	if (!session?.autonomyTaskId) return {ok:true,found:false};
 	let task=autonomy_task_read();
 	if (!task || task.taskId != session.autonomyTaskId) return {ok:false,error:'autonomy-task-session-owner-mismatch'};
-	if (task.benchmarkSessionId && task.benchmarkSessionId != session.sessionId) return {ok:false,error:'autonomy-task-session-binding-mismatch'};
+	if (task.benchmarkSessionId != session.sessionId) {
+		/* rollback_transaction() schedules this sync on the uloop queue.  A
+		 * maintenance-window stop or another explicit stop may already have
+		 * retired the link before that callback runs.  A terminal session is
+		 * then harmless history, not authority to re-adopt the task and
+		 * overwrite its defer/paused/cancelled state.  An active session with
+		 * a missing/different link remains a real ownership conflict. */
+		if (index(BENCHMARK_TERMINAL_STATES,session.state)>=0)
+			return {ok:true,detached:true,unchanged:true,task:task,sessionId:session_id};
+		return {ok:false,error:'autonomy-task-session-binding-mismatch'};
+	}
 	if (session.executionSource != 'autonomy' || session.userInitiated === true ||
 		session.authorization?.grantId != task.authorizationGrantId || session.authorization?.revision != task.authorizationRevision) {
 		task.status='intervention_required'; task.stage='restore_and_verify'; task.summary='The benchmark session no longer matches its task authorization binding.';

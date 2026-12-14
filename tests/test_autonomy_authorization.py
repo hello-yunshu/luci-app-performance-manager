@@ -380,6 +380,10 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         finalize = function_body("autonomy_task_finalize_pending_endpoint_stop")
         self.assertIn("['pause','cancel','defer']", finalize)
         self.assertIn("operation=='defer'?'waiting_low_traffic'", finalize)
+        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        self.assertIn("task.benchmarkSessionId != session.sessionId", reconcile)
+        self.assertIn("index(BENCHMARK_TERMINAL_STATES,session.state)>=0", reconcile)
+        self.assertIn("detached:true", reconcile)
         self.assertIn("schedule_autonomy_experiment_guard();", CORE)
 
     def test_task_contract_persists_session_and_plan_bindings(self):

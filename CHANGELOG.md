@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r87
+
+- Ignore a terminal benchmark session's delayed reconciliation after an explicit stop or maintenance-window defer has already detached it from the task, preventing the queued rollback callback from re-adopting stale state and overwriting `waiting_low_traffic`, paused or cancelled status. Active-session ownership mismatches still fail closed.
+
+## 1.1.2-r44
+
+- Carry the delayed-terminal-reconcile regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r86
 
 - Stop an active Core-owned autonomous experiment when the configured maintenance window ends, using the existing endpoint cancellation and transaction rollback path. Verified restoration defers the task to `waiting_low_traffic`; asynchronous local workers finalize only after verified stop; failed or stale rollback enters `intervention_required`. Manual expert benchmarks are not cancelled by this scheduler guard.
