@@ -19,6 +19,7 @@ return view.extend({
 		}));
 	},
 	render: function(data) {
+		const view = this;
 		if ((data || []).some(function(d) { return d && d._loadError; }))
 			return pu.page(_('History and rollback'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const txs = (data[0] && data[0].transactions) || [], locks = (data[1] && data[1].locks) || [];
@@ -27,7 +28,7 @@ return view.extend({
 			const wasExpanded = !!(pageNode && pageNode.querySelector('details.pm-disclosure') && pageNode.querySelector('details.pm-disclosure').open);
 			const restoreBusy = button ? pu.setBusy(button, _('Refreshing...')) : function() {};
 			return Promise.all([ pm.transactions(), pm.locks() ]).then(function(results) {
-				const refreshed = this.render(results);
+				const refreshed = view.render(results);
 				if (pageNode && pageNode.parentNode) {
 					pageNode.replaceWith(refreshed);
 					pageNode = refreshed;

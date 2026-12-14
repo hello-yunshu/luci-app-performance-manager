@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r94
+
+- Split LuCI packaging is `1.1.2-r47`.
+- Fix History refresh and rollback-completion redraw after asynchronous RPC: the Promise callback now uses the owning view instead of an undefined strict-mode `this`. Successful refreshes replace the stale page, while the regression smoke mounts the page and verifies actual node replacement rather than only repeated RPC calls.
+
 ## 1.1.2-r93
 
 - Split LuCI packaging is `1.1.2-r46`.

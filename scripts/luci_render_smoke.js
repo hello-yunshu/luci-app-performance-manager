@@ -80,6 +80,7 @@ class FakeEl {
     else if (children != null)
       this.appendChild(children);
   }
+  get parentNode() { return this.parent || null; }
   get value() { return this._value !== undefined ? this._value : (this.attrs.value !== undefined ? String(this.attrs.value) : (this.options.length ? this.options[0].attrs.value : '')); }
   set value(v) { this._value = v; }
   appendChild(c) { if (c != null) this.children.push(c); if (c instanceof FakeEl) c.parent = this; return c; }
@@ -1530,17 +1531,27 @@ await expect('history offers retry only for failed benchmark rollback with unver
 await expect('history exposes refresh and rechecks transactions and locks after rollback outcome', async () => {
 	const original = { transactions: pm.transactions, locks: pm.locks, rollback: pm.rollback };
 	const calls = [];
+	let currentTx = { ...mockTx };
 	try {
-		pm.transactions = () => { calls.push('transactions'); return Promise.resolve({ transactions: [] }); };
+		pm.transactions = () => { calls.push('transactions'); return Promise.resolve({ transactions: [currentTx] }); };
 		pm.locks = () => { calls.push('locks'); return Promise.resolve({ locks: [] }); };
-		pm.rollback = () => Promise.resolve({ ok: true });
+		pm.rollback = () => { currentTx = { ...currentTx, state: 'rolled_back', verification: { rollbackReadBack: 'pass' } }; return Promise.resolve({ ok: true }); };
 		const module = loadModule(path.join(VIEW_DIR, 'history.js'), baseGlobals);
-		const root = module.render([{ transactions: [mockTx] }, { locks: [] }]);
+		const host = E('div');
+		let root = module.render([{ transactions: [mockTx] }, { locks: [] }]);
+		host.appendChild(root);
+		const notificationsBefore = notifications.length;
 		const refresh = findByText(root, 'button', _('Refresh history'));
 		if (!refresh) throw new Error('history has no refresh action');
 		refresh.dispatch('click');
 		await new Promise(resolve => setImmediate(resolve));
+		await new Promise(resolve => setImmediate(resolve));
 		if (!calls.includes('transactions') || !calls.includes('locks')) throw new Error('manual history refresh omitted current transaction/lock reads');
+		if (host.children[0] === root)
+			throw new Error('successful history refresh did not replace the stale page node');
+		if (notifications.length !== notificationsBefore)
+			throw new Error('history refresh reported failure despite successful RPC/render');
+		root = host.children[0];
 		calls.length = 0;
 		const rollback = findByText(root, 'button', _('Rollback'));
 		if (!rollback) throw new Error('pending transaction lacks rollback control');
@@ -1548,6 +1559,10 @@ await expect('history exposes refresh and rechecks transactions and locks after 
 		await new Promise(resolve => setImmediate(resolve));
 		await new Promise(resolve => setImmediate(resolve));
 		if (!calls.includes('transactions') || !calls.includes('locks')) throw new Error('rollback completion did not reconcile against backend history');
+		const refreshFailure = _('Unable to refresh history: %s. The current record is unchanged.');
+		const unexpectedFailure = notifications.slice(notificationsBefore).some((n) => allText(n.node).includes(refreshFailure.split(':')[0]));
+		if (host.children[0] === root || unexpectedFailure)
+			throw new Error('rollback completion did not render the authoritative refreshed history');
 	} finally {
 		pm.transactions = original.transactions;
 		pm.locks = original.locks;
