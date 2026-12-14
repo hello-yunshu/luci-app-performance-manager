@@ -2384,7 +2384,12 @@ msgid ""
 "Unable to confirm transaction: %s. Checking the current transaction state."
 msgstr "Unable to confirm transaction: %s. Checking the current transaction state."
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:95
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:98
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:412
+msgid "Retry rollback"
+msgstr "Retry rollback"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:98
 msgid "Rollback"
 msgstr "Rollback"
 

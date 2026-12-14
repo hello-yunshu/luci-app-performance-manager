@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2-r93
+
+- Split LuCI packaging is `1.1.2-r46`.
+- Preserve verified-plan ownership and session metadata when transaction rollback fails, and allow a new request with current plan CAS to retry a failed benchmark rollback after external drift is cleared. The provider candidate/snapshot ownership checks remain unchanged; failed requests retain their idempotent failure record.
+- Show retry actions only for retryable failed benchmark recoveries in History and failed plans, refresh the authoritative plan revision after a failed restore, and keep ordinary failed transactions without a blind rollback action. Add real Core recovery runtime and LuCI interaction coverage.
+
 ## 1.1.2-r92
 
 - Build grant and autonomy task IDs by interpolating the existing eight-character FNV-1a hexadecimal digest directly. Re-formatting that string with ucode `%08x` produced the constant `7fffffffffffffff`; revision/CAS authorization remained enforced, but the intended stable per-request identity was lost. Add source and real Core format regressions.

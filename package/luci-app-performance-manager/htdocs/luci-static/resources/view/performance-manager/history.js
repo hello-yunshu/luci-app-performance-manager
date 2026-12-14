@@ -91,8 +91,11 @@ return view.extend({
 				});
 				controls.push(c);
 			}
-			if (!['rolled_back','failed'].includes(tx.state)) {
-				const b = E('button', { 'class': 'btn cbi-button cbi-button-negative', 'type': 'button' }, [ _('Rollback') ]);
+			const canRetryFailedBenchmarkRollback = tx.state === 'failed' &&
+				tx.verification?.rollbackReadBack === 'fail' && benchmarkTemporary;
+			if (tx.state !== 'rolled_back' && (tx.state !== 'failed' || canRetryFailedBenchmarkRollback)) {
+				const b = E('button', { 'class': 'btn cbi-button cbi-button-negative', 'type': 'button' },
+					[ canRetryFailedBenchmarkRollback ? _('Retry rollback') : _('Rollback') ]);
 				b.addEventListener('click', function() {
 					const restore = pu.setBusy(b, _('Rolling back...'));
 					pm.rollback(tx.transactionId).then(function(r){

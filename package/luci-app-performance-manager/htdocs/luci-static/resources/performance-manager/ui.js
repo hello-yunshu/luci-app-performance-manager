@@ -319,10 +319,26 @@ function verifiedPlanCard(plan, options) {
 	function send(button, call, operation) {
 		const restore = setBusy(button, _('Working...'));
 		Promise.resolve().then(call).then(function(result) {
+			let planReplaced = false;
 			if (!result || result.ok !== true) {
 				const details = [ E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(result)) ]) ];
 				if (result) details.push(jsonBox(result, _('Technical details')));
 				ui.addNotification(null, E('div', {}, details), 'error');
+				/* A failed restore increments the plan revision and records the
+				 * failed request. Replace stale actions from the authoritative
+				 * response so a retry uses the new revision and request ID. */
+				if (result && result.plan && result.plan.planId == plan.planId && result.plan.contentDigest) {
+					cardReplaced = true;
+					planReplaced = true;
+					const nextCard = verifiedPlanCard(result.plan, options);
+					const heading = nextCard.querySelector('h3');
+					if (heading) {
+						heading.tabIndex = -1;
+						heading.setAttribute('data-pm-plan-heading', result.plan.planId);
+					}
+					root.replaceWith(nextCard);
+					if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true });
+				}
 			} else {
 				let message = _('Plan applied after verification.'), tone = 'success';
 				const transactionState = result.transaction && result.transaction.state;
@@ -358,7 +374,7 @@ function verifiedPlanCard(plan, options) {
 					if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true });
 				}
 			}
-			if (!cardReplaced && typeof options.onChange == 'function') options.onChange(result);
+			if (!planReplaced && !cardReplaced && typeof options.onChange == 'function') options.onChange(result);
 		}).catch(function(error) {
 			ui.addNotification(null, E('p', {}, [ _('Plan update failed: %s').format(labels.errorSummary(error)) ]), 'error');
 			if (!cardReplaced && typeof options.onChange == 'function') options.onChange(null, error);
@@ -388,6 +404,12 @@ function verifiedPlanCard(plan, options) {
 		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ apply ]));
 	} else if (status == 'applied') {
 		const restore = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Restore previous settings') ]);
+		restore.addEventListener('click', function() {
+			send(restore, function() { return pm.verifiedPlanRestore(plan.planId, plan.contentDigest, plan.revision, planRequestId()); }, 'restore');
+		});
+		body.appendChild(E('div', { 'class': 'pm-plan-actions' }, [ restore ]));
+	} else if (status == 'failed' && plan.restoreRetryable === true) {
+		const restore = E('button', { 'class': 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Retry rollback') ]);
 		restore.addEventListener('click', function() {
 			send(restore, function() { return pm.verifiedPlanRestore(plan.planId, plan.contentDigest, plan.revision, planRequestId()); }, 'restore');
 		});

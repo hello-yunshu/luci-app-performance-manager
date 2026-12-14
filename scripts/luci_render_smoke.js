@@ -1467,6 +1467,66 @@ await expect('benchmark action switch rebuilds path selector (no TDZ)', () => {
   if (pathSelect.options.length !== 0) throw new Error('blocked action should yield empty path list');
 });
 
+await expect('failed plan restore refreshes revision and permits a fresh retry only when Core says it is retryable', async () => {
+  const original = pm.verifiedPlanRestore;
+  const calls = [];
+  const planId = 'plan-' + 'd'.repeat(64);
+  const digest = 'd'.repeat(64);
+  try {
+    pm.verifiedPlanRestore = (id, hash, revision, requestId) => {
+      calls.push({ id, hash, revision, requestId });
+      if (calls.length === 1) return Promise.resolve({ ok: false, error: 'live-state-drift-refuses-stale-rollback',
+        plan: { planId, contentDigest: digest, revision: 8, status: 'failed', restoreRetryable: true,
+          result: { rollback: 'live-state-drift-refuses-stale-rollback', transactionId: 'tx-retry' } } });
+      return Promise.resolve({ ok: true,
+        plan: { planId, contentDigest: digest, revision: 9, status: 'restored', restoreRetryable: false },
+        rollback: { ok: true } });
+    };
+    const initial = pu.verifiedPlanCard({ planId, contentDigest: digest, revision: 7, status: 'applied',
+      transactionId: 'tx-retry', actionId: 'network.busy_poll' }, {});
+    const host = E('div', null, [initial]);
+    findByText(host, 'button', _('Restore previous settings')).dispatch('click');
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    const retry = findByText(host, 'button', _('Retry rollback'));
+    if (!retry) throw new Error('failed retryable plan did not replace stale card with retry action');
+    retry.dispatch('click');
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    if (calls.length !== 2 || calls[0].revision !== 7 || calls[1].revision !== 8)
+      throw new Error('retry did not use the authoritative new revision: ' + JSON.stringify(calls));
+    if (!calls[0].requestId || !calls[1].requestId || calls[0].requestId === calls[1].requestId)
+      throw new Error('retry reused the failed idempotency request');
+    if (findByText(host, 'button', _('Retry rollback')))
+      throw new Error('restored card still offers retry');
+    const unavailable = pu.verifiedPlanCard({ planId: 'plan-' + 'e'.repeat(64), contentDigest: 'e'.repeat(64),
+      revision: 2, status: 'failed', restoreRetryable: false }, {});
+    if (findByText(unavailable, 'button', _('Retry rollback')))
+      throw new Error('non-retryable failed plan exposed restore');
+  } finally {
+    pm.verifiedPlanRestore = original;
+  }
+});
+
+await expect('history offers retry only for failed benchmark rollback with unverified read-back', () => {
+  const module = loadModule(path.join(VIEW_DIR, 'history.js'), baseGlobals);
+  const base = { transactionId: 'tx-failed-recovery', actionId: 'network.busy_poll', state: 'failed',
+    commitPolicy: 'rollback_after_benchmark', before: { benchmark: { before: '0', candidate: '17' } },
+    verification: { rollbackReadBack: 'fail' } };
+  const root = module.render([{ transactions: [base] }, { locks: [] }]);
+  if (!findByText(root, 'button', _('Retry rollback')))
+    throw new Error('failed unverified benchmark rollback lacks retry');
+  const nonBenchmark = { ...base, transactionId: 'tx-failed-direct', commitPolicy: 'confirmed', before: null };
+  const root2 = module.render([{ transactions: [nonBenchmark] }, { locks: [] }]);
+  if (findByText(root2, 'button', _('Retry rollback')) || findByText(root2, 'button', _('Rollback')))
+    throw new Error('ordinary failed transaction incorrectly exposes rollback retry');
+  const rolledBack = { ...base, transactionId: 'tx-rolled-back', state: 'rolled_back',
+    verification: { rollbackReadBack: 'pass' } };
+  const root3 = module.render([{ transactions: [rolledBack] }, { locks: [] }]);
+  if (findByText(root3, 'button', _('Retry rollback')) || findByText(root3, 'button', _('Rollback')))
+    throw new Error('verified rolled-back transaction offers another rollback');
+});
+
 await expect('history exposes refresh and rechecks transactions and locks after rollback outcome', async () => {
 	const original = { transactions: pm.transactions, locks: pm.locks, rollback: pm.rollback };
 	const calls = [];

@@ -85,6 +85,19 @@ class CurrentUiRecoveryTests(unittest.TestCase):
             text = (UI / "view/performance-manager" / view).read_text()
             self.assertIn("data-pm-readonly-allow", text)
 
+    def test_failed_benchmark_rollback_remains_retryable_after_drift_is_cleared(self):
+        history = (UI / "view/performance-manager/history.js").read_text()
+        self.assertIn("canRetryFailedBenchmarkRollback", history)
+        self.assertIn("tx.verification?.rollbackReadBack === 'fail'", history)
+        self.assertIn("tx.state !== 'rolled_back'", history)
+        helper = CORE[CORE.index("function verified_plan_restore_retryable("):CORE.index("function verified_plan_status_projection(")]
+        restore = helper + CORE[CORE.index("function verified_plan_restore("):CORE.index("\nverified_plan_monitor_tick = function()", CORE.index("function verified_plan_restore("))]
+        self.assertIn("verified_plan_restore_retryable(row)", restore)
+        self.assertIn("tx.state=='failed'", restore)
+        self.assertIn("tx.verification?.rollbackReadBack=='fail'", restore)
+        self.assertIn("verified-plan-transaction-not-restorable", restore)
+        self.assertNotIn("row.status!='applied' && row.status!='failed'", restore)
+
     def test_failed_restore_request_cannot_replay_as_success(self):
         start = CORE.index("function verified_plan_restore(")
         end = CORE.index("\nverified_plan_monitor_tick = function()", start)

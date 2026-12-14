@@ -2532,7 +2532,7 @@ function rollback_transaction(txid, reason) {
 		let r = ring_restore(ref, tx.before.ring);
 		let restored = r.rc == 0 && ring_matches(ref, tx.before.ring);
 		if (!restored) {
-			tx.state = 'failed'; tx.result = { error: 'rollback-apply-or-readback-failed', output: r.out ?? '' };
+			tx.state = 'failed'; tx.result = {...(tx.result ?? {}), error: 'rollback-apply-or-readback-failed', output: r.out ?? '' };
 			tx.verification.rollbackReadBack = 'fail'; tx_save(tx); rill_finalize_transaction_failure(tx, 'transaction-rollback-failed'); release_locks(tx.requiredLocks, tx.transactionId);
 			history('transaction.rollback_failed', tx); return { ok: false, transaction: tx };
 		}
@@ -2542,13 +2542,13 @@ function rollback_transaction(txid, reason) {
 	} else if (tx.before?.benchmark) {
 		let r=benchmark_restore_transaction(tx, reason);
 		if (!r.ok) {
-			tx.state='failed'; tx.verification.rollbackReadBack='fail'; tx.result={error:r.error,output:r.output ?? '',benchmarkSessionId:tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null};
+			tx.state='failed'; tx.verification.rollbackReadBack='fail'; tx.result={...(tx.result ?? {}),error:r.error,output:r.output ?? '',benchmarkSessionId:tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null};
 			tx_save(tx); rill_finalize_transaction_failure(tx, 'benchmark-transaction-rollback-failed'); release_locks(tx.requiredLocks,tx.transactionId); history('transaction.rollback_failed',tx); return {ok:false,transaction:tx};
 		}
 		tx.verification.rollbackReadBack='pass';
 	}
 	let bench_id=tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null;
-	tx.state = 'rolled_back'; tx.deadlineMonotonicMs=null; tx.result = { reason: reason ?? 'manual', benchmarkSessionId:bench_id }; tx_save(tx);
+	tx.state = 'rolled_back'; tx.deadlineMonotonicMs=null; tx.result = {...(tx.result ?? {}), reason: reason ?? 'manual', benchmarkSessionId:bench_id}; tx_save(tx);
 	/* A controlled benchmark deliberately rolls back before publishing its
 	 * validated Outcome. Keep the executing Rill journal alive for that
 	 * success path; every other rollback is a terminal failure/retirement. */
@@ -7272,6 +7272,13 @@ function verified_plan_create(msg) {
 	return {ok:true,idempotent:false,plan:row};
 }
 
+function verified_plan_restore_retryable(row) {
+	let txid=row?.transactionId ?? row?.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	return !!tx && tx.result?.verifiedPlanId==row.planId && tx.bootId==boot_id() &&
+		(tx.state=='committed' || (tx.state=='failed' && tx.verification?.rollbackReadBack=='fail' && !!tx.before?.benchmark));
+}
+
 function verified_plan_status_projection(row) {
 	let valid=row.contentDigest==verified_plan_digest(row) && row.planId==`plan-${row.contentDigest}`;
 	let projection={planId:row.planId ?? null,revision:row.revision ?? 0,status:valid?row.status:'invalidated',
@@ -7286,6 +7293,8 @@ function verified_plan_status_projection(row) {
 	if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) {
 		projection.status=row.appliedBootId!=boot_id()?'expired':'restoring';
 		projection.reason=row.appliedBootId!=boot_id()?'lease-ended-on-reboot':'runtime-lease-expired';
+	} else if (valid && row.status=='failed') {
+		projection.restoreRetryable=verified_plan_restore_retryable(row);
 	} else if (valid && index(['awaiting_approval','approved'],row.status)>=0) {
 		if (row.content.generatedBootId!=boot_id() || monotonic_ms()>=row.content.expiresMonotonicMs) {
 			projection.status='expired'; projection.reason='plan-expired-or-rebooted';
@@ -7456,16 +7465,23 @@ function verified_plan_restore(msg) {
 	let expected=int(msg?.expectedRevision??-1);
 	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
 	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
-	if (row.status!='applied') return {ok:false,error:'verified-plan-not-active',state:row.status};
+	if (row.status!='applied'&&row.status!='failed') return {ok:false,error:'verified-plan-not-active',state:row.status};
 	if (row.appliedBootId!=boot_id()) {row.status='expired';row.result={reason:'lease-ended-on-reboot'};row.revision++;verified_plan_save(row);return {ok:false,error:'verified-plan-lease-ended-on-reboot'};}
-	let tx=json_read(tx_path(row.transactionId),null);
-	if (!tx||tx.state!='committed') return {ok:false,error:'verified-plan-transaction-not-restorable'};
+	let txid=row.transactionId ?? row.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	if (!verified_plan_restore_retryable(row))
+		return {ok:false,error:'verified-plan-transaction-not-restorable'};
 	let restored=rollback_transaction(tx.transactionId,'verified-plan-user-restore');
-	row.status=restored.ok?'restored':'failed';row.result={reason:'user-requested-restore',rollback:restored.ok?'verified':(restored.error??'failed')};row.revision++;
+	row.status=restored.ok?'restored':'failed';row.result={reason:'user-requested-restore',rollback:restored.ok?'verified':(restored.error??'failed'),transactionId:tx.transactionId};
+	if (!row.transactionId) row.transactionId=tx.transactionId;
+	row.revision++;
 	row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;row.lastRequestOk=restored.ok===true;
 	if(!verified_plan_save(row))return {ok:false,error:'verified-plan-persist-failed',rollback:restored};
 	history(restored.ok?'verified-plan.restored':'verified-plan.restore-failed',{planId:row.planId,transactionId:tx.transactionId,rollback:restored.error??'verified'});
-	return {ok:restored.ok,plan:row,rollback:restored};
+	let response_plan={...row,restoreRetryable:verified_plan_restore_retryable(row)};
+	let restore_error=restored.error ?? restored.transaction?.result?.error ?? 'verified-plan-restore-failed';
+	return {ok:restored.ok===true,error:restored.ok?null:restore_error,
+		plan:response_plan,rollback:restored};
 }
 
 verified_plan_monitor_tick = function() {

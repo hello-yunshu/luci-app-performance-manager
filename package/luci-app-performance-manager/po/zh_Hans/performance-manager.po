@@ -2399,7 +2399,12 @@ msgid ""
 "Unable to confirm transaction: %s. Checking the current transaction state."
 msgstr "无法确认事务：%s。正在检查当前事务状态。"
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:95
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:98
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js:412
+msgid "Retry rollback"
+msgstr "重试回滚"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:98
 msgid "Rollback"
 msgstr "回滚"
 

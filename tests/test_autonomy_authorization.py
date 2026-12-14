@@ -521,6 +521,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
     def test_verified_plan_apply_uses_the_approved_evidence_and_transaction_owner(self):
         apply = function_body("verified_plan_apply")
         restore = function_body("verified_plan_restore")
+        restore += function_body("verified_plan_restore_retryable")
         monitor_start = CORE.index("verified_plan_monitor_tick = function()")
         monitor_end = CORE.index("\n};", monitor_start) + 3
         monitor = CORE[monitor_start:monitor_end]
@@ -542,6 +543,10 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("push(results,{planId:row.planId,status:row.status,reason:reason})", monitor)
         self.assertNotIn("results.push(", monitor)
         self.assertIn("rollback_transaction(tx.transactionId,'verified-plan-user-restore')", restore)
+        self.assertIn("row.status!='applied'&&row.status!='failed'", restore)
+        self.assertIn("row.result?.rollback!='verified'", restore)
+        self.assertIn("tx.result?.verifiedPlanId==row.planId", restore)
+        self.assertIn("tx.verification?.rollbackReadBack=='fail'", restore)
         self.assertIn("external-provider-change-preserved", monitor)
         self.assertIn("health-regression", monitor)
 

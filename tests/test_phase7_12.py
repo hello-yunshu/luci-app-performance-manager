@@ -64,6 +64,15 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('benchmark_provider_restore_snapshot(plan)',failed)
         self.assertNotIn('benchmark_provider_apply(plan, restore_value)',failed)
 
+    def test_failed_rollback_preserves_plan_owner_and_session_metadata(self):
+        body=self.function('rollback_transaction')
+        self.assertIn("tx.result={...(tx.result ?? {}),error:r.error",body)
+        self.assertIn("tx.result = {...(tx.result ?? {}), error: 'rollback-apply-or-readback-failed'",body)
+        self.assertIn("tx.result = {...(tx.result ?? {}), reason: reason ?? 'manual'",body)
+        restore=self.function('verified_plan_restore')
+        self.assertIn("transactionId:tx.transactionId",restore)
+        self.assertIn("if (!row.transactionId) row.transactionId=tx.transactionId",restore)
+
     def test_verified_repeat_rollback_can_reconcile_unknown_intervention(self):
         body=self.function('rollback_transaction')
         self.assertIn("tx.state == 'rolled_back'",body)
