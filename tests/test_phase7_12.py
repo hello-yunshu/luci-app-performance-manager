@@ -133,6 +133,26 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('exact-qdisc-restore-not-proven',plan)
         self.assertIn('no-generic-third-party-sfe-contract',plan)
         for action in set(actions)-{'qdisc.replace','fastpath.third_party_sfe'}: self.assertIn(action,plan)
+        self.assertIn('let probe = ethtool_coalescing_probe(ref);',plan)
+        self.assertNotIn("run([ 'ethtool', '-c', ref.runtimeName ])",plan)
+    def test_virtio_coalescing_get_is_not_treated_as_write_eligibility(self):
+        probe=self.function('ethtool_coalescing_probe')
+        self.assertIn("ref.driver == 'virtio_net'",probe)
+        self.assertIn("read(`/sys/class/net/${ref.runtimeName}/device/features`)",probe)
+        self.assertIn('virtio_feature_bit(raw, 53)',probe)
+        self.assertIn('VIRTIO_NET_F_NOTF_COAL',probe)
+        self.assertIn("'provider-unavailable:coalescing-usecs-unsupported'",probe)
+        self.assertIn("'provider-unavailable:virtio-coalescing-features'",probe)
+        self.assertNotIn("'ethtool', '-C'",probe)
+        feature=self.function('virtio_feature_bit')
+        self.assertIn('length(hex) - 1 - int(bit / 4)',feature)
+        self.assertIn('return null',feature)
+        caps=self.function('capabilities')
+        self.assertIn('experimentAllowed: coal.ok === true',caps)
+        self.assertIn("availability: coal.ok ? 'available' : (coal_unknown ? 'unknown' : 'unavailable')",caps)
+        workflow=(ROOT/'.github/workflows/ci.yml').read_text()
+        self.assertIn('tests/provider_eligibility_runtime.uc.frag',workflow)
+        self.assertIn('provider-eligibility-runtime.log',workflow)
     def test_rill_integration_is_external_and_fail_closed(self):
         # Rill is an external runtime: the Core never compiles/bundles it and
         # only drives it through a bounded capability/protocol gate.  A missing

@@ -1738,6 +1738,40 @@ function packet_steering_capability() {
 	};
 }
 
+function virtio_feature_bit(features, bit) {
+	let hex = lc(trimstr(features));
+	if (!match(hex, /^[0-9a-f]{1,128}$/)) return null;
+	let offset = length(hex) - 1 - int(bit / 4);
+	if (offset < 0) return false;
+	let digit = index('0123456789abcdef', substr(hex, offset, 1));
+	if (digit < 0) return null;
+	return (digit & (1 << (bit % 4))) != 0;
+}
+
+function ethtool_coalescing_probe(ref) {
+	if (!ref?.runtimeName) return { ok:false, error:'provider-unavailable:coalescing-target' };
+	let r = run([ 'ethtool', '-c', ref.runtimeName ]);
+	if (r.rc != 0) return { ok:false, error:'provider-unavailable:coalescing' };
+	let m = match(r.out, /rx-usecs:\s*([0-9]+)/);
+	if (!m) return { ok:false, error:'provider-unavailable:rx-usecs' };
+	/* `ethtool -c` is a GET and succeeds even when the driver rejects every
+	 * usecs SET.  virtio-net without device-wide notification coalescing is
+	 * the concrete case observed on OpenWrt/QEMU: Linux returns
+	 * -EOPNOTSUPP for rx-usecs despite exposing the zero value.  Detect the
+	 * negotiated feature before creating an experiment; other drivers keep
+	 * the existing bounded apply-failure guard. */
+	if (ref.driver == 'virtio_net') {
+		let raw = read(`/sys/class/net/${ref.runtimeName}/device/features`);
+		let notf = virtio_feature_bit(raw, 53); /* VIRTIO_NET_F_NOTF_COAL */
+		if (notf == null)
+			return { ok:false, error:'provider-unavailable:virtio-coalescing-features', reason:'feature-bitmap-missing-or-invalid' };
+		if (!notf)
+			return { ok:false, error:'provider-unavailable:coalescing-usecs-unsupported',
+				reason:'virtio-net-notification-coalescing-not-negotiated', requiredFeature:'VIRTIO_NET_F_NOTF_COAL' };
+	}
+	return { ok:true, before:m[1] };
+}
+
 function ethtool_ring(runtime) {
 	if (!file_exists('/usr/sbin/ethtool') && !file_exists('/usr/bin/ethtool'))
 		return null;
@@ -1858,12 +1892,21 @@ function capabilities() {
 				evidence: [{ source: `ethtool -k ${ref.runtimeName}`, observed: { protected: true } }],
 				policy: 'observe-protect-preexisting'
 			});
-		let coal = run([ 'ethtool', '-c', ref.runtimeName ]);
-		if (coal.rc == 0)
+		let coal = ethtool_coalescing_probe(ref);
+		let coal_unsupported = coal.error == 'provider-unavailable:coalescing-usecs-unsupported' ||
+			coal.error == 'provider-unavailable:rx-usecs';
+		let coal_unknown = coal.error == 'provider-unavailable:virtio-coalescing-features';
+		if (coal.ok || coal_unsupported || coal_unknown)
 			push(caps, {
-				schemaVersion: 2, id: 'nic.coalescing', domain: 'nic', provider: 'driver-ethtool', availability: 'available',
-				scope: 'device', targetRef: ref.stableId, confidence: 'high', adjustable: false, dynamic: true, active: true,
-				evidence: [{ source: `ethtool -c ${ref.runtimeName}`, observed: { discovered: true } }], policy: 'benchmark-only'
+				schemaVersion: 2, id: 'nic.coalescing', domain: 'nic', provider: 'driver-ethtool',
+				availability: coal.ok ? 'available' : (coal_unknown ? 'unknown' : 'unavailable'),
+				scope: 'device', targetRef: ref.stableId, confidence: coal_unknown ? 'low' : 'high',
+				adjustable: false, experimentAllowed: coal.ok === true, dynamic: true, active: true,
+				unavailableReason: coal.ok ? null : (coal.reason ?? coal.error),
+				evidence: [{ source: `ethtool -c ${ref.runtimeName}`, observed: {
+					discovered: true, rxUsecs: coal.before ?? null,
+					writeEligibility: coal.ok ? (ref.driver == 'virtio_net' ? 'notification-coalescing-negotiated' : 'apply-guarded') : (coal.reason ?? coal.error)
+				} }], policy: coal.ok ? 'benchmark-only' : 'read-only-usecs-unverified-or-unsupported'
 			});
 	}
 	return { schemaVersion: SCHEMA_VERSION, topologyGeneration: topology_generation, capabilities: caps };
@@ -4382,11 +4425,9 @@ function benchmark_provider_plan(action_id, path_id) {
 	}
 	if (action_id == 'nic.coalescing') {
 		if (!ref || !command_exists('ethtool')) return { ok:false, error:'provider-unavailable:coalescing-target' };
-		let r = run([ 'ethtool', '-c', ref.runtimeName ]);
-		if (r.rc != 0) return { ok:false, error:'provider-unavailable:coalescing' };
-		let m = match(r.out, /rx-usecs:\s*([0-9]+)/);
-		if (!m) return { ok:false, error:'provider-unavailable:rx-usecs' };
-		let before=m[1], v=(+before)==0 ? 16 : min(256, (+before)*2);
+		let probe = ethtool_coalescing_probe(ref);
+		if (!probe.ok) return probe;
+		let before=probe.before, v=(+before)==0 ? 16 : min(256, (+before)*2);
 		if (`${v}` == before) v = (+before) == 16 ? 32 : 16;
 		return { ok:true, kind:'coalescing', resource:`netdev:${ref.stableId}:coalescing`, targetRef:ref, before:before, candidate:`${v}` };
 	}

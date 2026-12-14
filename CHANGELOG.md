@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r96
+
+- Do not advertise or launch `nic.coalescing` experiments from a successful read-only `ethtool -c` alone. On virtio-net, require the negotiated `VIRTIO_NET_F_NOTF_COAL` feature; a missing/invalid feature bitmap fails closed as unknown, and unsupported `rx-usecs` is reported as read-only/unavailable. Other drivers retain the existing bounded apply-failure guard. This prevents the observed QEMU `rx-usecs 0→16` candidate from failing only after mutation while preserving eligible devices.
+
 ## 1.1.2-r95
 
 - Reconcile Verified Plan status when History or another Core rollback restores its owned transaction directly. A matching applied/failed plan now projects `restored / transaction-rollback-verified` only with the same plan owner and verified rollback read-back; a new restore request is idempotent, while an earlier failed request keeps its original failure record. No plan revision or fake request-history entry is invented by the projection.
