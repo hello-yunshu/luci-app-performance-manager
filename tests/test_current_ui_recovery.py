@@ -98,6 +98,18 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("verified-plan-transaction-not-restorable", restore)
         self.assertNotIn("row.status!='applied' && row.status!='failed'", restore)
 
+    def test_history_rollback_projection_reconciles_owned_plan_without_fake_request(self):
+        projection = CORE[CORE.index("function verified_plan_status_projection("):CORE.index("function verified_plan_status(msg)")]
+        restore = CORE[CORE.index("function verified_plan_restore("):CORE.index("\nverified_plan_monitor_tick = function()", CORE.index("function verified_plan_restore("))]
+        self.assertIn("verified_plan_transaction_already_restored(row)", projection)
+        self.assertIn("transaction-rollback-verified", projection)
+        self.assertIn("verified_plan_transaction_already_restored(row)", restore)
+        self.assertIn("alreadyRestored", restore)
+        self.assertIn("idempotent:true", restore)
+        # Failed request replay remains ahead of the new-request reconciliation.
+        self.assertLess(restore.index("verified-plan-restore-previously-failed-or-unverified"),
+                        restore.index("verified_plan_transaction_already_restored(row)"))
+
     def test_failed_restore_request_cannot_replay_as_success(self):
         start = CORE.index("function verified_plan_restore(")
         end = CORE.index("\nverified_plan_monitor_tick = function()", start)

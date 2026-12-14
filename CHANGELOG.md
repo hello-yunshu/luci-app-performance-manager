@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r95
+
+- Reconcile Verified Plan status when History or another Core rollback restores its owned transaction directly. A matching applied/failed plan now projects `restored / transaction-rollback-verified` only with the same plan owner and verified rollback read-back; a new restore request is idempotent, while an earlier failed request keeps its original failure record. No plan revision or fake request-history entry is invented by the projection.
+
 ## 1.1.2-r94
 
 - Split LuCI packaging is `1.1.2-r47`.

@@ -7279,6 +7279,14 @@ function verified_plan_restore_retryable(row) {
 		(tx.state=='committed' || (tx.state=='failed' && tx.verification?.rollbackReadBack=='fail' && !!tx.before?.benchmark));
 }
 
+function verified_plan_transaction_already_restored(row) {
+	if (index([ 'applied', 'failed' ], row?.status)<0 || row.appliedBootId!=boot_id()) return false;
+	let txid=row.transactionId ?? row.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	return !!tx && tx.result?.verifiedPlanId==row.planId && tx.state=='rolled_back' &&
+		tx.verification?.rollbackReadBack=='pass';
+}
+
 function verified_plan_status_projection(row) {
 	let valid=row.contentDigest==verified_plan_digest(row) && row.planId==`plan-${row.contentDigest}`;
 	let projection={planId:row.planId ?? null,revision:row.revision ?? 0,status:valid?row.status:'invalidated',
@@ -7290,7 +7298,11 @@ function verified_plan_status_projection(row) {
 		approval:row.approval ?? null,result:row.result ?? null,generatedBootId:row.content.generatedBootId ?? null,
 		appliedBootId:row.appliedBootId ?? null,appliedMonotonicMs:row.appliedMonotonicMs ?? null,
 		leaseExpiresMonotonicMs:row.leaseExpiresMonotonicMs ?? null};
-	if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) {
+	if (valid && verified_plan_transaction_already_restored(row)) {
+		projection.status='restored';
+		projection.reason='transaction-rollback-verified';
+		projection.restoreRetryable=false;
+	} else if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) {
 		projection.status=row.appliedBootId!=boot_id()?'expired':'restoring';
 		projection.reason=row.appliedBootId!=boot_id()?'lease-ended-on-reboot':'runtime-lease-expired';
 	} else if (valid && row.status=='failed') {
@@ -7467,6 +7479,8 @@ function verified_plan_restore(msg) {
 	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
 	if (row.status!='applied'&&row.status!='failed') return {ok:false,error:'verified-plan-not-active',state:row.status};
 	if (row.appliedBootId!=boot_id()) {row.status='expired';row.result={reason:'lease-ended-on-reboot'};row.revision++;verified_plan_save(row);return {ok:false,error:'verified-plan-lease-ended-on-reboot'};}
+	if (verified_plan_transaction_already_restored(row))
+		return {ok:true,idempotent:true,alreadyRestored:true,plan:verified_plan_status_projection(row)};
 	let txid=row.transactionId ?? row.result?.transactionId;
 	let tx=txid ? json_read(tx_path(txid),null) : null;
 	if (!verified_plan_restore_retryable(row))
