@@ -368,12 +368,28 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("autonomy_session_sync_hook=autonomy_reconcile_benchmark_task", CORE)
         self.assertIn("rollback_transaction(session.transactionId, reason)", abort)
 
+    def test_active_autonomous_experiment_stops_when_maintenance_window_ends(self):
+        guard = function_body("autonomy_active_experiment_guard_tick")
+        self.assertIn("task?.benchmarkSessionId", guard)
+        self.assertIn("if (in_maintenance_window()) return", guard)
+        self.assertIn("session.executionSource != 'autonomy'", guard)
+        self.assertIn("benchmark_stop(session.sessionId)", guard)
+        self.assertIn("pendingStopOperation='defer'", guard)
+        self.assertIn("task.status='intervention_required'", guard)
+        self.assertIn("autonomy-experiment-outside-maintenance-window", guard)
+        finalize = function_body("autonomy_task_finalize_pending_endpoint_stop")
+        self.assertIn("['pause','cancel','defer']", finalize)
+        self.assertIn("operation=='defer'?'waiting_low_traffic'", finalize)
+        self.assertIn("schedule_autonomy_experiment_guard();", CORE)
+
     def test_task_contract_persists_session_and_plan_bindings(self):
         schema = json.loads((ROOT / "contracts/autonomy-task.schema.json").read_text())
         self.assertIn("plan_ready", schema["properties"]["status"]["enum"])
         for field in ("benchmarkSessionId", "benchmarkTransactionId", "benchmarkSessionHistory",
-                      "candidateActionId", "candidatePathId", "verifiedPlanId", "planContentDigest"):
+                      "candidateActionId", "candidatePathId", "verifiedPlanId", "planContentDigest",
+                      "pendingStopOperation", "pendingStopRequestId", "pendingStopReason"):
             self.assertIn(field, schema["properties"])
+        self.assertIn("detail", schema["properties"]["blockers"]["items"]["properties"])
         session_schema = json.loads((ROOT / "contracts/benchmark-session.schema.json").read_text())
         self.assertIn("autonomy", session_schema["properties"]["executionSource"]["enum"])
         self.assertIn("autonomyTaskId", session_schema["properties"])

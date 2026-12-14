@@ -7527,21 +7527,98 @@ function autonomy_task_finalize_pending_endpoint_stop(session_id) {
 	let task=autonomy_task_read(), session=json_read(benchmark_path(session_id),null);
 	let operation=task?.pendingStopOperation;
 	if (!task || task.status!='stopping' || task.benchmarkSessionId!=session_id ||
-		index(['pause','cancel'],operation)<0 || !session || session.state!='stopped' ||
+		index(['pause','cancel','defer'],operation)<0 || !session || session.state!='stopped' ||
 		index(['restored','not-needed'],session.result?.rollback)<0) return {ok:false,error:'endpoint-stop-finalization-not-verified'};
+	let defer_reason=task.pendingStopReason ?? 'autonomy-experiment-outside-maintenance-window';
 	task.benchmarkSessionHistory ??=[];
 	if (index(task.benchmarkSessionHistory,session_id)<0) push(task.benchmarkSessionHistory,session_id);
 	while (length(task.benchmarkSessionHistory)>16) shift(task.benchmarkSessionHistory);
-	task.status=operation=='pause'?'paused':'cancelled'; task.stage='plan_exploration';
+	task.status=operation=='pause'?'paused':(operation=='defer'?'waiting_low_traffic':'cancelled'); task.stage='plan_exploration';
 	task.benchmarkSessionId=null; task.benchmarkTransactionId=null;
-	delete task.pendingStopOperation; delete task.pendingStopRequestId;
-	task.blockers=[];
+	delete task.pendingStopOperation; delete task.pendingStopRequestId; delete task.pendingStopReason;
+	task.blockers=operation=='defer'?[{code:defer_reason,reason:defer_reason}]:[];
 	task.summary=operation=='pause'
 		? 'The local test stopped and its temporary changes were restored. The task is paused.'
-		: 'The local test stopped and its temporary changes were restored. The task is cancelled.';
+		: operation=='defer'
+			? 'The maintenance window ended; the test stopped and its temporary changes were restored. The task is deferred until an eligible window.'
+			: 'The local test stopped and its temporary changes were restored. The task is cancelled.';
 	return autonomy_task_save(task)?{ok:true,task:task}:{ok:false,error:'autonomy-task-persist-failed'};
 }
 autonomy_task_finalize_endpoint_stop_hook=autonomy_task_finalize_pending_endpoint_stop;
+
+/* Launch-time budget checks alone do not bound an experiment that is already
+ * running when the configured maintenance window ends.  This guard is only for
+ * Core-owned autonomous sessions: an expert's explicit manual benchmark is not
+ * silently cancelled by the scheduler.  Live traffic utilisation is deliberately
+ * not re-sampled here because the benchmark's own iperf traffic would look like
+ * external congestion; the pre-launch gate remains the traffic authority. */
+let autonomy_experiment_guard_timer=null;
+function autonomy_active_experiment_guard_tick() {
+	let result={ok:true,checked:0,stopped:[],pending:[]};
+	let task=autonomy_task_read();
+	if (!task?.benchmarkSessionId || index(['stopping','intervention_required'],task.status)>=0) return result;
+	let session=json_read(benchmark_path(task.benchmarkSessionId),null);
+	if (!session || !benchmark_session_active(session)) return result;
+	if (session.executionSource != 'autonomy') return {ok:true,skipped:'manual-session',sessionId:session.sessionId};
+	if (session.autonomyTaskId != task.taskId)
+		return {ok:false,error:'autonomy-session-binding-mismatch',sessionId:session.sessionId,taskId:task.taskId};
+	result.checked=1;
+	if (in_maintenance_window()) return result;
+	let reason='autonomy-experiment-outside-maintenance-window';
+	let pending=!!loopback_endpoint_workers[session.sessionId];
+	if (pending) {
+		task.status='stopping'; task.stage='restore_and_verify';
+		task.summary='The maintenance window ended. Stopping the autonomous test and verifying restoration before deferring it.';
+		task.blockers=[{code:'benchmark_restore_pending',reason:reason}];
+		task.pendingStopOperation='defer'; task.pendingStopReason=reason;
+		if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	}
+	let stopped=benchmark_stop(session.sessionId);
+	if (!stopped?.ok) {
+		task=autonomy_task_read() ?? task;
+		task.status='intervention_required'; task.stage='restore_and_verify';
+		task.summary='The maintenance window ended, but the active test could not be stopped and restored safely. Operator intervention is required.';
+		task.blockers=[{code:'autonomy_experiment_guard_stop_failed',reason:reason,detail:stopped?.error ?? 'unknown'}];
+		autonomy_task_save(task);
+		result.ok=false; result.error=stopped?.error ?? 'autonomy-stop-failed';
+		push(result.stopped,{sessionId:session.sessionId,ok:false,error:result.error});
+		return result;
+	}
+	if (stopped.pending===true || pending) {
+		push(result.pending,{sessionId:session.sessionId,operation:'defer'});
+		return result;
+	}
+	let current=autonomy_task_read() ?? task;
+	let latest=json_read(benchmark_path(session.sessionId),null);
+	if (latest?.state != 'stopped' || index(['restored','not-needed'],latest.result?.rollback) < 0) {
+		current.status='intervention_required'; current.stage='restore_and_verify';
+		current.summary='The maintenance-window stop did not produce a verified terminal rollback state. Operator intervention is required.';
+		current.blockers=[{code:'autonomy_experiment_guard_restore_unverified',reason:reason}];
+		autonomy_task_save(current);
+		result.ok=false; result.error='autonomy-stop-restore-unverified';
+		return result;
+	}
+	current.benchmarkSessionHistory ??=[];
+	if (index(current.benchmarkSessionHistory,session.sessionId)<0) push(current.benchmarkSessionHistory,session.sessionId);
+	while (length(current.benchmarkSessionHistory)>16) shift(current.benchmarkSessionHistory);
+	current.status='waiting_low_traffic'; current.stage='plan_exploration';
+	current.benchmarkSessionId=null; current.benchmarkTransactionId=null;
+	current.blockers=[{code:reason,reason:reason}];
+	current.summary='The maintenance window ended; the test stopped and its temporary changes were restored. The task is deferred until an eligible window.';
+	delete current.pendingStopOperation; delete current.pendingStopRequestId; delete current.pendingStopReason;
+	if (!autonomy_task_save(current)) return {ok:false,error:'autonomy-task-persist-failed'};
+	push(result.stopped,{sessionId:session.sessionId,ok:true,rollback:latest.result.rollback});
+	return result;
+}
+
+function schedule_autonomy_experiment_guard() {
+	if (autonomy_experiment_guard_timer) return;
+	autonomy_experiment_guard_timer=uloop.timer(15000,function() {
+		autonomy_experiment_guard_timer=null;
+		autonomy_active_experiment_guard_tick();
+		schedule_autonomy_experiment_guard();
+	});
+}
 
 function autonomy_task_session_history(row, session_id) {
 	row.benchmarkSessionHistory ??=[];
@@ -8516,6 +8593,7 @@ if (route_listener) push(listeners, route_listener);
 
 schedule_telemetry();
 schedule_autonomy_worker();
+schedule_autonomy_experiment_guard();
 schedule_verified_plan_monitor();
 uloop.timer(1500, function() { refresh('boot'); });
 uloop.run();

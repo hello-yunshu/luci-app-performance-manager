@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2-r86
+
+- Stop an active Core-owned autonomous experiment when the configured maintenance window ends, using the existing endpoint cancellation and transaction rollback path. Verified restoration defers the task to `waiting_low_traffic`; asynchronous local workers finalize only after verified stop; failed or stale rollback enters `intervention_required`. Manual expert benchmarks are not cancelled by this scheduler guard.
+
+## 1.1.2-r43
+
+- Carry the active-experiment maintenance-window regression contract; no LuCI runtime behavior change.
+
 ## 1.1.2-r85
 
 - Make benchmark-list evidence-availability projection idempotent so the RPC response wrapper cannot clear `controlEvidenceAvailable`, `candidateEvidenceAvailable`, `beforeAvailable`, or `afterAvailable` after the shared list builder has removed the raw evidence.

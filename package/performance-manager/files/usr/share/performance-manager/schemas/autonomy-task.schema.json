@@ -207,6 +207,10 @@
           "retryAfterSeconds": {
             "type": ["integer", "null"],
             "minimum": 0
+          },
+          "detail": {
+            "type": ["string", "null"],
+            "maxLength": 256
           }
         }
       }
@@ -328,6 +332,18 @@
         "type": "string",
         "maxLength": 128
       }
+    },
+    "pendingStopOperation": {
+      "type": "string",
+      "enum": ["pause", "cancel", "defer"]
+    },
+    "pendingStopRequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{16,128}$"
+    },
+    "pendingStopReason": {
+      "type": "string",
+      "maxLength": 128
     }
   }
 }
