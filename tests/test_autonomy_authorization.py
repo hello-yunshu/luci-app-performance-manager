@@ -257,6 +257,20 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("autonomy_evaluation_path(candidate, wanted)", start)
         self.assertNotIn("item.id ?? item.pathId", start)
 
+    def test_launch_and_recovery_persist_binding_before_active_session_reconcile(self):
+        start = function_body("autonomy_start_benchmark")
+        launch = start[start.index("task.benchmarkSessionId=started.session.sessionId"):
+                       start.index("if (semantics=='local')", start.index("task.benchmarkSessionId=started.session.sessionId"))]
+        self.assertLess(launch.index("autonomy_task_save(task)"),
+                        launch.index("autonomy_reconcile_benchmark_task(started.session.sessionId)"))
+        self.assertIn("if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'}", launch)
+        self.assertIn("if (!reconciliation?.ok) return reconciliation", launch)
+        recovery = start[start.index("Recover the session if the process stopped"):
+                         start.index("let started=benchmark_start", start.index("Recover the session if the process stopped"))]
+        self.assertLess(recovery.index("autonomy_task_save(task)"),
+                        recovery.index("autonomy_reconcile_benchmark_task(prior.sessionId)"))
+        self.assertIn("if (!recovered?.ok) return recovered", recovery)
+
     def test_retry_recovery_scan_never_rebinds_terminal_sessions(self):
         # An orphaned benchmark that already ended (for example with
         # `core-restart-orphaned-benchmark`) must not be re-adopted by the

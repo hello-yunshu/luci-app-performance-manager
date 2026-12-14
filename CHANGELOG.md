@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.2-r91
+
+- Use the projected terminal timestamp in experiment-budget history as well, completing the r90 cooldown fix: legacy terminal sessions now derive both failure ordering/accounting and the latest-terminal cooldown start from final state-file mtime.
+
+## 1.1.2-r90
+
+- Recover `updatedEpochMs` for historical terminal benchmark sessions from the final state-file mtime in the shared projection, so failure cooldown accounting no longer treats session creation as the terminal time. Active sessions do not receive a synthetic terminal timestamp.
+
+## 1.1.2-r89
+
+- Persist a newly launched or recovered benchmark task binding before running reconciliation, so the endpoint lease gate immediately sees `waiting_endpoint/baseline` or `candidate_measure` instead of rejecting the Core's own active session and leaving the task at `plan_exploration`. Persistence or reconcile failure now fails closed.
+
+## 1.1.2-r88
+
+- Reapply read-only permissions after asynchronous control-state refreshes and `setBusy()` restoration, and make the read-only MutationObserver relock disabled-state attribute changes. This closes a client-side regression that enabled the Benchmark start control and could affect Autopilot or settings refresh paths for read-only viewers; rpcd still rejected the corresponding writes.
+
+## 1.1.2-r45
+
+- Carry read-only reapplication for refreshed control state, busy-button restoration and disabled-attribute mutations, with regression coverage for Benchmark, Autopilot and settings.
+
 ## 1.1.2-r87
 
 - Ignore a terminal benchmark session's delayed reconciliation after an explicit stop or maintenance-window defer has already detached it from the task, preventing the queued rollback callback from re-adopting stale state and overwriting `waiting_low_traffic`, paused or cancelled status. Active-session ownership mismatches still fail closed.

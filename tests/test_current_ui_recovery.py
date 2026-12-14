@@ -75,7 +75,10 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("control.disabled = true", shared)
         self.assertIn("data-pm-readonly-allow", shared)
         self.assertIn("new MutationObserver", shared)
-        self.assertIn("observer.observe(root, { childList: true, subtree: true })", shared)
+        self.assertIn("attributes: true", shared)
+        self.assertIn("attributeFilter: [ 'disabled' ]", shared)
+        self.assertIn("record.type === 'attributes'", shared)
+        self.assertIn("target.disabled = true", shared)
         self.assertIn("m.readonly =", settings)
         self.assertIn("L.hasViewPermission() === false", settings)
         for view in ("overview.js", "history.js", "rill.js", "benchmark.js"):

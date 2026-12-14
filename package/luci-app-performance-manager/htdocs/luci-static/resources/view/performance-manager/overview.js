@@ -209,6 +209,7 @@ return view.extend({
 			const selectedBenchmarks = benchmarkInputs.filter(function(input) { return input.checked; });
 			const forwardingNeedsGrant = selectedBenchmarks.length == 1 && selectedBenchmarks[0].getAttribute('data-semantics') == 'forwarding';
 			autopilotButton.disabled = !(ringSelected || (selectedBenchmarks.length == 1 && (!forwardingNeedsGrant || activeNetworkInput.checked)));
+			pu.applyReadOnly(autopilotMode);
 		};
 		for (const input of ringInputs) input.addEventListener('change', function() {
 			if (input.checked) for (const benchmark of benchmarkInputs) benchmark.checked = false;
@@ -383,6 +384,7 @@ return view.extend({
 						}).catch(function(error) {
 							ui.addNotification(null, E('p', {}, [ _('Unable to update task: %s').format(labels.errorSummary(error)) ]), 'error');
 							button.disabled = false;
+							pu.applyReadOnly(button.parentNode || button);
 						});
 					});
 					card.appendChild(button);
@@ -486,7 +488,10 @@ return view.extend({
 				pairMessage.textContent = _('Ticket created. It expires after five minutes and works once.');
 			}).catch(function(error) {
 				pairMessage.textContent = _('Unable to create pairing ticket: %s').format(labels.errorSummary(error));
-			}).finally(function() { beginPairButton.disabled = false; });
+			}).finally(function() {
+				beginPairButton.disabled = false;
+				pu.applyReadOnly(beginPairButton.parentNode || beginPairButton);
+			});
 		});
 		enrollPairButton.addEventListener('click', function() {
 			const code = pairTicketInput.value.trim(), proof = pairProofInput.value.trim(), splitAt = code.indexOf('.');
@@ -501,7 +506,10 @@ return view.extend({
 				window.location.reload();
 			}).catch(function(error) {
 				pairMessage.textContent = _('Unable to verify endpoint proof: %s').format(labels.errorSummary(error));
-			}).finally(function() { enrollPairButton.disabled = false; });
+			}).finally(function() {
+				enrollPairButton.disabled = false;
+				pu.applyReadOnly(enrollPairButton.parentNode || enrollPairButton);
+			});
 		});
 		if (endpointPairsResult._loadError)
 			pairBody.appendChild(pu.note(_('Endpoint pairing status is unavailable.'), 'warning'));

@@ -89,12 +89,14 @@ return view.extend({
 					.then(function() { return uci.apply(30); })
 					.then(function() {
 						saveButton.disabled = false;
+						pu.applyReadOnly(saveButton.parentNode || saveButton);
 						/* The unsaved-changes indicator is re-rendered by uci-loaded
 						 * before the apply above commits, so refresh it explicitly. */
 						if (ui.changes && ui.changes.init) ui.changes.init();
 						ui.addNotification(null, E('p', {}, [ _('Settings saved and applied.') ]), 'info');
 					}, function(err) {
 						saveButton.disabled = false;
+						pu.applyReadOnly(saveButton.parentNode || saveButton);
 						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
 					});
 			});

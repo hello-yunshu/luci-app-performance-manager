@@ -302,6 +302,59 @@ auth_check(_autopilot_race_apply.error=='authorization-changed-after-approval',
 	'Core apply rechecks revoked authorization before provider mutation',_autopilot_race_apply);
 verified_plan_read=_autopilot_real_read;
 verified_plan_change=_autopilot_real_change; verified_plan_apply=_autopilot_real_apply;
+
+/* A newly launched paired session must be visible to the endpoint lease gate
+ * immediately.  The task binding is saved before reconcile reads it back;
+ * otherwise reconcile sees the pre-launch row and the task stays stuck at
+ * plan_exploration with an active session that agents cannot claim. */
+ensure_dir(`${state_dir()}/benchmarks`);
+let _launch_task_id='task-launch-paired-0001', _launch_session_id='bench-launch-paired-0001';
+let _launch_task={
+	schemaVersion:1,taskId:_launch_task_id,revision:2,status:'waiting_endpoint',stage:'plan_exploration',
+	trigger:'runtime-test',createdBootId:boot_id(),createdMonotonicMs:_auth_now,
+	updatedBootId:boot_id(),updatedMonotonicMs:_auth_now,topologyGeneration:1,
+	topologySignature:'launch-paired-topology',authorizationRevision:42,
+	authorizationSignature:'launch-paired-signature',authorizationStatus:'active',
+	authorizationGrantId:'grant-launched-paired',summary:'Pre-launch task.',blockers:[],
+	discovery:{targetCount:1,pathCount:1,candidateCount:1,confidence:'high'},
+	requestHistory:[],lastRequestId:null,benchmarkSessionId:null,benchmarkTransactionId:null,
+	benchmarkSessionHistory:[],candidateActionId:'nic.coalescing',candidatePathId:'path:lan-to-wan',
+	verifiedPlanId:null,planContentDigest:null
+};
+json_write(autonomy_task_path(),_launch_task);
+benchmark_endpoint_capability=function(semantics,path_id) {
+	return semantics=='forwarding'?{ok:true,kind:'paired-forwarding'}:{ok:false};
+};
+autonomy_experiment_budget_status=function() { return {ok:true}; };
+benchmark_start=function(msg,linked_task) {
+	let row={schemaVersion:2,sessionId:_launch_session_id,state:'awaiting_control',
+		autonomyTaskId:_launch_task_id,executionSource:'autonomy',userInitiated:false,
+		actionId:msg.actionId,evaluationPath:msg.pathId,evaluationSemantics:'forwarding',
+		authorization:{grantId:'grant-launched-paired',revision:42},transactionId:null,
+		benchmarkLock:{domain:'benchmark:global',sessionId:_launch_session_id}};
+	json_write(benchmark_path(_launch_session_id),row);
+	return {ok:true,session:row};
+};
+let _launch_result=autonomy_start_benchmark(_launch_task,
+	{id:'nic.coalescing',evaluationPaths:['path:lan-to-wan']},'obs-launch-paired');
+let _launch_persisted=autonomy_task_read();
+let _launch_job=benchmark_endpoint_pair_agent_session(_launch_session_id);
+auth_check(_launch_result.ok!==false && _launch_persisted.status=='waiting_endpoint' &&
+	_launch_persisted.stage=='baseline' && _launch_persisted.benchmarkSessionId==_launch_session_id &&
+	_launch_persisted.blockers[0]?.code=='trusted_test_endpoint_required' && _launch_job?.phase=='control',
+	'paired launch persists baseline binding before endpoint reconcile and permits the control lease',
+	{result:_launch_result,task:_launch_persisted,job:_launch_job});
+
+let _terminal_session_id='bench-terminal-mtime-0001';
+let _terminal_session={schemaVersion:2,sessionId:_terminal_session_id,state:'failed',
+	executionSource:'autonomy',createdEpochMs:1000,result:{validated:false,error:'runtime-terminal-mtime'}};
+json_write(benchmark_path(_terminal_session_id),_terminal_session);
+let _terminal_stat=fs.stat(benchmark_path(_terminal_session_id));
+let _terminal_projection=benchmark_session_response(_terminal_session);
+auth_check(_terminal_projection.updatedEpochMs==int(_terminal_stat.mtime)*1000,
+	'terminal session projection supplies an mtime fallback for cooldown accounting',
+	{updatedEpochMs:_terminal_projection.updatedEpochMs,mtime:_terminal_stat.mtime});
+
 print('AUTHORIZATION_RUNTIME_EVIDENCE ' + sprintf('%.J', { schemaVersion: AUTHORIZATION_SCHEMA_VERSION,
 	revision: authorization_status().revision, verdict: _auth_failures == 0 ? 'PASS' : 'FAIL' }) + '\n');
 if (_auth_failures > 0) exit(1);

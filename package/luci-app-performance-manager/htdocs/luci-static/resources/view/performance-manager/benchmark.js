@@ -94,6 +94,9 @@ return view.extend({
 			const requiresCandidate = measurement.value === 'controlled_ab';
 			start.disabled = !statusLoaded || pendingStop || !!activeSession || (requiresCandidate && !actions.length);
 			action.disabled = !actions.length;
+			/* Status refreshes recompute disabled state after page-level read-only
+			 * locking. Reapply the server-view permission contract every time. */
+			pu.applyReadOnly(root);
 		}
 
 		function pollPendingStop(sessionId, attempts) {

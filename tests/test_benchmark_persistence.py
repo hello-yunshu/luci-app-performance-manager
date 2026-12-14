@@ -67,6 +67,17 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertIn('epoch_ms() - monotonic_ms() + created_monotonic',body)
         self.assertIn('fs.stat(benchmark_path(session.sessionId))',body)
 
+    def test_terminal_session_cooldown_uses_mtime_not_creation_time(self):
+        body=function_body(CORE,'benchmark_session_response')
+        self.assertIn('if (!(+response.updatedEpochMs > 0) &&',body)
+        self.assertIn("response.state == 'intervention_required'",body)
+        self.assertIn('response.updatedEpochMs=int(terminal_stat.mtime)*1000',body)
+        self.assertIn('active sessions must not inherit it',body)
+        budget=function_body(CORE,'autonomy_experiment_budget_snapshot')
+        self.assertIn('let terminal=smart_num(response.updatedEpochMs,created)',budget)
+        self.assertNotIn('let terminal=smart_num(row.updatedEpochMs,created)',budget)
+        self.assertEqual(CORE.count("const BENCHMARK_TERMINAL_STATES = [ 'completed', 'cancelled', 'stopped', 'failed' ];"),1)
+
     def test_diagnostics_projects_benchmark_sessions_before_reply(self):
         # Diagnostics used to return benchmark_list() raw.  Each session carries
         # its frozen nftSnapshot, so enough completed sessions pushed the ubus

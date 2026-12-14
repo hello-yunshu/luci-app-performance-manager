@@ -141,6 +141,16 @@ function observeReadOnly(root) {
 	if (typeof MutationObserver === 'undefined') return;
 	const observer = new MutationObserver(function(records) {
 		for (const record of records) {
+			if (record.type === 'attributes') {
+				const target = record.target;
+				if (target && target.nodeType === 1 && target.matches &&
+					target.matches('button, input, select, textarea') &&
+					!target.hasAttribute('data-pm-readonly-allow') && target.disabled === false) {
+					target.disabled = true;
+					target.setAttribute('aria-disabled', 'true');
+				}
+				continue;
+			}
 			for (const node of record.addedNodes) {
 				if (node.nodeType !== 1) continue;
 				if (node.matches && node.matches('button, input, select, textarea') &&
@@ -152,7 +162,7 @@ function observeReadOnly(root) {
 			}
 		}
 	});
-	observer.observe(root, { childList: true, subtree: true });
+	observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'disabled' ] });
 }
 
 function page(title, description, content) {
@@ -245,6 +255,8 @@ function setBusy(button, busyLabel) {
 		button.removeAttribute('aria-busy');
 		button.classList.remove('pm-button--busy');
 		button.replaceChildren(original);
+		/* Busy restoration must not re-enable a control in a read-only view. */
+		applyReadOnly(button.parentNode || button);
 	};
 }
 
@@ -385,5 +397,5 @@ function verifiedPlanCard(plan, options) {
 	return root;
 }
 
-return baseclass.extend({ badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
+return baseclass.extend({ applyReadOnly: applyReadOnly, badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
 	FOOTER_VERSION: FOOTER_VERSION, FOOTER_OPTIONS: FOOTER_OPTIONS, renderFooter: renderFooter, appendFooter: appendFooter, renderWithFooter: renderWithFooter });

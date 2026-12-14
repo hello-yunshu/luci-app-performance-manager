@@ -56,6 +56,7 @@ function _(s) {
 class FakeEl {
   constructor(tag, attrs, children) {
     this.tag = tag;
+    this.nodeType = 1;
     this.attrs = attrs || {};
     this.children = [];
     this._listeners = {};
@@ -145,6 +146,11 @@ class FakeEl {
   setAttribute(name, value) { this.attrs[name] = String(value); }
   removeAttribute(name) { delete this.attrs[name]; }
   hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name); }
+  matches(selector) {
+    if (selector === 'button, input, select, textarea')
+      return ['button', 'input', 'select', 'textarea'].includes(this.tag);
+    return false;
+  }
   dispatch(evt) { (this._listeners[evt] || []).forEach((fn) => fn({})); }
   get options() { return this.children.filter((c) => c.tag === 'option'); }
   get textContent() { return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
@@ -254,6 +260,7 @@ function FormMap(title, description) {
   this.description = description;
   this._sections = [];
   this.section = function (kind, name, type, title) { const s = new Sec(title); this._sections.push(s); return s; };
+  this.save = function () { return Promise.resolve(); };
   this.render = function () {
     return E('form', null, this._sections.map((s) => E('fieldset', null, [
       E('legend', null, [s.title]),
@@ -287,7 +294,16 @@ const view = { extend: (o) => o };
 const baseclass = { extend: (o) => o };
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
 const L = { hasViewPermission: () => true };
-const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui, L, MutationObserver: undefined });
+class FakeMutationObserver {
+  constructor(callback) { this.callback = callback; this.observe = (root, options) => { this.root = root; this.options = options; }; }
+}
+const mutationObservers = [];
+const MutationObserver = function(callback) {
+  const observer = new FakeMutationObserver(callback);
+  mutationObservers.push(observer);
+  return observer;
+};
+const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui, L, MutationObserver });
 const pu = puModule;
 
 const uci = { load: () => Promise.resolve([]), apply: () => Promise.resolve(0) };
@@ -1263,6 +1279,17 @@ await expect('read-only LuCI pages disable mutations but retain refresh controls
     if (!write.disabled || write.attrs['aria-disabled'] !== 'true') throw new Error('write button was not disabled');
     if (!input.disabled) throw new Error('input was not disabled');
     if (refresh.disabled) throw new Error('explicit refresh action was disabled');
+    const restoreBusy = pu.setBusy(write, _('Working...'));
+    restoreBusy();
+    if (!write.disabled || write.attrs['aria-disabled'] !== 'true')
+      throw new Error('setBusy restoration re-enabled a read-only write button');
+    const observer = mutationObservers[mutationObservers.length - 1];
+    if (!observer || !observer.options.attributeFilter.includes('disabled'))
+      throw new Error('read-only observer does not watch disabled attribute changes');
+    write.disabled = false;
+    observer.callback([{ type: 'attributes', target: write }]);
+    if (!write.disabled || write.attrs['aria-disabled'] !== 'true')
+      throw new Error('observer did not relock a programmatically enabled read-only control');
     if (!visibleText(root).includes(_('Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions.')))
       throw new Error('read-only explanation missing');
     L.hasViewPermission = () => true;
@@ -1321,7 +1348,17 @@ await expect('benchmark view restores a persisted session and stops it through C
       throw new Error('stopped session lacks a visible terminal explanation and session identity');
     if (start.disabled)
       throw new Error('stopped terminal session did not release the start control');
+    L.hasViewPermission = () => false;
+    const readOnlyModule = loadModule(path.join(VIEW_DIR, 'benchmark.js'), baseGlobals);
+    const readOnlyRoot = readOnlyModule.render(loaded);
+    const readOnlyStart = findByText(readOnlyRoot, 'button', _('Start test'));
+    if (!readOnlyStart || !readOnlyStart.disabled)
+      throw new Error('read-only benchmark start was not disabled after status update');
+    const readOnlyAction = readOnlyRoot.querySelector('select');
+    if (readOnlyAction && !readOnlyAction.disabled)
+      throw new Error('read-only benchmark action select was re-enabled by status update');
   } finally {
+    L.hasViewPermission = () => true;
     pm.benchmarkStatus = original.status;
     pm.benchmarkStop = original.stop;
   }
@@ -1502,6 +1539,52 @@ await expect('Autopilot grants only an explicitly selected Core-eligible action/
 		pm.authorizationGrant = originalGrant;
 		if (previousWindow === undefined) delete global.window;
 		else global.window = previousWindow;
+	}
+});
+
+await expect('read-only Autopilot availability refreshes never enable grant controls', () => {
+	const previousPermission = L.hasViewPermission;
+	try {
+		L.hasViewPermission = () => false;
+		const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+		const data = [...MOCK.overview.slice(0, 5), {}, { benchmarkActions: [
+			{ id: 'network.backlog', status: 'ready', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
+				{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_max_backlog' }
+			] },
+		] }];
+		data[3] = { targets: [{ stableId: 'netdev:eth0' }] };
+		const root = module.render(data);
+		const button = root.querySelectorAll('[data-pm-auth]').find((node) => node.attrs['data-pm-auth'] === 'autopilot');
+		const radio = root.querySelectorAll('input[name="pm-autopilot-benchmark"]')[0];
+		const active = root.querySelectorAll('input[name="pm-autopilot-active-network-tests"]')[0];
+		if (!button || !radio || !active || !button.disabled) throw new Error('read-only Autopilot controls were not initially locked');
+		radio.checked = true;
+		radio.dispatch('change');
+		active.checked = true;
+		active.dispatch('change');
+		if (!button.disabled || !radio.disabled || !active.disabled)
+			throw new Error('Autopilot availability refresh re-enabled a read-only control');
+	} finally {
+		L.hasViewPermission = previousPermission;
+	}
+});
+
+await expect('read-only settings save remains disabled after save completion', async () => {
+	const previousPermission = L.hasViewPermission;
+	try {
+		L.hasViewPermission = () => false;
+		const module = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
+		const root = module.render(undefined);
+		const save = root.querySelectorAll('button, input, select, textarea')
+			.find((node) => node.tag === 'button' && node.attrs.name === 'pm-save-settings');
+		if (!save || !save.disabled) throw new Error('read-only settings save was not initially disabled');
+		save.dispatch('click');
+		await new Promise((resolve) => setImmediate(resolve));
+		await new Promise((resolve) => setImmediate(resolve));
+		if (!save.disabled || save.attrs['aria-disabled'] !== 'true')
+			throw new Error('settings save completion re-enabled the read-only button');
+	} finally {
+		L.hasViewPermission = previousPermission;
 	}
 });
 

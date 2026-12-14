@@ -13,6 +13,7 @@ let benchmark_start_forward = null;
 const UBUS_NAME = 'performance-manager';
 const DEFAULT_STATE_DIR = '/tmp/performance-manager';
 const DEFAULT_PERSIST_DIR = '/etc/performance-manager';
+const BENCHMARK_TERMINAL_STATES = [ 'completed', 'cancelled', 'stopped', 'failed' ];
 const PROFILE_DIR = '/usr/share/performance-manager/profiles';
 const MAX_HISTORY_LINES = 512;
 const MAX_COMPANION_AGGREGATE_BITRATE_BPS = 20000000;
@@ -2938,6 +2939,16 @@ function benchmark_session_response(session) {
 			response.createdEpochMs = int(stat.mtime) * 1000;
 		if (!(+response.createdMonotonicMs > 0) && created_monotonic != null)
 			response.createdMonotonicMs = created_monotonic;
+	}
+	/* Terminal sessions historically lacked updatedEpochMs.  Budget accounting
+	 * must not then fall back to creation time and start the failure cooldown
+	 * before the experiment actually ended.  The final write's mtime is the
+	 * best durable terminal timestamp; active sessions must not inherit it. */
+	if (!(+response.updatedEpochMs > 0) &&
+		(index(BENCHMARK_TERMINAL_STATES, response.state) >= 0 || response.state == 'intervention_required')) {
+		let terminal_stat=fs.stat(benchmark_path(session.sessionId));
+		if (terminal_stat?.mtime != null)
+			response.updatedEpochMs=int(terminal_stat.mtime)*1000;
 	}
 	return response;
 }
@@ -7495,9 +7506,8 @@ verified_plan_monitor_tick = function() {
  * provider, or capability changes can create a candidate without changing
  * topology or authorization, so the worker must be allowed to re-evaluate it. */
 const AUTONOMY_TERMINAL_STATES = [ 'completed', 'cancelled' ];
-/* A benchmark session in one of these states has already stopped. The retry
- * path must never re-adopt it as a recoverable orphan. */
-const BENCHMARK_TERMINAL_STATES = [ 'completed', 'cancelled', 'stopped', 'failed' ];
+/* The canonical terminal-state set is declared with the Core constants above;
+ * the retry path must never re-adopt one as a recoverable orphan. */
 
 function autonomy_task_path() {
 	return `${persist_dir()}/autonomy/current.json`;
@@ -7838,7 +7848,7 @@ function autonomy_experiment_budget_snapshot() {
 			path_attempts[path_id]=(path_attempts[path_id] ?? 0)+1;
 		}
 		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
-		let terminal=smart_num(row.updatedEpochMs,created);
+		let terminal=smart_num(response.updatedEpochMs,created);
 		if (terminal>latest_terminal_epoch) latest_terminal_epoch=terminal;
 	}
 	for (let row in rows) {
@@ -7926,7 +7936,13 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 		let prior=json_read(path,null);
 		if (prior?.autonomyTaskId == task.taskId && prior.executionSource == 'autonomy' &&
 			index(BENCHMARK_TERMINAL_STATES, prior.state) < 0) {
-			task.benchmarkSessionId=prior.sessionId; autonomy_reconcile_benchmark_task(prior.sessionId); return autonomy_task_read() ?? task;
+			task.benchmarkSessionId=prior.sessionId;
+			/* Persist the recovered link before reconcile: the hook reads the
+			 * task back from disk and rejects an active-session mismatch. */
+			if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+			let recovered=autonomy_reconcile_benchmark_task(prior.sessionId);
+			if (!recovered?.ok) return recovered;
+			return recovered.task ?? autonomy_task_read() ?? task;
 		}
 	}
 	let started=benchmark_start({phase:'begin',actionId:action,pathId:path_id,measurementClass:'controlled_ab',executionSource:'autonomy',decisionId:decision_id},task);
@@ -7935,7 +7951,14 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 		task.summary='The controlled benchmark could not start under the current safety and provider checks.'; return task;
 	}
 	task.benchmarkSessionId=started.session.sessionId; task.candidateActionId=action; task.candidatePathId=path_id;
-	let reconciled=autonomy_reconcile_benchmark_task(started.session.sessionId)?.task ?? task;
+	/* Make the new link durable before invoking the reconcile hook.  It reads
+	 * autonomy_task_path() rather than this in-memory object; saving only after
+	 * reconcile made it reject its own just-created active session and left the
+	 * persisted task at plan_exploration, where paired agents cannot claim it. */
+	if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	let reconciliation=autonomy_reconcile_benchmark_task(started.session.sessionId);
+	if (!reconciliation?.ok) return reconciliation;
+	let reconciled=reconciliation.task ?? autonomy_task_read() ?? task;
 	if (semantics=='local') {
 		let worker=loopback_endpoint_worker_start(started.session.sessionId);
 		if (!worker.ok) {
