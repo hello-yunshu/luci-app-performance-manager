@@ -29,6 +29,19 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         for name in ("authorization_grant", "authorization_change", "autonomy_task_control"):
             self.assertIn("request_id_valid(", function_body(name))
 
+    def test_grant_and_task_ids_use_hash_string_without_integer_reformatting(self):
+        grant = function_body("authorization_grant")
+        self.assertIn("grant-${fnv1a32(`${boot_id()}|${granted}|${request_id}`)}-${revision}", grant)
+        self.assertNotIn("sprintf('grant-%08x-%d', fnv1a32", grant)
+        inspect = function_body("autonomy_inspect")
+        self.assertIn("task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}", inspect)
+        self.assertNotIn("sprintf('task-%08x-%d',fnv1a32", inspect)
+        # fnv1a32 already returns exactly eight lowercase hexadecimal chars.
+        # ucode %x coerces that string to 0, and %08x previously produced the
+        # constant 7fffffffffffffff instead of the intended stable identity.
+        helper = function_body("fnv1a32")
+        self.assertIn("return sprintf('%08x', h)", helper)
+
     def test_legacy_automation_flags_are_not_authorization(self):
         allows = function_body("authorization_allows")
         self.assertNotIn("conservative_auto", allows)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r92
+
+- Build grant and autonomy task IDs by interpolating the existing eight-character FNV-1a hexadecimal digest directly. Re-formatting that string with ucode `%08x` produced the constant `7fffffffffffffff`; revision/CAS authorization remained enforced, but the intended stable per-request identity was lost. Add source and real Core format regressions.
+
 ## 1.1.2-r91
 
 - Use the projected terminal timestamp in experiment-budget history as well, completing the r90 cooldown fix: legacy terminal sessions now derive both failure ordering/accounting and the latest-terminal cooldown start from final state-file mtime.

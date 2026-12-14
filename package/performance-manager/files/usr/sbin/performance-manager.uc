@@ -729,7 +729,7 @@ function authorization_grant(msg) {
 	let revision = (previous?.revision ?? 0) + 1, granted = monotonic_ms();
 	let row = {
 		schemaVersion: AUTHORIZATION_SCHEMA_VERSION, revision: revision,
-		grantId: sprintf('grant-%08x-%d', fnv1a32(`${boot_id()}|${granted}|${request_id}`), revision),
+		grantId: `grant-${fnv1a32(`${boot_id()}|${granted}|${request_id}`)}-${revision}`,
 		mode: mode, scopes: normalized, actionIds: normalized_actions, targetRefs: normalized_targets, status: 'active',
 		requestHistory: previous?.requestHistory ?? [],
 		bootId: boot_id(), grantedMonotonicMs: granted,
@@ -8213,7 +8213,7 @@ function autonomy_inspect(reason, force) {
 
 	let now=monotonic_ms(), task_id=previous?.taskId;
 	if (!task_id || index(AUTONOMY_TERMINAL_STATES,previous?.status) >= 0 || previous.topologySignature != signature)
-		task_id=sprintf('task-%08x-%d',fnv1a32(`${boot_id()}|${signature}|${now}`),now);
+		task_id=`task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}`;
 	let row={
 		schemaVersion:AUTONOMY_TASK_SCHEMA_VERSION,taskId:task_id,
 		revision:(previous?.revision ?? 0)+1,status:status,stage:stage,trigger:reason ?? 'periodic',

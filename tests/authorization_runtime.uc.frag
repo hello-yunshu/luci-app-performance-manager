@@ -29,8 +29,9 @@ auth_check(_auth_long_approval.error == 'invalid-authorization-duration' && auth
 
 let _auth_smart = authorization_grant({ mode: 'smart_approval', scopes: [ 'temporary_experiments' ],
 	actionIds: [], targetRefs: [], durationSeconds: 1800, expectedRevision: 0, requestId: 'request-smart-approval-0001' });
-auth_check(_auth_smart.ok === true && _auth_smart.authorization.status == 'active',
-	'explicit Smart Approval grant persists', _auth_smart);
+auth_check(_auth_smart.ok === true && _auth_smart.authorization.status == 'active' &&
+	match(_auth_smart.authorization.grantId, /^grant-[0-9a-f]{8}-1$/),
+	'explicit Smart Approval grant persists with an eight-hex identity', _auth_smart);
 let _auth_record = authorization_record();
 auth_check(_auth_record.lastChangeMonotonicMs == _auth_record.grantedMonotonicMs &&
 	_auth_record.constraints.source == 'luci-explicit-user-grant',
