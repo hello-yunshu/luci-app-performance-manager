@@ -7357,11 +7357,19 @@ function verified_plan_status_projection(row) {
 	} else if (valid && index(['awaiting_approval','approved'],row.status)>=0) {
 		if (row.content.generatedBootId!=boot_id() || monotonic_ms()>=row.content.expiresMonotonicMs) {
 			projection.status='expired'; projection.reason='plan-expired-or-rebooted';
-		} else if (row.status=='approved' && (authorization_status().revision != row.approval?.authorizationRevision || authorization_status().grantId != row.approval?.grantId)) {
-			projection.status='invalidated'; projection.reason='authorization-changed-after-approval';
 		} else {
-			let env=verified_plan_environment_ok(row.content);
-			if (!env.ok) { projection.status='invalidated'; projection.reason=env.reason; }
+			let auth=authorization_status();
+			let expected_grant=row.status=='approved' ? row.approval?.grantId : row.content.authorization?.grantId;
+			let expected_revision=row.status=='approved' ? row.approval?.authorizationRevision : row.content.authorization?.revision;
+			if (auth.status=='expired') {
+				projection.status='expired'; projection.reason='authorization-expired';
+			} else if (auth.status!='active' || auth.revision != expected_revision || auth.grantId != expected_grant) {
+				projection.status='invalidated';
+				projection.reason=row.status=='approved'?'authorization-changed-after-approval':'authorization-changed-since-evidence';
+			} else {
+				let env=verified_plan_environment_ok(row.content);
+				if (!env.ok) { projection.status='invalidated'; projection.reason=env.reason; }
+			}
 		}
 	}
 	return projection;

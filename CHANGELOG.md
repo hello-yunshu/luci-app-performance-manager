@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r101
+
+- Project expired, paused, revoked or replaced authorization into the authoritative Verified Plan review state even when its revision did not change. Previously an approved plan could remain visually `approved` after natural grant expiry; apply already rejected it. Add real ucode coverage for expired, paused, revoked and replacement grants while preserving active matching reviews.
+
 ## 1.1.2-r100
 
 - Lock Manager `1.0.0-r6`, which uses valid opkg `>=` / `<<` version operators and recognizes only an actually installed IPK consumer status. This fixes false `compatible=false` results for normal 24.10 consumers and prevents `deinstall ... installed` residue from being treated as installed. Runtime remains `1.5.6-r8`.

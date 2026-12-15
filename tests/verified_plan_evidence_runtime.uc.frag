@@ -93,5 +93,45 @@ _vpe_sessions[_vpe_pass.evidence.sessionIds[1]].corePayloadSha256 = 'bbbbbbbbbbb
 let _vpe_upgrade = verified_plan_evidence_group({ ..._vpe_anchor, sessionId: 'bench-vpe-runtime-04' });
 vpe_check(_vpe_upgrade.ok === false && _vpe_upgrade.error == 'verified-plan-evidence-context-mismatch',
 	'a Core payload upgrade between attempts invalidates the repeated evidence group', _vpe_upgrade);
+/* Plan review projections are read-only, but must not keep offering an Apply
+ * action after the underlying grant expired or was paused/revoked without a
+ * revision change.  Execution has always rechecked authorization separately. */
+verified_plan_transaction_already_restored = function(row) { return false; };
+verified_plan_environment_ok = function(content) { return { ok:true }; };
+monotonic_ms = function() { return 1000000; };
+boot_id = function() { return 'vpe-status-boot'; };
+let _vpe_auth = { status:'active', grantId:'grant-vpe', revision:7 };
+authorization_status = function() { return {..._vpe_auth}; };
+function vpe_status_row(status) {
+	let content = { schemaVersion:1, actionId:'network.buffers', targetRef:'sysctl:net.core.rmem_max',
+		generatedBootId:'vpe-status-boot', expiresMonotonicMs:2000000,
+		authorization:{grantId:'grant-vpe',revision:7} };
+	let digest = sha256_json(content);
+	return { schemaVersion:1, planId:'plan-' + digest, contentDigest:digest, revision:2,
+		status:status, content:content, approval:{grantId:'grant-vpe',authorizationRevision:7},
+		appliedBootId:null, leaseExpiresMonotonicMs:null };
+}
+let _vpe_projection = verified_plan_status_projection(vpe_status_row('approved'));
+vpe_check(_vpe_projection.status == 'approved', 'active matching authorization preserves approved plan review', _vpe_projection);
+_vpe_auth.status = 'expired';
+_vpe_projection = verified_plan_status_projection(vpe_status_row('approved'));
+vpe_check(_vpe_projection.status == 'expired' && _vpe_projection.reason == 'authorization-expired',
+	'expired authorization is visible on an approved plan without revision change', _vpe_projection);
+_vpe_projection = verified_plan_status_projection(vpe_status_row('awaiting_approval'));
+vpe_check(_vpe_projection.status == 'expired' && _vpe_projection.reason == 'authorization-expired',
+	'expired authorization is visible on an awaiting-approval plan', _vpe_projection);
+_vpe_auth.status = 'paused';
+_vpe_projection = verified_plan_status_projection(vpe_status_row('approved'));
+vpe_check(_vpe_projection.status == 'invalidated' && _vpe_projection.reason == 'authorization-changed-after-approval',
+	'paused authorization invalidates approved plan review', _vpe_projection);
+_vpe_auth.status = 'revoked';
+_vpe_projection = verified_plan_status_projection(vpe_status_row('awaiting_approval'));
+vpe_check(_vpe_projection.status == 'invalidated' && _vpe_projection.reason == 'authorization-changed-since-evidence',
+	'revoked authorization invalidates awaiting plan review', _vpe_projection);
+_vpe_auth = { status:'active', grantId:'grant-replacement', revision:7 };
+_vpe_projection = verified_plan_status_projection(vpe_status_row('approved'));
+vpe_check(_vpe_projection.status == 'invalidated' && _vpe_projection.reason == 'authorization-changed-after-approval',
+	'replacement grant identity invalidates approved plan review at the same revision', _vpe_projection);
+
 print('VERIFIED_PLAN_EVIDENCE_RUNTIME ' + (_vpe_failures ? 'FAIL' : 'PASS') + ' failures=' + _vpe_failures + '\n');
 if (_vpe_failures) exit(1);
