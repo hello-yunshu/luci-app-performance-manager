@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r100
+
+- Lock Manager `1.0.0-r6`, which uses valid opkg `>=` / `<<` version operators and recognizes only an actually installed IPK consumer status. This fixes false `compatible=false` results for normal 24.10 consumers and prevents `deinstall ... installed` residue from being treated as installed. Runtime remains `1.5.6-r8`.
+
 ## 1.1.2-r99
 
 - Include both the canonical and packaged Companion copies in the r98 probe-label correction. The r98 commit accidentally omitted the canonical file, causing CI to reject the mismatch; no same-release package replacement is used.

@@ -19,10 +19,10 @@
   },
   "managerPackage": {
     "repository": "hello-yunshu/rill-openwrt-packages",
-    "commit": "85dcb9a77a92ef726e6a688b93adf872498f33cd",
+    "commit": "14925ff100247780cc58eee937b3efb1906ee364",
     "package": "rill-runtime-manager",
     "packageVersion": "1.0.0",
-    "packageRelease": 5
+    "packageRelease": 6
   },
   "qualification": {
     "required": true,
