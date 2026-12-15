@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r98
+
+- Mark filtered concurrent ICMP evidence explicitly as `icmp-echo-during-iperf`; the first real BusyBox run exposed that sample filtering worked while the returned probe label remained generic. Add a regression using the generic probe label from the subprocess seam.
+
 ## 1.1.2-r97
 
 - Measure ICMP latency concurrently with the iperf traffic window instead of after throughput has stopped. Local and paired agents use bounded 10-second windows; methodology records in-window sample counts. Verified Plan evidence now requires both legs to use the during-iperf probe, at least eight in-window samples and a duration of at least eight seconds, so post-test ICMP cannot promote a policy. Preserve existing manual client options and signed evidence fields.

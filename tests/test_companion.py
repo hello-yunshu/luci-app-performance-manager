@@ -53,7 +53,7 @@ class CompanionTests(unittest.TestCase):
             return {'ok':True,'bitsPerSecond':10_000_000,'iperf3':{}}
         pool_active={'value':True}
         def fake_ping(host,count,interval):
-            return {'ok':True,'probe':'icmp-echo-during-iperf','latencyIntervalMs':1000,
+            return {'ok':True,'probe':'icmp-echo','latencyIntervalMs':1000,
                     'raw':raw,'latencyMedianMs':5.5,'latencyP95Ms':9.0,'latencySamples':10}
         with mock.patch.object(pm,'run_iperf',side_effect=fake_iperf), \
              mock.patch.object(pm,'run_latency_probe',side_effect=fake_ping), \
