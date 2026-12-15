@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r99
+
+- Include both the canonical and packaged Companion copies in the r98 probe-label correction. The r98 commit accidentally omitted the canonical file, causing CI to reject the mismatch; no same-release package replacement is used.
+
 ## 1.1.2-r98
 
 - Mark filtered concurrent ICMP evidence explicitly as `icmp-echo-during-iperf`; the first real BusyBox run exposed that sample filtering worked while the returned probe label remained generic. Add a regression using the generic probe label from the subprocess seam.

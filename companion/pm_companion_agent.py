@@ -307,7 +307,7 @@ def run_iperf_with_latency(args: argparse.Namespace, argv: list[str]) -> tuple[d
             match = re.search(r"^\[([0-9]+(?:\.[0-9]+)?)\].*?\btime[=<]([0-9]+(?:\.[0-9]+)?)\s*ms\b", line)
             if match and wall_start <= float(match.group(1)) <= wall_end:
                 timed.append(float(match.group(2)))
-        latency = {**latency, "samplesInTrafficWindow": len(timed)}
+        latency = {**latency, "probe": "icmp-echo-during-iperf", "samplesInTrafficWindow": len(timed)}
         if len(timed) >= 8:
             latency = {**latency, **summarize_latency(timed)}
         else:
