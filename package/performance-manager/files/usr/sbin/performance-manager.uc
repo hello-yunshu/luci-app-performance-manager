@@ -2912,6 +2912,7 @@ function measurement_methodology(e) {
 		toolVersion: m.toolVersion ?? null,
 		latencyProbe: m.latencyProbe ?? null,
 		latencySamples: max(0, +((m.latencySamples) ?? 0)),
+		requestedLatencySamples: max(0, +((m.requestedLatencySamples) ?? (m.latencySamples) ?? 0)),
 		latencyIntervalMs: max(0, +((m.latencyIntervalMs) ?? 0))
 	};
 }
@@ -2920,7 +2921,7 @@ function methodology_key(m) {
 	return sprintf('m:%s|%s|%s|%d|%d|%d|%d|%s|%s|%s|%s|%d|%d',
 		m.host ?? '', m.port ?? '', m.reverse ? 'R' : 'F', m.parallel, m.duration,
 		m.maxAggregateBitrateBps, m.streamBitrateBps, m.protocol ?? '', m.tool ?? '', m.toolVersion ?? '', m.latencyProbe ?? '',
-		m.latencySamples, m.latencyIntervalMs);
+		m.requestedLatencySamples, m.latencyIntervalMs);
 }
 
 function methodology_matches(a, b) {
@@ -4925,6 +4926,7 @@ function benchmark_endpoint_pair_evidence_normalize(raw) {
 		methodology:{host:method.host,port:int(method.port),reverse:method.reverse===true,parallel:int(method.parallel),duration:int(method.duration),
 			maxAggregateBitrateBps:int(method.maxAggregateBitrateBps),streamBitrateBps:int(method.streamBitrateBps),protocol:method.protocol,
 			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:int(method.latencySamples),
+			requestedLatencySamples:int(method.requestedLatencySamples ?? method.latencySamples),
 			latencyIntervalMs:int(method.latencyIntervalMs)},
 		trafficBudget:{maxAggregateBitrateBps:int(budget.maxAggregateBitrateBps),streamBitrateBps:int(budget.streamBitrateBps),maxPayloadBytes:int(budget.maxPayloadBytes)},
 		latencyMedianMs:sprintf('%.3f',+e.latencyMedianMs),latencyP95Ms:sprintf('%.3f',+e.latencyP95Ms)
@@ -7206,6 +7208,9 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 		let c1=verified_plan_evidence_number(session.result?.candidateBitsPerSecond);
 		let l0=verified_plan_evidence_number(session.controlEvidence?.latencyP95Ms);
 		let l1=verified_plan_evidence_number(session.candidateEvidence?.latencyP95Ms);
+		let cm=measurement_methodology(session.controlEvidence), nm=measurement_methodology(session.candidateEvidence);
+		let loaded_latency=cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe==cm.latencyProbe &&
+			cm.latencySamples>=8 && nm.latencySamples>=8 && cm.duration>=8 && nm.duration>=8;
 		let tx=json_read(tx_path(session.transactionId),null);
 		let provider=tx?.before?.benchmark;
 		let current_provider_signature=provider?sha256_json({kind:provider.kind,resource:provider.resource,path:provider.path??null,key:provider.key??null,service:provider.service??null,targetRef:provider.targetRef??null,before:provider.before,candidate:provider.candidate}):null;
@@ -7214,12 +7219,13 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 			return {ok:false,error:'verified-plan-evidence-provider-mismatch',sessionId:sid};
 		if (session.state!='completed' || session.result?.validated!==true || session.result?.health?.pass!==true ||
 			session.result?.rolledBack!==true || session.result?.oneVariable!==true || session.measurementClass!='controlled_ab' ||
-			reward==null || c0==null || c1==null || c0<=0 || c1<=0 || l0==null || l1==null || l0<=0 || l1>l0*1.10 ||
+			reward==null || c0==null || c1==null || c0<=0 || c1<=0 || l0==null || l1==null || l0<=0 || l1>l0*1.10 || !loaded_latency ||
 			!tx || tx.state!='rolled_back' || tx.verification?.rollbackReadBack!='pass')
 			return {ok:false,error:'verified-plan-evidence-attempt-invalid',sessionId:sid,gates:{
 				completed:session.state=='completed',validated:session.result?.validated===true,
 				healthPass:session.result?.health?.pass===true,rolledBack:session.result?.rolledBack===true,
 				oneVariable:session.result?.oneVariable===true,p95LatencyWithinTenPercent:l0!=null&&l1!=null&&l0>=0&&l1<=l0*1.10,
+				loadedLatencyMethodology:loaded_latency,
 				rollbackReadBack:tx?.verification?.rollbackReadBack=='pass'}};
 		let throughput_delta=(c1-c0)/c0;
 		push(attempts,{sessionId:sid,transactionId:session.transactionId,reward:reward,

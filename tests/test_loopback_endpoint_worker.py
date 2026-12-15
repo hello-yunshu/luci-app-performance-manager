@@ -28,10 +28,10 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
     def test_measurement_budget_is_fixed_and_loopback_only(self):
         self.assertEqual(worker.HOST, "127.0.0.1")
         self.assertEqual(worker.PORT, 55231)
-        self.assertEqual(worker.MAX_SECONDS, 3)
+        self.assertEqual(worker.MAX_SECONDS, 10)
         self.assertEqual(worker.MAX_BANDWIDTH_MBPS, 10)
         self.assertEqual(worker.PARALLEL, 1)
-        self.assertEqual(worker.LATENCY_SAMPLES, 8)
+        self.assertEqual(worker.LATENCY_SAMPLES, 10)
 
     def test_server_binds_only_localhost_with_one_shot_mode(self):
         argv = worker.iperf_server_argv()
@@ -49,10 +49,10 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         argv = worker.companion_client_argv(session, "control", "bench-test-12345678")
         self.assertEqual(argv[argv.index("--host") + 1], "127.0.0.1")
         self.assertEqual(argv[argv.index("--port") + 1], "55231")
-        self.assertEqual(argv[argv.index("--seconds") + 1], "3")
+        self.assertEqual(argv[argv.index("--seconds") + 1], "10")
         self.assertEqual(argv[argv.index("--parallel") + 1], "1")
         self.assertEqual(argv[argv.index("--max-bandwidth-mbps") + 1], "10")
-        self.assertEqual(argv[argv.index("--latency-samples") + 1], "8")
+        self.assertEqual(argv[argv.index("--latency-samples") + 1], "10")
         self.assertNotIn("--reverse", argv)
         self.assertEqual(argv[argv.index("--phase") + 1], "control")
 

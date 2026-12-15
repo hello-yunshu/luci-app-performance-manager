@@ -15,13 +15,14 @@ UBUS = next((p for p in ("/sbin/ubus", "/bin/ubus", "/usr/bin/ubus") if os.path.
 COMPANION = "/usr/libexec/performance-manager-loopback/pm_companion_agent.py"
 HOST = "127.0.0.1"
 PORT = 55231
-MAX_SECONDS = 3
+MAX_SECONDS = 10
 MAX_BANDWIDTH_MBPS = 10
 PARALLEL = 1
-LATENCY_SAMPLES = 8
+LATENCY_SAMPLES = 10
 LATENCY_INTERVAL_MS = 1000
 # Bounded orchestration budget, not a measurement budget: the measurement
-# itself is always 3 s at ≤10 Mbps.  A full run crosses four Core RPCs that
+# itself is always 10 s at ≤10 Mbps, with ICMP sampled during the traffic
+# window.  A full run crosses four Core RPCs that
 # each revalidate state and one that commits/restores a transaction; on an
 # emulated host those guards can each take seconds.
 RUN_TIMEOUT_SECONDS = 240

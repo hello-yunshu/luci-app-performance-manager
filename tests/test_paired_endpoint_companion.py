@@ -70,7 +70,8 @@ class PairedEndpointCompanionTests(unittest.TestCase):
         self.assertIn('json.dumps(wire_message, sort_keys=True, separators=(",", ":"))', source)
         self.assertIn('lease["targetHost"]', source)
         self.assertIn('lease["targetPort"]', source)
-        self.assertIn('"duration": 3', source)
+        self.assertIn('"duration": 10', source)
+        self.assertIn('latencyProbe": latency.get("probe", "icmp-echo-during-iperf")', source)
         self.assertIn('"maxAggregateBitrateBps": 10_000_000', source)
         self.assertNotIn("args.command", source)
         cgi = (Path(__file__).resolve().parents[1] /

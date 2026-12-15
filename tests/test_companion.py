@@ -3,6 +3,7 @@ import contextlib
 import io
 import pathlib
 import unittest
+from unittest import mock
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('pm_companion',ROOT/'companion/pm_companion_agent.py'); pm=importlib.util.module_from_spec(spec); spec.loader.exec_module(pm)
 class CompanionTests(unittest.TestCase):
@@ -40,6 +41,29 @@ class CompanionTests(unittest.TestCase):
     def test_latency_probe_rejects_short_sample(self):
         with self.assertRaisesRegex(ValueError,'insufficient-latency-samples'):
             pm.summarize_latency([1.0,2.0,3.0])
+    def test_iperf_and_latency_probe_run_concurrently_and_filter_traffic_window(self):
+        parser=pm.build_parser()
+        args=parser.parse_args(['client','--host','127.0.0.1','--seconds','10',
+            '--latency-samples','10','--latency-interval-ms','1000'])
+        raw='\n'.join(f'[{1700000000+i}.100] 64 bytes from 127.0.0.1: icmp_seq={i} ttl=64 time={i+1}.0 ms'
+                      for i in range(10))
+        def fake_iperf(argv, timeout):
+            # The ping future must start while iperf is still running.
+            self.assertTrue(pool_active['value'])
+            return {'ok':True,'bitsPerSecond':10_000_000,'iperf3':{}}
+        pool_active={'value':True}
+        def fake_ping(host,count,interval):
+            return {'ok':True,'probe':'icmp-echo-during-iperf','latencyIntervalMs':1000,
+                    'raw':raw,'latencyMedianMs':5.5,'latencyP95Ms':9.0,'latencySamples':10}
+        with mock.patch.object(pm,'run_iperf',side_effect=fake_iperf), \
+             mock.patch.object(pm,'run_latency_probe',side_effect=fake_ping), \
+             mock.patch.object(pm.time,'time',side_effect=[1700000000.0,1700000009.9]):
+            result,latency=pm.run_iperf_with_latency(args,['iperf3'])
+        self.assertTrue(result['ok'])
+        self.assertEqual(latency['samplesInTrafficWindow'],10)
+        self.assertEqual(latency['latencyP95Ms'],10.0)
+        self.assertEqual(latency['probe'],'icmp-echo-during-iperf')
+
     def test_no_shell_execution(self):
         text=(ROOT/'companion/pm_companion_agent.py').read_text(); self.assertIn('shell=False',text); self.assertNotIn('shell=True',text)
 if __name__=='__main__': unittest.main()

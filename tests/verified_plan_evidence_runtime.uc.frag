@@ -36,7 +36,8 @@ function vpe_reset(rewards, throughput_deltas) {
 			createdEpochMs: 1000 + i, updatedEpochMs: 2000 + i, companion: _vpe_anchor.companion,
 			state: 'completed', result: { validated: true, health: { pass: true }, rolledBack: true,
 				oneVariable: true, reward: rewards[i], controlBitsPerSecond: c0, candidateBitsPerSecond: c1 },
-			controlEvidence: { latencyP95Ms: 0.5 }, candidateEvidence: { latencyP95Ms: 0.48 }
+			controlEvidence: { latencyP95Ms: 0.5, methodology: { latencyProbe: 'icmp-echo-during-iperf', latencySamples: 10, duration: 10 } },
+			candidateEvidence: { latencyP95Ms: 0.48, methodology: { latencyProbe: 'icmp-echo-during-iperf', latencySamples: 10, duration: 10 } }
 		};
 		_vpe_transactions[txid] = { transactionId: txid, state: 'rolled_back',
 			verification: { rollbackReadBack: 'pass' }, before: { benchmark: {
@@ -64,6 +65,17 @@ vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, -0.03]);
 let _vpe_tp = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
 vpe_check(_vpe_tp.ok === false && _vpe_tp.gates?.noSevereThroughputRegression === false,
 	'one severe throughput regression fails the group', _vpe_tp);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.latencyProbe = 'icmp-echo-after-iperf';
+let _vpe_after_only = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_after_only.ok === false && _vpe_after_only.error == 'verified-plan-evidence-attempt-invalid' &&
+	_vpe_after_only.gates?.loadedLatencyMethodology === false,
+	'post-iperf ICMP cannot qualify a Verified Plan', _vpe_after_only);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions['bench-vpe-runtime-02'].candidateEvidence.methodology.latencySamples = 3;
+let _vpe_few_samples = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_few_samples.ok === false && _vpe_few_samples.gates?.loadedLatencyMethodology === false,
+	'fewer than eight in-window latency samples cannot qualify', _vpe_few_samples);
 vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
 _vpe_transactions['tx-vpe-2'].verification.rollbackReadBack = 'fail';
 let _vpe_rb = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);

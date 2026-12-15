@@ -7,6 +7,7 @@ arrays and no shell.
 """
 from __future__ import annotations
 import argparse
+import concurrent.futures
 import tempfile
 import secrets
 import ipaddress
@@ -224,7 +225,16 @@ def summarize_latency(samples: list[float]) -> dict[str, float | int]:
     return {"latencyMedianMs": median, "latencyP95Ms": p95, "latencySamples": len(values)}
 
 
-def run_latency_probe(host: str, count: int, interval_ms: int) -> dict[str, Any]:
+def run_latency_probe(host: str, count: int, interval_ms: int,
+                      started_at: float | None = None,
+                      until_at: float | None = None) -> dict[str, Any]:
+    """Run ICMP probes, optionally concurrent with the iperf window.
+
+    ``started_at``/``until_at`` use ``time.monotonic()``.  When supplied, the
+    returned sample count is the number of replies actually observed inside
+    that traffic window, not merely the number printed by ping after it ends.
+    BusyBox and iputils both accept ``-D`` and print a Unix timestamp.
+    """
     if not shutil.which("ping"):
         return {"ok": False, "error": "ping-not-installed"}
     intervals = [interval_ms] + ([1000] if interval_ms < 1000 else [])
@@ -232,7 +242,7 @@ def run_latency_probe(host: str, count: int, interval_ms: int) -> dict[str, Any]
     actual_interval_ms = interval_ms
     for actual_interval_ms in intervals:
         interval = str(actual_interval_ms // 1000) if actual_interval_ms >= 1000 else f"{actual_interval_ms / 1000:.3f}"
-        argv = ["ping", "-n", "-c", str(count), "-i", interval, "-W", "2", host]
+        argv = ["ping", "-n", "-D", "-c", str(count), "-i", interval, "-W", "2", host]
         try:
             cp = subprocess.run(argv, text=True, capture_output=True, timeout=min(count * 2 + 5, 30), shell=False)
         except subprocess.TimeoutExpired:
@@ -245,18 +255,66 @@ def run_latency_probe(host: str, count: int, interval_ms: int) -> dict[str, Any]
         return {"ok": False, "error": "ping-not-run"}
     raw = (cp.stdout + "\n" + cp.stderr)[-4096:]
     samples = parse_ping_latencies(raw)
+    window_samples = None
+    if started_at is not None and until_at is not None:
+        wall_start = time.time() - (time.monotonic() - started_at)
+        wall_end = time.time() - (time.monotonic() - until_at)
+        timed = []
+        for line in raw.splitlines():
+            match = re.search(r"^\[([0-9]+(?:\.[0-9]+)?)\].*?\btime[=<]([0-9]+(?:\.[0-9]+)?)\s*ms\b", line)
+            if not match:
+                continue
+            timestamp, value = float(match.group(1)), float(match.group(2))
+            if wall_start <= timestamp <= wall_end:
+                timed.append(value)
+        window_samples = timed
+        samples = timed
+    summary = {}
     try:
         summary = summarize_latency(samples)
-    except ValueError as exc:
-        return {"ok": False, "error": str(exc), "probe": "icmp-echo", "raw": raw}
+    except ValueError:
+        # A short window can still provide valid throughput evidence.  Missing
+        # median/p95 fields make latency-bearing goals fail closed; callers
+        # must not invent zero values or promote these samples.
+        pass
     return {
         "ok": cp.returncode == 0,
-        "probe": "icmp-echo",
+        "probe": "icmp-echo-during-iperf" if window_samples is not None else "icmp-echo",
         "latencyIntervalMs": actual_interval_ms,
         "requestedSamples": count,
+        "samplesInTrafficWindow": len(samples) if window_samples is not None else None,
         **summary,
         "raw": raw,
     }
+
+
+def run_iperf_with_latency(args: argparse.Namespace, argv: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Start latency probing with iperf and join both bounded subprocesses."""
+    wall_start = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        latency_future = pool.submit(
+            run_latency_probe, args.host, int(args.latency_samples), int(args.latency_interval_ms))
+        result = run_iperf(argv, int(args.seconds) + int(args.timeout_slack))
+        # The wall clock is only used to correlate ping -D timestamps with the
+        # actual iperf window; monotonic durations are not needed here.
+        wall_end = time.time()
+        latency = latency_future.result(timeout=min(int(args.latency_samples) * 2 + 8, 35))
+    if wall_start and wall_end:
+        # Filter using the actual iperf duration, not the ping process lifetime.
+        # Re-run parsing from retained raw output without another network probe.
+        timed = []
+        for line in str(latency.get("raw", "")).splitlines():
+            match = re.search(r"^\[([0-9]+(?:\.[0-9]+)?)\].*?\btime[=<]([0-9]+(?:\.[0-9]+)?)\s*ms\b", line)
+            if match and wall_start <= float(match.group(1)) <= wall_end:
+                timed.append(float(match.group(2)))
+        latency = {**latency, "samplesInTrafficWindow": len(timed)}
+        if len(timed) >= 8:
+            latency = {**latency, **summarize_latency(timed)}
+        else:
+            for key in ("latencyMedianMs", "latencyP95Ms", "latencySamples"):
+                latency.pop(key, None)
+            latency["latencyEvidenceError"] = "insufficient-latency-samples-in-traffic-window"
+    return result, latency
 
 
 def cmd_server(args: argparse.Namespace) -> int:
@@ -275,8 +333,7 @@ def cmd_client(args: argparse.Namespace) -> int:
     except ValueError as exc:
         emit({"contract": CONTRACT, "ok": False, "error": str(exc)})
         return 2
-    result = run_iperf(argv, args.seconds + args.timeout_slack)
-    latency = run_latency_probe(args.host, args.latency_samples, args.latency_interval_ms)
+    result, latency = run_iperf_with_latency(args, argv)
     # Canonical measurement methodology (Blocker 3).  Control and candidate
     # legs of a controlled A/B must reproduce this exact fingerprint so the
     # Core can reject a mismatched experiment instead of rewarding it.
@@ -292,8 +349,9 @@ def cmd_client(args: argparse.Namespace) -> int:
         "protocol": "iperf3-tcp",
         "tool": "iperf3",
         "toolVersion": tool_version,
-        "latencyProbe": "icmp-echo",
-        "latencySamples": int(args.latency_samples),
+        "latencyProbe": latency.get("probe", "icmp-echo-during-iperf"),
+        "latencySamples": int(latency.get("samplesInTrafficWindow") or 0),
+        "requestedLatencySamples": int(args.latency_samples),
         "latencyIntervalMs": int(latency.get("latencyIntervalMs", args.latency_interval_ms)),
     }
     envelope = {
@@ -321,6 +379,9 @@ def cmd_client(args: argparse.Namespace) -> int:
     if args.output:
         Path(args.output).write_text(json.dumps(envelope, ensure_ascii=False, indent=2) + "\n")
     emit(envelope)
+    # Throughput-only goals may complete a short controlled A/B even when the
+    # latency summary is unavailable; Core still requires latency fields for
+    # latency/balanced goals and always applies the Verified Plan sample gate.
     return 0 if result.get("ok") and latency.get("ok") else 2
 
 
@@ -466,7 +527,7 @@ def agent_evidence_envelope(evidence: dict[str, Any]) -> dict[str, Any]:
         "contract", "role", "ok", "bitsPerSecond", "sessionId", "phase",
         "actionId", "pathId", "topologyGeneration", "routeIdentity",
         "capabilityHash", "endpoint", "methodology", "trafficBudget",
-        "latencyMedianMs", "latencyP95Ms",
+        "latencyMedianMs", "latencyP95Ms", "latencySamples", "samplesInTrafficWindow",
     )
     bounded = {key: evidence[key] for key in keys if key in evidence}
     if "bitsPerSecond" in bounded:
@@ -497,20 +558,21 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
         host=lease["targetHost"], port=int(lease["targetPort"]), role="lan-client",
         session_id=session_id, phase=phase, action_id=lease["actionId"], path_id=lease["pathId"],
         topology_generation=lease["topologyGeneration"], route_identity=lease["routeIdentity"],
-        capability_hash=lease["capabilityHash"], seconds=3, latency_samples=8,
+        capability_hash=lease["capabilityHash"], seconds=10, latency_samples=10,
         latency_interval_ms=1000, parallel=1, max_bandwidth_mbps=10, reverse=False,
         timeout_slack=10, output=None,
     )
     argv, _ = build_client_argv(parsed)
-    result = run_iperf(argv, 25)
-    latency = run_latency_probe(lease["targetHost"], 8, 1000)
+    result, latency = run_iperf_with_latency(parsed, argv)
     tool_version = (result.get("iperf3") or {}).get("start", {}).get("version")
     methodology = {
         "host": lease["targetHost"], "port": int(lease["targetPort"]), "reverse": False,
-        "parallel": 1, "duration": 3, "maxAggregateBitrateBps": 10_000_000,
+        "parallel": 1, "duration": 10, "maxAggregateBitrateBps": 10_000_000,
         "streamBitrateBps": 10_000_000, "protocol": "iperf3-tcp", "tool": "iperf3",
-        "toolVersion": tool_version, "latencyProbe": "icmp-echo",
-        "latencySamples": 8, "latencyIntervalMs": int(latency.get("latencyIntervalMs", 1000)),
+        "toolVersion": tool_version, "latencyProbe": latency.get("probe", "icmp-echo-during-iperf"),
+        "latencySamples": int(latency.get("samplesInTrafficWindow") or 0),
+        "requestedLatencySamples": 10,
+        "latencyIntervalMs": int(latency.get("latencyIntervalMs", 1000)),
     }
     evidence = {
         "contract": CONTRACT, "role": "lan-client", "ok": result.get("ok") is True and latency.get("ok") is True,
@@ -522,7 +584,7 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
                       "reverse": False, "parallel": 1, "tool": "iperf3"},
         "methodology": methodology,
         "trafficBudget": {"maxAggregateBitrateBps": 10_000_000,
-                           "streamBitrateBps": 10_000_000, "maxPayloadBytes": 3_750_000},
+                           "streamBitrateBps": 10_000_000, "maxPayloadBytes": 12_500_000},
         **{k: v for k, v in latency.items() if k.startswith("latency")},
         "latencyEvidence": latency, **result,
     }
