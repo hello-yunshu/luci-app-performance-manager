@@ -160,6 +160,10 @@ let benchmark_provider_apply_failures = {};
 let benchmark_endpoint_pair_schedule_disconnect_monitor = null;
 const PAIRED_LAN_SILENCE_TIMEOUT_MS = 20000;
 const PAIRED_WAN_SILENCE_TIMEOUT_MS = 45000;
+/* The WAN attestation clock starts only after the LAN signature arrives.  A
+ * slow LAN measurement/signing RPC must not consume the WAN half of the
+ * handshake.  This remains bounded and is shorter than the extended lease. */
+const PAIRED_WAN_ATTESTATION_TIMEOUT_MS = 120000;
 let autonomy_task_read_hook = null;
 let autonomy_task_finalize_endpoint_stop_hook = null;
 let autonomy_task_save_hook = null;
@@ -5068,7 +5072,7 @@ function benchmark_endpoint_pair_disconnect_sweep() {
 		 * A LAN signature waiting for WAN attestation must not be killed merely
 		 * because the LAN process stops polling during that handoff. */
 		if (attestation?.lanSignature) {
-			if (!attestation.wanSignature && now-(attestation.createdMonotonicMs ?? now)>PAIRED_WAN_SILENCE_TIMEOUT_MS) {
+			if (!attestation.wanSignature && now-(attestation.lanSignedMonotonicMs ?? attestation.createdMonotonicMs ?? now)>PAIRED_WAN_ATTESTATION_TIMEOUT_MS) {
 				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-attestation-timeout')) {
 					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-attestation-timeout'});
 				}
@@ -5351,7 +5355,12 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
 			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
 		pending.lanSignature=body.signatureForEvidence;
-		return {ok:true,accepted:true,waiting:'wan-attestation'};
+		pending.lanSignedMonotonicMs=now;
+		/* The WAN still has to fetch the canonical payload and return its
+		 * signature after a potentially slow measurement RPC.  Do not expire
+		 * the lease at the original 60s rendezvous deadline during this handoff. */
+		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
+		return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
 	}
 	if (op=='wan-poll') {
 		for (let key in keys(benchmark_endpoint_pair_leases)) {
@@ -5359,6 +5368,15 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 			if (live && live.wanServerPairId==pair_id) live.lastWanSeenMonotonicMs=now;
 		}
 		let selected=null;
+		/* LAN evidence/signature has priority over starting another server
+		 * leg.  Otherwise a slow first iperf result can cause a duplicate
+		 * measurement instead of completing the existing attestation. */
+		for (let key in keys(benchmark_endpoint_pair_attestations)) {
+			let pending=benchmark_endpoint_pair_attestations[key];
+			if (pending && pending.lanSignature && !pending.wanSignature &&
+				pending.lease.wanServerPairId==pair_id && pending.lease.expiresMonotonicMs>now)
+				return {ok:true,attest:{leaseId:pending.lease.leaseId,payload:pending.payload}};
+		}
 		for (let key in keys(benchmark_endpoint_pair_server_jobs)) {
 			let job=benchmark_endpoint_pair_server_jobs[key], lease=benchmark_endpoint_pair_leases[key];
 			/* A failed LAN rendezvous consumes its lease.  Such a job must not
@@ -5368,13 +5386,13 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 				continue;
 			}
 			if (lease.wanServerPairId!=pair_id) continue;
-			/* A response can be lost after dispatch or the WAN process can
-			 * die before listen.  Re-offer an unready job after a bounded
-			 * interval; never duplicate a job already reported ready. */
+			/* Only re-offer a job whose dispatch response may have been lost,
+			 * or one that never reached ready/measuring.  A live one-shot iperf
+			 * process may still be measuring or returning a large result;
+			 * re-dispatching ready/measuring jobs starts a SECOND server and
+			 * can race the LAN evidence and consume the attestation window. */
 			if (job && (job.status=='pending' || job.status=='failed' ||
-				(job.status=='dispatched' && now-(job.dispatchedMonotonicMs ?? 0)>10000) ||
-				(job.status=='ready' && now-(job.readyMonotonicMs ?? 0)>30000) ||
-				(job.status=='measuring' && now-(job.armedMonotonicMs ?? 0)>25000))) {
+				(job.status=='dispatched' && now-(job.dispatchedMonotonicMs ?? 0)>10000))) {
 				selected={key:key,job:job,lease:lease}; break;
 			}
 		}
@@ -5384,11 +5402,6 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 			return {ok:true,server:{leaseId:lease.leaseId,sessionId:lease.sessionId,phase:lease.phase,
 				host:lease.targetHost,port:lease.targetPort,durationSeconds:lease.budget.durationSeconds,
 				maxAggregateBitrateBps:lease.budget.maxAggregateBitrateBps}};
-		}
-		for (let key in keys(benchmark_endpoint_pair_attestations)) {
-			let pending=benchmark_endpoint_pair_attestations[key];
-			if (pending && pending.lanSignature && !pending.wanSignature && pending.lease.wanServerPairId==pair_id)
-				return {ok:true,attest:{leaseId:pending.lease.leaseId,payload:pending.payload}};
 		}
 		return {ok:true,wait:'no-active-wan-job'};
 	}

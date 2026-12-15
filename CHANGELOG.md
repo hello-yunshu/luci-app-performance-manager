@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r105
+
+- Prevent paired LAN→WAN endpoint jobs from launching duplicate WAN iperf servers after a ready/measuring timestamp ages past the old polling intervals. Only unready or potentially lost dispatch offers are re-offered, and an existing LAN attestation takes priority over another WAN job.
+- Start the bounded WAN attestation deadline when the LAN signature is accepted instead of when LAN evidence is created, and extend that lease through the WAN signature handoff. This prevents a slow but valid LAN measurement/signing RPC from consuming the WAN attestation window. Evidence, signature, task/grant/decision binding and rollback checks remain unchanged.
+
 ## 1.1.2-r104
 
 - Fail closed when pause/revoke cannot replace persistent authorization state: quarantine the old active file, retain the complete higher-revision de-escalated row in a root-only boot-bound tmpfs record so CAS/idempotency and daemon restart behavior remain consistent, and still invoke experiment cleanup even if the emergency write also fails. r103's byte-verified JSON writes prevent zero-byte replacement, but real ENOSPC testing showed that a failed revoke otherwise left the old grant active.

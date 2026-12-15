@@ -88,6 +88,20 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
                         poll.index("selected={key:key,job:job,lease:lease}"))
         self.assertIn("delete benchmark_endpoint_pair_server_jobs[key]", poll)
         self.assertNotIn("return {ok:true,wait:'no-active-server-job'}", poll)
+        self.assertNotIn("job.status=='ready'", poll)
+        self.assertNotIn("job.status=='measuring'", poll)
+        self.assertIn("pending.lanSignature && !pending.wanSignature", poll)
+        self.assertLess(poll.index("for (let key in keys(benchmark_endpoint_pair_attestations))"),
+                        poll.index("for (let key in keys(benchmark_endpoint_pair_server_jobs))"))
+
+    def test_wan_attestation_deadline_starts_at_lan_signature_and_extends_lease(self):
+        self.assertIn("PAIRED_WAN_ATTESTATION_TIMEOUT_MS = 120000", CORE)
+        self.assertIn("pending.lanSignedMonotonicMs=now", CORE)
+        self.assertIn("now-(attestation.lanSignedMonotonicMs ?? attestation.createdMonotonicMs ?? now)>PAIRED_WAN_ATTESTATION_TIMEOUT_MS", CORE)
+        self.assertIn("now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000", CORE)
+        runtime = (ROOT / "tests/pairing_core_runtime.uc.frag").read_text()
+        self.assertIn("WAN poll does not duplicate a live measuring server", runtime)
+        self.assertIn("attestation survives beyond the legacy 45s window", runtime)
 
     def test_pair_lease_requires_both_roles_and_pins_wan_target_before_submit(self):
         claim_start = CORE.index("function benchmark_endpoint_pair_claim(")

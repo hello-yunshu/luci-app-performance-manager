@@ -173,6 +173,56 @@ let _pair_submit_replay=benchmark_endpoint_pair_submit({pairId:_pair_ticket.pair
 	wanSignature:trimstr(_pair_wan_evidence_signature.out)});
 pair_assert(_pair_submit_replay.ok===false && _pair_submit_replay.error=='paired-endpoint-lease-invalid-or-expired',
 	'paired endpoint lease is single use',_pair_submit_replay);
+
+/* A slow one-shot iperf result must not cause a second WAN server merely
+ * because the old ready/measuring timestamp is older than 25-30s. */
+function _pair_wan_rpc(op, fields) {
+	let challenge=benchmark_endpoint_pair_challenge({pairId:_pair_wan_ticket.pairId},true);
+	let msg={op:op,pairId:_pair_wan_ticket.pairId,role:'wan-server',challenge:challenge.challenge,...(fields ?? {})};
+	fs.writefile('/tmp/pm-m4-pair-slice/wan-rpc.json',sprintf('%.J',msg));
+	let sig=run(['/usr/bin/env',_pair_wan_env,'/usr/bin/python3','/tmp/pm_companion_agent.py','sign-payload',
+		'--domain','pm-paired-agent/v1','--payload-file','/tmp/pm-m4-pair-slice/wan-rpc.json']);
+	if (sig.rc!=0) return {ok:false,error:'test-wan-signature-failed',detail:sig};
+	msg.signature=trimstr(sig.out);
+	return benchmark_endpoint_pair_agent_dispatch(msg);
+}
+let _pair_wan_key=`${_pair_session_id}|control`;
+benchmark_endpoint_pair_leases[_pair_wan_key]={..._pair_lease,expiresMonotonicMs:monotonic_ms()+300000,
+	lastWanSeenMonotonicMs:monotonic_ms()};
+benchmark_endpoint_pair_server_jobs[_pair_wan_key]={leaseId:_pair_lease.leaseId,status:'measuring',
+	armedMonotonicMs:monotonic_ms()-60000};
+let _pair_wan_still_measuring=_pair_wan_rpc('wan-poll');
+pair_assert(_pair_wan_still_measuring.ok===true && _pair_wan_still_measuring.server==null &&
+	_pair_wan_still_measuring.wait=='no-active-wan-job' &&
+	benchmark_endpoint_pair_server_jobs[_pair_wan_key].status=='measuring',
+	'WAN poll does not duplicate a live measuring server after the old timeout',_pair_wan_still_measuring);
+benchmark_endpoint_pair_server_jobs[_pair_wan_key].status='ready';
+benchmark_endpoint_pair_server_jobs[_pair_wan_key].readyMonotonicMs=monotonic_ms()-60000;
+let _pair_wan_still_ready=_pair_wan_rpc('wan-poll');
+pair_assert(_pair_wan_still_ready.ok===true && _pair_wan_still_ready.server==null &&
+	_pair_wan_still_ready.wait=='no-active-wan-job' &&
+	benchmark_endpoint_pair_server_jobs[_pair_wan_key].status=='ready',
+	'WAN poll does not duplicate an already-ready server after the old timeout',_pair_wan_still_ready);
+
+/* The attestation deadline belongs to the post-LAN-signature handoff. */
+let _pair_attest_payload={..._pair_evidence_payload};
+benchmark_endpoint_pair_attestations[_pair_wan_key]={lease:benchmark_endpoint_pair_leases[_pair_wan_key],
+	payload:_pair_attest_payload,evidence:_pair_raw_evidence,lanSignature:_pair_evidence_signature.out,
+	createdMonotonicMs:monotonic_ms()-90000,lanSignedMonotonicMs:monotonic_ms()-10000};
+let _pair_attest_priority=_pair_wan_rpc('wan-poll');
+pair_assert(_pair_attest_priority.ok===true && _pair_attest_priority.attest?.leaseId==_pair_lease.leaseId &&
+	_pair_attest_priority.server==null,
+	'WAN poll returns existing LAN attestation before considering server redispatch',_pair_attest_priority);
+let _pair_saved_now=monotonic_ms;
+monotonic_ms=function() { return _pair_saved_now()+61000; };
+let _pair_sweep=benchmark_endpoint_pair_disconnect_sweep();
+pair_assert(length(_pair_sweep.failed)==0 && benchmark_endpoint_pair_attestations[_pair_wan_key]!=null,
+	'attestation survives beyond the legacy 45s window inside the new bounded signature deadline',_pair_sweep);
+monotonic_ms=_pair_saved_now;
+delete benchmark_endpoint_pair_attestations[_pair_wan_key];
+delete benchmark_endpoint_pair_server_jobs[_pair_wan_key];
+delete benchmark_endpoint_pair_leases[_pair_wan_key];
+
 authorization_record=_pair_saved_auth; authorization_allows=_pair_saved_auth_allows;
 autonomy_task_read_hook=_pair_saved_task_hook; autonomy_session_sync_hook=_pair_saved_sync_hook;
 fs.unlink(benchmark_path(_pair_session_id));
