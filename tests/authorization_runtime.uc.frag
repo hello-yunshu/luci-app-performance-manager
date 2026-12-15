@@ -356,6 +356,110 @@ auth_check(_terminal_projection.updatedEpochMs==int(_terminal_stat.mtime)*1000,
 	'terminal session projection supplies an mtime fallback for cooldown accounting',
 	{updatedEpochMs:_terminal_projection.updatedEpochMs,mtime:_terminal_stat.mtime});
 
+/* ucode's fs.writefile can return the requested byte count on ENOSPC while
+ * leaving a zero-byte file.  Simulate that exact result deterministically:
+ * the old implementation treated any non-null return as success and renamed
+ * the empty temporary file over the last valid JSON state. */
+let _write_failure_path='/tmp/pm-authorization-runtime-write-failure.json';
+fs.writefile(_write_failure_path, '{"sentinel":"before","revision":7}\n');
+let _write_failure_real=persistence_write_file;
+persistence_write_file=function(path, contents) {
+	if (path == _write_failure_path + '.tmp') {
+		fs.writefile(path, '');
+		return length(contents);
+	}
+	return _write_failure_real(path, contents);
+};
+let _write_failure_ok=json_write(_write_failure_path, {sentinel:'after',revision:8});
+persistence_write_file=_write_failure_real;
+let _write_failure_after=json_read(_write_failure_path, null);
+auth_check(_write_failure_ok === false && _write_failure_after?.sentinel == 'before' &&
+	_write_failure_after?.revision == 7,
+	'JSON persistence verifies actual bytes and preserves the previous record on ENOSPC',
+	{ok:_write_failure_ok,after:_write_failure_after});
+
+/* A failed persistent revoke/pause must not leave the previous grant live.
+ * Fail the canonical authorization JSON write while allowing the tmpfs
+ * emergency row; the complete higher-revision row must survive a fresh read
+ * and preserve idempotency/CAS semantics. */
+let _emergency_grant = authorization_grant({mode:'smart_approval',scopes:['temporary_experiments'],
+	durationSeconds:1800,expectedRevision:10,requestId:'request-emergency-revoke-grant-0001'});
+auth_check(_emergency_grant.ok === true && authorization_status().revision == 11,
+	'emergency test starts from a persisted active grant',_emergency_grant);
+let _emergency_real_json_write=json_write;
+json_write=function(path,obj) {
+	if (path == authorization_path()) return false;
+	return _emergency_real_json_write(path,obj);
+};
+let _emergency_revoke=authorization_change({operation:'revoke',expectedRevision:11,
+	requestId:'request-emergency-revoke-change-0001'});
+json_write=_emergency_real_json_write;
+let _emergency_status=authorization_status();
+auth_check(_emergency_revoke.ok === true && _emergency_revoke.emergency === true &&
+	_emergency_status.status == 'revoked' && _emergency_status.revision == 12 &&
+	!authorization_allows('temporary_experiments'),
+	'ENOSPC revoke fails closed through the boot-bound emergency record',
+	{result:_emergency_revoke,status:_emergency_status});
+let _emergency_duplicate=authorization_change({operation:'revoke',expectedRevision:11,
+	requestId:'request-emergency-revoke-change-0001'});
+let _emergency_stale=authorization_change({operation:'revoke',expectedRevision:11,
+	requestId:'request-emergency-revoke-stale-0001'});
+auth_check(_emergency_duplicate.ok === true && _emergency_duplicate.idempotent === true &&
+	_emergency_stale.error == 'stale-authorization-revision' && authorization_status().revision == 12,
+	'emergency revoke row preserves idempotency and CAS after fresh reads',
+	{duplicate:_emergency_duplicate,stale:_emergency_stale});
+fs.unlink(authorization_emergency_path());
+
+/* If the persistent write fails, revoking moves the old active record out of
+ * the trusted path even when the tmpfs row succeeds; a later loss of /tmp
+ * therefore cannot resurrect the old grant. */
+let _quarantine_grant=authorization_grant({mode:'smart_approval',scopes:['temporary_experiments'],
+	durationSeconds:1800,expectedRevision:12,requestId:'request-quarantine-revoke-grant-0001'});
+let _quarantine_abort_calls=[];
+let _quarantine_old_abort=authorization_abort_hook;
+authorization_abort_hook=function(grant_id,reason) {
+	push(_quarantine_abort_calls,{grantId:grant_id,reason:reason});
+	return [];
+};
+json_write=function(path,obj) {
+	if (path == authorization_path()) return false;
+	return _emergency_real_json_write(path,obj);
+};
+let _quarantine_revoke=authorization_change({operation:'revoke',expectedRevision:13,
+	requestId:'request-quarantine-revoke-change-0001'});
+json_write=_emergency_real_json_write;
+authorization_abort_hook=_quarantine_old_abort;
+auth_check(_quarantine_grant.ok === true && _quarantine_revoke.ok === true &&
+	_quarantine_revoke.emergency === true && _quarantine_revoke.quarantined === true &&
+	!file_exists(authorization_path()) && authorization_status().status == 'revoked' &&
+	authorization_status().revision == 14 && !authorization_allows('temporary_experiments') &&
+	length(_quarantine_abort_calls) == 1 &&
+	_quarantine_abort_calls[0].grantId == _quarantine_grant.authorization.grantId,
+	'failed persistent revoke quarantines old authority, preserves CAS row and invokes cleanup',
+	{grant:_quarantine_grant,result:_quarantine_revoke,status:authorization_status(),aborts:_quarantine_abort_calls});
+
+let _last_resort_grant=authorization_grant({mode:'smart_approval',scopes:['temporary_experiments'],
+	durationSeconds:1800,expectedRevision:14,requestId:'request-last-resort-revoke-grant-0001'});
+let _last_resort_aborts=[];
+authorization_abort_hook=function(grant_id,reason) {
+	push(_last_resort_aborts,{grantId:grant_id,reason:reason});
+	return [];
+};
+json_write=function(path,obj) {
+	if (path == authorization_path() || path == authorization_emergency_path()) return false;
+	return _emergency_real_json_write(path,obj);
+};
+let _last_resort_revoke=authorization_change({operation:'revoke',expectedRevision:15,
+	requestId:'request-last-resort-revoke-change-0001'});
+json_write=_emergency_real_json_write;
+authorization_abort_hook=_quarantine_old_abort;
+auth_check(_last_resort_grant.ok === true && _last_resort_revoke.ok === true &&
+	_last_resort_revoke.quarantined === true && _last_resort_revoke.emergency === false &&
+	!file_exists(authorization_path()) && authorization_status().status == 'revoked' &&
+	!authorization_allows('temporary_experiments') && length(_last_resort_aborts) == 1,
+	'last-resort quarantine revokes authority even when both JSON writes fail',
+	{grant:_last_resort_grant,result:_last_resort_revoke,status:authorization_status(),aborts:_last_resort_aborts});
+
 print('AUTHORIZATION_RUNTIME_EVIDENCE ' + sprintf('%.J', { schemaVersion: AUTHORIZATION_SCHEMA_VERSION,
 	revision: authorization_status().revision, verdict: _auth_failures == 0 ? 'PASS' : 'FAIL' }) + '\n');
 if (_auth_failures > 0) exit(1);

@@ -494,13 +494,21 @@ function json_compact(value) {
 	return out;
 }
 
+function persistence_write_file(path, contents) {
+	return fs.writefile(path, contents);
+}
+
 /* Plan approvals need a content digest stronger than the short context hashes
  * used for cache keys.  Keep the digest input in a bounded tmpfs file and let
  * the platform sha256sum applet hash the canonical JSON bytes. */
 function sha256_json(value) {
 	let path = `/tmp/performance-manager-plan-digest-${monotonic_ms()}`;
 	let wire = json_compact(value);
-	if (fs.writefile(path, wire) == null) return null;
+	if (persistence_write_file(path, wire) == null || fs.stat(path)?.size != length(wire) ||
+		read(path, length(wire)) != wire) {
+		fs.unlink(path);
+		return null;
+	}
 	let result = run([ 'sha256sum', path ]);
 	fs.unlink(path);
 	if (result.rc != 0) return null;
@@ -522,8 +530,11 @@ function json_write(path, obj) {
 		dir = '/';
 	ensure_dir(dir);
 	let tmp = `${path}.tmp`, wire=sprintf('%.J\n', obj);
-	if (fs.writefile(tmp, wire) == null)
+	if (persistence_write_file(tmp, wire) == null || fs.stat(tmp)?.size != length(wire) ||
+		read(tmp, length(wire)) != wire) {
+		fs.unlink(tmp);
 		return false;
+	}
 	let mv = run([ 'mv', '-f', tmp, path ]);
 	if (mv.rc != 0) { fs.unlink(tmp); return false; }
 	note_persistent_write(path,length(wire));
@@ -573,8 +584,38 @@ function request_id_valid(value) {
 	return true;
 }
 
+let authorization_memory_override = null;
+
+function authorization_emergency_path() {
+	return '/run/performance-manager/authorization-emergency.json';
+}
+
+function authorization_emergency_ensure_dir() {
+	run([ 'mkdir', '-p', '/run/performance-manager' ]);
+	run([ 'chmod', '0700', '/run/performance-manager' ]);
+}
+
+function authorization_emergency_override(row) {
+	/* A full persistent filesystem must not leave a revoked/paused grant live
+	 * merely because the replacement JSON could not be written.  The tmpfs row
+	 * carries the complete higher-revision state so CAS and idempotency history
+	 * survive a daemon restart.  The old persistent row is separately moved out
+	 * of the active path, so losing /tmp cannot resurrect it.  After reboot the
+	 * original boot-bound grant is already expired. */
+	let candidates = [ json_read(authorization_emergency_path(), null), authorization_memory_override ];
+	for (let emergency in candidates) {
+		if (type(emergency) == 'object' && emergency.schemaVersion == AUTHORIZATION_SCHEMA_VERSION &&
+			type(emergency.requestHistory) == 'array' && emergency.bootId == boot_id() &&
+			type(emergency.revision) == 'int' && emergency.revision > (row?.revision ?? 0) &&
+			index([ 'paused', 'revoked' ], emergency.status) >= 0 &&
+			(!row || emergency.grantId == row.grantId)) return emergency;
+	}
+	return row;
+}
+
 function authorization_record() {
 	let row = json_read(authorization_path(), null);
+	row = authorization_emergency_override(row);
 	if (type(row) != 'object' || row.schemaVersion != AUTHORIZATION_SCHEMA_VERSION ||
 		type(row.revision) != 'int' || type(row.scopes) != 'array' ||
 		type(row.actionIds) != 'array' || type(row.targetRefs) != 'array' ||
@@ -739,6 +780,8 @@ function authorization_grant(msg) {
 	};
 	authorization_remember_request(row, request_id);
 	if (!json_write(authorization_path(), row)) return { ok: false, error: 'authorization-persist-failed' };
+	authorization_memory_override = null;
+	fs.unlink(authorization_emergency_path());
 	let aborted = previous?.grantId && previous.grantId != row.grantId && authorization_abort_hook
 		? authorization_abort_hook(previous.grantId, 'authorization-replaced') : [];
 	if (autonomy_authorization_hook) autonomy_authorization_hook('authorization-changed');
@@ -762,10 +805,31 @@ function authorization_change(msg) {
 	row.revision++;
 	authorization_remember_request(row, request_id);
 	row.lastChangeMonotonicMs = monotonic_ms();
-	if (!json_write(authorization_path(), row)) return { ok: false, error: 'authorization-persist-failed' };
+	let persisted = json_write(authorization_path(), row), emergency = false, quarantined = false;
+	if (!persisted && row.status != 'active') {
+		/* De-escalation must fail closed even when the persistent volume is
+		 * full or read-only.  Move the old active record out of the trusted
+		 * path, then preserve the complete higher-revision row in a root-only
+		 * tmpfs directory for CAS/idempotency across a service restart. */
+		let quarantine = `${authorization_path()}.de-escalate-${run_pid()}-${row.revision}`;
+		quarantined = run([ 'mv', '-f', authorization_path(), quarantine ]).rc == 0;
+		authorization_emergency_ensure_dir();
+		emergency = json_write(authorization_emergency_path(), row);
+		if (emergency) run([ 'chmod', '0600', authorization_emergency_path() ]);
+		authorization_memory_override = row;
+	}
+	if (!persisted && row.status == 'active')
+		return { ok: false, error: 'authorization-persist-failed' };
+	if (persisted) {
+		authorization_memory_override = null;
+		fs.unlink(authorization_emergency_path());
+	}
 	let aborted = row.status == 'active' ? [] : (authorization_abort_hook ? authorization_abort_hook(row.grantId, `authorization-${row.status}`) : []);
 	if (autonomy_authorization_hook) autonomy_authorization_hook(`authorization-${row.status}`);
-	return { ok: true, idempotent: false, cleanupPending:authorization_abort_pending(aborted), authorization: authorization_status(), abortedExperiments: aborted };
+	return { ok: !persisted && !emergency && !quarantined ? false : true,
+		error: !persisted && !emergency && !quarantined ? 'authorization-persist-failed' : null,
+		persisted: persisted, emergency: emergency, quarantined: quarantined,
+		cleanupPending:authorization_abort_pending(aborted), authorization: authorization_status(), abortedExperiments: aborted };
 }
 
 /* Smart Decision v2 is intentionally a small Core-owned policy layer.  The
@@ -1023,9 +1087,9 @@ function append_line(path, obj) {
 		return false;
 	/* %J is compact single-line JSON. %.J is pretty-printed multi-line JSON
 	 * and would corrupt the JSONL reader's one-record-per-line contract. */
-	let wire=sprintf('%J\n', obj), n=f.write(wire);
+	let wire=sprintf('%J\n', obj), before=fs.stat(path)?.size ?? 0, n=f.write(wire);
 	f.close();
-	if (n == null) return false;
+	if (n == null || (fs.stat(path)?.size ?? 0) != before + length(wire)) return false;
 	note_persistent_write(path,length(wire));
 	return true;
 }
@@ -2232,7 +2296,16 @@ function compact_jsonl(path, limit) {
 	rows = slice(rows, length(rows) - limit);
 	let text = '';
 	for (let row in rows) text += sprintf('%J\n', row);
-	if (fs.writefile(path, text) != null) note_persistent_write(path,length(text));
+	let tmp = `${path}.compact-${run_pid()}`;
+	if (persistence_write_file(tmp, text) == null || fs.stat(tmp)?.size != length(text) ||
+		read(tmp, length(text)) != text) {
+		fs.unlink(tmp);
+		return false;
+	}
+	let mv = run([ 'mv', '-f', tmp, path ]);
+	if (mv.rc != 0) { fs.unlink(tmp); return false; }
+	note_persistent_write(path,length(text));
+	return true;
 }
 
 /* Keep a history row small enough to stay readable and cheap to parse: nested

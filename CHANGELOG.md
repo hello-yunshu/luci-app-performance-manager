@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2-r104
+
+- Fail closed when pause/revoke cannot replace persistent authorization state: quarantine the old active file, retain the complete higher-revision de-escalated row in a root-only boot-bound tmpfs record so CAS/idempotency and daemon restart behavior remain consistent, and still invoke experiment cleanup even if the emergency write also fails. r103's byte-verified JSON writes prevent zero-byte replacement, but real ENOSPC testing showed that a failed revoke otherwise left the old grant active.
+- r103 write-integrity fix: verify the actual temporary-file bytes before atomically replacing JSON state and verify JSONL size growth after append. The supported ucode `fs.writefile`/`f.write` result can equal the requested byte count on ENOSPC while leaving a zero-byte file; previously this could overwrite authorization or other durable state and report success. Failed JSON writes now preserve the previous record and callers return their existing persist-failure error. Add deterministic real-ucode ENOSPC-result regression coverage.
+
+## 1.1.2-r103
+
+- Superseded validation candidate: introduced the write-integrity checks above; its failed-revoke behavior was exposed by real ENOSPC testing and is fixed in r104.
+
 ## 1.1.2-r102
 
 - Keep expired and invalidated Verified Plans visible on the Overview with their authoritative reason instead of dropping them from the main task surface. These terminal review states expose no approve/apply action; the full Plan list remains available in Optimization. Split LuCI packaging is `1.1.2-r49`.
