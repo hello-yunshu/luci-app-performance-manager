@@ -13,7 +13,7 @@ class VerifiedPlanUiTests(unittest.TestCase):
         self.assertIn("pm.verifiedPlanStatus()", overview)
         self.assertIn("const planResult = data[7]", overview)
         self.assertIn("pu.verifiedPlanCard(plan", overview)
-        self.assertIn("'awaiting_approval', 'approved', 'applied', 'restoring', 'failed'", overview)
+        self.assertIn("'awaiting_approval', 'approved', 'applied', 'restoring', 'failed', 'expired', 'invalidated'", overview)
         self.assertLess(overview.index("overview.push(pu.verifiedPlanCard"),
                         overview.index("overview.push(taskHost)"))
         self.assertIn("const taskHost = E('div', { 'class': 'pm-task-host' })", overview)

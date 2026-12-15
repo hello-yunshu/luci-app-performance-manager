@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2-r102
+
+- Keep expired and invalidated Verified Plans visible on the Overview with their authoritative reason instead of dropping them from the main task surface. These terminal review states expose no approve/apply action; the full Plan list remains available in Optimization. Split LuCI packaging is `1.1.2-r49`.
+
 ## 1.1.2-r101
 
 - Project expired, paused, revoked or replaced authorization into the authoritative Verified Plan review state even when its revision did not change. Previously an approved plan could remain visually `approved` after natural grant expiry; apply already rejected it. Add real ucode coverage for expired, paused, revoked and replacement grants while preserving active matching reviews.

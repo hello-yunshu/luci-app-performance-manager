@@ -427,7 +427,7 @@ return view.extend({
 		}
 		if (!(data[0] && data[0]._loadError)) overview.push(authCard);
 		const actionablePlans = ((planResult && planResult.plans) || []).filter(function(plan) {
-			return [ 'awaiting_approval', 'approved', 'applied', 'restoring', 'failed' ].indexOf(plan.status) >= 0;
+			return [ 'awaiting_approval', 'approved', 'applied', 'restoring', 'failed', 'expired', 'invalidated' ].indexOf(plan.status) >= 0;
 		});
 		for (const plan of actionablePlans) {
 			overview.push(pu.verifiedPlanCard(plan, { onChange: function() { window.location.reload(); } }));
