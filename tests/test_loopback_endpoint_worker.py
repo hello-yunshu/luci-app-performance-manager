@@ -1,9 +1,13 @@
 import importlib.machinery
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
+import time
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +26,7 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
 
     def test_tracked_rpc_uses_popen_supported_capture_pipes(self):
         source = WORKER_PATH.read_text()
-        self.assertIn("spawn_tracked(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE", source)
+        self.assertIn("spawn_tracked(argv, stdout=stdout_file, stderr=stderr_file", source)
         self.assertNotIn("spawn_tracked(argv, capture_output=True", source)
 
     def test_measurement_budget_is_fixed_and_loopback_only(self):
@@ -196,6 +200,63 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         run_body = source[source.index("def run("):]
         self.assertGreaterEqual(run_body.count("timeout=60)"), 2)
         self.assertGreaterEqual(run_body.count("timeout=75)"), 2)
+
+    def test_large_companion_stdout_cannot_deadlock_while_worker_polls(self):
+        """Reproduce the real pipe-capacity deadlock with >64 KiB of output.
+
+        The worker used PIPE but only called communicate() after the client
+        exited.  A valid Companion evidence document includes the full iperf
+        intervals and can exceed the pipe buffer; the client then blocked in
+        emit(), the 40 s phase guard fired, and no candidate was ever applied.
+        """
+        payload = json.dumps({
+            "contract": "pm-companion/v2", "ok": True,
+            "sessionId": "bench-test-12345678", "phase": "control",
+            "actionId": "network.buffers", "pathId": "path:local-endpoint",
+            "topologyGeneration": 2, "routeIdentity": "unresolved",
+            "capabilityHash": "hash",
+            "endpoint": {"host": "127.0.0.1", "port": 55231, "parallel": 1, "reverse": False},
+            "methodology": {"duration": 10, "maxAggregateBitrateBps": 10_000_000},
+            "padding": "x" * 300000,
+        })
+        script = (
+            "import sys,time;"
+            f"sys.stdout.write({payload!r});sys.stdout.flush();"
+            "time.sleep(0.3);"
+            "sys.stderr.write('companion-diagnostic\\n')"
+        )
+        session = {
+            "actionId": "network.buffers", "topologyGeneration": 2,
+            "routeIdentity": "unresolved", "capabilityHash": "hash",
+            "autonomyTaskId": "task-test", "authorization": {"grantId": "g", "revision": 1},
+        }
+        server = mock.Mock(pid=10001)
+        server.poll.return_value = None
+        client = None
+
+        def fake_spawn(argv, **kwargs):
+            nonlocal client
+            if argv[0].endswith("iperf3"):
+                return server
+            self.assertIn("stdout", kwargs)
+            self.assertIn("stderr", kwargs)
+            client = subprocess.Popen([sys.executable, "-c", script], **kwargs)
+            worker.children.append(client)
+            return client
+
+        with mock.patch.object(worker, "spawn_tracked", side_effect=fake_spawn), \
+             mock.patch.object(worker, "companion_client_argv", return_value=[sys.executable, "-c", script]), \
+             mock.patch.object(worker, "assert_binding_live"), \
+             mock.patch.object(worker, "terminate_children"):
+            started = time.monotonic()
+            evidence = worker.measure(session, "control", "bench-test-12345678",
+                                      "instance-test", os.getpid(), time.monotonic() + 10)
+            self.assertTrue(evidence["ok"])
+            self.assertEqual(len(evidence["padding"]), 300000)
+            self.assertLess(time.monotonic() - started, 5,
+                            "large client output must not block until the phase timeout")
+            self.assertIsNotNone(client)
+            self.assertEqual(client.wait(timeout=2), 0)
 
     def test_worker_accepts_smart_autopilot_but_requires_exact_binding(self):
         # The worker used to refuse every mode except smart_approval, so the

@@ -8,6 +8,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -17,6 +18,7 @@ HOST = "127.0.0.1"
 PORT = 55231
 MAX_SECONDS = 10
 MAX_BANDWIDTH_MBPS = 10
+MAX_EVIDENCE_BYTES = 2 * 1024 * 1024
 PARALLEL = 1
 LATENCY_SAMPLES = 10
 LATENCY_INTERVAL_MS = 1000
@@ -299,41 +301,56 @@ def measure(session: dict, phase: str, session_id: str, instance_id: str, core_p
     if server.poll() is not None:
         raise RuntimeError("loopback-iperf-server-failed")
     argv = companion_client_argv(session, phase, session_id)
-    client = spawn_tracked(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           text=True, start_new_session=True)
-    try:
-        if stopping:
-            raise RuntimeError("endpoint-stopped-before-client-monitor")
-        phase_deadline = time.monotonic() + 40
-        while client.poll() is None:
-            if stopping or time.monotonic() >= deadline or time.monotonic() >= phase_deadline:
-                raise RuntimeError("endpoint-measurement-timeout-or-stop")
-            assert_binding_live(session_id, core_pid)
-            time.sleep(POLL_SECONDS)
-        stdout, stderr = client.communicate(timeout=1)
-        if client.returncode != 0:
-            raise RuntimeError(f"companion-measurement-failed:{stderr[-256:]}")
-        evidence = json.loads(stdout)
-        if evidence.get("contract") != "pm-companion/v2" or evidence.get("ok") is not True:
-            raise RuntimeError("companion-evidence-invalid")
-        expected = {
-            "sessionId": session_id, "phase": phase,
-            "actionId": session.get("actionId"), "pathId": "path:local-endpoint",
-            "topologyGeneration": session.get("topologyGeneration"),
-            "routeIdentity": session.get("routeIdentity"),
-            "capabilityHash": session.get("capabilityHash"),
-        }
-        if any(evidence.get(key) != value for key, value in expected.items()):
-            raise RuntimeError("companion-context-mismatch")
-        endpoint = evidence.get("endpoint", {})
-        methodology = evidence.get("methodology", {})
-        if endpoint.get("host") != HOST or endpoint.get("port") != PORT or endpoint.get("parallel") != PARALLEL or endpoint.get("reverse"):
-            raise RuntimeError("companion-endpoint-out-of-policy")
-        if methodology.get("duration") != MAX_SECONDS or methodology.get("maxAggregateBitrateBps") != MAX_BANDWIDTH_MBPS * 1_000_000:
-            raise RuntimeError("companion-budget-out-of-policy")
-        return evidence
-    finally:
-        terminate_children()
+    # A valid evidence document contains full iperf intervals and can be much
+    # larger than the pipe buffer.  Do not use PIPE while polling the child:
+    # the parent cannot drain it until communicate() after exit, so the child
+    # blocks in emit() and both sides eventually hit the phase timeout.
+    with tempfile.TemporaryDirectory(prefix="pm-loopback-evidence-") as output_dir:
+        stdout_path = Path(output_dir) / "stdout.json"
+        stderr_path = Path(output_dir) / "stderr.txt"
+        with stdout_path.open("w+", encoding="utf-8", errors="replace") as stdout_file, \
+                stderr_path.open("w+", encoding="utf-8", errors="replace") as stderr_file:
+            client = spawn_tracked(argv, stdout=stdout_file, stderr=stderr_file,
+                                   text=True, start_new_session=True)
+            try:
+                if stopping:
+                    raise RuntimeError("endpoint-stopped-before-client-monitor")
+                phase_deadline = time.monotonic() + 40
+                while client.poll() is None:
+                    if stopping or time.monotonic() >= deadline or time.monotonic() >= phase_deadline:
+                        raise RuntimeError("endpoint-measurement-timeout-or-stop")
+                    assert_binding_live(session_id, core_pid)
+                    time.sleep(POLL_SECONDS)
+                client.wait(timeout=1)
+            finally:
+                terminate_children()
+            stdout_file.seek(0)
+            stderr_file.seek(0)
+            stdout = stdout_file.read(MAX_EVIDENCE_BYTES + 1)
+            stderr = stderr_file.read(4096)
+            if len(stdout) > MAX_EVIDENCE_BYTES:
+                raise RuntimeError("companion-evidence-too-large")
+            if client.returncode != 0:
+                raise RuntimeError(f"companion-measurement-failed:{stderr[-256:]}")
+            evidence = json.loads(stdout)
+            if evidence.get("contract") != "pm-companion/v2" or evidence.get("ok") is not True:
+                raise RuntimeError("companion-evidence-invalid")
+            expected = {
+                "sessionId": session_id, "phase": phase,
+                "actionId": session.get("actionId"), "pathId": "path:local-endpoint",
+                "topologyGeneration": session.get("topologyGeneration"),
+                "routeIdentity": session.get("routeIdentity"),
+                "capabilityHash": session.get("capabilityHash"),
+            }
+            if any(evidence.get(key) != value for key, value in expected.items()):
+                raise RuntimeError("companion-context-mismatch")
+            endpoint = evidence.get("endpoint", {})
+            methodology = evidence.get("methodology", {})
+            if endpoint.get("host") != HOST or endpoint.get("port") != PORT or endpoint.get("parallel") != PARALLEL or endpoint.get("reverse"):
+                raise RuntimeError("companion-endpoint-out-of-policy")
+            if methodology.get("duration") != MAX_SECONDS or methodology.get("maxAggregateBitrateBps") != MAX_BANDWIDTH_MBPS * 1_000_000:
+                raise RuntimeError("companion-budget-out-of-policy")
+            return evidence
 
 
 def stop_session(session_id: str, instance_id: str) -> None:

@@ -2,6 +2,7 @@
 
 ## 1.1.2-r108
 
+- Optional benchmark endpoint `1.1.2-r15` drains Companion stdout/stderr to bounded temporary files while polling the child. The previous pipe stayed unread until process exit and could block a valid evidence document larger than the pipe buffer, causing `endpoint-measurement-timeout-or-stop` before candidate application. Evidence schema, context checks, fixed budgets and the 2 MiB result limit are unchanged; Core/AIO payload remains r108.
 - Optional benchmark endpoint `1.1.2-r14` declares `python3-urllib`, required by the companion's unconditional urllib imports for local evidence submission; this does not change Core/AIO payload or release `r108`.
 - Preserve a usable WAN traffic interval during rapid autonomy/telemetry samples and use fractional elapsed seconds. Real ucode showed integer division turned a 240 ms window into zero, erasing the previous baseline and leaving autonomous experiments stuck at `autonomy-experiment-traffic-unavailable`; zero-elapsed duplicates now reuse the prior measured interval without double-counting counters, while missing or generation-incompatible baselines still fail closed. Split LuCI is `1.1.2-r52`; endpoint is `1.1.2-r14` after the urllib dependency correction.
 
