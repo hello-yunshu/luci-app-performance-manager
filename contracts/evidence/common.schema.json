@@ -18,7 +18,7 @@
     "controller": {
       "type": "object", "additionalProperties": false,
       "required": ["source", "path", "sha256"],
-      "properties": {"source": {"const": "repository"}, "path": {"type": "string", "pattern": "^tools/stable-testbed/"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+      "properties": {"source": {"const": "repository"}, "path": {"type": "string", "pattern": "^(tools/stable-testbed/|scripts/)"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
     },
     "buildArtifacts": {
       "type": "object", "additionalProperties": false,

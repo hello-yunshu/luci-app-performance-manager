@@ -25,6 +25,25 @@ class ResourceSoakContractTests(unittest.TestCase):
         self.assertEqual(script.count("ubus -t 180 call performance-manager diagnostics"), 2)
         self.assertNotIn("ubus call performance-manager diagnostics", script)
 
+    def test_external_evidence_schema_required_checks_match_evaluator(self):
+        for gate, expected in GATE_CHECKS.items():
+            with self.subTest(gate=gate):
+                schema = json.loads((ROOT / "contracts/evidence" / f"{gate}.schema.json").read_text())
+                common = json.loads((ROOT / "contracts/evidence/common.schema.json").read_text())
+                required = set(common["properties"]["subchecks"].get("required", []))
+                declared = False
+                for clause in schema.get("allOf", []):
+                    gate_required = clause.get("properties", {}).get("subchecks", {}).get("required")
+                    if gate_required is not None:
+                        declared = True
+                        required.update(gate_required)
+                # Some gates intentionally leave the required list to the
+                # evaluator. When the schema declares the list, it must use
+                # exactly the evaluator's names and must not retain old fields.
+                if declared or required:
+                    self.assertEqual(required, set(expected),
+                                     f"{gate}: schema and evaluator disagree on required subchecks")
+
     def test_complete_positive_fixture_passes_end_to_end(self):
         self.assertEqual(validate_evidence(self.evidence, "resource-soak", self.commit), [])
         self.assertEqual(set(self.evidence["subchecks"]), set(GATE_CHECKS["resource-soak"]))
