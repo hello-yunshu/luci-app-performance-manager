@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from unittest import mock
@@ -219,9 +220,13 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
             "methodology": {"duration": 10, "maxAggregateBitrateBps": 10_000_000},
             "padding": "x" * 300000,
         })
+        payload_file = Path(tempfile.mkstemp(prefix="pm-worker-payload-")[1])
+        payload_file.write_text(payload, encoding="utf-8")
+        self.addCleanup(payload_file.unlink, missing_ok=True)
         script = (
             "import sys,time;"
-            f"sys.stdout.write({payload!r});sys.stdout.flush();"
+            f"sys.stdout.write(open({str(payload_file)!r}, encoding='utf-8').read());"
+            "sys.stdout.flush();"
             "time.sleep(0.3);"
             "sys.stderr.write('companion-diagnostic\\n')"
         )
