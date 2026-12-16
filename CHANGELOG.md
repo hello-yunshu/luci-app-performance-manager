@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.2-r108
+
+- Optional benchmark endpoint `1.1.2-r14` declares `python3-urllib`, required by the companion's unconditional urllib imports for local evidence submission; this does not change Core/AIO payload or release `r108`.
+- Preserve a usable WAN traffic interval during rapid autonomy/telemetry samples and use fractional elapsed seconds. Real ucode showed integer division turned a 240 ms window into zero, erasing the previous baseline and leaving autonomous experiments stuck at `autonomy-experiment-traffic-unavailable`; zero-elapsed duplicates now reuse the prior measured interval without double-counting counters, while missing or generation-incompatible baselines still fail closed. Split LuCI is `1.1.2-r52`; endpoint is `1.1.2-r14` after the urllib dependency correction.
+
+## 1.1.2-r107
+
+- Declare `python3-logging` for the optional benchmark endpoint. A clean OpenWrt 25.12 rootfs exposed the missing runtime module when the companion imported `concurrent.futures` before measuring; exact APK dependency verification now requires it. Endpoint package is `1.1.2-r13`, split LuCI is `1.1.2-r51`, and Core behavior is unchanged from r106.
+
+## 1.1.2-r106
+
+- Preflight authorized diagnostic dependency installation with root-free-space and signed-feed/key checks, then run the native APK/IPK solver in simulation/no-action mode. Solver failures, lock errors, missing/conflicting packages, removals, upgrades, downgrades and replacements stop before the real install; successful preflight rechecks authorization and disk immediately before installation and retains package/command read-back.
+- Give every settings checkbox an explicit accessible name and make PM footer text use theme foreground tokens that meet contrast requirements in light and dark themes. Split LuCI packaging is `1.1.2-r50`.
+
 ## 1.1.2-r105
 
 - Prevent paired LAN→WAN endpoint jobs from launching duplicate WAN iperf servers after a ready/measuring timestamp ages past the old polling intervals. Only unready or potentially lost dispatch offers are re-offered, and an existing LAN attestation takes priority over another WAN job.

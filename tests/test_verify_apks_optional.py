@@ -16,7 +16,7 @@ spec.loader.exec_module(verify)
 
 OPTIONAL = "performance-manager-loopback-endpoint"
 REQUIRED = {
-    "performance-manager-core", "python3-light", "python3-ctypes", "iperf3", "iputils-ping",
+    "performance-manager-core", "python3-light", "python3-ctypes", "python3-logging", "python3-urllib", "iperf3", "iputils-ping",
 }
 
 
@@ -45,8 +45,8 @@ class OptionalPackageVerifierTests(unittest.TestCase):
         self.assertNotIn(OPTIONAL, verify.expected_packages("x86_64", "apk", "25.12.6"))
 
     def test_required_pm_pkgver_includes_recipe_release_suffix(self):
-        self.assertEqual(verify.expected_pm_pkgver("performance-manager", "1.1.2"), "1.1.2-r105")
-        self.assertEqual(verify.expected_pm_pkgver("luci-app-performance-manager", "1.1.2"), "1.1.2-r49")
+        self.assertEqual(verify.expected_pm_pkgver("performance-manager", "1.1.2"), "1.1.2-r108")
+        self.assertEqual(verify.expected_pm_pkgver("luci-app-performance-manager", "1.1.2"), "1.1.2-r52")
         with self.assertRaisesRegex(ValueError, "no repository-owned PM package recipe"):
             verify.expected_pm_pkgver("rill-runtime", "1.5.6")
 

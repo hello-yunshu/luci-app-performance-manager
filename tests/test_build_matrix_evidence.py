@@ -200,9 +200,9 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             present_record = optional_package_record(optional_name, {
                 "status": "ok", "optional": True, "filename": optional_filename,
                 "sha256": optional_sha, "pkgver": "1.1.2-r1", "arch": "noarch",
-                "depends": ["performance-manager-core", "python3-light", "python3-ctypes",
+                "depends": ["performance-manager-core", "python3-light", "python3-ctypes", "python3-logging", "python3-urllib",
                             "iperf3", "iputils-ping"],
-                "requiredDepends": ["performance-manager-core", "python3-light", "python3-ctypes",
+                "requiredDepends": ["performance-manager-core", "python3-light", "python3-ctypes", "python3-logging", "python3-urllib",
                                     "iperf3", "iputils-ping"], "missingDepends": [],
             }, "n" * 64)
             self.assertEqual(absent_record["status"], "optional-not-built")

@@ -142,12 +142,12 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertNotIn("--force-overwrite", prepare)
         self.assertNotIn("--force-depends", prepare)
         self.assertNotIn("--no-scripts", prepare)
-        self.assertIn("'timeout','-k','5','240'", prepare)
+        self.assertIn("'timeout','-k','5','240'", prepare + function_body("dependency_begin_install"))
         self.assertIn("let lock_domain='benchmark:global'", prepare)
         self.assertIn("acquire_benchmark_lock(lock_domain", prepare)
         self.assertIn("release_benchmark_lock('benchmark:global'", CORE)
-        self.assertIn("dependency-worker-spawn-failed", prepare)
-        self.assertIn("row.exitCode==0 && !length(row.missing)", poll)
+        self.assertIn("dependency-worker-spawn-failed", CORE[CORE.index("function dependency_spawn_phase"):CORE.index("function dependency_finish_operation")])
+        self.assertIn("let ok=rc==0 && !length(row.missing)", poll)
         self.assertIn("package_ok=package_installed(name), command_ok=command_exists(command)", poll)
         self.assertIn("if (!package_ok || !command_ok) push(row.missing,name)", poll)
         self.assertIn("package-manager-exit-nonzero", poll)
@@ -161,6 +161,81 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         acl = ACL["luci-app-performance-manager"]
         self.assertIn("dependency_status", acl["read"]["ubus"]["performance-manager"])
         self.assertIn("dependency_prepare", acl["write"]["ubus"]["performance-manager"])
+
+    def test_dependency_preflight_is_async_trusted_safe_and_phase_gated(self):
+        def body(name):
+            try:
+                import re
+                return re.sub(r"\s+", " ", function_body(name))
+            except ValueError:
+                return ""
+
+        prepare = body("dependency_prepare")
+        poll = body("dependency_poll_operations")
+        checks = body("dependency_preflight_checks")
+        disk = body("dependency_disk_check")
+        trust = body("dependency_trust_check")
+        plan = body("dependency_preflight_plan_safe")
+        begin_install = body("dependency_begin_install")
+        finish = body("dependency_finish_operation")
+
+        self.assertIn("DEPENDENCY_MIN_FREE_KIB=16384", CORE)
+        self.assertIn("[ 'df', '-Pk', '/' ]", disk)
+        self.assertNotIn("df -i", disk)
+        self.assertIn("availableKiB", disk)
+        self.assertIn("available < DEPENDENCY_MIN_FREE_KIB", disk)
+        self.assertIn("dependency-insufficient-disk-space", disk)
+
+        self.assertIn("check_signature", trust)
+        self.assertIn("/^option\\s+check_signature\\b/", trust)
+        self.assertIn("/etc/opkg/keys", trust)
+        self.assertIn("/etc/apk/repositories", trust)
+        self.assertIn("/etc/apk/repositories.d/*.list", trust)
+        self.assertIn("/etc/apk/keys", trust)
+        self.assertIn("dependency-feed-trust-unavailable", trust)
+        self.assertIn("!match(trimstr(line),/^#/)", trust)
+        self.assertNotIn("https", trust)
+
+        self.assertIn("[ 'timeout','-k','5','120','apk','add','--simulate','--no-interactive' ]", prepare)
+        self.assertIn("[ 'timeout','-k','5','120','opkg','--noaction','install' ]", prepare)
+        self.assertIn("dependency-preflight-failed", plan)
+        self.assertIn("dependency-unsafe-package-plan", plan)
+        for pattern in ("Removing", "Purging", "Upgrading", "Downgrading", "Replacing"):
+            self.assertIn(pattern, plan)
+        self.assertIn("unable to select packages", plan)
+        self.assertIn("no such package", plan)
+        self.assertIn("uninstallable", plan)
+        self.assertIn("conflict", plan)
+        self.assertIn("unable to lock database", plan)
+        self.assertIn("could not lock", plan)
+
+        self.assertIn("row.phase='preflight'", prepare)
+        self.assertIn("row.preflightExitCode", CORE)
+        self.assertIn("row.preflightOutput", CORE)
+        self.assertIn("row.preflightChecks", CORE)
+        self.assertIn("phase=='preflight'", poll)
+        self.assertIn("dependency_begin_install(path,row)", poll)
+        self.assertIn("dependency_spawn_phase(path,row,argv,'install')", begin_install)
+        self.assertIn("authorization_allows('dependency_install')", begin_install)
+        self.assertIn("dependency_disk_check()", begin_install)
+        self.assertLess(begin_install.index("authorization_allows('dependency_install')"),
+                        begin_install.index("dependency_spawn_phase("))
+        self.assertLess(begin_install.index("dependency_disk_check()"),
+                        begin_install.index("dependency_spawn_phase("))
+        self.assertIn("dependency_operation_save(row)", finish)
+        self.assertIn("row.status!='running'", finish)
+        self.assertIn("release_benchmark_lock('benchmark:global'", finish)
+        self.assertIn("history('dependency.prepare'", finish)
+        self.assertEqual(finish.count("history('dependency.prepare'"), 1)
+        self.assertGreaterEqual(CORE.count("dependency_finish_operation(path,row"), 4)
+        self.assertIn("dependency_finish_operation(path,row,'failed'", poll)
+        self.assertIn("dependency_finish_operation(path,row,status,ok,error)", poll)
+        self.assertNotIn("--allow-untrusted", prepare + begin_install)
+        self.assertNotIn("--force-overwrite", prepare + begin_install)
+        self.assertNotIn("--force-depends", prepare + begin_install)
+        self.assertNotIn("--no-scripts", prepare + begin_install)
+        self.assertNotIn("ip-full", CORE[CORE.index("const DEPENDENCY_PREPARATION_ALLOWLIST"):
+                                          CORE.index("const DEPENDENCY_OPERATION_RETENTION")])
 
     def test_overview_dependency_consent_is_separate_and_off_by_default(self):
         self.assertIn("name': 'pm-auth-dependency-install'", OVERVIEW)
@@ -568,6 +643,9 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("sourceWorktreeSha256", runner)
 
     def test_telemetry_sampling_is_decoupled_from_autonomy_worker(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("tests/telemetry_snapshot_runtime.uc.frag", workflow)
+        self.assertIn("telemetry-snapshot-runtime.log", workflow)
         telemetry = function_body("schedule_telemetry")
         self.assertIn("telemetry_snapshot()", telemetry)
         self.assertNotIn("autonomy_inspect(", telemetry)

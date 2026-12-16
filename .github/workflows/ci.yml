@@ -226,6 +226,10 @@ jobs:
           docker run --rm --entrypoint /usr/bin/ucode \
             --volume "$RUNNER_TEMP/autonomy-experiment-budget.uc:/tmp/autonomy-experiment-budget.uc:ro" \
             pm-production-ucode:ci /tmp/autonomy-experiment-budget.uc | tee production-evidence/autonomy-experiment-budget-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/telemetry-snapshot.uc" tests/telemetry_snapshot_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/telemetry-snapshot.uc:/tmp/telemetry-snapshot.uc:ro" \
+            pm-production-ucode:ci /tmp/telemetry-snapshot.uc | tee production-evidence/telemetry-snapshot-runtime.log
           python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/rill-status-cache.uc" tests/rill_status_cache_runtime.uc.frag
           docker run --rm --entrypoint /usr/bin/ucode \
             --volume "$RUNNER_TEMP/rill-status-cache.uc:/tmp/rill-status-cache.uc:ro" \

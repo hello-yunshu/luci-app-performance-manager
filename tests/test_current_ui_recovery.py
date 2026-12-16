@@ -40,6 +40,34 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertNotIn("'/cgi-bin/luci/admin/system/system'", overview)
         self.assertIn("_('Open package manager')", overview)
 
+    def test_every_pm_settings_flag_has_an_explicit_accessible_name(self):
+        import re
+        settings = (UI / "view/performance-manager/settings.js").read_text()
+        flags = re.findall(r"form\.Flag,\s*'([^']+)',\s*_\('([^']+)'\)", settings)
+        self.assertEqual(len(flags), 7)
+        expected = {
+            'main.enabled': 'Enable Core',
+            'main.assisted_auto': 'Legacy assisted automation preference',
+            'main.telemetry': 'Telemetry',
+            'main.history': 'History',
+            'main.failsafe': 'Failsafe',
+            'runtime.enabled': 'Enable Runtime',
+            'main.smart_rill_auto': 'Use Rill ranking in automatic modes',
+        }
+        self.assertIn("const flagTitles =", settings)
+        self.assertIn("node.querySelectorAll('[data-field]')", settings)
+        self.assertIn("input[type=\"checkbox\"]", settings)
+        self.assertIn("checkbox.setAttribute('aria-label', title)", settings)
+        for field, title in expected.items():
+            self.assertIn(f"'{field}': _('{title}')", settings)
+
+    def test_pm_footer_text_uses_accessible_theme_foreground(self):
+        css = (UI / "performance-manager/ui.css").read_text()
+        mark = css[css.index(".ys-tool-footer-mark {"):css.index(".ys-tool-footer-title {")]
+        self.assertIn("color: inherit", mark)
+        self.assertIn("body:has(.pm-page) > footer", css)
+        self.assertIn("color: inherit", css[css.index("body:has(.pm-page) > footer"):])
+
     def test_legacy_automation_controls_are_visible_but_not_an_authorization_grant(self):
         settings = (UI / "view/performance-manager/settings.js").read_text()
         for token in ("form.ListValue, 'automation'", "form.Flag, 'assisted_auto'",

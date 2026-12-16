@@ -67,6 +67,23 @@ return view.extend({
 			(section.children || []).forEach(function(option) { option.retain = true; });
 		});
 		const rendered = m.render();
+		const flagTitles = {
+			'main.enabled': _('Enable Core'),
+			'main.assisted_auto': _('Legacy assisted automation preference'),
+			'main.telemetry': _('Telemetry'),
+			'main.history': _('History'),
+			'main.failsafe': _('Failsafe'),
+			'runtime.enabled': _('Enable Runtime'),
+			'main.smart_rill_auto': _('Use Rill ranking in automatic modes')
+		};
+		const annotateFlagLabels = function(node) {
+			node.querySelectorAll('[data-field]').forEach(function(field) {
+				const key = field.getAttribute('data-field').replace(/^cbid\.performance-manager\./, '');
+				const title = flagTitles[key];
+				const checkbox = field.querySelector('input[type="checkbox"]');
+				if (title && checkbox) checkbox.setAttribute('aria-label', title);
+			});
+		};
 		/* pu.page() already renders a .cbi-map container. Nesting the CBI map
 		 * inside another .cbi-map makes LuCI's generic save walk call
 		 * DOM.callClassMethod('save') on the outer wrapper first, which aborts
@@ -105,6 +122,7 @@ return view.extend({
 				node.classList.remove('cbi-map');
 				node.classList.add('pm-settings-page');
 			}
+			annotateFlagLabels(node);
 			return node;
 		};
 		if (rendered && typeof rendered.then === 'function') return rendered.then(wrap);

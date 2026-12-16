@@ -460,6 +460,53 @@ auth_check(_last_resort_grant.ok === true && _last_resort_revoke.ok === true &&
 	'last-resort quarantine revokes authority even when both JSON writes fail',
 	{grant:_last_resort_grant,result:_last_resort_revoke,status:authorization_status(),aborts:_last_resort_aborts});
 
+/* Dependency preflight classification and opkg installed-status regression. */
+auth_check(dependency_preflight_plan_safe("(1/4) Installing ethtool (6.15-r1)\nOK\n", 0).ok === true,
+	'dependency solver allows an install-only APK plan');
+auth_check(dependency_preflight_plan_safe("Installing ethtool to root...\n", 0).ok === true,
+	'dependency solver allows an install-only opkg plan');
+let _dep_missing=dependency_preflight_plan_safe("ERROR: unable to select packages:\n  missing (no such package):\n", 1);
+auth_check(!_dep_missing.ok && _dep_missing.error == 'dependency-preflight-failed',
+	'dependency solver rejects missing packages',_dep_missing);
+let _dep_remove=dependency_preflight_plan_safe("(1/2) Purging old-package (1.0-r0)\n", 0);
+auth_check(!_dep_remove.ok && _dep_remove.error == 'dependency-unsafe-package-plan',
+	'dependency solver rejects package removal even when preview rc=0',_dep_remove);
+let _dep_upgrade=dependency_preflight_plan_safe("(1/2) Upgrading libfoo (1.0-r0 -> 1.1-r0)\n", 0);
+auth_check(!_dep_upgrade.ok && _dep_upgrade.reason == 'Upgrading',
+	'dependency solver rejects upgrades/replacements',_dep_upgrade);
+let _dep_lock=dependency_preflight_plan_safe("ERROR: unable to lock database", 0);
+auth_check(!_dep_lock.ok && _dep_lock.reason == 'unable to lock database',
+	'dependency solver rejects lock errors even when preview rc=0',_dep_lock);
+let _dep_real_run=run, _dep_real_command_exists=command_exists;
+run=function(argv) {
+	if (argv[0] == 'df')
+		return {rc:0,out:"Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 100000 90000 20000 90% /\n",err:''};
+	return _dep_real_run(argv);
+};
+let _dep_disk_ok=dependency_disk_check();
+auth_check(_dep_disk_ok.ok && _dep_disk_ok.availableKiB == 20000,
+	'dependency preflight parses real df available KiB',_dep_disk_ok);
+run=function(argv) {
+	if (argv[0] == 'df')
+		return {rc:0,out:"Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 100000 90000 1024 99% /\n",err:''};
+	return _dep_real_run(argv);
+};
+let _dep_disk_low=dependency_disk_check();
+auth_check(!_dep_disk_low.ok && _dep_disk_low.error == 'dependency-insufficient-disk-space',
+	'dependency preflight rejects less than 16 MiB free',_dep_disk_low);
+run=function(argv) {
+	if (argv[0] == 'opkg' && argv[1] == 'status') {
+		if (argv[2] == 'ethtool') return {rc:0,out:"Package: ethtool\nStatus: install user installed\n"};
+		return {rc:0,out:''};
+	}
+	return _dep_real_run(argv);
+};
+command_exists=function(name) { return name == 'opkg'; };
+auth_check(package_installed('ethtool') === true && package_installed('definitely-missing') === false,
+	'opkg empty status rc0 is not treated as installed');
+run=_dep_real_run;
+command_exists=_dep_real_command_exists;
+
 print('AUTHORIZATION_RUNTIME_EVIDENCE ' + sprintf('%.J', { schemaVersion: AUTHORIZATION_SCHEMA_VERSION,
 	revision: authorization_status().revision, verdict: _auth_failures == 0 ? 'PASS' : 'FAIL' }) + '\n');
 if (_auth_failures > 0) exit(1);

@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=performance-manager-loopback-endpoint
 include $(PKG_MAKEFILE_DIR)package-version.mk
-PKG_RELEASE:=12
+PKG_RELEASE:=14
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 
@@ -14,7 +14,7 @@ define Package/performance-manager-loopback-endpoint
   CATEGORY:=Network
   SUBMENU:=Routing and Redirection
   TITLE:=Optional local-only autonomous benchmark endpoint
-  DEPENDS:=+performance-manager-core +python3-light +python3-ctypes +iperf3 +iputils-ping
+  DEPENDS:=+performance-manager-core +python3-light +python3-ctypes +python3-logging +python3-urllib +iperf3 +iputils-ping
   PKGARCH:=all
 endef
 

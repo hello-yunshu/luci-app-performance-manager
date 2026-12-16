@@ -4309,13 +4309,23 @@ function telemetry_snapshot() {
 		softnet: current_softnet, interfaces: dev, cpu: current_cpu, memoryKiB: memory.MemTotal ?? 0,
 		memAvailableKiB: memory.MemAvailable ?? 0 };
 	let previous_path = `${state_dir()}/telemetry/feature-baseline.json`, previous = json_read(previous_path, null);
-	let interval = null;
+	let interval = null, reuse_interval = false;
 	if (previous?.bootId == current.bootId && previous?.topologyGeneration == current.topologyGeneration) {
-		let seconds = (now - (previous.monotonicMs ?? 0)) / 1000;
-		if (seconds > 0) interval = { seconds: seconds, bytes: 0, packets: 0, drops: 0, errors: 0, interfaces: {} };
+		/* ucode integer division truncates sub-second windows to zero.  Keep
+		 * fractional seconds so a fast retry remains a real idle/measurement
+		 * interval.  A truly zero-elapsed duplicate sample must not erase the
+		 * previous usable baseline before autonomy evaluates it: reuse that
+		 * measured interval while retaining current counter values for the
+		 * next positive-window delta. */
+		let elapsed_ms = now - (previous.monotonicMs ?? 0);
+		let seconds = elapsed_ms / 1000.0;
+		if (elapsed_ms == 0 && previous.interval?.seconds > 0 && previous.interval?.interfaces) {
+			interval = previous.interval;
+			reuse_interval = true;
+		} else if (seconds > 0) interval = { seconds: seconds, bytes: 0, packets: 0, drops: 0, errors: 0, interfaces: {} };
 		for (let name in keys(dev)) {
 			let before = previous.interfaces?.[name], after = dev[name];
-			if (!interval || !before) continue;
+			if (!interval || reuse_interval || !before) continue;
 			let row = {
 				bytes: max(0, after.rxBytes - (before.rxBytes ?? 0)) + max(0, after.txBytes - (before.txBytes ?? 0)),
 				packets: max(0, after.rxPackets - (before.rxPackets ?? 0)) + max(0, after.txPackets - (before.txPackets ?? 0)),
@@ -6664,7 +6674,19 @@ function package_installed(name) {
 				return true;
 		return false;
 	}
-	if (command_exists('opkg')) return run([ 'opkg', 'status', name ]).rc == 0;
+	if (command_exists('opkg')) {
+		/* `opkg status <unknown>` also exits 0 with empty output on 24.10.
+		 * Require this exact package's installed stanza instead. */
+		let status=run([ 'opkg', 'status', name ]);
+		if (status.rc!=0) return false;
+		let package_seen=false;
+		for (let line in split(status.out,'\n')) {
+			let trimmed=trimstr(line);
+			if (match(trimmed,/^Package:\s*/)) package_seen=trimmed==`Package: ${name}`;
+			else if (package_seen && match(trimmed,/^Status:\s*install\s+\S+\s+installed\s*$/)) return true;
+		}
+		return false;
+	}
 	/* Package-manager metadata may be unavailable in stripped recovery images.
 	 * Do not falsely report a package as installed. */
 	return false;
@@ -6704,6 +6726,7 @@ const DEPENDENCY_PREPARATION_ALLOWLIST = {
 	iperf3: 'iperf3'
 };
 const DEPENDENCY_OPERATION_RETENTION = 32;
+const DEPENDENCY_MIN_FREE_KIB=16384;
 
 function dependency_operation_dir() {
 	return `${persist_dir()}/dependency-operations`;
@@ -6739,6 +6762,115 @@ function dependency_status() {
 		allowlist:keys(DEPENDENCY_PREPARATION_ALLOWLIST)};
 }
 
+function dependency_disk_check() {
+	let result=run([ 'df', '-Pk', '/' ]), lines=split(trimstr(result.out),'\n'), fields=length(lines)>1?filter(split(trimstr(lines[1]),/\s+/),length):[];
+	let available_text=length(fields)>=4?fields[3]:null, available=smart_evidence_num(available_text,null);
+	if (result.rc!=0 || available==null || !match(available_text ?? '',/^[0-9]+$/))
+		return {ok:false,error:'dependency-disk-check-unavailable',rc:result.rc,output:substr(trimstr(result.err || result.out),0,1000)};
+	if (available < DEPENDENCY_MIN_FREE_KIB)
+		return {ok:false,error:'dependency-insufficient-disk-space',availableKiB:available,requiredKiB:DEPENDENCY_MIN_FREE_KIB};
+	return {ok:true,availableKiB:available,requiredKiB:DEPENDENCY_MIN_FREE_KIB};
+}
+
+function dependency_trust_check(package_manager) {
+	let repositories=[], keys=[], signature=false;
+	if (package_manager=='opkg') {
+		let configs=[ '/etc/opkg.conf' ];
+		for (let path in fs.glob('/etc/opkg/*.conf') ?? []) push(configs,path);
+		for (let path in configs) {
+			for (let line in split(read(path,65536) ?? '','\n')) {
+				let trimmed=trimstr(line);
+				if (match(trimmed,/^#/)) continue;
+				if (match(trimmed,/^option\s+check_signature\b/)) signature=true;
+				if (match(trimmed,/^src\//)) push(repositories,trimmed);
+			}
+		}
+		for (let path in fs.glob('/etc/opkg/keys/*') ?? []) if (file_exists(path)) push(keys,path);
+	} else {
+		let files=['/etc/apk/repositories'];
+		for (let path in fs.glob('/etc/apk/repositories.d/*.list') ?? []) push(files,path);
+		for (let path in files) {
+			for (let line in split(read(path,65536) ?? '','\n'))
+				if (length(trimstr(line)) && !match(trimstr(line),/^#/)) push(repositories,trimstr(line));
+		}
+		for (let path in fs.glob('/etc/apk/keys/*') ?? []) if (file_exists(path)) push(keys,path);
+		signature=true; /* APK verifies repository signatures by default. */
+	}
+	if (!signature || !length(repositories) || !length(keys))
+		return {ok:false,error:'dependency-feed-trust-unavailable',signature:signature,repositoryCount:length(repositories),keyCount:length(keys)};
+	return {ok:true,signature:signature,repositoryCount:length(repositories),keyCount:length(keys)};
+}
+
+function dependency_preflight_checks(package_manager) {
+	let disk=dependency_disk_check();
+	if (!disk.ok) return disk;
+	let trust=dependency_trust_check(package_manager);
+	if (!trust.ok) return trust;
+	return {ok:true,disk:disk,trust:trust};
+}
+
+function dependency_preflight_plan_safe(output, rc) {
+	let text=`${output ?? ''}`;
+	if (rc!=0) return {ok:false,error:'dependency-preflight-failed',reason:'solver-nonzero',rc:rc};
+	for (let line in split(text,'\n')) {
+		let normalized=replace(trimstr(line),/^\([0-9]+\/[0-9]+\)\s+/,'');
+		let lower_line=lc(normalized);
+		for (let pattern in [ 'Removing', 'Purging', 'Upgrading', 'Downgrading', 'Replacing' ])
+			if (substr(lower_line,0,length(pattern)+1)==`${lc(pattern)} `) return {ok:false,error:'dependency-unsafe-package-plan',reason:pattern};
+	}
+	let lower=lc(text);
+	for (let pattern in [ 'unable to select packages', 'no such package', 'uninstallable', 'conflict', 'unable to lock database', 'could not lock' ])
+		if (index(lower,pattern)>=0) return {ok:false,error:'dependency-preflight-failed',reason:pattern};
+	return {ok:true};
+}
+
+function dependency_spawn_phase(path,row,argv,phase) {
+	let request_id=row.requestId, safe=safe_name(request_id);
+	let output_path=`${state_dir()}/dependency-${safe}.log`, done_path=`${state_dir()}/dependency-${safe}.done`;
+	let pid_path=`${state_dir()}/dependency-${safe}.pid`;
+	fs.unlink(output_path);fs.unlink(done_path);
+	row.phase=phase; row.outputPath=output_path; row.status='running'; row.error=null;
+	if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+	let shell_command=`(echo $$ >${shell_quote(pid_path)}; ${join(' ',map(argv,shell_quote))} >${shell_quote(output_path)} 2>&1; echo $? >${shell_quote(done_path)}) </dev/null >/dev/null 2>&1 &`;
+	let spawn=run_shell(shell_command);
+	if (!spawn.spawned || spawn.rc!=0) return {ok:false,error:'dependency-worker-spawn-failed'};
+	return {ok:true};
+}
+
+function dependency_finish_operation(path,row,status,ok,error,extra) {
+	if (row.status!='running') return false;
+	row.status=status; row.ok=ok===true; row.error=error??null;
+	for (let key in extra ?? {}) row[key]=extra[key];
+	row.finishedMonotonicMs=monotonic_ms();
+	dependency_operation_save(row);
+	fs.unlink(`${state_dir()}/dependency-${safe_name(row.requestId)}.done`);
+	if (row.outputPath) fs.unlink(row.outputPath);
+	release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
+	history('dependency.prepare',{requestId:row.requestId,grantId:row.authorizationGrantId??null,
+		packages:row.packages??[],ok:row.ok,phase:row.phase??null,exitCode:row.exitCode??null,
+		preflightExitCode:row.preflightExitCode??null,missing:row.missing??[],error:row.error});
+	if (autonomy_authorization_hook) autonomy_authorization_hook('dependencies-changed');
+	return true;
+}
+
+function dependency_begin_install(path,row) {
+	if (!authorization_allows('dependency_install')) {
+		dependency_finish_operation(path,row,'cancelled',false,'dependency-install-authorization-revoked');
+		return;
+	}
+	let disk=dependency_disk_check();
+	if (!disk.ok) {
+		dependency_finish_operation(path,row,'failed',false,disk.error,{preflightChecks:{...(row.preflightChecks??{}),finalDisk:disk}});
+		return;
+	}
+	let argv=row.packageManager=='apk'
+		? [ 'timeout','-k','5','240','apk','add','--no-interactive' ]
+		: [ 'timeout','-k','5','240','opkg','install' ];
+	for (let name in row.packages ?? []) push(argv,name);
+	let spawn=dependency_spawn_phase(path,row,argv,'install');
+	if (!spawn.ok) dependency_finish_operation(path,row,'failed',false,spawn.error);
+}
+
 function dependency_poll_operations() {
 	dependency_poll_timer=null;
 	let pending=false;
@@ -6747,10 +6879,22 @@ function dependency_poll_operations() {
 		if (!row || row.status!='running') continue;
 		let done_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.done`;
 		if (!file_exists(done_path)) { pending=true; continue; }
-		let rc_text=trimstr(read(done_path,64) ?? ''), rc=+rc_text;
-		let output=read(row.outputPath ?? '',8192) ?? '';
-		row.exitCode=match(rc_text,/^[0-9]+$/) ? rc : null;
-		row.output=substr(trimstr(output),0,8192);
+		let rc_text=trimstr(read(done_path,64) ?? ''), rc=match(rc_text,/^[0-9]+$/) ? +rc_text : null;
+		let output=substr(trimstr(read(row.outputPath ?? '',8192) ?? ''),0,8192);
+		if (row.phase=='preflight') {
+			let plan=dependency_preflight_plan_safe(output,rc);
+			row.preflightExitCode=rc; row.preflightOutput=output;
+			row.preflightChecks={...(row.preflightChecks??{}),solver:plan};
+			fs.unlink(done_path);
+			if (!plan.ok) {
+				dependency_finish_operation(path,row,'failed',false,plan.error,{exitCode:rc,output:output});
+				continue;
+			}
+			dependency_begin_install(path,row);
+			pending=true;
+			continue;
+		}
+		row.exitCode=rc; row.output=output;
 		installed_fields_invalidate();
 		row.verified=[];row.missing=[];
 		for (let name in row.packages ?? []) {
@@ -6759,17 +6903,10 @@ function dependency_poll_operations() {
 			push(row.verified,{package:name,command:command,packageInstalled:package_ok,commandAvailable:command_ok});
 			if (!package_ok || !command_ok) push(row.missing,name);
 		}
-		row.finishedMonotonicMs=monotonic_ms();
-		row.ok=row.exitCode==0 && !length(row.missing);
-		row.status=row.ok?'completed':(row.exitCode==0?'uncertain':'failed');
-		row.error=row.ok?null:(row.exitCode==0?(length(row.missing)?'dependency-read-back-incomplete':'package-manager-exit-uncertain'):'package-manager-exit-nonzero');
-		json_write(path,row);
-		fs.unlink(done_path);
-		if (row.outputPath) fs.unlink(row.outputPath);
-		release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
-		history('dependency.prepare',{requestId:row.requestId,grantId:row.authorizationGrantId??null,
-			packages:row.packages??[],ok:row.ok,exitCode:row.exitCode,missing:row.missing??[],error:row.error});
-		if (autonomy_authorization_hook) autonomy_authorization_hook('dependencies-changed');
+		let ok=rc==0 && !length(row.missing);
+		let status=ok?'completed':(rc==0?'uncertain':'failed');
+		let error=ok?null:(rc==0?(length(row.missing)?'dependency-read-back-incomplete':'package-manager-exit-uncertain'):'package-manager-exit-nonzero');
+		dependency_finish_operation(path,row,status,ok,error);
 	}
 	if (pending) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
 }
@@ -6837,9 +6974,16 @@ function dependency_prepare(msg) {
 	if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
 	if (!length(packages)) {
 		row.status='completed';row.ok=true;row.finishedMonotonicMs=monotonic_ms();row.error=null;
-		for (let name in requested) push(row.verified,{package:name,alreadyPresent:true,command:DEPENDENCY_PREPARATION_ALLOWLIST[name],commandAvailable:command_exists(DEPENDENCY_PREPARATION_ALLOWLIST[name])});
+		for (let name in requested) {
+			let command=DEPENDENCY_PREPARATION_ALLOWLIST[name], available=command_exists(command);
+			push(row.verified,{package:name,alreadyPresent:true,command:command,commandAvailable:available});
+			if (!available) push(row.missing,name);
+		}
+		if (length(row.missing)) {
+			row.ok=false; row.status='uncertain'; row.error='dependency-read-back-incomplete';
+		}
 		if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
-		return {ok:true,idempotent:false,operation:row};
+		return {ok:row.ok,idempotent:false,operation:row,error:row.error};
 	}
 	if (!row.packageManager) {
 		row.status='failed';row.error='package-manager-unavailable';row.finishedMonotonicMs=monotonic_ms();
@@ -6851,33 +6995,22 @@ function dependency_prepare(msg) {
 		row.status='deferred';row.error='benchmark-domain-lock-conflict';row.finishedMonotonicMs=monotonic_ms();
 		dependency_operation_save(row);return {ok:false,error:row.error,operation:row,detail:lock.conflict??null};
 	}
-	/* Re-check authorization and the experiment lock immediately before the
-	 * package-manager side effect. Revocation after this point cannot undo a
-	 * completed installation, but no further package command is started. */
-	if (!authorization_allows('dependency_install')) {
-		row.status='cancelled';row.error='dependency-install-authorization-revoked';row.finishedMonotonicMs=monotonic_ms();
-		dependency_operation_save(row);release_benchmark_lock(lock_domain,`dependency:${request_id}`);
-		return {ok:false,error:row.error,operation:row};
+	let path=dependency_operation_path(request_id);
+	let checks=dependency_preflight_checks(row.packageManager);
+	if (!checks.ok) {
+		row.phase='preflight'; row.preflightChecks=checks;
+		dependency_finish_operation(dependency_operation_path(request_id),row,'failed',false,checks.error);
+		return {ok:false,error:checks.error,detail:checks,operation:row};
 	}
+	row.preflightChecks=checks;
 	let argv=row.packageManager=='apk'
-		? [ 'timeout','-k','5','240','apk','add','--no-interactive' ]
-		: [ 'timeout','-k','5','240','opkg','install' ];
+		? [ 'timeout','-k','5','120','apk','add','--simulate','--no-interactive' ]
+		: [ 'timeout','-k','5','120','opkg','--noaction','install' ];
 	for (let name in packages) push(argv,name);
-	let output_path=`${state_dir()}/dependency-${safe_name(request_id)}.log`;
-	let done_path=`${state_dir()}/dependency-${safe_name(request_id)}.done`;
-	fs.unlink(output_path);fs.unlink(done_path);
-	row.outputPath=output_path;
-	if (!dependency_operation_save(row)) {
-		release_benchmark_lock(lock_domain,`dependency:${request_id}`);
-		return {ok:false,error:'dependency-operation-persist-failed'};
-	}
-	let pid_path=`${state_dir()}/dependency-${safe_name(request_id)}.pid`;
-	let shell_command=`(echo $$ >${shell_quote(pid_path)}; ${join(' ',map(argv,shell_quote))} >${shell_quote(output_path)} 2>&1; echo $? >${shell_quote(done_path)}) </dev/null >/dev/null 2>&1 &`;
-	let spawn=run_shell(shell_command);
-	if (!spawn.spawned || spawn.rc!=0) {
-		row.status='failed';row.ok=false;row.error='dependency-worker-spawn-failed';row.finishedMonotonicMs=monotonic_ms();
-		dependency_operation_save(row);release_benchmark_lock(lock_domain,`dependency:${request_id}`);
-		return {ok:false,error:row.error,operation:row};
+	let spawn=dependency_spawn_phase(path,row,argv,'preflight');
+	if (!spawn.ok) {
+		dependency_finish_operation(dependency_operation_path(request_id),row,'failed',false,spawn.error);
+		return {ok:false,error:spawn.error,operation:row};
 	}
 	if (!dependency_poll_timer) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
 	return {ok:true,accepted:true,idempotent:false,operation:row};

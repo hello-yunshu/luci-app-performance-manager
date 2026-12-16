@@ -74,6 +74,8 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
 
     def test_package_declares_runtime_tools_and_exit_cleanup(self):
         makefile = (ROOT / "package/performance-manager-loopback-endpoint/Makefile").read_text()
+        self.assertIn("+python3-logging", makefile)
+        self.assertIn("+python3-urllib", makefile)
         self.assertIn("+iputils-ping", makefile)
         self.assertIn("define Package/performance-manager-loopback-endpoint/prerm", makefile)
         self.assertIn("benchmark_endpoint_workers", makefile)

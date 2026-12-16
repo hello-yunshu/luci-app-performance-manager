@@ -78,7 +78,7 @@ def expected_packages(arch, pkgtype, openwrt_version=None):
 # silently become a requirement for unrelated architectures or package feeds.
 OPTIONAL_PM_PACKAGES = {
     'performance-manager-loopback-endpoint': {
-        'depends': {'performance-manager-core', 'python3-light', 'python3-ctypes', 'iperf3', 'iputils-ping'},
+        'depends': {'performance-manager-core', 'python3-light', 'python3-ctypes', 'python3-logging', 'python3-urllib', 'iperf3', 'iputils-ping'},
         'architectures': {'noarch', 'all'},
         'payloads': {
             '/usr/sbin/performance-manager-loopback-endpoint': ROOT / 'package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint',
