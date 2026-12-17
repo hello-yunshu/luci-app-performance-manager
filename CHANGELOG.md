@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2-r111
+
+- Fixed the paired-endpoint companion re-claiming a forwarding phase whose signed evidence it had already submitted. Core keeps the completed `control` lease claimable until the WAN attestation advances the session, so the poll that lands in that window re-entered `agent_wait_server` and waited on an already-`measuring` one-shot server; the wait exceeded the 20 s candidate-gap sweep and every `path:lan-to-wan` experiment failed with `paired-lan-endpoint-disconnected` after a correct `candidate_applied`. The companion now records `sessionId|phase` after a successful `lan-signature`, skips that phase on re-poll, and treats a live `measuring` server as armed so a lost arm response resumes instead of stalling. Endpoint package release is `1.1.2-r16`; evidence schema, budgets, leases, rewards and promotion gates are unchanged.
+- r110 package/device/CI evidence is historical for the r110 payload and cannot be relabelled as r111.
+
 ## 1.1.2-r110
 
 - Synchronized the packaged runtime copy of `schemas/rill-ipc.schema.json` with the root contract after the r109 outcome-time description change. The r109 package omitted this mirrored payload update and failed `test_runtime_package_has_every_formal_schema`; r110 restores exact contract/package equality and requires a clean rebuild. No runtime behavior changes beyond r109.

@@ -460,6 +460,11 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 
 AGENT_STOP = False
+# Phases whose signed evidence this process already submitted.  Core keeps the
+# same control lease claimable until the WAN attestation advances the session,
+# so the poll that lands in that window must not re-arm a one-shot server that
+# is already measuring.
+AGENT_SUBMITTED_PHASES: set[str] = set()
 
 
 def agent_stop(_signum: int, _frame: object) -> None:
@@ -510,7 +515,9 @@ def agent_wait_server(base_url: str, pair_id: str, lease_id: str,
     while time.monotonic() < deadline and not AGENT_STOP:
         reply = agent_rpc(base_url, pair_id, "lan-client", "lan-server-arm",
                           {"leaseId": lease_id}, identity_dir)
-        if reply.get("armed") is True:
+        # A lost arm response leaves the one-shot server in "measuring"; the
+        # listener is live, so resuming the bounded measurement is safe.
+        if reply.get("armed") is True or (reply.get("ok") is True and reply.get("serverStatus") == "measuring"):
             return True
         time.sleep(1.0)
     return False
@@ -548,6 +555,11 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
     lease_id = lease["leaseId"]
     session_id = lease["sessionId"]
     phase = lease["phase"]
+    if f"{session_id}|{phase}" in AGENT_SUBMITTED_PHASES:
+        # Evidence for this phase is already submitted; Core is still advancing
+        # the session to the next phase.  Re-arming here would wait on a server
+        # that already measured and would trip the candidate-gap silence sweep.
+        return False
     if not agent_wait_server(args.router, args.pair_id, lease_id, args.identity_dir):
         agent_rpc(args.router, args.pair_id, "lan-client", "lan-measurement-failed",
                   {"leaseId": lease_id, "reason": "wan-listener-not-ready"}, args.identity_dir)
@@ -604,6 +616,8 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
     signature, _ = endpoint_sign_payload("pm-paired-evidence/v1", prepared["payload"], args.identity_dir)
     signed = agent_rpc(args.router, args.pair_id, "lan-client", "lan-signature",
                        {"leaseId": lease_id, "signatureForEvidence": signature}, args.identity_dir)
+    if signed.get("ok") is True:
+        AGENT_SUBMITTED_PHASES.add(f"{session_id}|{phase}")
     emit({"ok": signed.get("ok") is True, "stage": "lan-signature",
           "sessionId": session_id, "phase": phase, "relay": signed})
     return True

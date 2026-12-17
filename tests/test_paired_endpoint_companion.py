@@ -83,6 +83,66 @@ class PairedEndpointCompanionTests(unittest.TestCase):
         self.assertNotIn("args[0]", cgi)
 
 
+    def test_lan_agent_does_not_rearm_a_phase_it_already_submitted(self):
+        """A poll between control evidence and candidate apply must not re-arm.
+
+        Core keeps the completed control lease claimable to recover a lost
+        response.  Re-entering agent_wait_server for that lease waits forever on
+        the one-shot server that is already measuring, so the candidate gap
+        sweep fails the session with paired-lan-endpoint-disconnected.
+        """
+        if not shutil_which("openssl"):
+            self.skipTest("OpenSSL is required for Ed25519 signing")
+        import argparse
+        from unittest import mock
+        from companion import pm_companion_agent as agent
+
+        lease = {
+            "leaseId": "lease-1", "sessionId": "bench-1", "phase": "control",
+            "targetHost": "10.0.2.2", "targetPort": 5201, "actionId": "fastpath.software_flow_offload",
+            "pathId": "path:lan-to-wan", "topologyGeneration": 2, "routeIdentity": "route-v4:x",
+            "capabilityHash": "fnv1a32:x",
+        }
+        calls: list[str] = []
+        polls = {"count": 0}
+
+        def fake_rpc(base_url, pair_id, role, op, fields, identity_dir):
+            calls.append(op)
+            if op == "lan-poll":
+                polls["count"] += 1
+                status = "pending" if polls["count"] == 1 else "measuring"
+                return {"ok": True, "lease": dict(lease), "serverStatus": status}
+            if op == "lan-server-arm":
+                return {"ok": True, "armed": True}
+            if op == "lan-evidence":
+                return {"ok": True, "payload": {"proof": "p"}}
+            if op == "lan-signature":
+                return {"ok": True, "accepted": True}
+            raise AssertionError(f"unexpected agent op {op}")
+
+        args = argparse.Namespace(
+            router="http://router", pair_id="pair", role="lan-client", once=False, verbose=False,
+            poll_interval=0.0,
+        )
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(agent, "agent_rpc", side_effect=fake_rpc), \
+                mock.patch.object(agent, "run_iperf_with_latency",
+                                  return_value=({"ok": True, "bitsPerSecond": 10_000_000.0},
+                                                {"ok": True, "probe": "icmp-echo", "samplesInTrafficWindow": 10})):
+            agent.AGENT_SUBMITTED_PHASES.clear()
+            identity = Path(directory)
+            args.identity_dir = identity
+            self.assertTrue(agent.agent_lan_once(args))
+            self.assertIn("bench-1|control", agent.AGENT_SUBMITTED_PHASES)
+            first = list(calls)
+            self.assertIn("lan-server-arm", first)
+
+            calls.clear()
+            self.assertFalse(agent.agent_lan_once(args))
+            self.assertEqual(calls, ["lan-poll"])
+            agent.AGENT_SUBMITTED_PHASES.clear()
+
+
 def shutil_which(name: str) -> str | None:
     import shutil
     return shutil.which(name)
