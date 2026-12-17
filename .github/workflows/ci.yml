@@ -238,6 +238,10 @@ jobs:
           docker run --rm --entrypoint /usr/bin/ucode \
             --volume "$RUNNER_TEMP/provider-eligibility.uc:/tmp/provider-eligibility.uc:ro" \
             pm-production-ucode:ci /tmp/provider-eligibility.uc | tee production-evidence/provider-eligibility-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/rill-outcome-time.uc" tests/rill_outcome_time_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/rill-outcome-time.uc:/tmp/rill-outcome-time.uc:ro" \
+            pm-production-ucode:ci /tmp/rill-outcome-time.uc | tee production-evidence/rill-outcome-time-runtime.log
       - name: Upload production Core evidence
         if: always()
         uses: actions/upload-artifact@v7

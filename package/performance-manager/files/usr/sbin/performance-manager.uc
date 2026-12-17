@@ -3330,7 +3330,9 @@ function rill_send(payload, outcome_attempt, mark_sent_unknown) {
 	if (op == 'outcome') {
 		request.capability = 'org.rill.preview.feedback';
 		request.request = { method: 'feedback', decisionId: payload.decisionId, selectedActionId: payload.actionId,
-			reward: payload.reward, outcomeTimeMs: monotonic_ms(), generation: payload.decisionGeneration ?? payload.modelGeneration };
+			/* Runtime persists this as outcome_time_unix_ms; monotonic time is
+			 * only for local expiry/deadline calculations. */
+			reward: payload.reward, outcomeTimeMs: epoch_ms(), generation: payload.decisionGeneration ?? payload.modelGeneration };
 		/* Preserve the durable sent-unknown journal before waiting for the reply. */
 		if (outcome_attempt && (!mark_sent_unknown || !mark_sent_unknown(outcome_attempt)))
 			return { ok: false, state: 'sent-unknown-journal-failed', connected: true, fullySent: true, responseReceived: false };

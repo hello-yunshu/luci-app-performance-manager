@@ -642,6 +642,16 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("sourceCommitSha", runner)
         self.assertIn("sourceWorktreeSha256", runner)
 
+    def test_rill_outcome_time_is_unix_epoch_and_runtime_tested(self):
+        start = CORE.index("if (op == 'outcome')")
+        end = CORE.index("return { ok: false, state: 'unsupported-operation'", start)
+        outcome = CORE[start:end]
+        self.assertIn("outcomeTimeMs: epoch_ms()", outcome)
+        self.assertNotIn("outcomeTimeMs: monotonic_ms()", outcome)
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("tests/rill_outcome_time_runtime.uc.frag", workflow)
+        self.assertIn("rill-outcome-time-runtime.log", workflow)
+
     def test_telemetry_sampling_is_decoupled_from_autonomy_worker(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("tests/telemetry_snapshot_runtime.uc.frag", workflow)

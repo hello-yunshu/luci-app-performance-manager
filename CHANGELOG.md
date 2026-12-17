@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2-r110
+
+- Synchronized the packaged runtime copy of `schemas/rill-ipc.schema.json` with the root contract after the r109 outcome-time description change. The r109 package omitted this mirrored payload update and failed `test_runtime_package_has_every_formal_schema`; r110 restores exact contract/package equality and requires a clean rebuild. No runtime behavior changes beyond r109.
+- r109 package/device evidence is historical for the r109 payload and cannot be relabelled as r110.
+
+## 1.1.2-r109
+
+- Core/AIO feedback now sends `outcomeTimeMs` from Unix epoch milliseconds instead of the local monotonic clock. Rill persists this value as `outcome_time_unix_ms` in completed decision ledgers; monotonic time remains unchanged for deadlines, leases and cache expiry. Added a real-Core ucode regression with deliberately distinct epoch/monotonic values and a CI production-runtime step. No reward, authorization, promotion, transaction or evidence-threshold semantics changed.
+- r108 build/device/soak evidence applies to the previous Core payload and is historical for r109 until the affected packages and gates are rebuilt and rerun.
+
 ## 1.1.2-r108
 
 - Optional benchmark endpoint `1.1.2-r15` drains Companion stdout/stderr to bounded temporary files while polling the child. The previous pipe stayed unread until process exit and could block a valid evidence document larger than the pipe buffer, causing `endpoint-measurement-timeout-or-stop` before candidate application. Evidence schema, context checks, fixed budgets and the 2 MiB result limit are unchanged; Core/AIO payload remains r108.
