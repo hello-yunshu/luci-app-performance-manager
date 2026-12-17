@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Traceability note (r111): this revision changes only the paired companion and
+# the endpoint release metadata.  The note is here so the path-filtered Real
+# LuCI UI Gate runs against this exact source revision; it does not change any
+# provisioning or gate behaviour.
+
 CONTAINER="${1:-pm-ui-gate}"
 PORT="${2:-18080}"
 RILL_MANAGER_PACKAGE="${3:-${PM_RILL_MANAGER_DIR:-}}"
