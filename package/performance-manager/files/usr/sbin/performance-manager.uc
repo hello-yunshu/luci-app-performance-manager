@@ -3029,16 +3029,16 @@ function companion_evidence_valid(e, session, phase) {
 		return {ok:false,error:'companion-context-drift'};
 	if ((session.goal == 'latency' || session.goal == 'balanced') && (!(+e.latencyMedianMs > 0) || !(+e.latencyP95Ms > 0)))
 		return {ok:false,error:session.goal == 'latency' ? 'latency-median-p95-evidence-required' : 'balanced-latency-median-p95-evidence-required'};
-	/* Caliber v2 is a fixed product methodology, not a lower bound: 50 ICMP
-	 * requests at 200 ms with a 2000 ms warm-up discard.  Accepting any other
-	 * request/interval pair would let a different measurement join (or be
-	 * promoted against) a v2 evidence group, so it fails closed here. */
-	if (method.latencyProbe == 'icmp-echo-during-iperf') {
-		if (method.requestedLatencySamples != 50 || method.latencyIntervalMs != 200)
-			return {ok:false,error:'loaded-latency-caliber-mismatch'};
-		if (method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000)
-			return {ok:false,error:'insufficient-loaded-latency-samples'};
-	}
+	/* Caliber v2 is a fixed product methodology, not a lower bound: the
+	 * during-iperf ICMP probe with 50 requests at 200 ms and a 2000 ms
+	 * warm-up discard.  A missing or unknown probe and any other
+	 * request/interval pair fail closed instead of bypassing the gate. */
+	if (method.latencyProbe != 'icmp-echo-during-iperf')
+		return {ok:false,error:'loaded-latency-caliber-mismatch'};
+	if (method.requestedLatencySamples != 50 || method.latencyIntervalMs != 200)
+		return {ok:false,error:'loaded-latency-caliber-mismatch'};
+	if (method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000)
+		return {ok:false,error:'insufficient-loaded-latency-samples'};
 	return {ok:true};
 }
 
@@ -7443,9 +7443,12 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 		let l1=verified_plan_evidence_number(session.candidateEvidence?.latencyP95Ms);
 		let cm=measurement_methodology(session.controlEvidence), nm=measurement_methodology(session.candidateEvidence);
 		/* Measurement caliber v2: sampling only.  The 1.10x p95 gate is
-		 * unchanged; a leg with fewer than 30 post-warm-up samples is invalid
-		 * and cannot be promoted. */
-		let loaded_latency=cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe==cm.latencyProbe &&
+		 * unchanged; the exact 50 x 200 ms fixed methodology and >=30
+		 * post-warm-up samples are required on both legs, so a missing or
+		 * unknown probe and any other request/interval pair cannot promote. */
+		let loaded_latency=cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe=='icmp-echo-during-iperf' &&
+			cm.requestedLatencySamples==50 && nm.requestedLatencySamples==50 &&
+			cm.latencyIntervalMs==200 && nm.latencyIntervalMs==200 &&
 			cm.latencySamples>=30 && nm.latencySamples>=30 && cm.duration>=8 && nm.duration>=8 &&
 			cm.latencyWarmupDiscardMs>=2000 && nm.latencyWarmupDiscardMs>=2000;
 		let tx=json_read(tx_path(session.transactionId),null);

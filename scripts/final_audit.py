@@ -84,6 +84,22 @@ def changed_paths(parent: str, child: str) -> list[str]:
     return [line for line in completed.stdout.splitlines() if line]
 
 
+def shallow_boundaries() -> set[str]:
+    """Return commit SHAs whose parents are absent because of a shallow clone."""
+    located = git_output(["rev-parse", "--git-path", "shallow"])
+    raw = located.stdout.strip()
+    if located.returncode != 0 or not raw:
+        return set()
+    path = Path(raw)
+    if not path.is_absolute():
+        path = ROOT / path
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return set()
+    return {line.strip() for line in lines if re.fullmatch(r"[0-9a-f]{40}", line.strip())}
+
+
 def source_commit(head: str) -> str:
     """Return the audited source commit, skipping snapshot-only children.
 
@@ -92,11 +108,24 @@ def source_commit(head: str) -> str:
     snapshot-only child, the snapshot must keep identifying its source parent;
     otherwise every regeneration after committing the snapshot would rewrite
     pmCommitSha and make the audit non-idempotent.
+
+    A shallow clone truncates the parent chain.  If the walk hits a shallow
+    boundary, silently treating that boundary as the source commit would write
+    a wrong pmCommitSha (the snapshot child instead of the source commit), so
+    fail closed and require full history.
     """
+    boundaries = shallow_boundaries()
     candidate = head
     for _ in range(10):
         parent = git_output(["rev-parse", f"{candidate}^"])
         if parent.returncode != 0:
+            if candidate in boundaries:
+                raise SystemExit(
+                    "ERROR: shallow git history cannot resolve the snapshot parent for "
+                    f"{candidate}; refusing to write an audit snapshot with an ambiguous "
+                    "source commit. Fetch full history (actions/checkout fetch-depth: 0 "
+                    "or git fetch --unshallow) and rerun make audit."
+                )
             break
         parent_sha = parent.stdout.strip()
         paths = changed_paths(parent_sha, candidate)
@@ -121,6 +150,7 @@ def dirty_source_paths() -> list[str]:
 
 
 HEAD_SHA = head_sha()
+SOURCE_COMMIT = source_commit(HEAD_SHA)
 DIRTY_SOURCE = dirty_source_paths()
 if DIRTY_SOURCE:
     print("ERROR: source worktree is dirty; refusing to write an audit snapshot.",
@@ -131,7 +161,6 @@ if DIRTY_SOURCE:
         print(f"  dirty: {path}", file=sys.stderr)
     print("Commit or stash the source changes, then rerun make audit.", file=sys.stderr)
     raise SystemExit(2)
-SOURCE_COMMIT = source_commit(HEAD_SHA)
 
 
 def sha(path: Path) -> str:

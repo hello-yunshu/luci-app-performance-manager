@@ -72,6 +72,34 @@ bir_check(_bir_v1_result.ok === false &&
 	_bir_v1_result.error == 'loaded-latency-caliber-mismatch',
 	'Core ingest rejects the legacy 10x1000ms caliber instead of sampling it', _bir_v1_result);
 
+let _bir_no_probe = bir_evidence(_bir_session);
+delete _bir_no_probe.methodology.latencyProbe;
+let _bir_no_probe_result = companion_evidence_valid(_bir_no_probe, _bir_session, 'control');
+bir_check(_bir_no_probe_result.ok === false &&
+	_bir_no_probe_result.error == 'loaded-latency-caliber-mismatch',
+	'Core ingest rejects evidence with a missing latency probe', _bir_no_probe_result);
+
+let _bir_other_probe = bir_evidence(_bir_session);
+_bir_other_probe.methodology.latencyProbe = 'icmp-echo';
+let _bir_other_probe_result = companion_evidence_valid(_bir_other_probe, _bir_session, 'control');
+bir_check(_bir_other_probe_result.ok === false &&
+	_bir_other_probe_result.error == 'loaded-latency-caliber-mismatch',
+	'Core ingest rejects an unknown latency probe instead of bypassing caliber checks', _bir_other_probe_result);
+
+let _bir_wrong_samples = bir_evidence(_bir_session);
+_bir_wrong_samples.methodology.requestedLatencySamples = 40;
+let _bir_wrong_samples_result = companion_evidence_valid(_bir_wrong_samples, _bir_session, 'control');
+bir_check(_bir_wrong_samples_result.ok === false &&
+	_bir_wrong_samples_result.error == 'loaded-latency-caliber-mismatch',
+	'Core ingest requires exactly 50 requested latency samples', _bir_wrong_samples_result);
+
+let _bir_wrong_interval = bir_evidence(_bir_session);
+_bir_wrong_interval.methodology.latencyIntervalMs = 100;
+let _bir_wrong_interval_result = companion_evidence_valid(_bir_wrong_interval, _bir_session, 'control');
+bir_check(_bir_wrong_interval_result.ok === false &&
+	_bir_wrong_interval_result.error == 'loaded-latency-caliber-mismatch',
+	'Core ingest requires exactly a 200 ms latency interval', _bir_wrong_interval_result);
+
 let _bir_latency_goal = bir_session('latency');
 let _bir_missing = bir_evidence(_bir_latency_goal);
 delete _bir_missing.latencyP95Ms;

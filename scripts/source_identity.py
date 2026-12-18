@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 from pathlib import Path
+
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 
 
 # Build/runtime jobs create these untracked directories while producing
@@ -39,6 +42,7 @@ GENERATED_PATHSPEC_EXCLUDES = (
     ":(exclude)rill-runtime-bin/**",
     ":(exclude)rill-runtime-input/**",
     ":(exclude)production-evidence/**",
+    ":(exclude).portable-rootfs/**",
     ":(exclude).portable-core-rootfs/**",
     ":(exclude)evidence/**",
     ":(exclude)release-evidence/**",
@@ -61,13 +65,23 @@ def source_identity(repo: Path) -> dict:
         ).stdout
 
     head = git("rev-parse", "HEAD").decode().strip()
+    tree = git("rev-parse", "HEAD^{tree}").decode().strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", head) or not re.fullmatch(r"[0-9a-f]{40}", tree):
+        raise RuntimeError("unable to resolve a real HEAD commit and tree identity")
     # Excluding generated evidence/output paths keeps parallel jobs on the
     # same source identity while reports and downloaded Runtime inputs differ.
     pathspecs = (".", *GENERATED_PATHSPEC_EXCLUDES)
     # Full object IDs keep the diff bytes stable across Git versions, whose
     # default abbreviation lengths can differ.
     diff = git("diff", "--binary", "--full-index", "HEAD", "--", *pathspecs)
-    digest = hashlib.sha256(diff)
+    # Start from the committed source tree identity.  Hashing only the current
+    # diff produced the SHA-256 of an empty string on a clean checkout, which
+    # is not a fingerprint at all; binding to HEAD^{tree} makes a clean tree
+    # deterministic while diff/untracked bytes still capture local edits.
+    digest = hashlib.sha256()
+    digest.update(tree.encode("ascii"))
+    digest.update(b"\0")
+    digest.update(diff)
     untracked = git("ls-files", "--others", "--exclude-standard", "-z", "--", *pathspecs).split(b"\0")
     for raw in sorted(path for path in untracked if path):
         path = repo / raw.decode()
@@ -76,9 +90,12 @@ def source_identity(repo: Path) -> dict:
             digest.update(b"symlink\0" + str(path.readlink()).encode())
         elif path.is_file():
             digest.update(path.read_bytes())
+    fingerprint = digest.hexdigest()
+    if fingerprint == EMPTY_SHA256:
+        raise RuntimeError("source worktree fingerprint must not equal the empty-string SHA-256")
     status = git("status", "--porcelain", "--", *pathspecs).strip()
     return {
         "head": head,
         "worktreeDirty": bool(status),
-        "worktreeFingerprintSha256": digest.hexdigest(),
+        "worktreeFingerprintSha256": fingerprint,
     }

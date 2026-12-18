@@ -56,6 +56,101 @@ class LocalValidationTests(unittest.TestCase):
         self.assertIn("stable_output_tail", text)
         self.assertIn("<temporary-path>", text)
 
+    def test_audit_workflows_checkout_full_history(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        static = ci[ci.index("  static:"):ci.index("  rill-runtime-v3:")]
+        self.assertIn("actions/checkout@v7", static)
+        self.assertIn("fetch-depth: 0", static)
+        build = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
+        start = build.index("  openwrt-sdk-build:")
+        import re
+        next_job = re.search(r"\n  [a-zA-Z][a-zA-Z0-9_-]*:\n", build[start + 1:])
+        sdk_job = build[start:start + 1 + next_job.start()] if next_job else build[start:]
+        self.assertIn("fetch-depth: 0", sdk_job)
+
+    def _synthetic_audit_repo(self, repo: Path) -> str:
+        """Create a minimal git repo whose audit snapshot is a child commit."""
+        for script in (
+            "validate_contracts.py", "host_syntax_check.py", "source_gates.py",
+            "rill_contract_check.py", "resource_budget.py",
+        ):
+            (repo / "scripts").mkdir(exist_ok=True)
+            (repo / "scripts" / script).write_text("print('PASS')\n")
+        shutil.copy2(ROOT / "scripts/final_audit.py", repo / "scripts/final_audit.py")
+        (repo / "VERSION").write_text("1.1.2\n")
+        (repo / "docs").mkdir(exist_ok=True)
+        (repo / "docs/HOST_SYNTAX_REPORT.json").write_text(
+            json.dumps({"errorCount": 0, "checks": []}) + "\n")
+        (repo / "docs/SOURCE_GATES.json").write_text(
+            json.dumps({"allPassed": True, "phases": {}}) + "\n")
+        (repo / "docs/RESOURCE_BUDGET.json").write_text("{}\n")
+        (repo / "docs/rill-integration-status.json").write_text(
+            json.dumps({"staticContractVerdict": "PASS",
+                        "releasePinStructureVerdict": "PASS"}) + "\n")
+        for name in ("performance-manager", "luci-app-performance-manager",
+                     "performance-manager-rill", "luci-app-performance-manager-all"):
+            (repo / "package" / name).mkdir(parents=True, exist_ok=True)
+            (repo / "package" / name / "Makefile").write_text("all:\n")
+        (repo / "tests").mkdir(exist_ok=True)
+        (repo / "tests/test_ok.py").write_text(
+            "import unittest\nclass Ok(unittest.TestCase):\n"
+            "    def test_ok(self): self.assertTrue(True)\n")
+        git = ["git", "-C", str(repo),
+               "-c", "user.name=Audit Test", "-c", "user.email=audit@example.invalid"]
+        subprocess.run(git + ["init", "-q"], check=True, capture_output=True)
+        subprocess.run(git + ["add", "--all"], check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "source"], check=True, capture_output=True)
+        source_sha = subprocess.check_output(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+        # A commit that changes only generated audit evidence is a snapshot
+        # child and must not become pmCommitSha.
+        (repo / "docs/FINAL_AUDIT.json").write_text('{"snapshot": "original"}\n')
+        subprocess.run(git + ["add", "docs/FINAL_AUDIT.json"], check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "snapshot"], check=True, capture_output=True)
+        return source_sha
+
+    def test_source_audit_skips_snapshot_child_in_full_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            origin = Path(directory) / "origin"
+            origin.mkdir()
+            source_sha = self._synthetic_audit_repo(origin)
+            clone = Path(directory) / "clone"
+            subprocess.run(["git", "clone", "--no-local", str(origin), str(clone)],
+                           check=True, capture_output=True, text=True)
+            completed = subprocess.run(
+                [sys.executable, "scripts/final_audit.py"], cwd=clone,
+                capture_output=True, text=True,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            report = json.loads((clone / "docs/FINAL_AUDIT.json").read_text())
+            self.assertEqual(report["pmCommitSha"], source_sha)
+
+    def test_source_audit_fails_closed_in_shallow_clone_with_snapshot_child(self):
+        with tempfile.TemporaryDirectory() as directory:
+            origin = Path(directory) / "origin"
+            origin.mkdir()
+            self._synthetic_audit_repo(origin)
+            shallow = Path(directory) / "shallow"
+            subprocess.run(
+                ["git", "clone", "--depth", "1", "--no-local", origin.as_uri(), str(shallow)],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "-C", str(shallow), "rev-parse", "--is-shallow-repository"],
+                    text=True).strip(),
+                "true",
+            )
+            snapshot_before = (shallow / "docs/FINAL_AUDIT.json").read_text()
+            completed = subprocess.run(
+                [sys.executable, "scripts/final_audit.py"], cwd=shallow,
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("shallow git history", completed.stderr)
+            self.assertEqual(snapshot_before,
+                             (shallow / "docs/FINAL_AUDIT.json").read_text())
+
     def test_mac_validation_reuses_existing_gates_and_exact_artifact_identity(self):
         text = SCRIPT.read_text()
         for token in (

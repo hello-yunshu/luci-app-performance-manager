@@ -9,9 +9,12 @@ This directory replaces the uncommitted `evidence-local/...` references used by
 - first committed in: `1f8569f9908a91da23467b74495ea42d0e3b6757`
   (the commit that introduced `docs/evidence/pm2-v2-2026-12-18/`; it does not
   change the audited source tree)
-- worktree fingerprint: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
-  (same algorithm as `scripts/source_identity.py`; a commit that only changes
-  generated audit files or `docs/evidence/**` is a snapshot child)
+- worktree fingerprint: `3347e16a023b17a61d594927fd7673b021301f6caf1a31dd0b8c0a14760f3a23`
+  (recomputed for source tree `f286f2d58b22ab8e72456299d3906dc9ccfb4dd3` with
+  the corrected `scripts/source_identity.py`: sha256 of `HEAD^{tree}` + NUL +
+  the filtered diff/untracked bytes; the former `e3b0c442…` value was the
+  SHA-256 of an empty string and therefore not a fingerprint; a commit that
+  only changes generated audit files or `docs/evidence/**` is a snapshot child)
 
 ## Release scope
 
@@ -44,8 +47,13 @@ Source-level facts that can be recomputed from a clean checkout:
   40 in-window samples and `agentReturnCode = 0`;
 - `make test` reports 393 tests with 0 failures (3 skipped), and the static
   gates pass;
-- `make audit` is idempotent on a clean checkout: `HOST_SYNTAX_REPORT.json`
-  uses repository-relative paths and `outputTail` normalizes temporary paths,
+- `make audit` is idempotent on a clean checkout of the committed snapshot
+  state (`77a42b5`, verified 2026-12-19: no tracked files change). It is
+  **not** idempotent directly at source commit `613b48f`: running `make audit`
+  on a clean checkout of `613b48f` rewrites four tracked files
+  (`docs/FINAL_AUDIT.json`, `docs/FINAL_AUDIT.md`, `docs/source-audit.json`,
+  `docs/HOST_SYNTAX_REPORT.json`). `HOST_SYNTAX_REPORT.json` uses
+  repository-relative paths and `outputTail` normalizes temporary paths,
   elapsed time and commit SHA;
 - the 24.10.8/25.12.6 SDK matrix built the endpoint IPK/APK on all 12 targets;
   see `artifacts.json` for the artifact names and SHA256 values, and

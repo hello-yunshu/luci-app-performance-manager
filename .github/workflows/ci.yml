@@ -17,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # final_audit.py walks snapshot-only children back to the audited
+          # source commit; a shallow checkout cannot resolve that parent.
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

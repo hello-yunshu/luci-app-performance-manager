@@ -1,9 +1,11 @@
+import hashlib
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.source_identity import source_identity
+from scripts.authorization_runtime_test import source_tree_record
+from scripts.source_identity import EMPTY_SHA256, source_identity
 
 
 class SourceIdentityTests(unittest.TestCase):
@@ -22,6 +24,19 @@ class SourceIdentityTests(unittest.TestCase):
         git("add", "app.uc", "docs/UI_DESIGN_SPEC.md", "docs/RELEASE_CHECKLIST.md")
         git("commit", "-qm", "initial")
         return git
+
+    def test_clean_tree_fingerprint_binds_real_tree_and_is_not_empty_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            git = self._new_repo(repo)
+            identity = source_identity(repo)
+            tree = subprocess.check_output(
+                ["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True).strip()
+            self.assertNotEqual(identity["worktreeFingerprintSha256"], EMPTY_SHA256)
+            self.assertEqual(
+                identity["worktreeFingerprintSha256"],
+                hashlib.sha256(tree.encode("ascii") + b"\0").hexdigest(),
+            )
 
     def test_fingerprint_is_independent_of_git_object_id_abbreviation(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -130,6 +145,32 @@ class SourceIdentityTests(unittest.TestCase):
             self.assertFalse(snapshot["worktreeDirty"])
             self.assertEqual(snapshot["worktreeFingerprintSha256"],
                              baseline["worktreeFingerprintSha256"])
+
+    def test_authorization_runtime_record_ignores_ci_workspace_artifacts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            git = self._new_repo(repo)
+            baseline = source_identity(repo)
+            for relative in (
+                "production-evidence/authorization-runtime.json",
+                "rill-runtime-input/rill-runtime",
+                "rill-evidence/runtime-v3.json",
+                ".portable-rootfs/etc/os-release",
+                ".portable-core-rootfs/usr/bin/rill-runtime",
+            ):
+                path = repo / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("generated ci output\n")
+            record = source_tree_record(repo)
+            self.assertFalse(record["sourceWorktreeDirty"])
+            self.assertEqual(record["sourceWorktreeSha256"],
+                             baseline["worktreeFingerprintSha256"])
+            self.assertNotEqual(record["sourceWorktreeSha256"], EMPTY_SHA256)
+            (repo / "app.uc").write_text("source v2\n")
+            changed = source_tree_record(repo)
+            self.assertTrue(changed["sourceWorktreeDirty"])
+            self.assertNotEqual(changed["sourceWorktreeSha256"],
+                                baseline["worktreeFingerprintSha256"])
 
     def test_human_maintained_docs_change_source_identity(self):
         with tempfile.TemporaryDirectory() as temp:

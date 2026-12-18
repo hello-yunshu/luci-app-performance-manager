@@ -2,6 +2,8 @@ import importlib.util
 import contextlib
 import io
 import pathlib
+import subprocess
+import sys
 import unittest
 from unittest import mock
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -93,6 +95,22 @@ class CompanionTests(unittest.TestCase):
         # latencyEvidenceError that Core will reject later.
         self.assertFalse(pm.latency_evidence_valid(latency))
         self.assertTrue(pm.latency_evidence_valid({'ok':True,'latencyP95Ms':1.0}))
+    def test_rate_limit_runtime_rejects_windows_shorter_than_ten_seconds(self):
+        script=ROOT/'scripts/companion_rate_limit_runtime_test.py'
+        spec=importlib.util.spec_from_file_location('pm_rate_limit_runtime',script)
+        mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+        self.assertEqual(mod.MIN_WINDOW_SECONDS,10)
+        self.assertEqual(mod.build_parser().parse_args(['--seconds','10']).seconds,10)
+        for value in ('1','9'):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    mod.build_parser().parse_args(['--seconds',value])
+            self.assertNotEqual(raised.exception.code,0)
+        completed=subprocess.run([sys.executable,str(script),'--seconds','9'],
+                                 capture_output=True,text=True)
+        self.assertNotEqual(completed.returncode,0)
+        self.assertIn('invalid choice',completed.stderr)
+
     def test_no_shell_execution(self):
         text=(ROOT/'companion/pm_companion_agent.py').read_text(); self.assertIn('shell=False',text); self.assertNotIn('shell=True',text)
 if __name__=='__main__': unittest.main()

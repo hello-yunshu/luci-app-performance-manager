@@ -130,6 +130,9 @@ jobs:
           # Build the PR head, not the synthetic merge commit.  Evidence then
           # binds to the commit a reviewer can inspect and reproduce.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # make audit needs the full commit chain to resolve the audited
+          # source commit across snapshot-only evidence commits.
+          fetch-depth: 0
       - name: Checkout canonical Runtime packages at explicit immutable commit
         shell: bash
         run: |

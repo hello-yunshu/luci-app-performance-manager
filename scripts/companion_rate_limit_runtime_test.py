@@ -7,8 +7,8 @@ path and this script must never be used as LAN-to-WAN A/B acceptance evidence.
 The client runs at the fixed caliber-v2 sampling defaults (50 ICMP requests at
 200 ms with a 2000 ms warm-up discard).  A 10 s iperf window leaves 8 s of
 loaded traffic after warm-up, which yields at least 30 valid in-window latency
-samples; shorter windows fail closed with ``latencyEvidenceError`` and are not
-accepted as a PASS here.
+samples.  Shorter windows are rejected by the CLI instead of being silently
+accepted as a PASS.
 """
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = ROOT / "companion" / "pm_companion_agent.py"
+# 10 s is the shortest supported window: 2 s warm-up discard leaves 8 s at
+# 200 ms intervals (~40 samples), above the 30-sample caliber-v2 minimum.
+MIN_WINDOW_SECONDS = 10
 
 
 def free_local_port() -> int:
@@ -31,14 +34,17 @@ def free_local_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output")
     parser.add_argument("--cap-mbps", type=int, default=2, choices=range(1, 21))
-    # 10 s is the shortest supported window: 2 s warm-up discard leaves 8 s at
-    # 200 ms intervals (~40 samples), above the 30-sample caliber-v2 minimum.
-    parser.add_argument("--seconds", type=int, default=10, choices=range(1, 11))
-    args = parser.parse_args()
+    parser.add_argument("--seconds", type=int, default=MIN_WINDOW_SECONDS,
+                        choices=range(MIN_WINDOW_SECONDS, 11))
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     if not shutil.which("iperf3") or not shutil.which("ping"):
         print(json.dumps({"verdict": "BLOCKED", "reason": "iperf3-and-ping-required"}))
         return 2

@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import aggregate_final_evidence as agg  # noqa: E402
-from source_identity import source_identity  # noqa: E402
+from source_identity import EMPTY_SHA256, source_identity  # noqa: E402
 
 SOURCE_TREE = source_identity(ROOT)
 COMMIT = SOURCE_TREE["head"]
@@ -258,6 +258,26 @@ class EvidenceAggregationTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(result["evidenceChainVerdict"], "FAIL")
         self.assertIn("worktree fingerprint missing/mismatch", result["reasons"]["evidenceChain"])
+
+    def test_empty_string_sha256_fingerprint_is_never_accepted(self):
+        self.assertNotEqual(SOURCE_TREE["worktreeFingerprintSha256"], EMPTY_SHA256)
+        files = {
+            "rill-provenance.json": _prov(),
+            "rill-runtime.json": _runtime(),
+            "rill-core-integration.json": _core(),
+        }
+        files["rill-runtime.json"]["sourceTree"] = {
+            **SOURCE_TREE, "worktreeFingerprintSha256": EMPTY_SHA256,
+        }
+        code, result = self.run_agg("rill", files, expected_commit=COMMIT)
+        self.assertEqual(code, 1)
+        self.assertEqual(result["evidenceChainVerdict"], "FAIL")
+        with self.assertRaises(SystemExit):
+            agg.main([
+                "--evidence-dir", tempfile.mkdtemp(), "--scope", "rill",
+                "--expected-commit", COMMIT,
+                "--expected-source-fingerprint", EMPTY_SHA256,
+            ])
 
     def test_same_commit_different_worktree_fingerprint_fails(self):
         files = {

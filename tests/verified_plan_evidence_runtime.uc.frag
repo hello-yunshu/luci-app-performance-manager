@@ -77,6 +77,24 @@ let _vpe_few_samples = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evide
 vpe_check(_vpe_few_samples.ok === false && _vpe_few_samples.gates?.loadedLatencyMethodology === false,
 	'fewer than thirty post-warm-up latency samples cannot qualify', _vpe_few_samples);
 vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.requestedLatencySamples = 40;
+let _vpe_wrong_requested = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_wrong_requested.ok === false && _vpe_wrong_requested.error == 'verified-plan-evidence-attempt-invalid' &&
+	_vpe_wrong_requested.gates?.loadedLatencyMethodology === false,
+	'Verified Plan requires exactly 50 requested latency samples on both legs', _vpe_wrong_requested);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions['bench-vpe-runtime-02'].candidateEvidence.methodology.latencyIntervalMs = 100;
+let _vpe_wrong_interval = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_wrong_interval.ok === false && _vpe_wrong_interval.error == 'verified-plan-evidence-attempt-invalid' &&
+	_vpe_wrong_interval.gates?.loadedLatencyMethodology === false,
+	'Verified Plan requires exactly a 200 ms latency interval on both legs', _vpe_wrong_interval);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+delete _vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.latencyProbe;
+let _vpe_missing_probe = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_missing_probe.ok === false && _vpe_missing_probe.error == 'verified-plan-evidence-attempt-invalid' &&
+	_vpe_missing_probe.gates?.loadedLatencyMethodology === false,
+	'Verified Plan rejects a missing latency probe', _vpe_missing_probe);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
 _vpe_sessions['bench-vpe-runtime-03'].companion.methodology.latencyWarmupDiscardMs = 0;
 let _vpe_fingerprint = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
 vpe_check(_vpe_fingerprint.ok === false && _vpe_fingerprint.error == 'verified-plan-evidence-context-mismatch',

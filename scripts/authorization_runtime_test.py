@@ -12,6 +12,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+try:
+    from source_identity import source_identity
+except ImportError:  # imported as scripts.authorization_runtime_test from tests
+    from scripts.source_identity import source_identity
+
+
+def source_tree_record(repo: Path = ROOT) -> dict:
+    """Bind the authorization evidence to the canonical source identity.
+
+    Generated CI outputs (production-evidence/, downloaded Runtime inputs,
+    portable rootfs staging) are excluded by source_identity; counting them
+    with a raw `git status` marked a clean CI checkout dirty.
+    """
+    identity = source_identity(repo)
+    return {
+        "sourceCommitSha": identity["head"],
+        "sourceWorktreeDirty": identity["worktreeDirty"],
+        "sourceWorktreeSha256": identity["worktreeFingerprintSha256"],
+    }
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -53,35 +73,14 @@ def main() -> int:
                  "-c", "cat /etc/openwrt_release"],
                 text=True, capture_output=True, check=True, cwd=ROOT,
             ).stdout
-            source_sha = subprocess.run(
-                ["git", "rev-parse", "HEAD"], text=True, capture_output=True, check=True, cwd=ROOT,
-            ).stdout.strip()
-            dirty = bool(subprocess.run(
-                ["git", "status", "--porcelain"], text=True, capture_output=True, check=True, cwd=ROOT,
-            ).stdout.strip())
-            source_hash = hashlib.sha256()
-            source_hash.update(subprocess.run(
-                ["git", "diff", "HEAD", "--binary"], capture_output=True, check=True, cwd=ROOT,
-            ).stdout)
-            untracked = subprocess.run(
-                ["git", "ls-files", "--others", "--exclude-standard", "-z"],
-                capture_output=True, check=True, cwd=ROOT,
-            ).stdout.split(b"\0")
-            for raw_path in sorted(path for path in untracked if path):
-                path = ROOT / raw_path.decode()
-                if path.is_file():
-                    source_hash.update(raw_path)
-                    source_hash.update(b"\0")
-                    source_hash.update(path.read_bytes())
+            source = source_tree_record(ROOT)
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps({
                 "schemaVersion": 1,
                 "contract": "pm-authorization-runtime",
                 "verdict": "PASS",
                 "scope": "production-Core authorization functions in OpenWrt ucode userspace; daemon entrypoint and unrelated providers are not exercised",
-                "sourceCommitSha": source_sha,
-                "sourceWorktreeDirty": dirty,
-                "sourceWorktreeSha256": source_hash.hexdigest(),
+                **source,
                 "dockerImage": args.docker_image,
                 "openwrtRelease": release.strip(),
                 "harnessSha256": hashlib.sha256(harness.read_bytes()).hexdigest(),

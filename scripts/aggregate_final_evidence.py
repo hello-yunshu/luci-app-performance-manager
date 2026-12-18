@@ -40,7 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import re
 
-from source_identity import source_identity
+from source_identity import EMPTY_SHA256, source_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -160,6 +160,8 @@ def main(argv=None) -> int:
     expected_fingerprint = args.expected_source_fingerprint or current_source.get("worktreeFingerprintSha256")
     if not re.fullmatch(r"[0-9a-f]{64}", str(expected_fingerprint or "")):
         ap.error("--expected-source-fingerprint must be a full lowercase SHA-256")
+    if expected_fingerprint == EMPTY_SHA256:
+        ap.error("--expected-source-fingerprint must not be the empty-string SHA-256")
     rill_run_id = args.expected_rill_run_id or args.expected_run_id
     rill_run_attempt = args.expected_rill_run_attempt or args.expected_run_attempt
     build_run_id = args.expected_build_run_id or args.expected_run_id
@@ -276,7 +278,8 @@ def main(argv=None) -> int:
 
     identity_files = [name for name in required if name in files]
     bad_fingerprint = [name for name in identity_files
-                       if chain_fingerprints.get(name) != expected_fingerprint]
+                       if chain_fingerprints.get(name) != expected_fingerprint
+                       or chain_fingerprints.get(name) == EMPTY_SHA256]
     bad_source_head = [name for name in identity_files
                        if not isinstance(files.get(name), dict)
                        or not isinstance(files[name].get("sourceTree"), dict)

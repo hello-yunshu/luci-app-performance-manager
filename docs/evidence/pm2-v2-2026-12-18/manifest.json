@@ -5,13 +5,14 @@
   "generatedDate": "2026-12-19",
   "sourceFingerprint": {
     "commitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
-    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worktreeFingerprintSha256": "3347e16a023b17a61d594927fd7673b021301f6caf1a31dd0b8c0a14760f3a23",
     "worktreeDirty": false,
-    "fingerprintAlgorithm": "scripts/source_identity.py (git diff --binary --full-index against the exclusion pathspecs)",
+    "fingerprintAlgorithm": "scripts/source_identity.py (sha256 of git rev-parse HEAD^{tree} + NUL + filtered git diff --binary --full-index + sorted untracked content; formerly only the empty diff was hashed)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
     "evidenceFirstCommittedIn": "1f8569f9908a91da23467b74495ea42d0e3b6757",
     "evidenceFirstCommittedInRole": "commit that introduced docs/evidence/pm2-v2-2026-12-18/ (README, manifest, m7/m9 summaries); it does not change the audited source tree",
-    "sourceTreeSha": "f286f2d58b22ab8e72456299d3906dc9ccfb4dd3"
+    "sourceTreeSha": "f286f2d58b22ab8e72456299d3906dc9ccfb4dd3",
+    "correctionNote": "2026-12-19 audit follow-up: replaced the empty-string SHA-256 worktree fingerprint with the real tree-bound fingerprint and corrected the audit idempotency claim."
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
@@ -30,7 +31,7 @@
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
       "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
       "ciApkVerification": "docs/apk-verification.json re-archived from run 50356257974 (HEAD 855fbff, PASS); run 50336484477 (d378378, PASS) archived as apk-verification-run50336484477.json; Core/unified/endpoint bytes identical, endpoint 1.1.2-r17 sha256 c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
-      "auditIdempotent": "make audit at source commit 613b48f reproduces tracked audit files byte-identically; outputTail normalizes temp paths, elapsed time and commit SHA",
+      "auditIdempotent": "Verified 2026-12-19 on a clean checkout: make audit is idempotent at snapshot commit 77a42b5 (zero tracked-file changes), but NOT directly at source commit 613b48f, where it rewrites four tracked files (docs/FINAL_AUDIT.json, docs/FINAL_AUDIT.md, docs/source-audit.json, docs/HOST_SYNTAX_REPORT.json). outputTail normalizes temporary paths, elapsed time and commit SHA.",
       "companionRateLimitRuntime": "PASS locally with real iperf3/ping: --seconds 10 --cap-mbps 2, 50x200ms, 2s warm-up, 40 in-window samples, agentReturnCode 0; wired into ci.yml static job (rate-limit-runtime-local.json)"
     }
   },

@@ -586,6 +586,30 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("plan-provider-state-drift", env)
         self.assertIn("plan-environment-drift", env)
 
+    def test_loaded_latency_caliber_gates_are_fail_closed_and_exact(self):
+        ingest = function_body("companion_evidence_valid")
+        self.assertIn("if (method.latencyProbe != 'icmp-echo-during-iperf')", ingest)
+        self.assertIn("method.requestedLatencySamples != 50 || method.latencyIntervalMs != 200", ingest)
+        group = function_body("verified_plan_evidence_group")
+        self.assertIn("cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe=='icmp-echo-during-iperf'", group)
+        self.assertIn("cm.requestedLatencySamples==50 && nm.requestedLatencySamples==50", group)
+        self.assertIn("cm.latencyIntervalMs==200 && nm.latencyIntervalMs==200", group)
+        ingest_fragment = (ROOT / "tests/benchmark_ingest_runtime.uc.frag").read_text()
+        for label in (
+            "missing latency probe",
+            "unknown latency probe",
+            "exactly 50 requested latency samples",
+            "exactly a 200 ms latency interval",
+        ):
+            self.assertIn(label, ingest_fragment)
+        plan_fragment = (ROOT / "tests/verified_plan_evidence_runtime.uc.frag").read_text()
+        for label in (
+            "exactly 50 requested latency samples on both legs",
+            "exactly a 200 ms latency interval on both legs",
+            "rejects a missing latency probe",
+        ):
+            self.assertIn(label, plan_fragment)
+
     def test_verified_plan_rpc_acl_separates_read_from_mutation(self):
         methods = ACL["luci-app-performance-manager"]
         self.assertIn("verified_plan_status", methods["read"]["ubus"]["performance-manager"])
