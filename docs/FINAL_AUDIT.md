@@ -19,7 +19,7 @@ Known limitations retained in this candidate:
   known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
   gate is unchanged.
 
-Snapshot source commit: **10e693aaef80e85105f73b178c96117a7aec722c**. A commit that only changes
+Snapshot source commit: **2e90450a5325912354667259c05f1183d8ae18ef**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
