@@ -3,14 +3,14 @@
 This directory replaces the uncommitted `evidence-local/...` references used by
 `docs/plans/2026-12-18-pm2-closure-dod.md`. It is bound to a source fingerprint:
 
-- current audited source commit: `dfbf6cbe7f1122563f3c38f3b02eff256a326e20`
-- source tree digest: `12e6025e459777db176c4d232c2e025227cccabd`
+- current audited source commit: `b01952d0dfc36666c752ae083a0f489f22763b9a`
+- source tree digest: `2a436f4d210547addc8acea224ec325590ac3f97`
   (`git rev-parse HEAD^{tree}`)
 - first committed in: `1f8569f9908a91da23467b74495ea42d0e3b6757`
   (the commit that introduced `docs/evidence/pm2-v2-2026-12-18/`; it does not
   change the audited source tree)
-- worktree fingerprint: `4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636`
-  (computed for source tree `12e6025e459777db176c4d232c2e025227cccabd` with
+- worktree fingerprint: `8c7cc93d24bc52b2184c7a7694d092145866d2fac421bf8785a6e2fe09039318`
+  (computed for source tree `2a436f4d210547addc8acea224ec325590ac3f97` with
   the corrected `scripts/source_identity.py`: sha256 of the filtered committed
   `ls-tree` source entries + NUL + the filtered diff/untracked bytes; the
   former empty-diff hash was the SHA-256 of an empty string and therefore not
@@ -46,7 +46,7 @@ Source-level facts that can be recomputed from a clean checkout:
   10 s window (≥30 loaded in-window samples) and is wired into the static CI
   job; the local run recorded in `rate-limit-runtime-local.json` passed with
   40 in-window samples and `agentReturnCode = 0`;
-- `make test` reports 403 tests with 0 failures (3 skipped), and the static
+- `make test` reports 404 tests with 0 failures (3 skipped), and the static
   gates pass;
 - `make audit` is idempotent on a clean checkout of the committed snapshot
   state (`77a42b5` and `2e90450`/`1fede4f`, verified 2026-12-19: no tracked
@@ -67,10 +67,14 @@ Source-level facts that can be recomputed from a clean checkout:
   records match source commit `dfbf6cb` (the remaining records are generated
   zh-cn translation/lmo outputs and the external `rill-runtime` binary). The
   refreshed report records Core sha256 `01f8f1e2…`, matching current source.
-  Runs `50336484477` (`d378378`), `50356257974` (`855fbff`) and `50369490927`
-  (HEAD `77a42b5`, source `613b48f`) remain archived in
-  `apk-verification-runs.json` as historical evidence for source `613b48f`
-  only and do not cover current source.
+  The build run source `dfbf6cb` and current source `b01952d` differ only in
+  non-package workflow/test metadata (PR UI checkout ref binding + test); all
+  package payload input hashes are unchanged.
+  Runs `50336484477` (`d378378`) and `50356257974` (`855fbff`, snapshot child
+  of `d378378`) remain archived in `apk-verification-runs.json` as historical
+  evidence for source `d378378` only; run `50369490927` (`77a42b5`, snapshot
+  child of `613b48f`) remains historical evidence for source `613b48f` only.
+  None of those historical runs cover current source `dfbf6cb`.
 
 File digests and gate results are recorded in `manifest.json`; `SHA256SUMS`
 covers the files in this directory.
@@ -85,9 +89,9 @@ covers the files in this directory.
 - `m9/device-final-state.json` records the sysupgrade/migration hashes quoted by
   the DoD. The raw captures are missing and no device was available to re-run
   them.
-- Historical runs for source `613b48f` (snapshot `77a42b5`) remain in the
-  archive for traceability only and must not be cited as covering current
-  source `dfbf6cb`.
+- Historical runs for source `d378378` (runs `50336484477`/`50356257974`) and
+  source `613b48f` (run `50369490927`) remain in the archive for traceability
+  only and must not be cited as covering current source `dfbf6cb`.
 - `apk-verification-r37-historical.json` is the former r37/r16/r4 report with
   `pmCommitSha: "unknown"`; it is retained for traceability only and is not a
   PASS for r112/r17.

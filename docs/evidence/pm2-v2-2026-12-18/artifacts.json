@@ -17,7 +17,7 @@
     "sourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
     "conclusion": "success"
   },
-  "note": "Current-source matrix for source dfbf6cb (run head 1f3a399, run 50381289166): the endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical. All 12 target packages-and-evidence artifacts were downloaded and verified: 12 pm-packages SHA256SUMS re-hashed OK, 12 build-metadata/apk-verification reports bind to HEAD 1f3a399 / run 50381289166 attempt 1 with corrected fingerprint 4a8f7af2..., and 829 source-derived payload sourceSha256 records match source commit dfbf6cb (remaining records are generated translation/lmo outputs and the external rill-runtime binary). The checked-in docs/apk-verification.json is from this current run; earlier runs 50336484477/50356257974/50369490927 remain historical evidence for source 613b48f only.",
+  "note": "Current-source matrix for source dfbf6cb (run head 1f3a399, run 50381289166): the endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical. All 12 target packages-and-evidence artifacts were downloaded and verified: 12 pm-packages SHA256SUMS re-hashed OK, 12 build-metadata/apk-verification reports bind to HEAD 1f3a399 / run 50381289166 attempt 1 with corrected fingerprint 4a8f7af2..., and 829 source-derived payload sourceSha256 records match source commit dfbf6cb (remaining records are generated translation/lmo outputs and the external rill-runtime binary). The checked-in docs/apk-verification.json is from this current run. Historical runs 50336484477 (d378378) and 50356257974 (855fbff, snapshot child of d378378) are evidence for source d378378 only; run 50369490927 (77a42b5, snapshot child of 613b48f) is evidence for source 613b48f only. None of those historical runs cover current source dfbf6cb.",
   "artifacts": [
     {
       "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
@@ -170,14 +170,18 @@
       "event": "push",
       "headCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
       "conclusion": "success",
-      "note": "first build of the audited source tree; endpoint IPK/APK bytes recorded in artifacts"
+      "note": "historical build for source d378378; endpoint IPK/APK bytes recorded in artifacts",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
     },
     {
       "workflowRunId": 50356257974,
       "event": "push",
       "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
       "conclusion": "success",
-      "note": "HEAD snapshot run; endpoint IPK/APK SHA256 reproduced byte-identically"
+      "note": "historical snapshot run (HEAD 855fbff is a snapshot child of d378378); endpoint IPK/APK SHA256 reproduced byte-identically",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
     },
     {
       "workflowRunId": 50369490927,
@@ -185,7 +189,8 @@
       "headCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
       "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
       "conclusion": "success",
-      "note": "latest run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata and apk-verification reports PASS and bind to run 50369490927/1 on HEAD 77a42b5; payload sourceSha256 matches source commit 613b48f; endpoint bytes identical to earlier runs)"
+      "note": "historical run for source 613b48f (HEAD 77a42b5 is a snapshot child of 613b48f); all 12 target artifacts were verified locally at that time; endpoint bytes identical to d378378",
+      "historical": true
     },
     {
       "workflowRunId": 50381289166,
@@ -194,10 +199,13 @@
       "sourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
       "conclusion": "success",
       "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636",
-      "note": "current-source run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata/apk-verification reports PASS and bind to run 50381289166/1 on HEAD 1f3a399; 829 source-derived payload sourceSha256 records match source commit dfbf6cb; report Core hash 01f8f1e2... matches source)"
+      "note": "current-source run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata/apk-verification reports PASS and bind to run 50381289166/1 on HEAD 1f3a399; 829 source-derived payload sourceSha256 records match source commit dfbf6cb; report Core hash 01f8f1e2... matches source)",
+      "historical": false
     }
   ],
   "scope": "current-source",
   "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
-  "currentSourceEvidence": true
+  "currentSourceEvidence": true,
+  "currentAuditedSourceCommitSha": "b01952d0dfc36666c752ae083a0f489f22763b9a",
+  "sourceDeltaSinceBuild": "non-package workflow/test metadata only (.github/workflows/real-luci-ui.yml, tests/test_local_validation.py); package payload input hashes unchanged"
 }

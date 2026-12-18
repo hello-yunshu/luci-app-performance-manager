@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contract": "pm-apk-verification-run-mapping/v1",
-  "note": "docs/apk-verification.json is re-archived from current-source run 50381289166 (HEAD 1f3a399, snapshot child of source dfbf6cb, PASS). Historical runs 50336484477 (d378378), 50356257974 (855fbff) and 50369490927 (77a42b5) are retained in the mapping as evidence for source 613b48f only. The current run changes Core/unified/split-LuCI bytes because the source changed (Core sha256 01f8f1e2...); endpoint, Rill glue, Runtime and runtime-manager bytes remain identical across runs. All archived fingerprints use the corrected filtered-source algorithm; no empty-string SHA-256 placeholder is retained.",
+  "note": "docs/apk-verification.json is re-archived from current-source run 50381289166 (HEAD 1f3a399, snapshot child of source dfbf6cb, PASS). Historical runs 50336484477 (d378378) and 50356257974 (HEAD 855fbff, snapshot child of d378378) are retained as evidence for source d378378 only; historical run 50369490927 (HEAD 77a42b5, snapshot child of 613b48f) is retained as evidence for source 613b48f only. The current run changes Core/unified/split-LuCI bytes because the source changed (Core sha256 01f8f1e2...); endpoint, Rill glue, Runtime and runtime-manager bytes remain identical across runs. All archived fingerprints use the corrected filtered-source algorithm; no empty-string SHA-256 placeholder is retained.",
   "runs": [
     {
       "workflowRunId": "50336484477",
@@ -41,7 +41,9 @@
           "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
         }
       },
-      "reportFile": "apk-verification-run50336484477.json"
+      "reportFile": "apk-verification-run50336484477.json",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
     },
     {
       "workflowRunId": "50356257974",
@@ -81,7 +83,9 @@
           "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
         }
       },
-      "reportFile": "apk-verification-run50356257974.json"
+      "reportFile": "apk-verification-run50356257974.json",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
     },
     {
       "workflowRunId": "50369490927",
@@ -122,7 +126,8 @@
           "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
         }
       },
-      "reportFile": "apk-verification-run50369490927.json"
+      "reportFile": "apk-verification-run50369490927.json",
+      "historical": true
     },
     {
       "workflowRunId": "50381289166",
@@ -164,10 +169,13 @@
         }
       },
       "reportFile": "apk-verification-run50381289166.json",
-      "checkedInAs": "docs/apk-verification.json"
+      "checkedInAs": "docs/apk-verification.json",
+      "historical": false
     }
   ],
   "scope": "current-source",
   "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
-  "currentSourceEvidence": true
+  "currentSourceEvidence": true,
+  "currentAuditedSourceCommitSha": "b01952d0dfc36666c752ae083a0f489f22763b9a",
+  "sourceDeltaSinceBuild": "non-package workflow/test metadata only; package payload input hashes unchanged"
 }
