@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "contract": "apk-exact-verification",
-  "pmCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+  "pmCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
   "sourceTree": {
-    "head": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+    "head": "855fbff3184acedaf359d192627f141abadd8b3f",
     "worktreeDirty": false,
     "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "workflowRunId": "50336484477",
+  "workflowRunId": "50356257974",
   "workflowRunAttempt": "1",
   "openwrtVersion": "25.12.6",
   "expectedVersion": "1.1.2",
@@ -844,7 +844,7 @@
     "luci-app-performance-manager": {
       "status": "ok",
       "filename": "luci-app-performance-manager-1.1.2-r52.apk",
-      "sha256": "b2d5446b8ab8f5e248b4a19695f17e67bea790ce3dad4281b9c8d28fb49058a3",
+      "sha256": "86c6fcc38712769dff4b0495f1e31588e80fb15598e82cceefa9b9cda9975433",
       "pkgname": "luci-app-performance-manager",
       "pkgver": "1.1.2-r52",
       "arch": "noarch",

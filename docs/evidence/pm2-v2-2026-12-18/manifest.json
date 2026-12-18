@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "contract": "pm-closure-evidence/v1",
-  "generatedEpochMs": 1797608641,
-  "generatedDate": "2026-12-18",
+  "generatedEpochMs": 1797621245,
+  "generatedDate": "2026-12-19",
   "sourceFingerprint": {
-    "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+    "commitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
     "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "worktreeDirty": false,
     "fingerprintAlgorithm": "scripts/source_identity.py (git diff --binary --full-index against the exclusion pathspecs)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
-    "evidenceFirstCommittedIn": "783ee32ef97892f66c88223399c84d2e8c054c0c",
-    "evidenceFirstCommittedInRole": "snapshot child that introduced this evidence directory; it does not change the audited source tree",
-    "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e"
+    "evidenceFirstCommittedIn": "1f8569f9908a91da23467b74495ea42d0e3b6757",
+    "evidenceFirstCommittedInRole": "commit that introduced docs/evidence/pm2-v2-2026-12-18/ (README, manifest, m7/m9 summaries); it does not change the audited source tree",
+    "sourceTreeSha": "f286f2d58b22ab8e72456299d3906dc9ccfb4dd3"
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
@@ -19,15 +19,19 @@
       "package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint": "e82534cccc5b11fa45fd06a3f586fb9a126bd6576e09d10594b55df0214fc6f2",
       "companion/pm_companion_agent.py": "ee419c1880477ad75690a16ad74a57156a0cec64118b496c866472f95b575852",
       "package/performance-manager/files/usr/sbin/performance-manager.uc": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
-      "contracts/companion-measurement.schema.json": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c"
+      "contracts/companion-measurement.schema.json": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c",
+      "scripts/companion_rate_limit_runtime_test.py": "ccd25a99d47f3ab39195406c3eea6e1525ca60cb52db89e887ece3f94405e2f2",
+      ".github/workflows/ci.yml": "49bf364e89f66e30a1f059e2a6982ffd85d7dc95b76f8e9331b9df658398c98f"
     },
     "gates": {
-      "unittest": "393 tests, 0 failures, 3 skipped (make available)",
+      "unittest": "393 tests, 0 failures, 3 skipped",
       "contractValidation": "PASS (5 profiles, 16 schema examples, 30 ubus methods)",
-      "hostSyntax": "PASS (84 checks)",
+      "hostSyntax": "PASS (84 checks; ucode declaration-order path is repository-relative)",
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
       "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
-      "ciApkVerification": "docs/apk-verification.json from run 50336484477: PASS, endpoint 1.1.2-r17 noarch sha256 c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+      "ciApkVerification": "docs/apk-verification.json re-archived from run 50356257974 (HEAD 855fbff, PASS); run 50336484477 (d378378, PASS) archived as apk-verification-run50336484477.json; Core/unified/endpoint bytes identical, endpoint 1.1.2-r17 sha256 c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "auditIdempotent": "make audit at source commit 613b48f reproduces tracked audit files byte-identically; outputTail normalizes temp paths, elapsed time and commit SHA",
+      "companionRateLimitRuntime": "PASS locally with real iperf3/ping: --seconds 10 --cap-mbps 2, 50x200ms, 2s warm-up, 40 in-window samples, agentReturnCode 0; wired into ci.yml static job (rate-limit-runtime-local.json)"
     }
   },
   "items": [
@@ -37,7 +41,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "The original capture directory (evidence-local/run-1d29fb3) is absent from the repository, git objects and GitHub trees. Its commit predates the caliber-v2 implementation, so the numbers cannot be bound to v2 source."
+      "reason": "The original capture directory (evidence-local/run-1d29fb3) is absent from the repository, git objects and GitHub trees. Its commit predates the caliber-v2 implementation, so the numbers cannot be bound to v2 source. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
     },
     {
       "id": "D2",
@@ -45,7 +49,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "Only the summary ratios survive in the rebuilt closure DoD. No per-run raw evidence document was committed, and the experiment device is in use by a separate session, so this document does not claim a fresh measurement for this commit."
+      "reason": "Only the summary ratios survive in the rebuilt closure DoD. No per-run raw evidence document was committed, and the experiment device is in use by a separate session, so this document does not claim a fresh measurement for this commit. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
     },
     {
       "id": "D3",
@@ -53,7 +57,7 @@
       "status": "unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "The referenced TAIL-ATTRIBUTION.md and raw traces are not in the repository or git history."
+      "reason": "The referenced TAIL-ATTRIBUTION.md and raw traces are not in the repository or git history. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
     },
     {
       "id": "C1",
@@ -61,7 +65,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m9/device-final-state.json",
       "rerun": "not-performed",
-      "reason": "Configuration/policy hashes are quoted from the rebuilt DoD; the original capture directory is missing and no device is available to this task."
+      "reason": "Configuration/policy hashes are quoted from the rebuilt DoD; the original capture directory is missing and no device is available to this task. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
     },
     {
       "id": "C3",
@@ -69,7 +73,7 @@
       "status": "unverified",
       "evidenceFile": "m9/device-final-state.json",
       "rerun": "not-performed",
-      "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository."
+      "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
     },
     {
       "id": "B4",
@@ -77,7 +81,7 @@
       "status": "verified",
       "evidenceFile": "artifacts.json",
       "rerun": "performed-by-ci",
-      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively. Feed signing is still performed by the release pipeline."
+      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively and reproduced byte-identically by run 50356257974 on HEAD 855fbff. CI uses NO_DEPS=1 (dependency closure skipped in that step; Core and dependencies built separately earlier; payload and dependency declarations remain complete and are verified by verify_apks.py). Feed signing is still performed by the release pipeline."
     },
     {
       "id": "B4-r37",
@@ -86,11 +90,39 @@
       "evidenceFile": "apk-verification-r37-historical.json",
       "rerun": "not-performed",
       "reason": "The report was produced from an unknown commit and must not be read as a PASS for the current r112/r17 candidate."
+    },
+    {
+      "id": "B4-runs",
+      "title": "APK verification run mapping (50336484477 d378378; 50356257974 HEAD 855fbff)",
+      "status": "verified",
+      "evidenceFile": "apk-verification-runs.json",
+      "rerun": "performed-by-ci",
+      "reason": "docs/apk-verification.json is re-archived from run 50356257974; the run 50336484477 report is archived alongside. Both PASS. Core r112, unified r112, endpoint r17, Rill glue r1 and Runtime 1.5.6-r8 are byte-identical across runs; split LuCI r52 differs byte-wise (build metadata) with the same pkgver/dependencies and PASS verdict."
+    },
+    {
+      "id": "B1-rate-limit",
+      "title": "Companion rate-limiter runtime smoke at caliber v2",
+      "status": "verified",
+      "evidenceFile": "rate-limit-runtime-local.json",
+      "rerun": "performed-locally",
+      "reason": "Real local iperf3 3.18 and iputils ping 20250605 run with --seconds 10 --cap-mbps 2 at 50x200ms/2s warm-up: 40 in-window samples, PASS, agentReturnCode 0. CI runs the same command in the static job; the script fails closed on shorter windows or non-50x200ms evidence."
     }
   ],
-  "conclusion": "Source-level caliber-v2 enforcement is verified at this commit. Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit.",
+  "conclusion": "Source-level caliber-v2 enforcement is verified at audited source commit 613b48f. Release scope is the non-promotable stable base source candidate; PM 2.0 autonomous planning is NOT_COMPLETE (tail ratio 1.121 > 1.10, Plan chain BLOCKED). Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit.",
   "historicalArtifacts": {
     "r37Report": "apk-verification-r37-historical.json",
     "policy": "Historical r37 evidence is retained for traceability only and is excluded from the current verdict."
+  },
+  "releaseScope": {
+    "scope": "stable base source candidate",
+    "promotable": false,
+    "pm20AutonomyVerdict": "NOT_COMPLETE",
+    "pm20Blocker": "v2 tail-latency ratio 1.121 > 1.10; Plan chain BLOCKED",
+    "flowOffloadingAutoCapability": "disabled",
+    "runtimeDefault": "pm.noop",
+    "knownLimitations": [
+      "tail latency 82-84 ms near the shaping queue ceiling"
+    ],
+    "promotionGate": "candidate p95 / control p95 <= 1.10 (unchanged)"
   }
 }

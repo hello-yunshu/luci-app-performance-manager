@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-apk-verification-run-mapping/v1",
+  "note": "docs/apk-verification.json is re-archived from run 50356257974 (HEAD 855fbff). Run 50336484477 was the first build of the same source tree at d378378; both PASS. Core r112, unified r112, endpoint r17, Rill glue r1 and Runtime 1.5.6-r8 are byte-identical across the runs. Split LuCI r52 differs byte-wise between builds (build metadata) while keeping the same pkgver/dependencies and PASS verdict.",
+  "runs": [
+    {
+      "workflowRunId": "50336484477",
+      "headCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "b2d5446b8ab8f5e248b4a19695f17e67bea790ce3dad4281b9c8d28fb49058a3"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc"
+        },
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50336484477.json"
+    },
+    {
+      "workflowRunId": "50356257974",
+      "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "86c6fcc38712769dff4b0495f1e31588e80fb15598e82cceefa9b9cda9975433"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc"
+        },
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50356257974.json",
+      "checkedInAs": "docs/apk-verification.json"
+    }
+  ]
+}

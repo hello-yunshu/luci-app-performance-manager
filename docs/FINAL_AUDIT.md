@@ -7,7 +7,19 @@
 This is a source-only, non-promotable audit. It does not consume old runtime
 artifacts and cannot claim functional-integration or Stable-release PASS.
 
-Snapshot source commit: **d3783789cd51025b09024d1b36c3f5f97a559a1e**. A commit that only changes
+Release scope: **stable base source candidate (稳定基础版源码候选), non-promotable**.
+PM 2.0 autonomous planning is **NOT_COMPLETE**: the v2 tail-latency ratio is
+1.121 (> 1.10), so the Plan chain is BLOCKED; this is not a PM 2.0 completion or
+Stable release claim.
+
+Known limitations retained in this candidate:
+- `flow_offloading` automatic capability stays disabled;
+- the Rill Runtime keeps the `pm.noop` default (no autonomous promotion);
+- tail latency (82–84 ms near the shaping queue ceiling, warm-up boundary) is a
+  known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
+  gate is unchanged.
+
+Snapshot source commit: **613b48f3e412d1fa02cc1a9c33085640baa2f60e**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
