@@ -65,6 +65,23 @@ class LocalValidationTests(unittest.TestCase):
         self.assertIn("fetch-depth: 0", checkout)
         self.assertIn("make audit", static)
 
+    def test_build_workflow_retries_rill_clone_with_bounded_fail_closed_backoff(self):
+        build = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", build)
+        start = build.index("      - name: Checkout canonical Runtime packages at explicit immutable commit")
+        end = build.index("      - name: Install SDK host dependencies", start)
+        step = build[start:end]
+        self.assertIn("git clone --filter=blob:none https://github.com/hello-yunshu/rill-openwrt-packages.git rill-openwrt-packages", step)
+        self.assertIn("local max_attempts=3", step)
+        self.assertIn("RILL_CLONE_ATTEMPT=", step)
+        self.assertIn("RILL_CLONE_RESULT attempt=", step)
+        self.assertIn("RILL_CLONE_BACKOFF", step)
+        self.assertIn("sleep \"$delay\"", step)
+        self.assertIn("return \"$status\"", step)
+        self.assertIn("clone_rill_packages", step)
+        self.assertNotIn("|| true", step)
+        self.assertIn("|| status=$?", step)
+
     def test_pr_ui_checkout_uses_head_sha_not_synthetic_merge_commit(self):
         workflow = (ROOT / ".github/workflows/real-luci-ui.yml").read_text()
         checkout = workflow[:workflow.index("Start a real OpenWrt and LuCI container")]
