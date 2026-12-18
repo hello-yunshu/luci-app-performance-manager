@@ -4,6 +4,9 @@ This directory replaces the uncommitted `evidence-local/...` references used by
 `docs/plans/2026-12-18-pm2-closure-dod.md`. It is bound to a source fingerprint:
 
 - audited source commit: `c185543095830d3400919827683fe7799bb0a041`
+- first committed in snapshot commit: `783ee32ef97892f66c88223399c84d2e8c054c0c`
+  (a child that changes only generated/evidence paths; it does not change the
+  audited source tree)
 - worktree fingerprint: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
   (same algorithm as `scripts/source_identity.py`; a commit that only changes
   generated audit files or `docs/evidence/**` is a snapshot child)

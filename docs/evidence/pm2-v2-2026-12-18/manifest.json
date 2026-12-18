@@ -8,7 +8,9 @@
     "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "worktreeDirty": false,
     "fingerprintAlgorithm": "scripts/source_identity.py (git diff --binary --full-index against the exclusion pathspecs)",
-    "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit."
+    "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
+    "evidenceFirstCommittedIn": "783ee32ef97892f66c88223399c84d2e8c054c0c",
+    "evidenceFirstCommittedInRole": "snapshot child that introduced this evidence directory; it does not change the audited source tree"
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
