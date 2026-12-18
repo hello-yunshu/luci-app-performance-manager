@@ -3,13 +3,13 @@
   "areas": {
     "core": {
       "files": 49,
-      "sourceBytes": 556834,
-      "knownStaticPayloadBytes": 551558
+      "sourceBytes": 595733,
+      "knownStaticPayloadBytes": 590456
     },
     "luci": {
       "files": 21,
-      "sourceBytes": 754866,
-      "knownStaticPayloadBytes": 752085
+      "sourceBytes": 787226,
+      "knownStaticPayloadBytes": 784445
     },
     "rill": {
       "files": 4,
@@ -18,7 +18,7 @@
     },
     "allInOne": {
       "files": 4,
-      "sourceBytes": 7129,
+      "sourceBytes": 7130,
       "knownStaticPayloadBytes": 0
     }
   },
