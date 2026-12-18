@@ -4,13 +4,14 @@
   "generatedEpochMs": 1797608641,
   "generatedDate": "2026-12-18",
   "sourceFingerprint": {
-    "commitSha": "c185543095830d3400919827683fe7799bb0a041",
+    "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
     "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "worktreeDirty": false,
     "fingerprintAlgorithm": "scripts/source_identity.py (git diff --binary --full-index against the exclusion pathspecs)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
     "evidenceFirstCommittedIn": "783ee32ef97892f66c88223399c84d2e8c054c0c",
-    "evidenceFirstCommittedInRole": "snapshot child that introduced this evidence directory; it does not change the audited source tree"
+    "evidenceFirstCommittedInRole": "snapshot child that introduced this evidence directory; it does not change the audited source tree",
+    "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e"
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
@@ -25,7 +26,8 @@
       "contractValidation": "PASS (5 profiles, 16 schema examples, 30 ubus methods)",
       "hostSyntax": "PASS (84 checks)",
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
-      "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI"
+      "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
+      "ciApkVerification": "docs/apk-verification.json from run 50336484477: PASS, endpoint 1.1.2-r17 noarch sha256 c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
     }
   },
   "items": [
@@ -68,7 +70,27 @@
       "evidenceFile": "m9/device-final-state.json",
       "rerun": "not-performed",
       "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository."
+    },
+    {
+      "id": "B4",
+      "title": "Optional loopback endpoint CI artifacts (IPK/APK)",
+      "status": "verified",
+      "evidenceFile": "artifacts.json",
+      "rerun": "performed-by-ci",
+      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively. Feed signing is still performed by the release pipeline."
+    },
+    {
+      "id": "B4-r37",
+      "title": "Former r37/r16/r4 apk-verification report",
+      "status": "historical",
+      "evidenceFile": "apk-verification-r37-historical.json",
+      "rerun": "not-performed",
+      "reason": "The report was produced from an unknown commit and must not be read as a PASS for the current r112/r17 candidate."
     }
   ],
-  "conclusion": "Source-level caliber-v2 enforcement is verified at this commit. Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit."
+  "conclusion": "Source-level caliber-v2 enforcement is verified at this commit. Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit.",
+  "historicalArtifacts": {
+    "r37Report": "apk-verification-r37-historical.json",
+    "policy": "Historical r37 evidence is retained for traceability only and is excluded from the current verdict."
+  }
 }

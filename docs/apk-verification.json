@@ -1,13 +1,15 @@
 {
   "schemaVersion": 2,
   "contract": "apk-exact-verification",
-  "pmCommitSha": "unknown",
+  "pmCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
   "sourceTree": {
-    "head": "32def8f2b24354fcfd8b513d3a9e8b098e02bf55",
-    "worktreeDirty": true,
-    "worktreeFingerprintSha256": "25e515bbf8d68a4f475dcc35e8a63c388761ad50e12588264bec2f46e9a545fb"
+    "head": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+    "worktreeDirty": false,
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "openwrtVersion": null,
+  "workflowRunId": "50336484477",
+  "workflowRunAttempt": "1",
+  "openwrtVersion": "25.12.6",
   "expectedVersion": "1.1.2",
   "rillRuntimeVersion": "1.5.6",
   "arch": "x86_64",
@@ -15,10 +17,10 @@
   "packages": {
     "performance-manager": {
       "status": "ok",
-      "filename": "performance-manager-1.1.2-r37.apk",
-      "sha256": "cf2d81ac4eb17a19a5b7c3c4892a962ed68b030421cc55dbaf4b0fcb0148f375",
+      "filename": "performance-manager-1.1.2-r112.apk",
+      "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac",
       "pkgname": "performance-manager",
-      "pkgver": "1.1.2-r37",
+      "pkgver": "1.1.2-r112",
       "arch": "noarch",
       "depends": [
         "coreutils-timeout",
@@ -53,11 +55,11 @@
         "/usr/sbin/performance-manager.uc": {
           "path": "/usr/sbin/performance-manager.uc",
           "status": "match",
-          "size": 408078,
-          "apkSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
-          "sourceSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
+          "size": 520808,
+          "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+          "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
           "acceptedPackageSha256": [
-            "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699"
+            "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
           ]
         },
         "/usr/share/performance-manager/contracts.uc": {
@@ -69,16 +71,26 @@
           "acceptedPackageSha256": [
             "1ae381c52a58a731e54d000b66fc6e10b8835dbeecca07d440dc0bc709b525da"
           ]
+        },
+        "/www/cgi-bin/performance-manager-endpoint": {
+          "path": "/www/cgi-bin/performance-manager-endpoint",
+          "status": "match",
+          "size": 1838,
+          "apkSha256": "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7",
+          "sourceSha256": "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7",
+          "acceptedPackageSha256": [
+            "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7"
+          ]
         }
       },
       "core": {
         "path": "/usr/sbin/performance-manager.uc",
         "status": "match",
-        "size": 408078,
-        "apkSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
-        "sourceSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
+        "size": 520808,
+        "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+        "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
         "acceptedPackageSha256": [
-          "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699"
+          "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
         ]
       }
     },
@@ -105,10 +117,10 @@
     },
     "luci-app-performance-manager-all": {
       "status": "ok",
-      "filename": "luci-app-performance-manager-all-1.1.2-r37.apk",
-      "sha256": "7e51d3681f7c322a0f532d0993c4908e859eaffffcd9474536fee54181f62701",
+      "filename": "luci-app-performance-manager-all-1.1.2-r112.apk",
+      "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc",
       "pkgname": "luci-app-performance-manager-all",
-      "pkgver": "1.1.2-r37",
+      "pkgver": "1.1.2-r112",
       "arch": "x86_64",
       "depends": [
         "coreutils-timeout",
@@ -163,11 +175,11 @@
         "/etc/config/performance-manager": {
           "path": "/etc/config/performance-manager",
           "status": "match",
-          "size": 1622,
-          "apkSha256": "90b7614a9569690acc5a5dcac3671098c409dce236b48384b8905dec0eb7c7e5",
-          "sourceSha256": "90b7614a9569690acc5a5dcac3671098c409dce236b48384b8905dec0eb7c7e5",
+          "size": 1766,
+          "apkSha256": "5cd7a318925e3727b33689d3ca66b6fafd6687aa5bcb1b60d948d45e2703c83c",
+          "sourceSha256": "5cd7a318925e3727b33689d3ca66b6fafd6687aa5bcb1b60d948d45e2703c83c",
           "acceptedPackageSha256": [
-            "90b7614a9569690acc5a5dcac3671098c409dce236b48384b8905dec0eb7c7e5"
+            "5cd7a318925e3727b33689d3ca66b6fafd6687aa5bcb1b60d948d45e2703c83c"
           ]
         },
         "/etc/init.d/performance-manager": {
@@ -203,11 +215,11 @@
         "/usr/sbin/performance-manager.uc": {
           "path": "/usr/sbin/performance-manager.uc",
           "status": "match",
-          "size": 408078,
-          "apkSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
-          "sourceSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
+          "size": 520808,
+          "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+          "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
           "acceptedPackageSha256": [
-            "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699"
+            "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
           ]
         },
         "/usr/share/performance-manager/contracts.uc": {
@@ -293,11 +305,11 @@
         "/usr/share/performance-manager/schemas/authorization.schema.json": {
           "path": "/usr/share/performance-manager/schemas/authorization.schema.json",
           "status": "match",
-          "size": 2401,
-          "apkSha256": "806699685db12d71324f48457a3ebab3e03ab11ca7908157eba591fa08d4dd1c",
-          "sourceSha256": "806699685db12d71324f48457a3ebab3e03ab11ca7908157eba591fa08d4dd1c",
+          "size": 3330,
+          "apkSha256": "f454f6f287da13dfb2cde37534eb404fade954f086ee83da1cd9b78f0c2a9d30",
+          "sourceSha256": "f454f6f287da13dfb2cde37534eb404fade954f086ee83da1cd9b78f0c2a9d30",
           "acceptedPackageSha256": [
-            "806699685db12d71324f48457a3ebab3e03ab11ca7908157eba591fa08d4dd1c"
+            "f454f6f287da13dfb2cde37534eb404fade954f086ee83da1cd9b78f0c2a9d30"
           ]
         },
         "/usr/share/performance-manager/schemas/autonomy-task.example.json": {
@@ -313,11 +325,11 @@
         "/usr/share/performance-manager/schemas/autonomy-task.schema.json": {
           "path": "/usr/share/performance-manager/schemas/autonomy-task.schema.json",
           "status": "match",
-          "size": 6370,
-          "apkSha256": "31a931e4b9dd5a065d85d7a43bfb4d8dc36c4ea670d2db86fb0bf5eb7a7d56f9",
-          "sourceSha256": "31a931e4b9dd5a065d85d7a43bfb4d8dc36c4ea670d2db86fb0bf5eb7a7d56f9",
+          "size": 7297,
+          "apkSha256": "7e85f8161c4a663859d33677bcdb4dbdd7b5a4c042e70915b222eefb7f337c06",
+          "sourceSha256": "7e85f8161c4a663859d33677bcdb4dbdd7b5a4c042e70915b222eefb7f337c06",
           "acceptedPackageSha256": [
-            "31a931e4b9dd5a065d85d7a43bfb4d8dc36c4ea670d2db86fb0bf5eb7a7d56f9"
+            "7e85f8161c4a663859d33677bcdb4dbdd7b5a4c042e70915b222eefb7f337c06"
           ]
         },
         "/usr/share/performance-manager/schemas/benchmark-session.example.json": {
@@ -373,21 +385,21 @@
         "/usr/share/performance-manager/schemas/companion-measurement.example.json": {
           "path": "/usr/share/performance-manager/schemas/companion-measurement.example.json",
           "status": "match",
-          "size": 331,
-          "apkSha256": "143c9cefe26bf8f215658aeef995b888a0bae25a2cf532744fdd292bcd85a408",
-          "sourceSha256": "143c9cefe26bf8f215658aeef995b888a0bae25a2cf532744fdd292bcd85a408",
+          "size": 668,
+          "apkSha256": "30bb71be597984b15cc98c765e843bed50bda44d7badb6ae47a8edb8c0ff9cd7",
+          "sourceSha256": "30bb71be597984b15cc98c765e843bed50bda44d7badb6ae47a8edb8c0ff9cd7",
           "acceptedPackageSha256": [
-            "143c9cefe26bf8f215658aeef995b888a0bae25a2cf532744fdd292bcd85a408"
+            "30bb71be597984b15cc98c765e843bed50bda44d7badb6ae47a8edb8c0ff9cd7"
           ]
         },
         "/usr/share/performance-manager/schemas/companion-measurement.schema.json": {
           "path": "/usr/share/performance-manager/schemas/companion-measurement.schema.json",
           "status": "match",
-          "size": 1434,
-          "apkSha256": "78faa13654b5f0fc650aad09987d94da9db6922d0f9b5343feae4b60461388c1",
-          "sourceSha256": "78faa13654b5f0fc650aad09987d94da9db6922d0f9b5343feae4b60461388c1",
+          "size": 2405,
+          "apkSha256": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c",
+          "sourceSha256": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c",
           "acceptedPackageSha256": [
-            "78faa13654b5f0fc650aad09987d94da9db6922d0f9b5343feae4b60461388c1"
+            "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c"
           ]
         },
         "/usr/share/performance-manager/schemas/fastpath-action.example.json": {
@@ -533,11 +545,11 @@
         "/usr/share/performance-manager/schemas/rill-ipc.schema.json": {
           "path": "/usr/share/performance-manager/schemas/rill-ipc.schema.json",
           "status": "match",
-          "size": 2979,
-          "apkSha256": "a52e2021e6e23e4344ea54a86fe9c928742132d681e9daa0bc466c874fd2b6fe",
-          "sourceSha256": "a52e2021e6e23e4344ea54a86fe9c928742132d681e9daa0bc466c874fd2b6fe",
+          "size": 3130,
+          "apkSha256": "8a2f824fa6db33f0c67ce53618c796a2b8f4f104ad3fcd0e461c9db00a22756e",
+          "sourceSha256": "8a2f824fa6db33f0c67ce53618c796a2b8f4f104ad3fcd0e461c9db00a22756e",
           "acceptedPackageSha256": [
-            "a52e2021e6e23e4344ea54a86fe9c928742132d681e9daa0bc466c874fd2b6fe"
+            "8a2f824fa6db33f0c67ce53618c796a2b8f4f104ad3fcd0e461c9db00a22756e"
           ]
         },
         "/usr/share/performance-manager/schemas/target-ref.example.json": {
@@ -603,63 +615,73 @@
         "/usr/share/performance-manager/schemas/verified-plan.schema.json": {
           "path": "/usr/share/performance-manager/schemas/verified-plan.schema.json",
           "status": "match",
-          "size": 3136,
-          "apkSha256": "4766296c30d558f3fe329dd1194fcf00b9a5187f5f0324a8f55c77f9e1d3243c",
-          "sourceSha256": "4766296c30d558f3fe329dd1194fcf00b9a5187f5f0324a8f55c77f9e1d3243c",
+          "size": 4461,
+          "apkSha256": "c20cfb664171991d3566547c7d1e0b77a756d35650dcd1fa9af15b42355f817e",
+          "sourceSha256": "c20cfb664171991d3566547c7d1e0b77a756d35650dcd1fa9af15b42355f817e",
           "acceptedPackageSha256": [
-            "4766296c30d558f3fe329dd1194fcf00b9a5187f5f0324a8f55c77f9e1d3243c"
+            "c20cfb664171991d3566547c7d1e0b77a756d35650dcd1fa9af15b42355f817e"
+          ]
+        },
+        "/www/cgi-bin/performance-manager-endpoint": {
+          "path": "/www/cgi-bin/performance-manager-endpoint",
+          "status": "match",
+          "size": 1838,
+          "apkSha256": "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7",
+          "sourceSha256": "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7",
+          "acceptedPackageSha256": [
+            "cf122a8ebb7c401f3fa301ed3052e3ee7f8acc1cc426e09f049e2fc4ac4142a7"
           ]
         },
         "/www/luci-static/resources/performance-manager/api.js": {
           "path": "/www/luci-static/resources/performance-manager/api.js",
           "status": "match",
-          "size": 5497,
-          "apkSha256": "b64fc79233e391d6152ca53e43da888d8dc0d1d7018a535269460e315b906af1",
-          "sourceSha256": "b64fc79233e391d6152ca53e43da888d8dc0d1d7018a535269460e315b906af1",
+          "size": 5840,
+          "apkSha256": "52ca2c014b3f682253b88deb514264c348f098ad3bcf3aafb30d8ef0aef7c3a0",
+          "sourceSha256": "52ca2c014b3f682253b88deb514264c348f098ad3bcf3aafb30d8ef0aef7c3a0",
           "acceptedPackageSha256": [
-            "b64fc79233e391d6152ca53e43da888d8dc0d1d7018a535269460e315b906af1"
+            "52ca2c014b3f682253b88deb514264c348f098ad3bcf3aafb30d8ef0aef7c3a0"
           ]
         },
         "/www/luci-static/resources/performance-manager/components.js": {
           "path": "/www/luci-static/resources/performance-manager/components.js",
           "status": "match",
-          "size": 8416,
-          "apkSha256": "883eaa4ef250c2cb0f6b81e32d57b457fc833ecfdddf6c188fdd1d3566ee960a",
-          "sourceSha256": "883eaa4ef250c2cb0f6b81e32d57b457fc833ecfdddf6c188fdd1d3566ee960a",
+          "size": 8484,
+          "apkSha256": "b7424653cc87d7a0662c02bf63c8175e3749a0ea60f655c0deacdee16818d3ca",
+          "sourceSha256": "b7424653cc87d7a0662c02bf63c8175e3749a0ea60f655c0deacdee16818d3ca",
           "acceptedPackageSha256": [
-            "883eaa4ef250c2cb0f6b81e32d57b457fc833ecfdddf6c188fdd1d3566ee960a"
+            "b7424653cc87d7a0662c02bf63c8175e3749a0ea60f655c0deacdee16818d3ca"
           ]
         },
         "/www/luci-static/resources/performance-manager/labels.js": {
           "path": "/www/luci-static/resources/performance-manager/labels.js",
           "status": "match",
-          "size": 35691,
-          "apkSha256": "5a1a0408a19bf34eb447a1e22ed9bcbdf5d97322d8d34c9e93a0a92ba8366712",
-          "sourceSha256": "5a1a0408a19bf34eb447a1e22ed9bcbdf5d97322d8d34c9e93a0a92ba8366712",
+          "size": 36412,
+          "apkSha256": "e4c3fc2aa8f89bdb591cad44ff0239ab9d5db22a17927a2cd24ff44d4c1abcfe",
+          "sourceSha256": "e4c3fc2aa8f89bdb591cad44ff0239ab9d5db22a17927a2cd24ff44d4c1abcfe",
           "acceptedPackageSha256": [
-            "5a1a0408a19bf34eb447a1e22ed9bcbdf5d97322d8d34c9e93a0a92ba8366712"
+            "e4c3fc2aa8f89bdb591cad44ff0239ab9d5db22a17927a2cd24ff44d4c1abcfe"
           ]
         },
         "/www/luci-static/resources/performance-manager/ui.css": {
           "path": "/www/luci-static/resources/performance-manager/ui.css",
           "status": "match",
-          "size": 10113,
-          "apkSha256": "6a604281ba2ea049a5fd497163a80944ab8c67a1597b19752d598c28c83774f0",
-          "sourceSha256": "6a604281ba2ea049a5fd497163a80944ab8c67a1597b19752d598c28c83774f0",
+          "size": 12941,
+          "apkSha256": "cfa97966c202a5a0dbe07303199ac0a8ae73b1738904ffd7120801de3f91eccc",
+          "sourceSha256": "cfa97966c202a5a0dbe07303199ac0a8ae73b1738904ffd7120801de3f91eccc",
           "acceptedPackageSha256": [
-            "6a604281ba2ea049a5fd497163a80944ab8c67a1597b19752d598c28c83774f0"
+            "cfa97966c202a5a0dbe07303199ac0a8ae73b1738904ffd7120801de3f91eccc"
           ]
         },
         "/www/luci-static/resources/performance-manager/ui.js": {
           "path": "/www/luci-static/resources/performance-manager/ui.js",
           "status": "match",
-          "size": 7771,
-          "apkSha256": "04b0a07792473044b0c2a6182e35b67c99e3d36547d797aee78a54f75b114f8d",
-          "sourceSha256": "04b0a07792473044b0c2a6182e35b67c99e3d36547d797aee78a54f75b114f8d",
+          "size": 18971,
+          "apkSha256": "134658d8c508fa39f1d7151772a0e3ecb0888a9630e1d1d4bbb2477ee5567a11",
+          "sourceSha256": "134658d8c508fa39f1d7151772a0e3ecb0888a9630e1d1d4bbb2477ee5567a11",
           "acceptedPackageSha256": [
-            "04b0a07792473044b0c2a6182e35b67c99e3d36547d797aee78a54f75b114f8d"
+            "134658d8c508fa39f1d7151772a0e3ecb0888a9630e1d1d4bbb2477ee5567a11"
           ],
-          "expectedPostInstallSha256": "ac448db3a84117d8789cebdee6a2f34de9d6e0f940f2ead45b18fc5cb1ed729a",
+          "expectedPostInstallSha256": "d0b5dcf63d3ff9c1c11aecb1368a5d9bfa1e87290ce3ffc00028d47dda0dbad5",
           "postInstallTransform": "package postinst substitutes @PKG_FULL_VERSION@ and @PKG_VERSION@"
         },
         "/www/luci-static/resources/view/performance-manager/advanced.js": {
@@ -675,11 +697,11 @@
         "/www/luci-static/resources/view/performance-manager/benchmark.js": {
           "path": "/www/luci-static/resources/view/performance-manager/benchmark.js",
           "status": "match",
-          "size": 17446,
-          "apkSha256": "650d468bc6a9d87b58e1cb920460ae9ab7d1dda3e5048e882840ab80f51623fe",
-          "sourceSha256": "650d468bc6a9d87b58e1cb920460ae9ab7d1dda3e5048e882840ab80f51623fe",
+          "size": 20071,
+          "apkSha256": "b17f36a471f3c43661fd13ee9f093ae78beee0a2718816acff2269e2013eb3f2",
+          "sourceSha256": "b17f36a471f3c43661fd13ee9f093ae78beee0a2718816acff2269e2013eb3f2",
           "acceptedPackageSha256": [
-            "650d468bc6a9d87b58e1cb920460ae9ab7d1dda3e5048e882840ab80f51623fe"
+            "b17f36a471f3c43661fd13ee9f093ae78beee0a2718816acff2269e2013eb3f2"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/capabilities.js": {
@@ -695,51 +717,51 @@
         "/www/luci-static/resources/view/performance-manager/history.js": {
           "path": "/www/luci-static/resources/view/performance-manager/history.js",
           "status": "match",
-          "size": 6016,
-          "apkSha256": "e509f16a7f84f13f6662f0bc9c548d327bbc03580df47c9e5092ef3911e2ddc4",
-          "sourceSha256": "e509f16a7f84f13f6662f0bc9c548d327bbc03580df47c9e5092ef3911e2ddc4",
+          "size": 6443,
+          "apkSha256": "805ba48819e4bd9d359c0c0152f805919bea0e9b503cd27da528eb90dc4bc6a7",
+          "sourceSha256": "805ba48819e4bd9d359c0c0152f805919bea0e9b503cd27da528eb90dc4bc6a7",
           "acceptedPackageSha256": [
-            "e509f16a7f84f13f6662f0bc9c548d327bbc03580df47c9e5092ef3911e2ddc4"
+            "805ba48819e4bd9d359c0c0152f805919bea0e9b503cd27da528eb90dc4bc6a7"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/optimize.js": {
           "path": "/www/luci-static/resources/view/performance-manager/optimize.js",
           "status": "match",
-          "size": 19312,
-          "apkSha256": "2f0f647c18dc18a557f7865848afb02d99d29ad9693e0d8ca6f3a661db802e83",
-          "sourceSha256": "2f0f647c18dc18a557f7865848afb02d99d29ad9693e0d8ca6f3a661db802e83",
+          "size": 16380,
+          "apkSha256": "88909e91b375877cf017c422b1e10867709d0a7e17dfacd824c387e6b56998d4",
+          "sourceSha256": "88909e91b375877cf017c422b1e10867709d0a7e17dfacd824c387e6b56998d4",
           "acceptedPackageSha256": [
-            "2f0f647c18dc18a557f7865848afb02d99d29ad9693e0d8ca6f3a661db802e83"
+            "88909e91b375877cf017c422b1e10867709d0a7e17dfacd824c387e6b56998d4"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/overview.js": {
           "path": "/www/luci-static/resources/view/performance-manager/overview.js",
           "status": "match",
-          "size": 28321,
-          "apkSha256": "55da323cbeebd508fab13e9ae9f53741867acc4a452d4e54772aab754fcbe847",
-          "sourceSha256": "55da323cbeebd508fab13e9ae9f53741867acc4a452d4e54772aab754fcbe847",
+          "size": 46269,
+          "apkSha256": "b933ed93b24adf0b0ebe44f99f3dcfa3f7b2db63d2779a998607ef6514b2f4d3",
+          "sourceSha256": "b933ed93b24adf0b0ebe44f99f3dcfa3f7b2db63d2779a998607ef6514b2f4d3",
           "acceptedPackageSha256": [
-            "55da323cbeebd508fab13e9ae9f53741867acc4a452d4e54772aab754fcbe847"
+            "b933ed93b24adf0b0ebe44f99f3dcfa3f7b2db63d2779a998607ef6514b2f4d3"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/rill.js": {
           "path": "/www/luci-static/resources/view/performance-manager/rill.js",
           "status": "match",
-          "size": 9014,
-          "apkSha256": "e1270d3eb5630b471b656fca0d786d18699970cd053c534f9371fc9011d7d93e",
-          "sourceSha256": "e1270d3eb5630b471b656fca0d786d18699970cd053c534f9371fc9011d7d93e",
+          "size": 9049,
+          "apkSha256": "0d22d8f0264d61f3a5299e9458f7578a15240c0b0fc1ed0914c69a83d0275411",
+          "sourceSha256": "0d22d8f0264d61f3a5299e9458f7578a15240c0b0fc1ed0914c69a83d0275411",
           "acceptedPackageSha256": [
-            "e1270d3eb5630b471b656fca0d786d18699970cd053c534f9371fc9011d7d93e"
+            "0d22d8f0264d61f3a5299e9458f7578a15240c0b0fc1ed0914c69a83d0275411"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/settings.js": {
           "path": "/www/luci-static/resources/view/performance-manager/settings.js",
           "status": "match",
-          "size": 5933,
-          "apkSha256": "83ce7f510898a931f865683d3dafc9b38dbddd32a401b50dae22d2f80e376f28",
-          "sourceSha256": "83ce7f510898a931f865683d3dafc9b38dbddd32a401b50dae22d2f80e376f28",
+          "size": 11047,
+          "apkSha256": "1b1dab2099e06b551e0abc1348ad1ab4c32ef52c9e115e57518dd83948a2fdc5",
+          "sourceSha256": "1b1dab2099e06b551e0abc1348ad1ab4c32ef52c9e115e57518dd83948a2fdc5",
           "acceptedPackageSha256": [
-            "83ce7f510898a931f865683d3dafc9b38dbddd32a401b50dae22d2f80e376f28"
+            "1b1dab2099e06b551e0abc1348ad1ab4c32ef52c9e115e57518dd83948a2fdc5"
           ]
         },
         "/usr/share/luci/menu.d/luci-app-performance-manager.json": {
@@ -755,11 +777,11 @@
         "/usr/share/rpcd/acl.d/luci-app-performance-manager.json": {
           "path": "/usr/share/rpcd/acl.d/luci-app-performance-manager.json",
           "status": "match",
-          "size": 1955,
-          "apkSha256": "8b28daefe74085317508ca622e8f32ddf14f5e977ad015b71f1eae0aef4c14e1",
-          "sourceSha256": "8b28daefe74085317508ca622e8f32ddf14f5e977ad015b71f1eae0aef4c14e1",
+          "size": 2122,
+          "apkSha256": "ca6e113d769437f665abed38809fa4560af76f0b1751788fe6dbf73cd96c6450",
+          "sourceSha256": "ca6e113d769437f665abed38809fa4560af76f0b1751788fe6dbf73cd96c6450",
           "acceptedPackageSha256": [
-            "8b28daefe74085317508ca622e8f32ddf14f5e977ad015b71f1eae0aef4c14e1"
+            "ca6e113d769437f665abed38809fa4560af76f0b1751788fe6dbf73cd96c6450"
           ]
         },
         "/lib/upgrade/keep.d/performance-manager-rill": {
@@ -792,8 +814,8 @@
         "/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo": {
           "path": "/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo",
           "status": "compiled",
-          "size": 37208,
-          "apkSha256": "40916bd4e4044703883c1e959277b5c39d71ecd2db032473ebdface00dcff7c5"
+          "size": 43592,
+          "apkSha256": "cf6bdf5ae818c2583817244728e23927749c2b77e67fd37904f02744024c6dab"
         },
         "/usr/bin/rill-runtime": {
           "path": "/usr/bin/rill-runtime",
@@ -804,11 +826,11 @@
       "core": {
         "path": "/usr/sbin/performance-manager.uc",
         "status": "match",
-        "size": 408078,
-        "apkSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
-        "sourceSha256": "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699",
+        "size": 520808,
+        "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+        "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
         "acceptedPackageSha256": [
-          "399f0b514424ca4067c23f6b9b804124c98bd466d2f597383d51bfdd9d44e699"
+          "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
         ]
       },
       "runtimeBinary": {
@@ -821,10 +843,10 @@
     },
     "luci-app-performance-manager": {
       "status": "ok",
-      "filename": "luci-app-performance-manager-1.1.2-r16.apk",
-      "sha256": "0ae3566f700bbf71c0cf032f774e635f75c148ca63c7df49e4715f0025e48164",
+      "filename": "luci-app-performance-manager-1.1.2-r52.apk",
+      "sha256": "b2d5446b8ab8f5e248b4a19695f17e67bea790ce3dad4281b9c8d28fb49058a3",
       "pkgname": "luci-app-performance-manager",
-      "pkgver": "1.1.2-r16",
+      "pkgver": "1.1.2-r52",
       "arch": "noarch",
       "depends": [
         "libc",
@@ -844,58 +866,58 @@
         "/www/luci-static/resources/performance-manager/api.js": {
           "path": "/www/luci-static/resources/performance-manager/api.js",
           "status": "match",
-          "size": 4906,
-          "apkSha256": "272f7752e48085910e8df1559cdb898d9f9e1e245a1b844676290ea0a478288a",
-          "sourceSha256": "b64fc79233e391d6152ca53e43da888d8dc0d1d7018a535269460e315b906af1",
+          "size": 5210,
+          "apkSha256": "66744a991eaca9518dc4cc7f26205d5a64616811acc6d9477e39b99164268e5d",
+          "sourceSha256": "52ca2c014b3f682253b88deb514264c348f098ad3bcf3aafb30d8ef0aef7c3a0",
           "acceptedPackageSha256": [
-            "272f7752e48085910e8df1559cdb898d9f9e1e245a1b844676290ea0a478288a",
-            "b64fc79233e391d6152ca53e43da888d8dc0d1d7018a535269460e315b906af1"
+            "52ca2c014b3f682253b88deb514264c348f098ad3bcf3aafb30d8ef0aef7c3a0",
+            "66744a991eaca9518dc4cc7f26205d5a64616811acc6d9477e39b99164268e5d"
           ]
         },
         "/www/luci-static/resources/performance-manager/components.js": {
           "path": "/www/luci-static/resources/performance-manager/components.js",
           "status": "match",
-          "size": 7352,
-          "apkSha256": "8f5e44b85d1dba1ffeb625ad035dd933480dc74150aed4b6bd5e4f5cb911c8ef",
-          "sourceSha256": "883eaa4ef250c2cb0f6b81e32d57b457fc833ecfdddf6c188fdd1d3566ee960a",
+          "size": 7416,
+          "apkSha256": "40d52e5bfe3ffa0f1711e6347a26d209a1f7b638a49589fd3fba794ef2c2cf56",
+          "sourceSha256": "b7424653cc87d7a0662c02bf63c8175e3749a0ea60f655c0deacdee16818d3ca",
           "acceptedPackageSha256": [
-            "883eaa4ef250c2cb0f6b81e32d57b457fc833ecfdddf6c188fdd1d3566ee960a",
-            "8f5e44b85d1dba1ffeb625ad035dd933480dc74150aed4b6bd5e4f5cb911c8ef"
+            "40d52e5bfe3ffa0f1711e6347a26d209a1f7b638a49589fd3fba794ef2c2cf56",
+            "b7424653cc87d7a0662c02bf63c8175e3749a0ea60f655c0deacdee16818d3ca"
           ]
         },
         "/www/luci-static/resources/performance-manager/labels.js": {
           "path": "/www/luci-static/resources/performance-manager/labels.js",
           "status": "match",
-          "size": 30583,
-          "apkSha256": "2d086f2805dbf279fc9b1e16f511e4967fc52bfae87e93d4077ec09ce04a3aab",
-          "sourceSha256": "5a1a0408a19bf34eb447a1e22ed9bcbdf5d97322d8d34c9e93a0a92ba8366712",
+          "size": 31234,
+          "apkSha256": "5da7b53c1cbf273da673abac1b5b78b98fd32632a090ed25f960546a8eae8731",
+          "sourceSha256": "e4c3fc2aa8f89bdb591cad44ff0239ab9d5db22a17927a2cd24ff44d4c1abcfe",
           "acceptedPackageSha256": [
-            "2d086f2805dbf279fc9b1e16f511e4967fc52bfae87e93d4077ec09ce04a3aab",
-            "5a1a0408a19bf34eb447a1e22ed9bcbdf5d97322d8d34c9e93a0a92ba8366712"
+            "5da7b53c1cbf273da673abac1b5b78b98fd32632a090ed25f960546a8eae8731",
+            "e4c3fc2aa8f89bdb591cad44ff0239ab9d5db22a17927a2cd24ff44d4c1abcfe"
           ]
         },
         "/www/luci-static/resources/performance-manager/ui.css": {
           "path": "/www/luci-static/resources/performance-manager/ui.css",
           "status": "match",
-          "size": 6715,
-          "apkSha256": "35c29e653d2885e5b18780ce103b0111ac32a9dc1e64ad8b9e0b70a0d760ffce",
-          "sourceSha256": "6a604281ba2ea049a5fd497163a80944ab8c67a1597b19752d598c28c83774f0",
+          "size": 7895,
+          "apkSha256": "bea664cdd28a66fe77bf2c3d572b842dd1233d69ad8165c9ebaa9e41c05d93bc",
+          "sourceSha256": "cfa97966c202a5a0dbe07303199ac0a8ae73b1738904ffd7120801de3f91eccc",
           "acceptedPackageSha256": [
-            "35c29e653d2885e5b18780ce103b0111ac32a9dc1e64ad8b9e0b70a0d760ffce",
-            "6a604281ba2ea049a5fd497163a80944ab8c67a1597b19752d598c28c83774f0"
+            "bea664cdd28a66fe77bf2c3d572b842dd1233d69ad8165c9ebaa9e41c05d93bc",
+            "cfa97966c202a5a0dbe07303199ac0a8ae73b1738904ffd7120801de3f91eccc"
           ]
         },
         "/www/luci-static/resources/performance-manager/ui.js": {
           "path": "/www/luci-static/resources/performance-manager/ui.js",
           "status": "match",
-          "size": 6867,
-          "apkSha256": "ed938f9a27cc93c8a0e24cef8b2be739ebb4e1e21d1aca7b38f23c3ed1f676ea",
-          "sourceSha256": "04b0a07792473044b0c2a6182e35b67c99e3d36547d797aee78a54f75b114f8d",
+          "size": 16162,
+          "apkSha256": "c0655cca73e0ea72923d3d991b778f6e413fcd9ce0a5140501aa9990946b7adf",
+          "sourceSha256": "134658d8c508fa39f1d7151772a0e3ecb0888a9630e1d1d4bbb2477ee5567a11",
           "acceptedPackageSha256": [
-            "04b0a07792473044b0c2a6182e35b67c99e3d36547d797aee78a54f75b114f8d",
-            "ed938f9a27cc93c8a0e24cef8b2be739ebb4e1e21d1aca7b38f23c3ed1f676ea"
+            "134658d8c508fa39f1d7151772a0e3ecb0888a9630e1d1d4bbb2477ee5567a11",
+            "c0655cca73e0ea72923d3d991b778f6e413fcd9ce0a5140501aa9990946b7adf"
           ],
-          "expectedPostInstallSha256": "bfdec94758db32ac88650cbba557664ba693ae5e34f5cc6b1aa9f57acfcce21f",
+          "expectedPostInstallSha256": "e73be7be94881d5a25b3d2af3d3d464437ae6487cd9ede3d836aa779d2bc7cfc",
           "postInstallTransform": "package postinst substitutes @PKG_FULL_VERSION@ and @PKG_VERSION@"
         },
         "/www/luci-static/resources/view/performance-manager/advanced.js": {
@@ -912,12 +934,12 @@
         "/www/luci-static/resources/view/performance-manager/benchmark.js": {
           "path": "/www/luci-static/resources/view/performance-manager/benchmark.js",
           "status": "match",
-          "size": 14965,
-          "apkSha256": "592f50f0f9a2fa917dfaa11ff0d70166690f9a23d20694ff9804de64d5e5a211",
-          "sourceSha256": "650d468bc6a9d87b58e1cb920460ae9ab7d1dda3e5048e882840ab80f51623fe",
+          "size": 16791,
+          "apkSha256": "c113db1287c74456ed3c2572453a8fc976121c8435e4385ea0523d2b6a8ddf7a",
+          "sourceSha256": "b17f36a471f3c43661fd13ee9f093ae78beee0a2718816acff2269e2013eb3f2",
           "acceptedPackageSha256": [
-            "592f50f0f9a2fa917dfaa11ff0d70166690f9a23d20694ff9804de64d5e5a211",
-            "650d468bc6a9d87b58e1cb920460ae9ab7d1dda3e5048e882840ab80f51623fe"
+            "b17f36a471f3c43661fd13ee9f093ae78beee0a2718816acff2269e2013eb3f2",
+            "c113db1287c74456ed3c2572453a8fc976121c8435e4385ea0523d2b6a8ddf7a"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/capabilities.js": {
@@ -934,56 +956,56 @@
         "/www/luci-static/resources/view/performance-manager/history.js": {
           "path": "/www/luci-static/resources/view/performance-manager/history.js",
           "status": "match",
-          "size": 5081,
-          "apkSha256": "da929ff1f2117d8b71d5f8cbb9a6c8f828ad9560c1995eb37e87c84a2d0e798f",
-          "sourceSha256": "e509f16a7f84f13f6662f0bc9c548d327bbc03580df47c9e5092ef3911e2ddc4",
+          "size": 5454,
+          "apkSha256": "cb7f8c989ac9934f87b9780ed91946d9f7401ec087a3a17ceefb508c97b1aa8b",
+          "sourceSha256": "805ba48819e4bd9d359c0c0152f805919bea0e9b503cd27da528eb90dc4bc6a7",
           "acceptedPackageSha256": [
-            "da929ff1f2117d8b71d5f8cbb9a6c8f828ad9560c1995eb37e87c84a2d0e798f",
-            "e509f16a7f84f13f6662f0bc9c548d327bbc03580df47c9e5092ef3911e2ddc4"
+            "805ba48819e4bd9d359c0c0152f805919bea0e9b503cd27da528eb90dc4bc6a7",
+            "cb7f8c989ac9934f87b9780ed91946d9f7401ec087a3a17ceefb508c97b1aa8b"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/optimize.js": {
           "path": "/www/luci-static/resources/view/performance-manager/optimize.js",
           "status": "match",
-          "size": 16393,
-          "apkSha256": "198e337e270483711172e445ad7dfaeeb0ecc96774db6542014316ce71a4d3d9",
-          "sourceSha256": "2f0f647c18dc18a557f7865848afb02d99d29ad9693e0d8ca6f3a661db802e83",
+          "size": 14065,
+          "apkSha256": "9054afcf8eb13cb62b4b4bdfc9e2f8f986ec9a4696933f203cc2281bd40be649",
+          "sourceSha256": "88909e91b375877cf017c422b1e10867709d0a7e17dfacd824c387e6b56998d4",
           "acceptedPackageSha256": [
-            "198e337e270483711172e445ad7dfaeeb0ecc96774db6542014316ce71a4d3d9",
-            "2f0f647c18dc18a557f7865848afb02d99d29ad9693e0d8ca6f3a661db802e83"
+            "88909e91b375877cf017c422b1e10867709d0a7e17dfacd824c387e6b56998d4",
+            "9054afcf8eb13cb62b4b4bdfc9e2f8f986ec9a4696933f203cc2281bd40be649"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/overview.js": {
           "path": "/www/luci-static/resources/view/performance-manager/overview.js",
           "status": "match",
-          "size": 24314,
-          "apkSha256": "520bce0fd660a0bf3472c55c993b9f06579787a3427be413d0361a5779ebe342",
-          "sourceSha256": "55da323cbeebd508fab13e9ae9f53741867acc4a452d4e54772aab754fcbe847",
+          "size": 39535,
+          "apkSha256": "3691cb3de3c39f4f230a7e54e5e3207d7b7de37dd2d6fcae913e8589373493c7",
+          "sourceSha256": "b933ed93b24adf0b0ebe44f99f3dcfa3f7b2db63d2779a998607ef6514b2f4d3",
           "acceptedPackageSha256": [
-            "520bce0fd660a0bf3472c55c993b9f06579787a3427be413d0361a5779ebe342",
-            "55da323cbeebd508fab13e9ae9f53741867acc4a452d4e54772aab754fcbe847"
+            "3691cb3de3c39f4f230a7e54e5e3207d7b7de37dd2d6fcae913e8589373493c7",
+            "b933ed93b24adf0b0ebe44f99f3dcfa3f7b2db63d2779a998607ef6514b2f4d3"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/rill.js": {
           "path": "/www/luci-static/resources/view/performance-manager/rill.js",
           "status": "match",
-          "size": 7660,
-          "apkSha256": "21ed7bbadc12d62b377d6390ef40b44b5b7f3b856ebdc16da6cd65e00af7c85d",
-          "sourceSha256": "e1270d3eb5630b471b656fca0d786d18699970cd053c534f9371fc9011d7d93e",
+          "size": 7693,
+          "apkSha256": "309d8c71f0c16ee5ca459309cf5b2572c424bb5031572ec7c16a794f2493c5ec",
+          "sourceSha256": "0d22d8f0264d61f3a5299e9458f7578a15240c0b0fc1ed0914c69a83d0275411",
           "acceptedPackageSha256": [
-            "21ed7bbadc12d62b377d6390ef40b44b5b7f3b856ebdc16da6cd65e00af7c85d",
-            "e1270d3eb5630b471b656fca0d786d18699970cd053c534f9371fc9011d7d93e"
+            "0d22d8f0264d61f3a5299e9458f7578a15240c0b0fc1ed0914c69a83d0275411",
+            "309d8c71f0c16ee5ca459309cf5b2572c424bb5031572ec7c16a794f2493c5ec"
           ]
         },
         "/www/luci-static/resources/view/performance-manager/settings.js": {
           "path": "/www/luci-static/resources/view/performance-manager/settings.js",
           "status": "match",
-          "size": 5404,
-          "apkSha256": "a6e096b43248554e79b40c2c3b464c0b0b35a9eaf1cea70c45481989e98a66d7",
-          "sourceSha256": "83ce7f510898a931f865683d3dafc9b38dbddd32a401b50dae22d2f80e376f28",
+          "size": 9041,
+          "apkSha256": "f09577210d6db08404f2ecee8e32d7d036b6c9ac13e3c7bda7570957364cb97b",
+          "sourceSha256": "1b1dab2099e06b551e0abc1348ad1ab4c32ef52c9e115e57518dd83948a2fdc5",
           "acceptedPackageSha256": [
-            "83ce7f510898a931f865683d3dafc9b38dbddd32a401b50dae22d2f80e376f28",
-            "a6e096b43248554e79b40c2c3b464c0b0b35a9eaf1cea70c45481989e98a66d7"
+            "1b1dab2099e06b551e0abc1348ad1ab4c32ef52c9e115e57518dd83948a2fdc5",
+            "f09577210d6db08404f2ecee8e32d7d036b6c9ac13e3c7bda7570957364cb97b"
           ]
         }
       }
@@ -1009,10 +1031,10 @@
     "performance-manager-loopback-endpoint": {
       "status": "ok",
       "optional": true,
-      "filename": "performance-manager-loopback-endpoint-1.1.2-r4.apk",
-      "sha256": "5aea58a4027eee6d6814e52d6683f00ecd48c153a5eb08d379b13ddfc42f0b87",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
       "pkgname": "performance-manager-loopback-endpoint",
-      "pkgver": "1.1.2-r4",
+      "pkgver": "1.1.2-r17",
       "arch": "noarch",
       "depends": [
         "iperf3",
@@ -1020,35 +1042,39 @@
         "libc",
         "performance-manager-core",
         "python3-ctypes",
-        "python3-light"
+        "python3-light",
+        "python3-logging",
+        "python3-urllib"
       ],
       "requiredDepends": [
         "iperf3",
         "iputils-ping",
         "performance-manager-core",
         "python3-ctypes",
-        "python3-light"
+        "python3-light",
+        "python3-logging",
+        "python3-urllib"
       ],
       "missingDepends": [],
       "installedPayload": {
         "/usr/sbin/performance-manager-loopback-endpoint": {
           "status": "match",
-          "sourceSha256": "7884932860eac11b8e424c9cc489f80c5d1bc6bdee1b90adbe49bfd1d30c20ec",
-          "packageSha256": "7884932860eac11b8e424c9cc489f80c5d1bc6bdee1b90adbe49bfd1d30c20ec"
+          "sourceSha256": "e82534cccc5b11fa45fd06a3f586fb9a126bd6576e09d10594b55df0214fc6f2",
+          "packageSha256": "e82534cccc5b11fa45fd06a3f586fb9a126bd6576e09d10594b55df0214fc6f2"
         },
         "/usr/libexec/performance-manager-loopback/pm_companion_agent.py": {
           "status": "match",
-          "sourceSha256": "f9ef0483430e69c38eb8667c9c606cb6124ccdf57daa2a5fc58c29ea868cbdaf",
-          "packageSha256": "f9ef0483430e69c38eb8667c9c606cb6124ccdf57daa2a5fc58c29ea868cbdaf"
+          "sourceSha256": "ee419c1880477ad75690a16ad74a57156a0cec64118b496c866472f95b575852",
+          "packageSha256": "ee419c1880477ad75690a16ad74a57156a0cec64118b496c866472f95b575852"
         }
       }
     },
     "rill-runtime-manager": {
       "status": "shared-dependency",
-      "filename": "rill-runtime-manager-1.0.0-r3.apk",
-      "sha256": "303f84a86e46ed74faa8c0924a3a56a40926ff7833be06e0dbc6f39d4bc96d27",
+      "filename": "rill-runtime-manager-1.0.0-r6.apk",
+      "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a",
       "pkgname": "rill-runtime-manager",
-      "pkgver": "1.0.0-r3",
+      "pkgver": "1.0.0-r6",
       "arch": "noarch"
     }
   },

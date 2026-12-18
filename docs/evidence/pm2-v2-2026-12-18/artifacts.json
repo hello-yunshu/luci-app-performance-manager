@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-ci-package-artifacts/v1",
+  "sourceFingerprint": {
+    "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+    "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e",
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "workflow": {
+    "name": "Build OpenWrt (remote SDK)",
+    "runId": 50336484477,
+    "event": "push",
+    "conclusion": "success"
+  },
+  "note": "The endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical.",
+  "artifacts": [
+    {
+      "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "armsr",
+      "subtarget": "armv8",
+      "packageArch": "aarch64_generic",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "bcm27xx",
+      "subtarget": "bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "bcm27xx",
+      "subtarget": "bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "ipq40xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-x86-64-x86_64-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-armsr-armv8-aarch64_generic-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "armsr",
+      "subtarget": "armv8",
+      "packageArch": "aarch64_generic",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "bcm27xx",
+      "subtarget": "bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "bcm27xx",
+      "subtarget": "bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "ipq40xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-x86-64-x86_64-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    }
+  ]
+}

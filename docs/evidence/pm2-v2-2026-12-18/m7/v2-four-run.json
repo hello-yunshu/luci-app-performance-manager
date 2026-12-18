@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "contract": "pm-latency-matrix-summary/v1",
   "sourceFingerprint": {
-    "commitSha": "c185543095830d3400919827683fe7799bb0a041",
-    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e"
   },
   "provenance": {
     "recordedIn": "docs/plans/2026-12-18-pm2-closure-dod.md (rebuilt 2026-12-18)",
@@ -30,10 +31,26 @@
       "note": "Pre-v2 sampling; only ~8 samples remained after the traffic window."
     },
     "rounds": [
-      {"round": 1, "p95Ratio": 0.812, "exceedsGate": false},
-      {"round": 2, "p95Ratio": 1.248, "exceedsGate": true},
-      {"round": 3, "p95Ratio": 1.008, "exceedsGate": false},
-      {"round": 4, "p95Ratio": 1.283, "exceedsGate": true}
+      {
+        "round": 1,
+        "p95Ratio": 0.812,
+        "exceedsGate": false
+      },
+      {
+        "round": 2,
+        "p95Ratio": 1.248,
+        "exceedsGate": true
+      },
+      {
+        "round": 3,
+        "p95Ratio": 1.008,
+        "exceedsGate": false
+      },
+      {
+        "round": 4,
+        "p95Ratio": 1.283,
+        "exceedsGate": true
+      }
     ],
     "roundsOverGate": 2,
     "status": "historical-summary-only"
@@ -46,16 +63,36 @@
       "validSamplesPerRound": 40
     },
     "rounds": [
-      {"round": 1, "p95Ratio": 0.953, "exceedsGate": false},
-      {"round": 2, "p95Ratio": 0.935, "exceedsGate": false},
-      {"round": 3, "p95Ratio": 1.008, "exceedsGate": false},
-      {"round": 4, "p95Ratio": 1.121, "exceedsGate": true}
+      {
+        "round": 1,
+        "p95Ratio": 0.953,
+        "exceedsGate": false
+      },
+      {
+        "round": 2,
+        "p95Ratio": 0.935,
+        "exceedsGate": false
+      },
+      {
+        "round": 3,
+        "p95Ratio": 1.008,
+        "exceedsGate": false
+      },
+      {
+        "round": 4,
+        "p95Ratio": 1.121,
+        "exceedsGate": true
+      }
     ],
     "roundsOverGate": 1,
     "status": "historical-summary-only"
   },
   "tailAttribution": {
-    "claimedTailMs": [81.7, 83.7, 84.3],
+    "claimedTailMs": [
+      81.7,
+      83.7,
+      84.3
+    ],
     "claimedCondition": "2 of 3 within 1 s after the warm-up boundary",
     "rawTrace": "missing",
     "status": "unverified"

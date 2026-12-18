@@ -3,7 +3,9 @@
 This directory replaces the uncommitted `evidence-local/...` references used by
 `docs/plans/2026-12-18-pm2-closure-dod.md`. It is bound to a source fingerprint:
 
-- audited source commit: `c185543095830d3400919827683fe7799bb0a041`
+- audited source commit: `d3783789cd51025b09024d1b36c3f5f97a559a1e`
+- source tree digest: `37eb8e40e87c0a5b78800f231b6f7abe0092ee5e`
+  (`git rev-parse HEAD^{tree}`)
 - first committed in snapshot commit: `783ee32ef97892f66c88223399c84d2e8c054c0c`
   (a child that changes only generated/evidence paths; it does not change the
   audited source tree)
@@ -23,7 +25,9 @@ Source-level facts that can be recomputed from a clean checkout:
   `loaded-latency-caliber-mismatch` and insufficient samples with
   `insufficient-loaded-latency-samples`;
 - `make test` reports 393 tests with 0 failures (3 skipped), and the static
-  gates pass.
+  gates pass;
+- the 24.10.8/25.12.6 SDK matrix built the endpoint IPK/APK on all 12 targets;
+  see `artifacts.json` for the artifact names and SHA256 values.
 
 File digests and gate results are recorded in `manifest.json`.
 

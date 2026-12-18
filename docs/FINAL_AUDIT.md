@@ -7,7 +7,7 @@
 This is a source-only, non-promotable audit. It does not consume old runtime
 artifacts and cannot claim functional-integration or Stable-release PASS.
 
-Snapshot source commit: **c185543095830d3400919827683fe7799bb0a041**. A commit that only changes
+Snapshot source commit: **d3783789cd51025b09024d1b36c3f5f97a559a1e**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
