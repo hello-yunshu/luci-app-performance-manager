@@ -30,7 +30,7 @@
       "hostSyntax": "PASS (84 checks; ucode declaration-order path is repository-relative)",
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
       "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
-      "ciApkVerification": "docs/apk-verification.json re-archived from run 50356257974 (HEAD 855fbff, PASS); run 50336484477 (d378378, PASS) archived as apk-verification-run50336484477.json; Core/unified/endpoint bytes identical, endpoint 1.1.2-r17 sha256 c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "ciApkVerification": "docs/apk-verification.json re-archived from completed run 50369490927 (HEAD 77a42b5, snapshot child of source 613b48f, PASS); run 50336484477 (d378378, PASS) and run 50356257974 (855fbff, PASS) remain archived alongside; Core/unified/endpoint/Rill glue/Runtime/runtime-manager bytes identical; split LuCI r52 differs only in build metadata. All 12 target artifacts downloaded and verified: 12 pm-packages SHA256SUMS valid, 12 build-metadata/apk-verification reports bind to 77a42b5 and run 50369490927/1, 817 source-derived payload sourceSha256 records match source commit 613b48f; the remaining records are generated translation/lmo outputs and the external Runtime binary.",
       "auditIdempotent": "Verified 2026-12-19 on a clean checkout: make audit is idempotent at snapshot commit 77a42b5 (zero tracked-file changes), but NOT directly at source commit 613b48f, where it rewrites four tracked files (docs/FINAL_AUDIT.json, docs/FINAL_AUDIT.md, docs/source-audit.json, docs/HOST_SYNTAX_REPORT.json). outputTail normalizes temporary paths, elapsed time and commit SHA.",
       "companionRateLimitRuntime": "PASS locally with real iperf3/ping: --seconds 10 --cap-mbps 2, 50x200ms, 2s warm-up, 40 in-window samples, agentReturnCode 0; wired into ci.yml static job (rate-limit-runtime-local.json)"
     }
@@ -82,7 +82,7 @@
       "status": "verified",
       "evidenceFile": "artifacts.json",
       "rerun": "performed-by-ci",
-      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively and reproduced byte-identically by run 50356257974 on HEAD 855fbff. CI uses NO_DEPS=1 (dependency closure skipped in that step; Core and dependencies built separately earlier; payload and dependency declarations remain complete and are verified by verify_apks.py). Feed signing is still performed by the release pipeline."
+      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively and reproduced byte-identically by runs 50356257974 (HEAD 855fbff) and 50369490927 (HEAD 77a42b5). CI uses NO_DEPS=1 (dependency closure skipped in that step; Core and dependencies built separately earlier; payload and dependency declarations remain complete and are verified by verify_apks.py). Feed signing is still performed by the release pipeline."
     },
     {
       "id": "B4-r37",
@@ -94,11 +94,11 @@
     },
     {
       "id": "B4-runs",
-      "title": "APK verification run mapping (50336484477 d378378; 50356257974 HEAD 855fbff)",
+      "title": "APK verification run mapping (50336484477 d378378; 50356257974 855fbff; 50369490927 77a42b5)",
       "status": "verified",
       "evidenceFile": "apk-verification-runs.json",
       "rerun": "performed-by-ci",
-      "reason": "docs/apk-verification.json is re-archived from run 50356257974; the run 50336484477 report is archived alongside. Both PASS. Core r112, unified r112, endpoint r17, Rill glue r1 and Runtime 1.5.6-r8 are byte-identical across runs; split LuCI r52 differs byte-wise (build metadata) with the same pkgver/dependencies and PASS verdict."
+      "reason": "docs/apk-verification.json is re-archived from run 50369490927; the 50336484477 and 50356257974 reports are archived alongside. All runs PASS. Core r112, unified r112, endpoint r17, Rill glue r1, Runtime 1.5.6-r8 and runtime-manager r6 are byte-identical across runs; split LuCI r52 differs byte-wise (build metadata) with the same pkgver/dependencies and PASS verdict. Run 50369490927 HEAD 77a42b5 is a snapshot child of source 613b48f; both share corrected source fingerprint e7ded1a4... and their git diff is confined to docs/."
     },
     {
       "id": "B1-rate-limit",

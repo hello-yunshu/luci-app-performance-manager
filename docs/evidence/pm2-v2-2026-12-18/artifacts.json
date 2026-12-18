@@ -2,17 +2,22 @@
   "schemaVersion": 1,
   "contract": "pm-ci-package-artifacts/v1",
   "sourceFingerprint": {
-    "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
-    "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e",
-    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "commitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
+    "sourceTreeSha": "f286f2d58b22ab8e72456299d3906dc9ccfb4dd3",
+    "runHeadCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+    "runHeadTreeSha": "89dd780b620083411c89b1ef88b7a2498de44ce8",
+    "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5"
   },
   "workflow": {
     "name": "Build OpenWrt (remote SDK)",
-    "runId": 50336484477,
+    "runId": 50369490927,
+    "runAttempt": 1,
     "event": "push",
+    "headCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+    "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
     "conclusion": "success"
   },
-  "note": "The endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical. The same bytes were reproduced by run 50356257974 on HEAD 855fbff (same source tree; snapshot child differs only in generated/evidence paths).",
+  "note": "The endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical. The same bytes were reproduced in runs 50336484477 (d378378), 50356257974 (855fbff) and 50369490927 (HEAD 77a42b5, snapshot child of audited source commit 613b48f). For run 50369490927 all 12 target pm-packages SHA256SUMS were re-verified, all 12 build-metadata/apk-verification reports bind to 77a42b5 with workflow run 50369490927/1, and 817 source-derived package payload sourceSha256 records match source commit 613b48f (the remaining records are generated translation/lmo outputs and the external rill-runtime binary).",
   "artifacts": [
     {
       "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
@@ -173,6 +178,14 @@
       "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
       "conclusion": "success",
       "note": "HEAD snapshot run; endpoint IPK/APK SHA256 reproduced byte-identically"
+    },
+    {
+      "workflowRunId": 50369490927,
+      "event": "push",
+      "headCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+      "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
+      "conclusion": "success",
+      "note": "latest run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata and apk-verification reports PASS and bind to run 50369490927/1 on HEAD 77a42b5; payload sourceSha256 matches source commit 613b48f; endpoint bytes identical to earlier runs)"
     }
   ]
 }

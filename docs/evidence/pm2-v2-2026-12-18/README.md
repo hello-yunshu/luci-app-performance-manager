@@ -58,10 +58,22 @@ Source-level facts that can be recomputed from a clean checkout:
   elapsed time and commit SHA;
 - the 24.10.8/25.12.6 SDK matrix built the endpoint IPK/APK on all 12 targets;
   see `artifacts.json` for the artifact names and SHA256 values, and
-  `apk-verification-runs.json` for the mapping between run `50336484477`
-  (`d378378`) and run `50356257974` (HEAD `855fbff`). `docs/apk-verification.json`
-  is re-archived from the latter; both reports PASS with identical Core,
-  unified, endpoint and Runtime bytes.
+  `apk-verification-runs.json` for the mapping across runs `50336484477`
+  (`d378378`), `50356257974` (HEAD `855fbff`) and `50369490927` (HEAD
+  `77a42b5`, snapshot child of audited source commit `613b48f`).
+  `docs/apk-verification.json` is re-archived from the latest completed run
+  `50369490927`, all three reports PASS and Core, unified, endpoint, Rill glue,
+  Runtime and runtime-manager bytes are identical across them (split LuCI r52
+  differs only in build metadata). Run `50369490927` was verified locally from
+  all 12 target artifacts: every `pm-packages/SHA256SUMS.txt` re-hashed OK, all
+  12 `build-metadata.json` and `docs/apk-verification.json` reports bind to
+  commit `77a42b5` / run `50369490927` attempt `1`, the endpoint artifacts are
+  the same six IPK / six APK bytes, and the reported payload `sourceSha256`
+  values match the files at source commit `613b48f` (817 source-derived
+  payload records match directly; the remaining records are the generated
+  zh-cn translation/lmo outputs and the external `rill-runtime` binary). Both
+  `613b48f` and `77a42b5` share the corrected filtered source fingerprint
+  `e7ded1a4…`; their git tree difference is confined to `docs/`.
 
 File digests and gate results are recorded in `manifest.json`; `SHA256SUMS`
 covers the files in this directory.
