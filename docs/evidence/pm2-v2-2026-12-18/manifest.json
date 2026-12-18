@@ -4,15 +4,15 @@
   "generatedEpochMs": 1797621245,
   "generatedDate": "2026-12-19",
   "sourceFingerprint": {
-    "commitSha": "b01952d0dfc36666c752ae083a0f489f22763b9a",
-    "worktreeFingerprintSha256": "8c7cc93d24bc52b2184c7a7694d092145866d2fac421bf8785a6e2fe09039318",
+    "commitSha": "b39aa8b2ad012beefe8993f9d0e0317dfcadca36",
+    "worktreeFingerprintSha256": "d504e994289b94e5f5f288f505210cd3a8a5e97dc8e5e65e7d9edbf465478316",
     "worktreeDirty": false,
     "fingerprintAlgorithm": "scripts/source_identity.py (sha256 of filtered committed ls-tree source entries + NUL + filtered git diff --binary --full-index + sorted untracked content; formerly only the empty diff was hashed)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
     "evidenceFirstCommittedIn": "1f8569f9908a91da23467b74495ea42d0e3b6757",
     "evidenceFirstCommittedInRole": "commit that introduced docs/evidence/pm2-v2-2026-12-18/ (README, manifest, m7/m9 summaries); it does not change the audited source tree",
-    "sourceTreeSha": "2a436f4d210547addc8acea224ec325590ac3f97",
-    "correctionNote": "2026-12-19 fifth audit follow-up: refreshed current source to b01952d (PR UI workflow head-SHA checkout + test), corrected historical run attribution (d378378/855fbff vs 613b48f), and marked historical entries explicitly. CI package artifacts from run 50381289166 were built at source dfbf6cb; current source differs only in non-package workflow/test files, so package payload hashes are unchanged."
+    "sourceTreeSha": "9e72f6a0a0b3ee56eb01c035e2e97068f7c7b55d",
+    "correctionNote": "2026-12-19 sixth audit follow-up: refreshed current source to b39aa8b (Build clone bounded retry/backoff + test), keeping historical run attribution and archive scopes. CI package artifacts from run 50381289166 were built at source dfbf6cb; current source differs only in non-package workflow/test files."
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
@@ -23,15 +23,16 @@
       "contracts/companion-measurement.schema.json": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c",
       "scripts/companion_rate_limit_runtime_test.py": "4ab8d05ade96c893405e5f4acb42fb468c1256ae38cb775c4e2cb54ad91f3688",
       ".github/workflows/ci.yml": "302d03da0709df2b69d0396c9dbd6c2ee76456eaa1c1d776db1f83c20938c6f7",
-      ".github/workflows/real-luci-ui.yml": "6e1e43819f2098914b19f3ce2cd14ca7c1c0281c57b33657912d7c55d4991958"
+      ".github/workflows/real-luci-ui.yml": "6e1e43819f2098914b19f3ce2cd14ca7c1c0281c57b33657912d7c55d4991958",
+      ".github/workflows/build-openwrt.yml": "b837eff36cceb4c9bc89507dd9fc33e5d3faa554b61732755d1feca852e3a063"
     },
     "gates": {
-      "unittest": "404 tests, 0 failures, 3 skipped",
+      "unittest": "405 tests, 0 failures, 3 skipped",
       "contractValidation": "PASS (5 profiles, 16 schema examples, 30 ubus methods)",
       "hostSyntax": "PASS (84 checks; ucode declaration-order path is repository-relative)",
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
       "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
-      "ciApkVerification": "docs/apk-verification.json re-archived from current-source run 50381289166 (HEAD 1f3a399, snapshot child of source dfbf6cb, PASS). All 12 target artifacts downloaded and verified: 12 pm-packages SHA256SUMS valid, 12 build-metadata/apk-verification reports bind to HEAD 1f3a399 and run 50381289166/1 with corrected fingerprint 4a8f7af2..., and 829 source-derived payload sourceSha256 records match source commit dfbf6cb (Core sha256 01f8f1e2... matches current source; remaining records are generated translation/lmo outputs and the external Runtime binary). Historical runs 50336484477 (d378378) and 50356257974 (855fbff, snapshot child of d378378) remain archived for source d378378 only; 50369490927 (77a42b5, snapshot child of 613b48f) remains archived for source 613b48f only. Current source b01952d differs from build source dfbf6cb only in non-package workflow/test files.",
+      "ciApkVerification": "docs/apk-verification.json re-archived from current-source run 50381289166 (HEAD 1f3a399, snapshot child of source dfbf6cb, PASS). All 12 target artifacts downloaded and verified: 12 pm-packages SHA256SUMS valid, 12 build-metadata/apk-verification reports bind to HEAD 1f3a399 and run 50381289166/1 with corrected fingerprint 4a8f7af2..., and 829 source-derived payload sourceSha256 records match source commit dfbf6cb (Core sha256 01f8f1e2... matches current source; remaining records are generated translation/lmo outputs and the external Runtime binary). Historical runs 50336484477 (d378378) and 50356257974 (855fbff, snapshot child of d378378) remain archived for source d378378 only; 50369490927 (77a42b5, snapshot child of 613b48f) remains archived for source 613b48f only. Current source b39aa8b differs from build source dfbf6cb only in non-package workflow/test files.",
       "auditIdempotent": "Verified on a clean checkout: make audit is idempotent at snapshot commits 77a42b5 and 1fede4f (zero tracked-file changes), but NOT directly at source commit 613b48f, where it rewrites four tracked files (docs/FINAL_AUDIT.json, docs/FINAL_AUDIT.md, docs/source-audit.json, docs/HOST_SYNTAX_REPORT.json). outputTail normalizes temporary paths, elapsed time and commit SHA.",
       "companionRateLimitRuntime": "PASS locally with real iperf3/ping: --seconds 10 --cap-mbps 2, 50x200ms, 2s warm-up, 40 in-window samples, agentReturnCode 0; wired into ci.yml static job (rate-limit-runtime-local.json)"
     }
@@ -110,7 +111,7 @@
       "reason": "Real local iperf3 3.18 and iputils ping 20250605 run with --seconds 10 --cap-mbps 2 at 50x200ms/2s warm-up: 40 in-window samples, PASS, agentReturnCode 0. CI runs the same command in the static job; the script fails closed on shorter windows or non-50x200ms evidence."
     }
   ],
-  "conclusion": "Source-level caliber-v2 and audit hardening are implemented at current source commit b01952d, and current-source Build OpenWrt run 50381289166 (source dfbf6cb; b01952d differs only in non-package workflow/test files) PASSed across all 12 targets with refreshed archive. Release scope is the non-promotable stable base source candidate; PM 2.0 autonomous planning is NOT_COMPLETE (tail ratio 1.121 > 1.10, Plan chain BLOCKED). Runtime/device measurements quoted by the closure DoD remain unverified history.",
+  "conclusion": "Source-level caliber-v2 and audit hardening are implemented at current source commit b39aa8b, and current-source Build OpenWrt run 50381289166 (source dfbf6cb; b39aa8b differs only in non-package workflow/test files) PASSed across all 12 targets with refreshed archive. Release scope is the non-promotable stable base source candidate; PM 2.0 autonomous planning is NOT_COMPLETE (tail ratio 1.121 > 1.10, Plan chain BLOCKED). Runtime/device measurements quoted by the closure DoD remain unverified history.",
   "historicalArtifacts": {
     "r37Report": "apk-verification-r37-historical.json",
     "policy": "Historical r37 evidence is retained for traceability only and is excluded from the current verdict."
