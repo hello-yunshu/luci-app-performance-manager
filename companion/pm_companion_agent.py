@@ -32,6 +32,11 @@ CONTRACT = "pm-companion/v2"
 MAX_RESULT_BYTES = 2 * 1024 * 1024
 DEFAULT_CLIENT_BANDWIDTH_CAP_MBPS = 10
 MAX_CLIENT_BANDWIDTH_CAP_MBPS = 20
+# Measurement caliber v2 (sampling only; the 1.10x p95 gate is unchanged).
+DEFAULT_LATENCY_SAMPLES = 50
+DEFAULT_LATENCY_INTERVAL_MS = 200
+LATENCY_WARMUP_DISCARD_MS = 2000
+MIN_LOADED_LATENCY_SAMPLES = 30
 
 
 def emit(obj: Any) -> None:
@@ -301,14 +306,19 @@ def run_iperf_with_latency(args: argparse.Namespace, argv: list[str]) -> tuple[d
         latency = latency_future.result(timeout=min(int(args.latency_samples) * 2 + 8, 35))
     if wall_start and wall_end:
         # Filter using the actual iperf duration, not the ping process lifetime.
+        # Caliber v2 discards the first LATENCY_WARMUP_DISCARD_MS of the traffic
+        # window so slow-start/burst queue build-up cannot decide p95, and
+        # requires at least MIN_LOADED_LATENCY_SAMPLES valid samples.
         # Re-run parsing from retained raw output without another network probe.
+        warmup = LATENCY_WARMUP_DISCARD_MS / 1000.0
         timed = []
         for line in str(latency.get("raw", "")).splitlines():
             match = re.search(r"^\[([0-9]+(?:\.[0-9]+)?)\].*?\btime[=<]([0-9]+(?:\.[0-9]+)?)\s*ms\b", line)
-            if match and wall_start <= float(match.group(1)) <= wall_end:
+            if match and wall_start + warmup <= float(match.group(1)) <= wall_end:
                 timed.append(float(match.group(2)))
-        latency = {**latency, "probe": "icmp-echo-during-iperf", "samplesInTrafficWindow": len(timed)}
-        if len(timed) >= 8:
+        latency = {**latency, "probe": "icmp-echo-during-iperf", "samplesInTrafficWindow": len(timed),
+                   "latencyWarmupDiscardMs": LATENCY_WARMUP_DISCARD_MS}
+        if len(timed) >= MIN_LOADED_LATENCY_SAMPLES:
             latency = {**latency, **summarize_latency(timed)}
         else:
             for key in ("latencyMedianMs", "latencyP95Ms", "latencySamples"):
@@ -353,6 +363,7 @@ def cmd_client(args: argparse.Namespace) -> int:
         "latencySamples": int(latency.get("samplesInTrafficWindow") or 0),
         "requestedLatencySamples": int(args.latency_samples),
         "latencyIntervalMs": int(latency.get("latencyIntervalMs", args.latency_interval_ms)),
+        "latencyWarmupDiscardMs": int(latency.get("latencyWarmupDiscardMs", LATENCY_WARMUP_DISCARD_MS)),
     }
     envelope = {
         "contract": CONTRACT,
@@ -570,8 +581,8 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
         host=lease["targetHost"], port=int(lease["targetPort"]), role="lan-client",
         session_id=session_id, phase=phase, action_id=lease["actionId"], path_id=lease["pathId"],
         topology_generation=lease["topologyGeneration"], route_identity=lease["routeIdentity"],
-        capability_hash=lease["capabilityHash"], seconds=10, latency_samples=10,
-        latency_interval_ms=1000, parallel=1, max_bandwidth_mbps=10, reverse=False,
+        capability_hash=lease["capabilityHash"], seconds=10, latency_samples=DEFAULT_LATENCY_SAMPLES,
+        latency_interval_ms=DEFAULT_LATENCY_INTERVAL_MS, parallel=1, max_bandwidth_mbps=10, reverse=False,
         timeout_slack=10, output=None,
     )
     argv, _ = build_client_argv(parsed)
@@ -583,8 +594,9 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
         "streamBitrateBps": 10_000_000, "protocol": "iperf3-tcp", "tool": "iperf3",
         "toolVersion": tool_version, "latencyProbe": latency.get("probe", "icmp-echo-during-iperf"),
         "latencySamples": int(latency.get("samplesInTrafficWindow") or 0),
-        "requestedLatencySamples": 10,
-        "latencyIntervalMs": int(latency.get("latencyIntervalMs", 1000)),
+        "requestedLatencySamples": DEFAULT_LATENCY_SAMPLES,
+        "latencyIntervalMs": int(latency.get("latencyIntervalMs", DEFAULT_LATENCY_INTERVAL_MS)),
+        "latencyWarmupDiscardMs": int(latency.get("latencyWarmupDiscardMs", LATENCY_WARMUP_DISCARD_MS)),
     }
     evidence = {
         "contract": CONTRACT, "role": "lan-client", "ok": result.get("ok") is True and latency.get("ok") is True,
@@ -730,8 +742,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--capability-hash")
     c.add_argument("--port", type=int, default=5201, choices=range(1, 65536), metavar="PORT")
     c.add_argument("--seconds", type=int, default=10, choices=range(1, 61), metavar="SECONDS")
-    c.add_argument("--latency-samples", type=int, default=20, choices=range(8, 101))
-    c.add_argument("--latency-interval-ms", type=int, default=100, choices=range(100, 1001, 100))
+    c.add_argument("--latency-samples", type=int, default=DEFAULT_LATENCY_SAMPLES, choices=range(8, 101))
+    c.add_argument("--latency-interval-ms", type=int, default=DEFAULT_LATENCY_INTERVAL_MS, choices=range(100, 1001, 100))
     c.add_argument("--parallel", type=int, default=1, choices=range(1, 17), metavar="N")
     c.add_argument("--max-bandwidth-mbps", type=int, default=DEFAULT_CLIENT_BANDWIDTH_CAP_MBPS,
                    choices=range(1, MAX_CLIENT_BANDWIDTH_CAP_MBPS + 1), metavar="1-20",

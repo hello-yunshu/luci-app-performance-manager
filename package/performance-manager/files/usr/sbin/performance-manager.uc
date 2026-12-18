@@ -2990,15 +2990,16 @@ function measurement_methodology(e) {
 		latencyProbe: m.latencyProbe ?? null,
 		latencySamples: max(0, +((m.latencySamples) ?? 0)),
 		requestedLatencySamples: max(0, +((m.requestedLatencySamples) ?? (m.latencySamples) ?? 0)),
-		latencyIntervalMs: max(0, +((m.latencyIntervalMs) ?? 0))
+		latencyIntervalMs: max(0, +((m.latencyIntervalMs) ?? 0)),
+		latencyWarmupDiscardMs: max(0, +((m.latencyWarmupDiscardMs) ?? 0))
 	};
 }
 
 function methodology_key(m) {
-	return sprintf('m:%s|%s|%s|%d|%d|%d|%d|%s|%s|%s|%s|%d|%d',
+	return sprintf('m:%s|%s|%s|%d|%d|%d|%d|%s|%s|%s|%s|%d|%d|%d',
 		m.host ?? '', m.port ?? '', m.reverse ? 'R' : 'F', m.parallel, m.duration,
 		m.maxAggregateBitrateBps, m.streamBitrateBps, m.protocol ?? '', m.tool ?? '', m.toolVersion ?? '', m.latencyProbe ?? '',
-		m.requestedLatencySamples, m.latencyIntervalMs);
+		m.requestedLatencySamples, m.latencyIntervalMs, m.latencyWarmupDiscardMs);
 }
 
 function methodology_matches(a, b) {
@@ -3028,6 +3029,12 @@ function companion_evidence_valid(e, session, phase) {
 		return {ok:false,error:'companion-context-drift'};
 	if ((session.goal == 'latency' || session.goal == 'balanced') && (!(+e.latencyMedianMs > 0) || !(+e.latencyP95Ms > 0)))
 		return {ok:false,error:session.goal == 'latency' ? 'latency-median-p95-evidence-required' : 'balanced-latency-median-p95-evidence-required'};
+	/* Caliber v2 requires a 2 s warm-up discard and >=30 valid samples for
+	 * any loaded-latency (icing-during-iperf) evidence; fewer samples fail
+	 * closed instead of degrading into an unmeasurable p95. */
+	if (method.latencyProbe == 'icmp-echo-during-iperf' &&
+		(method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000))
+		return {ok:false,error:'insufficient-loaded-latency-samples'};
 	return {ok:true};
 }
 
@@ -5016,7 +5023,8 @@ function benchmark_endpoint_pair_evidence_normalize(raw) {
 			maxAggregateBitrateBps:int(method.maxAggregateBitrateBps),streamBitrateBps:int(method.streamBitrateBps),protocol:method.protocol,
 			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:int(method.latencySamples),
 			requestedLatencySamples:int(method.requestedLatencySamples ?? method.latencySamples),
-			latencyIntervalMs:int(method.latencyIntervalMs)},
+			latencyIntervalMs:int(method.latencyIntervalMs),
+			latencyWarmupDiscardMs:int(method.latencyWarmupDiscardMs ?? 0)},
 		trafficBudget:{maxAggregateBitrateBps:int(budget.maxAggregateBitrateBps),streamBitrateBps:int(budget.streamBitrateBps),maxPayloadBytes:int(budget.maxPayloadBytes)},
 		latencyMedianMs:sprintf('%.3f',+e.latencyMedianMs),latencyP95Ms:sprintf('%.3f',+e.latencyP95Ms)
 	};
@@ -7430,8 +7438,12 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 		let l0=verified_plan_evidence_number(session.controlEvidence?.latencyP95Ms);
 		let l1=verified_plan_evidence_number(session.candidateEvidence?.latencyP95Ms);
 		let cm=measurement_methodology(session.controlEvidence), nm=measurement_methodology(session.candidateEvidence);
+		/* Measurement caliber v2: sampling only.  The 1.10x p95 gate is
+		 * unchanged; a leg with fewer than 30 post-warm-up samples is invalid
+		 * and cannot be promoted. */
 		let loaded_latency=cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe==cm.latencyProbe &&
-			cm.latencySamples>=8 && nm.latencySamples>=8 && cm.duration>=8 && nm.duration>=8;
+			cm.latencySamples>=30 && nm.latencySamples>=30 && cm.duration>=8 && nm.duration>=8 &&
+			cm.latencyWarmupDiscardMs>=2000 && nm.latencyWarmupDiscardMs>=2000;
 		let tx=json_read(tx_path(session.transactionId),null);
 		let provider=tx?.before?.benchmark;
 		let current_provider_signature=provider?sha256_json({kind:provider.kind,resource:provider.resource,path:provider.path??null,key:provider.key??null,service:provider.service??null,targetRef:provider.targetRef??null,before:provider.before,candidate:provider.candidate}):null;

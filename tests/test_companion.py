@@ -14,7 +14,9 @@ class CompanionTests(unittest.TestCase):
     def test_client_parser_carries_core_context(self):
         parser=pm.build_parser(); a=parser.parse_args(['client','--host','1.2.3.4','--role','lan-client','--session-id','s','--phase','control','--action-id','network.backlog','--path-id','path:lan-to-wan','--topology-generation','5','--route-identity','r','--capability-hash','h'])
         self.assertEqual((a.session_id,a.phase,a.action_id,a.topology_generation,a.capability_hash),('s','control','network.backlog',5,'h'))
-        self.assertEqual((a.latency_samples,a.latency_interval_ms),(20,100))
+        self.assertEqual((a.latency_samples,a.latency_interval_ms),(50,200))
+        self.assertEqual(pm.LATENCY_WARMUP_DISCARD_MS,2000)
+        self.assertEqual(pm.MIN_LOADED_LATENCY_SAMPLES,30)
         self.assertEqual(a.max_bandwidth_mbps,pm.DEFAULT_CLIENT_BANDWIDTH_CAP_MBPS)
 
     def test_client_argv_enforces_aggregate_bandwidth_cap_across_streams(self):
@@ -41,29 +43,52 @@ class CompanionTests(unittest.TestCase):
     def test_latency_probe_rejects_short_sample(self):
         with self.assertRaisesRegex(ValueError,'insufficient-latency-samples'):
             pm.summarize_latency([1.0,2.0,3.0])
+    def test_p95_uses_nearest_rank_over_forty_samples(self):
+        summary=pm.summarize_latency([float(i) for i in range(1,41)])
+        self.assertEqual(summary['latencySamples'],40)
+        self.assertEqual(summary['latencyP95Ms'],38.0)
+        self.assertEqual(summary['latencyMedianMs'],20.5)
     def test_iperf_and_latency_probe_run_concurrently_and_filter_traffic_window(self):
         parser=pm.build_parser()
         args=parser.parse_args(['client','--host','127.0.0.1','--seconds','10',
-            '--latency-samples','10','--latency-interval-ms','1000'])
-        raw='\n'.join(f'[{1700000000+i}.100] 64 bytes from 127.0.0.1: icmp_seq={i} ttl=64 time={i+1}.0 ms'
-                      for i in range(10))
+            '--latency-samples','50','--latency-interval-ms','200'])
+        raw='\n'.join(f'[{1700000000+i*0.2:.3f}] 64 bytes from 127.0.0.1: icmp_seq={i} ttl=64 time={i+1}.0 ms'
+                      for i in range(50))
         def fake_iperf(argv, timeout):
             # The ping future must start while iperf is still running.
             self.assertTrue(pool_active['value'])
             return {'ok':True,'bitsPerSecond':10_000_000,'iperf3':{}}
         pool_active={'value':True}
         def fake_ping(host,count,interval):
-            return {'ok':True,'probe':'icmp-echo','latencyIntervalMs':1000,
-                    'raw':raw,'latencyMedianMs':5.5,'latencyP95Ms':9.0,'latencySamples':10}
+            return {'ok':True,'probe':'icmp-echo','latencyIntervalMs':200,'raw':raw}
         with mock.patch.object(pm,'run_iperf',side_effect=fake_iperf), \
              mock.patch.object(pm,'run_latency_probe',side_effect=fake_ping), \
-             mock.patch.object(pm.time,'time',side_effect=[1700000000.0,1700000009.9]):
+             mock.patch.object(pm.time,'time',side_effect=[1700000000.0,1700000010.0]):
+            result,latency=pm.run_iperf_with_latency(args,['iperf3'])
+        self.assertTrue(result['ok'])
+        # 2 s warm-up discards samples 0-9; the remaining 40 are valid.
+        self.assertEqual(latency['samplesInTrafficWindow'],40)
+        self.assertEqual(latency['latencyWarmupDiscardMs'],2000)
+        self.assertEqual(latency['latencyP95Ms'],48.0)
+        self.assertEqual(latency['probe'],'icmp-echo-during-iperf')
+    def test_fewer_than_thirty_post_warmup_samples_is_invalid(self):
+        parser=pm.build_parser()
+        args=parser.parse_args(['client','--host','127.0.0.1','--seconds','10',
+            '--latency-samples','20','--latency-interval-ms','200'])
+        raw='\n'.join(f'[{1700000000+i*0.2:.3f}] 64 bytes from 127.0.0.1: icmp_seq={i} ttl=64 time={i+1}.0 ms'
+                      for i in range(20))
+        def fake_iperf(argv, timeout):
+            return {'ok':True,'bitsPerSecond':10_000_000,'iperf3':{}}
+        def fake_ping(host,count,interval):
+            return {'ok':True,'probe':'icmp-echo','latencyIntervalMs':200,'raw':raw}
+        with mock.patch.object(pm,'run_iperf',side_effect=fake_iperf), \
+             mock.patch.object(pm,'run_latency_probe',side_effect=fake_ping), \
+             mock.patch.object(pm.time,'time',side_effect=[1700000000.0,1700000010.0]):
             result,latency=pm.run_iperf_with_latency(args,['iperf3'])
         self.assertTrue(result['ok'])
         self.assertEqual(latency['samplesInTrafficWindow'],10)
-        self.assertEqual(latency['latencyP95Ms'],10.0)
-        self.assertEqual(latency['probe'],'icmp-echo-during-iperf')
-
+        self.assertEqual(latency['latencyEvidenceError'],'insufficient-latency-samples-in-traffic-window')
+        self.assertNotIn('latencyP95Ms',latency)
     def test_no_shell_execution(self):
         text=(ROOT/'companion/pm_companion_agent.py').read_text(); self.assertIn('shell=False',text); self.assertNotIn('shell=True',text)
 if __name__=='__main__': unittest.main()

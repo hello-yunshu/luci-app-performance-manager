@@ -12,6 +12,14 @@
 - Forwarding evaluation is mandatory for IRQ/backlog/budget, NIC/coalescing, tx queue and fast-path classes and uses an explicit `path:lan-to-<wan>` identity.
 - In multi-WAN/PBR environments the selected path carries a WAN-specific default-route identity derived from `ip -j route/rule` evidence. Any capability/topology/route drift invalidates the session.
 
+## Measurement caliber v2 (sampling only)
+
+- iperf3 duration, protocol, stream count and the 10 Mbps experiment budget are unchanged.
+- ICMP probe: 50 requests at 200 ms, concurrent with iperf3; the first 2000 ms after iperf starts are discarded as warm-up.
+- Valid samples: at least 30 replies inside the post-warm-up traffic window; fewer than 30 makes the latency evidence invalid.
+- p95: nearest rank over the valid samples. The promotion gate remains `candidate p95 / control p95 <= 1.10`.
+- The methodology fingerprint includes `requestedLatencySamples`, `latencyIntervalMs` and `latencyWarmupDiscardMs`; v1 and v2 samples fail closed when grouped together.
+
 ## Controlled A/B state machine
 
 ```text

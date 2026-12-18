@@ -43,6 +43,12 @@
 - 被动 / 健康类 benchmark 观察保持 `validated=false`；只有真实 validated outcome 才更新 Rill 学习
 - Smart History 以 `candidateId`（business action + stable target + evaluation path）隔离；旧的无法安全映射到 target/path 的 action history 会被丢弃，不会复制到多个候选
 
+## 测量口径 v2（仅采样修正）
+
+控制/候选 `controlled_ab` 的延迟采样固定为：ICMP 50 个请求、间隔 200 ms、丢弃 iperf 启动后前 2000 ms、
+窗口内有效样本 ≥30；p95 采用最近秩。`候选 p95 / 控制 p95 ≤ 1.10` 门禁**未变**，v2 只降低采样噪声，
+不改判定标准。样本不足 30 或缺少预热字段的证据按无效处理，跨口径（v1/v2）样本不能混入同一证据组。
+
 ## 安装
 
 先按设备版本和架构配置[统一软件源](https://github.com/hello-yunshu/yun-openwrt-packages/blob/main/docs/INSTALL.md)，然后安装 `luci-app-performance-manager-all`。
@@ -72,8 +78,9 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r111` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r112` |
 | 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r52` |
+| 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.2-r17` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |

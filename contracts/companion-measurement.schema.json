@@ -71,6 +71,49 @@
     "latencyP95Ms": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "methodology": {
+      "type": "object",
+      "required": [
+        "latencyProbe",
+        "requestedLatencySamples",
+        "latencyIntervalMs",
+        "latencySamples",
+        "latencyWarmupDiscardMs"
+      ],
+      "properties": {
+        "latencyProbe": {
+          "const": "icmp-echo-during-iperf"
+        },
+        "requestedLatencySamples": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "latencyIntervalMs": {
+          "type": "integer",
+          "minimum": 100
+        },
+        "latencySamples": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "latencyWarmupDiscardMs": {
+          "type": "integer",
+          "minimum": 2000
+        }
+      }
+    },
+    "latencySamples": {
+      "type": "integer",
+      "minimum": 30
+    },
+    "samplesInTrafficWindow": {
+      "type": "integer",
+      "minimum": 30
+    },
+    "latencyWarmupDiscardMs": {
+      "type": "integer",
+      "minimum": 2000
     }
   }
 }

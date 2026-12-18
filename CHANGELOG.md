@@ -1,3 +1,7 @@
+## 1.1.2-r112
+
+- Measurement caliber v2 (sampling only): the companion now samples ICMP at 200 ms for 50 requests, discards the first 2000 ms after iperf starts, requires at least 30 valid in-window samples, and records `latencyWarmupDiscardMs` in the methodology fingerprint. `p95` still uses nearest rank and the `candidate p95 / control p95 <= 1.10` promotion gate is unchanged. Evidence with fewer than 30 samples, no warm-up field, or a v1 fingerprint fails closed and cannot be mixed into a v2 evidence group. Endpoint package release is `1.1.2-r17`; Core/unified is `1.1.2-r112`; split LuCI stays `1.1.2-r52`.
+
 # Changelog
 
 ## 1.1.2-r111

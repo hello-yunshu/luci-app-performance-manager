@@ -42,6 +42,14 @@
 - Ordinary telemetry and topology refreshes stay in tmpfs; persistent history is bounded
 - Passive / health benchmark observations remain `validated=false`; only genuine validated outcomes update Rill learning
 
+## Measurement caliber v2 (sampling only)
+
+Controlled A/B latency sampling is fixed at 50 ICMP requests, 200 ms interval, a 2000 ms warm-up
+discard after iperf starts, and at least 30 valid in-window samples; p95 uses nearest rank.
+The `candidate p95 / control p95 <= 1.10` gate is **unchanged**; v2 only reduces sampling noise.
+Evidence with fewer than 30 samples or no warm-up field is invalid, and v1/v2 samples cannot be
+mixed inside one evidence group.
+
 ## Installation
 
 Configure the [unified package feed](https://github.com/hello-yunshu/yun-openwrt-packages/blob/main/docs/INSTALL.md) for your OpenWrt release and device architecture, then install `luci-app-performance-manager-all`.
@@ -71,8 +79,9 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.6 APK; verify each target against CI and release assets |
 | Current source candidate | `1.1.2` |
-| Unified PM package version (current source build candidate) | `1.1.2-r111` |
+| Unified PM package version (current source build candidate) | `1.1.2-r112` |
 | Split LuCI package version (current source build candidate) | `1.1.2-r52` |
+| Optional loopback endpoint package version (current source build candidate) | `1.1.2-r17` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
