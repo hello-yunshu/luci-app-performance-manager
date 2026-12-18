@@ -187,5 +187,8 @@
       "conclusion": "success",
       "note": "latest run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata and apk-verification reports PASS and bind to run 50369490927/1 on HEAD 77a42b5; payload sourceSha256 matches source commit 613b48f; endpoint bytes identical to earlier runs)"
     }
-  ]
+  ],
+  "scope": "historical-source-613b48f",
+  "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+  "currentSourceEvidence": false
 }

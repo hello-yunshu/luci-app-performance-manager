@@ -4,34 +4,34 @@
   "generatedEpochMs": 1797621245,
   "generatedDate": "2026-12-19",
   "sourceFingerprint": {
-    "commitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
-    "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5",
+    "commitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+    "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636",
     "worktreeDirty": false,
     "fingerprintAlgorithm": "scripts/source_identity.py (sha256 of filtered committed ls-tree source entries + NUL + filtered git diff --binary --full-index + sorted untracked content; formerly only the empty diff was hashed)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
     "evidenceFirstCommittedIn": "1f8569f9908a91da23467b74495ea42d0e3b6757",
     "evidenceFirstCommittedInRole": "commit that introduced docs/evidence/pm2-v2-2026-12-18/ (README, manifest, m7/m9 summaries); it does not change the audited source tree",
-    "sourceTreeSha": "f286f2d58b22ab8e72456299d3906dc9ccfb4dd3",
-    "correctionNote": "2026-12-19 audit follow-up: replaced the empty-string SHA-256 worktree fingerprint with the real tree-bound fingerprint and corrected the audit idempotency claim."
+    "sourceTreeSha": "12e6025e459777db176c4d232c2e025227cccabd",
+    "correctionNote": "2026-12-19 fourth audit follow-up: refreshed source-level facts to current source dfbf6cb, removed empty-string fingerprints from the active archive, and labeled archived CI package runs as historical evidence for source 613b48f only until a current-source Build OpenWrt rerun completes."
   },
   "verifiedAtThisCommit": {
     "role": "source-level facts that can be recomputed from the repository",
     "files": {
       "package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint": "e82534cccc5b11fa45fd06a3f586fb9a126bd6576e09d10594b55df0214fc6f2",
       "companion/pm_companion_agent.py": "ee419c1880477ad75690a16ad74a57156a0cec64118b496c866472f95b575852",
-      "package/performance-manager/files/usr/sbin/performance-manager.uc": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+      "package/performance-manager/files/usr/sbin/performance-manager.uc": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
       "contracts/companion-measurement.schema.json": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c",
-      "scripts/companion_rate_limit_runtime_test.py": "ccd25a99d47f3ab39195406c3eea6e1525ca60cb52db89e887ece3f94405e2f2",
-      ".github/workflows/ci.yml": "49bf364e89f66e30a1f059e2a6982ffd85d7dc95b76f8e9331b9df658398c98f"
+      "scripts/companion_rate_limit_runtime_test.py": "4ab8d05ade96c893405e5f4acb42fb468c1256ae38cb775c4e2cb54ad91f3688",
+      ".github/workflows/ci.yml": "302d03da0709df2b69d0396c9dbd6c2ee76456eaa1c1d776db1f83c20938c6f7"
     },
     "gates": {
-      "unittest": "393 tests, 0 failures, 3 skipped",
+      "unittest": "403 tests, 0 failures, 3 skipped",
       "contractValidation": "PASS (5 profiles, 16 schema examples, 30 ubus methods)",
       "hostSyntax": "PASS (84 checks; ucode declaration-order path is repository-relative)",
       "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
       "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI",
-      "ciApkVerification": "docs/apk-verification.json re-archived from completed run 50369490927 (HEAD 77a42b5, snapshot child of source 613b48f, PASS); run 50336484477 (d378378, PASS) and run 50356257974 (855fbff, PASS) remain archived alongside; Core/unified/endpoint/Rill glue/Runtime/runtime-manager bytes identical; split LuCI r52 differs only in build metadata. All 12 target artifacts downloaded and verified: 12 pm-packages SHA256SUMS valid, 12 build-metadata/apk-verification reports bind to 77a42b5 and run 50369490927/1, 817 source-derived payload sourceSha256 records match source commit 613b48f; the remaining records are generated translation/lmo outputs and the external Runtime binary.",
-      "auditIdempotent": "Verified 2026-12-19 on a clean checkout: make audit is idempotent at snapshot commit 77a42b5 (zero tracked-file changes), but NOT directly at source commit 613b48f, where it rewrites four tracked files (docs/FINAL_AUDIT.json, docs/FINAL_AUDIT.md, docs/source-audit.json, docs/HOST_SYNTAX_REPORT.json). outputTail normalizes temporary paths, elapsed time and commit SHA.",
+      "ciApkVerification": "HISTORICAL-ONLY for source 613b48f: docs/apk-verification.json and archived runs 50369490927/50356257974/50336484477 were built from source 613b48f and snapshot heads 77a42b5/855fbff/d378378 (Core hash c30e3dcb...). Current source dfbf6cb has Core hash 01f8f1e2..., so these artifacts do NOT cover current source; a current-source Build OpenWrt rerun is pending in this audit pass.",
+      "auditIdempotent": "Verified on a clean checkout: make audit is idempotent at snapshot commits 77a42b5 and 1fede4f (zero tracked-file changes), but NOT directly at source commit 613b48f, where it rewrites four tracked files (docs/FINAL_AUDIT.json, docs/FINAL_AUDIT.md, docs/source-audit.json, docs/HOST_SYNTAX_REPORT.json). outputTail normalizes temporary paths, elapsed time and commit SHA.",
       "companionRateLimitRuntime": "PASS locally with real iperf3/ping: --seconds 10 --cap-mbps 2, 50x200ms, 2s warm-up, 40 in-window samples, agentReturnCode 0; wired into ci.yml static job (rate-limit-runtime-local.json)"
     }
   },
@@ -42,7 +42,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "The original capture directory (evidence-local/run-1d29fb3) is absent from the repository, git objects and GitHub trees. Its commit predates the caliber-v2 implementation, so the numbers cannot be bound to v2 source. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
+      "reason": "The original capture directory (evidence-local/run-1d29fb3) is absent from the repository, git objects and GitHub trees. Its commit predates the caliber-v2 implementation, so the numbers cannot be bound to v2 source. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the current audited source commit dfbf6cb."
     },
     {
       "id": "D2",
@@ -50,7 +50,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "Only the summary ratios survive in the rebuilt closure DoD. No per-run raw evidence document was committed, and the experiment device is in use by a separate session, so this document does not claim a fresh measurement for this commit. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
+      "reason": "Only the summary ratios survive in the rebuilt closure DoD. No per-run raw evidence document was committed, and the experiment device is in use by a separate session, so this document does not claim a fresh measurement for this commit. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the current audited source commit dfbf6cb."
     },
     {
       "id": "D3",
@@ -58,7 +58,7 @@
       "status": "unverified",
       "evidenceFile": "m7/v2-four-run.json",
       "rerun": "not-performed",
-      "reason": "The referenced TAIL-ATTRIBUTION.md and raw traces are not in the repository or git history. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
+      "reason": "The referenced TAIL-ATTRIBUTION.md and raw traces are not in the repository or git history. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the current audited source commit dfbf6cb."
     },
     {
       "id": "C1",
@@ -66,7 +66,7 @@
       "status": "recorded-summary-unverified",
       "evidenceFile": "m9/device-final-state.json",
       "rerun": "not-performed",
-      "reason": "Configuration/policy hashes are quoted from the rebuilt DoD; the original capture directory is missing and no device is available to this task. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
+      "reason": "Configuration/policy hashes are quoted from the rebuilt DoD; the original capture directory is missing and no device is available to this task. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the current audited source commit dfbf6cb."
     },
     {
       "id": "C3",
@@ -74,15 +74,15 @@
       "status": "unverified",
       "evidenceFile": "m9/device-final-state.json",
       "rerun": "not-performed",
-      "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the audited source commit 613b48f."
+      "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository. The recorded sourceFingerprint in this summary refers to the earlier closure-DoD revision d378378, not to a fresh measurement of the current audited source commit dfbf6cb."
     },
     {
       "id": "B4",
       "title": "Optional loopback endpoint CI artifacts (IPK/APK)",
-      "status": "verified",
+      "status": "historical-for-613b48f",
       "evidenceFile": "artifacts.json",
-      "rerun": "performed-by-ci",
-      "reason": "All 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively and reproduced byte-identically by runs 50356257974 (HEAD 855fbff) and 50369490927 (HEAD 77a42b5). CI uses NO_DEPS=1 (dependency closure skipped in that step; Core and dependencies built separately earlier; payload and dependency declarations remain complete and are verified by verify_apks.py). Feed signing is still performed by the release pipeline."
+      "rerun": "pending-current-source-build",
+      "reason": "Historical evidence for source 613b48f only: all 12 targets in the 24.10.8/25.12.6 matrix built the endpoint; the six IPKs and six APKs are byte-identical respectively and reproduced byte-identically by runs 50356257974 (HEAD 855fbff) and 50369490927 (HEAD 77a42b5). Current source dfbf6cb changed the Core hash, so this endpoint/package matrix is NOT current-source evidence; a Build OpenWrt rerun on current source is required. CI uses NO_DEPS=1 (dependency closure skipped in that step; Core and dependencies built separately earlier; payload and dependency declarations remain complete and are verified by verify_apks.py). Feed signing is still performed by the release pipeline."
     },
     {
       "id": "B4-r37",
@@ -95,10 +95,10 @@
     {
       "id": "B4-runs",
       "title": "APK verification run mapping (50336484477 d378378; 50356257974 855fbff; 50369490927 77a42b5)",
-      "status": "verified",
+      "status": "historical-for-613b48f",
       "evidenceFile": "apk-verification-runs.json",
-      "rerun": "performed-by-ci",
-      "reason": "docs/apk-verification.json is re-archived from run 50369490927; the 50336484477 and 50356257974 reports are archived alongside. All runs PASS. Core r112, unified r112, endpoint r17, Rill glue r1, Runtime 1.5.6-r8 and runtime-manager r6 are byte-identical across runs; split LuCI r52 differs byte-wise (build metadata) with the same pkgver/dependencies and PASS verdict. Run 50369490927 HEAD 77a42b5 is a snapshot child of source 613b48f; both share corrected source fingerprint e7ded1a4... and their git diff is confined to docs/."
+      "rerun": "pending-current-source-build",
+      "reason": "Historical mapping for source 613b48f only: docs/apk-verification.json currently carries archived run 50369490927 (HEAD 77a42b5); runs 50336484477 (d378378) and 50356257974 (855fbff) are archived alongside. All three historical runs PASS with byte-identical Core r112, unified r112, endpoint r17, Rill glue r1, Runtime 1.5.6-r8 and runtime-manager r6; split LuCI r52 differs byte-wise only in build metadata. These artifacts predate current source dfbf6cb (Core hash changed) and must not be read as current-source verification until rebuilt."
     },
     {
       "id": "B1-rate-limit",
@@ -109,7 +109,7 @@
       "reason": "Real local iperf3 3.18 and iputils ping 20250605 run with --seconds 10 --cap-mbps 2 at 50x200ms/2s warm-up: 40 in-window samples, PASS, agentReturnCode 0. CI runs the same command in the static job; the script fails closed on shorter windows or non-50x200ms evidence."
     }
   ],
-  "conclusion": "Source-level caliber-v2 enforcement is verified at audited source commit 613b48f. Release scope is the non-promotable stable base source candidate; PM 2.0 autonomous planning is NOT_COMPLETE (tail ratio 1.121 > 1.10, Plan chain BLOCKED). Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit.",
+  "conclusion": "Source-level caliber-v2 and audit hardening are implemented at current source commit dfbf6cb. Release scope is the non-promotable stable base source candidate; PM 2.0 autonomous planning is NOT_COMPLETE (tail ratio 1.121 > 1.10, Plan chain BLOCKED). Archived CI package artifacts remain historical evidence for source 613b48f only and are not current-source coverage; runtime/device measurements quoted by the closure DoD remain unverified history.",
   "historicalArtifacts": {
     "r37Report": "apk-verification-r37-historical.json",
     "policy": "Historical r37 evidence is retained for traceability only and is excluded from the current verdict."

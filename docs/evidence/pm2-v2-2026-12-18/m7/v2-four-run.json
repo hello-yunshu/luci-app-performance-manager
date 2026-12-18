@@ -3,7 +3,7 @@
   "contract": "pm-latency-matrix-summary/v1",
   "sourceFingerprint": {
     "commitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
-    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worktreeFingerprintSha256": "684818393bf6ce699200006e4636c3dedc81aa6c0c28d1fc74a673a341f83d97",
     "sourceTreeSha": "37eb8e40e87c0a5b78800f231b6f7abe0092ee5e"
   },
   "provenance": {

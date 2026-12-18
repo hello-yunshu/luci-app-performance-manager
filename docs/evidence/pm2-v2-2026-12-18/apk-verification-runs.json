@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "contract": "pm-apk-verification-run-mapping/v1",
-  "note": "docs/apk-verification.json is re-archived from run 50369490927 (HEAD 77a42b5, snapshot child of audited source commit 613b48f). Runs 50336484477 (d378378) and 50356257974 (855fbff) are retained in the mapping; all three PASS. Core r112, unified r112, endpoint r17, Rill glue r1, Runtime 1.5.6-r8 and runtime-manager r6 are byte-identical across the runs. Split LuCI r52 differs byte-wise between builds (build metadata) while keeping the same pkgver/dependencies and PASS verdict. Each run report recorded the legacy empty-diff e3b0c442... worktree fingerprint; with the corrected source_identity algorithm the filtered source fingerprint for 613b48f and snapshot head 77a42b5 is e7ded1a4... .",
+  "note": "docs/apk-verification.json is re-archived from run 50369490927 (HEAD 77a42b5, snapshot child of audited source commit 613b48f). Runs 50336484477 (d378378) and 50356257974 (855fbff) are retained in the mapping; all three PASS. Core r112, unified r112, endpoint r17, Rill glue r1, Runtime 1.5.6-r8 and runtime-manager r6 are byte-identical across the runs. Split LuCI r52 differs byte-wise between builds (build metadata) while keeping the same pkgver/dependencies and PASS verdict. Archived reports and this mapping are normalized to the corrected filtered-source fingerprint algorithm for each run head; no empty-string SHA-256 placeholder is retained. These archived runs are historical evidence for source 613b48f only and do not cover current source dfbf6cb (Core hash changed).",
   "runs": [
     {
       "workflowRunId": "50336484477",
       "headCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
       "event": "push",
       "verdict": "PASS",
-      "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "worktreeFingerprintSha256": "684818393bf6ce699200006e4636c3dedc81aa6c0c28d1fc74a673a341f83d97",
       "endpointPkgver": "1.1.2-r17",
       "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
       "packages": {
@@ -48,7 +48,7 @@
       "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
       "event": "push",
       "verdict": "PASS",
-      "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "worktreeFingerprintSha256": "684818393bf6ce699200006e4636c3dedc81aa6c0c28d1fc74a673a341f83d97",
       "endpointPkgver": "1.1.2-r17",
       "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
       "packages": {
@@ -89,8 +89,7 @@
       "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
       "event": "push",
       "verdict": "PASS",
-      "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "correctedSourceWorktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5",
+      "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5",
       "endpointPkgver": "1.1.2-r17",
       "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
       "packages": {
@@ -126,5 +125,8 @@
       "reportFile": "apk-verification-run50369490927.json",
       "checkedInAs": "docs/apk-verification.json"
     }
-  ]
+  ],
+  "scope": "historical-source-613b48f",
+  "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+  "currentSourceEvidence": false
 }
