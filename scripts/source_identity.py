@@ -13,46 +13,60 @@ EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 # Build/runtime jobs create these untracked directories while producing
 # evidence. They are not PM source; including them would give parallel jobs
 # different fingerprints even though they checked out identical PM trees.
-GENERATED_PATHSPEC_EXCLUDES = (
+GENERATED_EXCLUDE_PATTERNS = (
     # The execution ledger and machine-generated evidence do not define the
     # source snapshot. Keep human product documentation and contracts in the
     # fingerprint. The release checklist is a mutable candidate/status output;
     # B06 check_release_consistency.py gates it independently, and it is not a
     # package input, so status updates must not force a package rebuild.
-    ":(exclude)docs/evidence/**",
-    ":(exclude)docs/plans/**",
-    ":(exclude)docs/FINAL_AUDIT.json",
-    ":(exclude)docs/FINAL_AUDIT.md",
-    ":(exclude)docs/HOST_SYNTAX_REPORT.json",
-    ":(exclude)docs/RESOURCE_BUDGET.json",
-    ":(exclude)docs/RELEASE_CHECKLIST.md",
-    ":(exclude)docs/SOURCE_GATES.json",
-    ":(exclude)docs/apk-verification.json",
-    ":(exclude)docs/final-release-evidence.json",
-    ":(exclude)docs/final-stable-evidence.json",
-    ":(exclude)docs/rill-core-integration.json",
-    ":(exclude)docs/rill-integration-status.json",
-    ":(exclude)docs/rill-provenance.json",
-    ":(exclude)docs/rill-runtime.json",
-    ":(exclude)docs/rill-sdk-staging.json",
-    ":(exclude)docs/runtime-ownership.json",
-    ":(exclude)docs/source-audit.json",
-    ":(exclude)rill-openwrt-packages/**",
-    ":(exclude)rill-evidence/**",
-    ":(exclude)rill-runtime-bin/**",
-    ":(exclude)rill-runtime-input/**",
-    ":(exclude)production-evidence/**",
-    ":(exclude).portable-rootfs/**",
-    ":(exclude).portable-core-rootfs/**",
-    ":(exclude)evidence/**",
-    ":(exclude)release-evidence/**",
-    ":(exclude)release-public/**",
+    "docs/evidence/**",
+    "docs/plans/**",
+    "docs/FINAL_AUDIT.json",
+    "docs/FINAL_AUDIT.md",
+    "docs/HOST_SYNTAX_REPORT.json",
+    "docs/RESOURCE_BUDGET.json",
+    "docs/RELEASE_CHECKLIST.md",
+    "docs/SOURCE_GATES.json",
+    "docs/apk-verification.json",
+    "docs/final-release-evidence.json",
+    "docs/final-stable-evidence.json",
+    "docs/rill-core-integration.json",
+    "docs/rill-integration-status.json",
+    "docs/rill-provenance.json",
+    "docs/rill-runtime.json",
+    "docs/rill-sdk-staging.json",
+    "docs/runtime-ownership.json",
+    "docs/source-audit.json",
+    "rill-openwrt-packages/**",
+    "rill-evidence/**",
+    "rill-runtime-bin/**",
+    "rill-runtime-input/**",
+    "production-evidence/**",
+    ".portable-rootfs/**",
+    ".portable-core-rootfs/**",
+    "evidence/**",
+    "release-evidence/**",
+    "release-public/**",
     # IDE/agent workspace metadata (uploaded attachments and lazily written MCP
     # tool schemas). These are never PM source and change while a session is
     # running, which previously made the fingerprint drift mid-task and broke
     # evidence-to-source binding.
-    ":(exclude).trae/**",
+    ".trae/**",
 )
+GENERATED_PATHSPEC_EXCLUDES = tuple(
+    f":(exclude){pattern}" for pattern in GENERATED_EXCLUDE_PATTERNS
+)
+
+
+def is_generated_path(path: str) -> bool:
+    for pattern in GENERATED_EXCLUDE_PATTERNS:
+        if pattern.endswith("/**"):
+            prefix = pattern[:-3]
+            if path == prefix or path.startswith(prefix + "/"):
+                return True
+        elif path == pattern:
+            return True
+    return False
 
 
 def source_identity(repo: Path) -> dict:
@@ -74,12 +88,22 @@ def source_identity(repo: Path) -> dict:
     # Full object IDs keep the diff bytes stable across Git versions, whose
     # default abbreviation lengths can differ.
     diff = git("diff", "--binary", "--full-index", "HEAD", "--", *pathspecs)
-    # Start from the committed source tree identity.  Hashing only the current
-    # diff produced the SHA-256 of an empty string on a clean checkout, which
-    # is not a fingerprint at all; binding to HEAD^{tree} makes a clean tree
-    # deterministic while diff/untracked bytes still capture local edits.
+    # Hash the committed source tree entries (blob object IDs, modes and
+    # paths) after filtering generated paths, then append the dirty diff and
+    # untracked source bytes.  Hashing only the current diff produced the
+    # SHA-256 of an empty string on a clean checkout; using the unfiltered
+    # HEAD^{tree} changed the fingerprint whenever a snapshot-only commit
+    # refreshed docs/evidence.  This binds the real source content and stays
+    # stable across snapshot children.
+    entries = []
+    for entry in git("ls-tree", "-r", "-z", "--full-tree", "HEAD").split(b"\0"):
+        if not entry or b"\t" not in entry:
+            continue
+        _meta, raw_path = entry.split(b"\t", 1)
+        if not is_generated_path(raw_path.decode()):
+            entries.append(entry + b"\0")
     digest = hashlib.sha256()
-    digest.update(tree.encode("ascii"))
+    digest.update(b"".join(entries))
     digest.update(b"\0")
     digest.update(diff)
     untracked = git("ls-files", "--others", "--exclude-standard", "-z", "--", *pathspecs).split(b"\0")

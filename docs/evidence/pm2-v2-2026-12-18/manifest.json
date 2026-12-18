@@ -5,9 +5,9 @@
   "generatedDate": "2026-12-19",
   "sourceFingerprint": {
     "commitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
-    "worktreeFingerprintSha256": "3347e16a023b17a61d594927fd7673b021301f6caf1a31dd0b8c0a14760f3a23",
+    "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5",
     "worktreeDirty": false,
-    "fingerprintAlgorithm": "scripts/source_identity.py (sha256 of git rev-parse HEAD^{tree} + NUL + filtered git diff --binary --full-index + sorted untracked content; formerly only the empty diff was hashed)",
+    "fingerprintAlgorithm": "scripts/source_identity.py (sha256 of filtered committed ls-tree source entries + NUL + filtered git diff --binary --full-index + sorted untracked content; formerly only the empty diff was hashed)",
     "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit.",
     "evidenceFirstCommittedIn": "1f8569f9908a91da23467b74495ea42d0e3b6757",
     "evidenceFirstCommittedInRole": "commit that introduced docs/evidence/pm2-v2-2026-12-18/ (README, manifest, m7/m9 summaries); it does not change the audited source tree",

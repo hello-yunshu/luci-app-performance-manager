@@ -9,12 +9,13 @@ This directory replaces the uncommitted `evidence-local/...` references used by
 - first committed in: `1f8569f9908a91da23467b74495ea42d0e3b6757`
   (the commit that introduced `docs/evidence/pm2-v2-2026-12-18/`; it does not
   change the audited source tree)
-- worktree fingerprint: `3347e16a023b17a61d594927fd7673b021301f6caf1a31dd0b8c0a14760f3a23`
+- worktree fingerprint: `e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5`
   (recomputed for source tree `f286f2d58b22ab8e72456299d3906dc9ccfb4dd3` with
-  the corrected `scripts/source_identity.py`: sha256 of `HEAD^{tree}` + NUL +
-  the filtered diff/untracked bytes; the former `e3b0c442…` value was the
-  SHA-256 of an empty string and therefore not a fingerprint; a commit that
-  only changes generated audit files or `docs/evidence/**` is a snapshot child)
+  the corrected `scripts/source_identity.py`: sha256 of the filtered committed
+  `ls-tree` source entries + NUL + the filtered diff/untracked bytes; the
+  former `e3b0c442…` value was the SHA-256 of an empty string and therefore
+  not a fingerprint; a commit that only changes generated audit files or
+  `docs/evidence/**` is a snapshot child)
 
 ## Release scope
 

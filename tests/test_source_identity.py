@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.authorization_runtime_test import source_tree_record
-from scripts.source_identity import EMPTY_SHA256, source_identity
+from scripts.source_identity import EMPTY_SHA256, is_generated_path, source_identity
 
 
 class SourceIdentityTests(unittest.TestCase):
@@ -30,13 +30,28 @@ class SourceIdentityTests(unittest.TestCase):
             repo = Path(temp)
             git = self._new_repo(repo)
             identity = source_identity(repo)
-            tree = subprocess.check_output(
-                ["git", "-C", str(repo), "rev-parse", "HEAD^{tree}"], text=True).strip()
+            entries = subprocess.check_output(
+                ["git", "-C", str(repo), "ls-tree", "-r", "-z", "--full-tree", "HEAD"])
+            kept = []
+            for entry in entries.split(b"\0"):
+                if not entry:
+                    continue
+                _meta, raw_path = entry.split(b"\t", 1)
+                if not is_generated_path(raw_path.decode()):
+                    kept.append(entry + b"\0")
             self.assertNotEqual(identity["worktreeFingerprintSha256"], EMPTY_SHA256)
             self.assertEqual(
                 identity["worktreeFingerprintSha256"],
-                hashlib.sha256(tree.encode("ascii") + b"\0").hexdigest(),
+                hashlib.sha256(b"".join(kept) + b"\0").hexdigest(),
             )
+            git("add", "docs")
+            (repo / "docs/FINAL_AUDIT.json").write_text("generated snapshot\n")
+            git("add", "docs/FINAL_AUDIT.json")
+            git("commit", "-qm", "snapshot child")
+            committed_snapshot = source_identity(repo)
+            self.assertFalse(committed_snapshot["worktreeDirty"])
+            self.assertEqual(committed_snapshot["worktreeFingerprintSha256"],
+                             identity["worktreeFingerprintSha256"])
 
     def test_fingerprint_is_independent_of_git_object_id_abbreviation(self):
         with tempfile.TemporaryDirectory() as temp:
