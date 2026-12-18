@@ -33,7 +33,7 @@ function vpe_reset(rewards, throughput_deltas) {
 			routeIdentity: 'route-test', integrationFingerprint: 'integ-test',
 			corePayloadSha256: _vpe_anchor.corePayloadSha256,
 			workloadClass: [ 'plain_loopback' ], measurementClass: 'controlled_ab',
-			createdEpochMs: 1000 + i, updatedEpochMs: 2000 + i, companion: _vpe_anchor.companion,
+			createdEpochMs: 1000 + i, updatedEpochMs: 2000 + i, companion: { ..._vpe_anchor.companion, methodology: { ..._vpe_anchor.companion.methodology } },
 			state: 'completed', result: { validated: true, health: { pass: true }, rolledBack: true,
 				oneVariable: true, reward: rewards[i], controlBitsPerSecond: c0, candidateBitsPerSecond: c1 },
 			controlEvidence: { latencyP95Ms: 0.5, methodology: { latencyProbe: 'icmp-echo-during-iperf', latencySamples: 40, requestedLatencySamples: 50, latencyIntervalMs: 200, latencyWarmupDiscardMs: 2000, duration: 10 } },
