@@ -65,6 +65,12 @@ class LocalValidationTests(unittest.TestCase):
         self.assertIn("fetch-depth: 0", checkout)
         self.assertIn("make audit", static)
 
+    def test_pr_ui_checkout_uses_head_sha_not_synthetic_merge_commit(self):
+        workflow = (ROOT / ".github/workflows/real-luci-ui.yml").read_text()
+        checkout = workflow[:workflow.index("Start a real OpenWrt and LuCI container")]
+        self.assertIn("actions/checkout@v7", checkout)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", checkout)
+
     def test_audit_workflows_checkout_full_history(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
         static = ci[ci.index("  static:"):ci.index("  rill-runtime-v3:")]

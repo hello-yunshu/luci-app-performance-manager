@@ -57,6 +57,10 @@ jobs:
         language: ${{ inputs.language == 'en' && fromJSON('["en"]') || inputs.language == 'zh_cn' && fromJSON('["zh_cn"]') || fromJSON('["en","zh_cn"]') }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Pull-request events expose a synthetic merge commit as github.sha;
+          # UI evidence must bind to the reviewed PR head commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Start a real OpenWrt and LuCI container
         run: |
           set -euo pipefail
