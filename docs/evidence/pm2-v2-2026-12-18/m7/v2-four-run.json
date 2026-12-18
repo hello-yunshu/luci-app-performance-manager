@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-latency-matrix-summary/v1",
+  "sourceFingerprint": {
+    "commitSha": "c185543095830d3400919827683fe7799bb0a041",
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "provenance": {
+    "recordedIn": "docs/plans/2026-12-18-pm2-closure-dod.md (rebuilt 2026-12-18)",
+    "originalPath": "evidence-local/run-1d29fb3/m7/",
+    "originalPathPresentInRepository": false,
+    "originalPathPresentInGitObjects": false,
+    "originalCommit": "1d29fb32027cd80c0a2254d23b0cb57bb7740acb",
+    "originalCommitContainsCaliberV2Code": false,
+    "rawArtifacts": "missing",
+    "rerun": "not-performed",
+    "rerunBlocker": "The experiment device is reserved by a separate session and this task must not touch device ports.",
+    "status": "recorded-summary-unverified",
+    "notEvidenceForThisCommit": true
+  },
+  "threshold": {
+    "expression": "candidateP95 / controlP95 <= 1.10",
+    "changedByCaliberV2": false
+  },
+  "v1": {
+    "caliber": {
+      "latencySamples": 10,
+      "latencyIntervalMs": 1000,
+      "latencyWarmupDiscardMs": 0,
+      "note": "Pre-v2 sampling; only ~8 samples remained after the traffic window."
+    },
+    "rounds": [
+      {"round": 1, "p95Ratio": 0.812, "exceedsGate": false},
+      {"round": 2, "p95Ratio": 1.248, "exceedsGate": true},
+      {"round": 3, "p95Ratio": 1.008, "exceedsGate": false},
+      {"round": 4, "p95Ratio": 1.283, "exceedsGate": true}
+    ],
+    "roundsOverGate": 2,
+    "status": "historical-summary-only"
+  },
+  "v2": {
+    "caliber": {
+      "latencySamples": 50,
+      "latencyIntervalMs": 200,
+      "latencyWarmupDiscardMs": 2000,
+      "validSamplesPerRound": 40
+    },
+    "rounds": [
+      {"round": 1, "p95Ratio": 0.953, "exceedsGate": false},
+      {"round": 2, "p95Ratio": 0.935, "exceedsGate": false},
+      {"round": 3, "p95Ratio": 1.008, "exceedsGate": false},
+      {"round": 4, "p95Ratio": 1.121, "exceedsGate": true}
+    ],
+    "roundsOverGate": 1,
+    "status": "historical-summary-only"
+  },
+  "tailAttribution": {
+    "claimedTailMs": [81.7, 83.7, 84.3],
+    "claimedCondition": "2 of 3 within 1 s after the warm-up boundary",
+    "rawTrace": "missing",
+    "status": "unverified"
+  },
+  "productConclusion": "The candidate cannot reliably satisfy the unchanged 1.10x latency gate. Evidence with fewer than 30 post-warm-up samples or a non-50x200ms caliber is rejected by Core ingest and cannot be promoted."
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-closure-evidence/v1",
+  "generatedEpochMs": 1797608641,
+  "generatedDate": "2026-12-18",
+  "sourceFingerprint": {
+    "commitSha": "c185543095830d3400919827683fe7799bb0a041",
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worktreeDirty": false,
+    "fingerprintAlgorithm": "scripts/source_identity.py (git diff --binary --full-index against the exclusion pathspecs)",
+    "snapshotPolicy": "A child commit that only changes generated audit files or docs/evidence is treated as a snapshot child; the fingerprint above identifies the audited source tree, not the evidence commit."
+  },
+  "verifiedAtThisCommit": {
+    "role": "source-level facts that can be recomputed from the repository",
+    "files": {
+      "package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint": "e82534cccc5b11fa45fd06a3f586fb9a126bd6576e09d10594b55df0214fc6f2",
+      "companion/pm_companion_agent.py": "ee419c1880477ad75690a16ad74a57156a0cec64118b496c866472f95b575852",
+      "package/performance-manager/files/usr/sbin/performance-manager.uc": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+      "contracts/companion-measurement.schema.json": "5cb616403981884ab69c7f047c333cf73b033e83891b77e3be6f718db858d78c"
+    },
+    "gates": {
+      "unittest": "393 tests, 0 failures, 3 skipped (make available)",
+      "contractValidation": "PASS (5 profiles, 16 schema examples, 30 ubus methods)",
+      "hostSyntax": "PASS (84 checks)",
+      "sourceGates": "PASS (Phase 14/15, Forbidden-API guards)",
+      "ucodeIngestRejection": "tests/benchmark_ingest_runtime.uc.frag is wired into ci.yml; requires the official ucode container and is authoritative only in CI"
+    }
+  },
+  "items": [
+    {
+      "id": "D1",
+      "title": "v1 four-run latency matrix (10x1000 ms, no warm-up)",
+      "status": "recorded-summary-unverified",
+      "evidenceFile": "m7/v2-four-run.json",
+      "rerun": "not-performed",
+      "reason": "The original capture directory (evidence-local/run-1d29fb3) is absent from the repository, git objects and GitHub trees. Its commit predates the caliber-v2 implementation, so the numbers cannot be bound to v2 source."
+    },
+    {
+      "id": "D2",
+      "title": "v2 four-run latency matrix (50x200 ms, 2 s warm-up, 40 valid samples)",
+      "status": "recorded-summary-unverified",
+      "evidenceFile": "m7/v2-four-run.json",
+      "rerun": "not-performed",
+      "reason": "Only the summary ratios survive in the rebuilt closure DoD. No per-run raw evidence document was committed, and the experiment device is in use by a separate session, so this document does not claim a fresh measurement for this commit."
+    },
+    {
+      "id": "D3",
+      "title": "Tail-latency attribution (81.7/83.7/84.3 ms)",
+      "status": "unverified",
+      "evidenceFile": "m7/v2-four-run.json",
+      "rerun": "not-performed",
+      "reason": "The referenced TAIL-ATTRIBUTION.md and raw traces are not in the repository or git history."
+    },
+    {
+      "id": "C1",
+      "title": "24.10.2 -> 24.10.8 sysupgrade final device state",
+      "status": "recorded-summary-unverified",
+      "evidenceFile": "m9/device-final-state.json",
+      "rerun": "not-performed",
+      "reason": "Configuration/policy hashes are quoted from the rebuilt DoD; the original capture directory is missing and no device is available to this task."
+    },
+    {
+      "id": "C3",
+      "title": "split -> all-in-one -> split migration",
+      "status": "unverified",
+      "evidenceFile": "m9/device-final-state.json",
+      "rerun": "not-performed",
+      "reason": "The referenced aio-apk capture directory is missing; package-set/version equality cannot be rechecked from the repository."
+    }
+  ],
+  "conclusion": "Source-level caliber-v2 enforcement is verified at this commit. Runtime/device measurements quoted by the closure DoD remain unverified history and are not promoted to evidence for this commit."
+}

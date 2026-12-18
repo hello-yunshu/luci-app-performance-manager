@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-device-final-state-summary/v1",
+  "sourceFingerprint": {
+    "commitSha": "c185543095830d3400919827683fe7799bb0a041",
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "provenance": {
+    "recordedIn": "docs/plans/2026-12-18-pm2-closure-dod.md (rebuilt 2026-12-18)",
+    "originalPath": "evidence-local/offline-2026-12-18/",
+    "originalPathPresentInRepository": false,
+    "originalPathPresentInGitObjects": false,
+    "rawArtifacts": "missing",
+    "rerun": "not-performed",
+    "rerunBlocker": "No OpenWrt device or QEMU image is available to this task, and the experiment device is reserved by another session.",
+    "status": "recorded-summary-unverified",
+    "notEvidenceForThisCommit": true
+  },
+  "sysupgrade24102To24108": {
+    "configHashBeforeEqualsAfter": true,
+    "configHashPrefix": "214a8ad8",
+    "policyHashBeforeEqualsAfter": true,
+    "policyHashPrefix": "8d24bf6f",
+    "coreRunningAfter": true,
+    "locksAfter": [],
+    "pendingAfter": false,
+    "status": "recorded-summary-unverified"
+  },
+  "aioApkMigration": {
+    "direction": "split -> all-in-one -> split",
+    "packageSetAndVersionEqual": true,
+    "packageSet": null,
+    "status": "unverified",
+    "reason": "The aio-apk capture directory is missing, so package-set/version equality cannot be recomputed."
+  },
+  "note": "This file intentionally records only what the rebuilt DoD claims. It must not be cited as a fresh device PASS for the current commit."
+}
