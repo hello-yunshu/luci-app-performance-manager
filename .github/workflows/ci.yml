@@ -126,10 +126,10 @@ jobs:
             --out rill-evidence/runtime-v3.json
           runtime_sha=$(jq -r '.runtimeSha256' rill-evidence/runtime-v3.json)
           test "$runtime_sha" = "$(jq -r '.qualifiedTarget.binarySha256' rill-evidence/qualified-rill-selection.json)"
-          jq --arg commit "$GITHUB_SHA" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" --argjson sourceTree "$source_tree" --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+          jq --arg commit "$(git rev-parse HEAD)" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" --argjson sourceTree "$source_tree" --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
             '. + {pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, overallVerdict:"PASS", runtimeCompatibilityVerdict:"PASS", functionalIntegrationVerdict:"PASS", runtimeVersion:$version, functionalIntegrationReason:"generic Runtime lifecycle is exercised here; PM Core-to-Runtime production roundtrip is owned by the SDK/target gate"}' \
             rill-evidence/runtime-v3.json > rill-evidence/rill-runtime.json
-          jq -n --arg commit "$GITHUB_SHA" --argjson sourceTree "$source_tree" --arg owner "hello-yunshu/rill-ml" \
+          jq -n --arg commit "$(git rev-parse HEAD)" --argjson sourceTree "$source_tree" --arg owner "hello-yunshu/rill-ml" \
             --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
             --arg upstreamCommit "$(jq -r '.resolved.upstreamCommit' contracts/rill-runtime.json)" \
             --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" \
@@ -137,7 +137,7 @@ jobs:
             '{schemaVersion:1, contract:"rill-runtime-provenance", pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, provenanceVerdict:"PASS", runtimeSha256:$sha, runtimeOwner:$owner, upstreamCommit:$upstreamCommit, runtimeVersion:$version}' \
             > rill-evidence/rill-provenance.json
           python3 scripts/aggregate_final_evidence.py --evidence-dir rill-evidence --scope rill-runtime \
-            --expected-commit "$GITHUB_SHA" --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --expected-commit "$(git rev-parse HEAD)" --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --out rill-evidence/final-release-evidence.json
           tar -czf rill-evidence/rill-runtime.tar.gz \
             -C rill-runtime-bin rill-runtime
@@ -154,6 +154,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - name: Download exact Runtime binary artifact
         uses: actions/download-artifact@v8
         with:
@@ -210,7 +212,7 @@ jobs:
             --binary rill-runtime-input/rill-runtime \
             --docker-image pm-production-ucode:ci \
             --harness "$RUNNER_TEMP/production_core_rill_test.uc" \
-            --expected-commit "$GITHUB_SHA" \
+            --expected-commit "$(git rev-parse HEAD)" \
             --out production-evidence/rill-core-integration.json
       - name: Exercise authorization lifecycle in official OpenWrt ucode
         run: python3 scripts/authorization_runtime_test.py --docker-image pm-production-ucode:ci --out production-evidence/authorization-runtime.json
