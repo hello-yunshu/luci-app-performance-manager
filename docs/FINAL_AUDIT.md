@@ -19,7 +19,7 @@ Known limitations retained in this candidate:
   known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
   gate is unchanged.
 
-Snapshot source commit: **613b48f3e412d1fa02cc1a9c33085640baa2f60e**. A commit that only changes
+Snapshot source commit: **10e693aaef80e85105f73b178c96117a7aec722c**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
@@ -30,7 +30,7 @@ generated audit files is treated as a snapshot child, not a new source revision.
 - rill-static-contract: **PASS** (source)
 - resource-budget: **PASS** (source)
 
-- Executable unit/contract tests in this checked-in source-audit snapshot: **393**, status **PASS**.
+- Executable unit/contract tests in this checked-in source-audit snapshot: **401**, status **PASS**.
 - Current test counts and conclusions come from the same-SHA CI artifacts, not this historical/generated snapshot.
 - Rill static contract: **PASS**.
 - Rill release-pin structure: **PASS**.
