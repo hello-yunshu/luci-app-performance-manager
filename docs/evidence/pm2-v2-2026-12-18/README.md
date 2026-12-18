@@ -56,25 +56,21 @@ Source-level facts that can be recomputed from a clean checkout:
   `docs/source-audit.json`, `docs/HOST_SYNTAX_REPORT.json`).
   `HOST_SYNTAX_REPORT.json` uses repository-relative paths and `outputTail`
   normalizes temporary paths, elapsed time and commit SHA;
-- **Historical CI artifact archive (source `613b48f` only, not current source):**
-  the 24.10.8/25.12.6 SDK matrix built the endpoint IPK/APK on all 12 targets in
-  runs `50336484477` (`d378378`), `50356257974` (HEAD `855fbff`) and
-  `50369490927` (HEAD `77a42b5`, snapshot child of source `613b48f`). See
-  `artifacts.json` and `apk-verification-runs.json`. `docs/apk-verification.json`
-  currently carries the run `50369490927` report; all three reports PASS and
-  Core, unified, endpoint, Rill glue, Runtime and runtime-manager bytes are
-  identical across them (split LuCI r52 differs only in build metadata). Run
-  `50369490927` was verified locally from all 12 target artifacts: every
-  `pm-packages/SHA256SUMS.txt` re-hashed OK, all 12 `build-metadata.json` and
-  `docs/apk-verification.json` reports bind to commit `77a42b5` / run
-  `50369490927` attempt `1`, the endpoint artifacts are the same six IPK / six
-  APK bytes, and the reported payload `sourceSha256` values match the files at
-  source commit `613b48f` (817 source-derived payload records match directly;
-  the remaining records are the generated zh-cn translation/lmo outputs and the
-  external `rill-runtime` binary). **These package bytes are not evidence for
-  current source `dfbf6cb` (the Core hash changed); a current-source Build
-  OpenWrt rerun is required before these artifacts may be bound to current
-  source.**
+- **Current-source CI artifact archive (`dfbf6cb`, run `50381289166`):**
+  the 24.10.8/25.12.6 SDK matrix built every target on HEAD `1f3a399`
+  (snapshot child of source `dfbf6cb`); all 12 target artifacts were downloaded
+  and verified: every `pm-packages/SHA256SUMS.txt` re-hashed OK, all 12
+  `build-metadata.json` and `docs/apk-verification.json` reports bind to
+  `1f3a399` / run `50381289166` attempt `1` with corrected source fingerprint
+  `4a8f7af2…`, the endpoint artifacts are the same six IPK / six APK bytes
+  (`496ddb14…` / `c3709215…`), and 829 source-derived payload `sourceSha256`
+  records match source commit `dfbf6cb` (the remaining records are generated
+  zh-cn translation/lmo outputs and the external `rill-runtime` binary). The
+  refreshed report records Core sha256 `01f8f1e2…`, matching current source.
+  Runs `50336484477` (`d378378`), `50356257974` (`855fbff`) and `50369490927`
+  (HEAD `77a42b5`, source `613b48f`) remain archived in
+  `apk-verification-runs.json` as historical evidence for source `613b48f`
+  only and do not cover current source.
 
 File digests and gate results are recorded in `manifest.json`; `SHA256SUMS`
 covers the files in this directory.
@@ -89,10 +85,9 @@ covers the files in this directory.
 - `m9/device-final-state.json` records the sysupgrade/migration hashes quoted by
   the DoD. The raw captures are missing and no device was available to re-run
   them.
-- Current-source (`dfbf6cb`) Build OpenWrt packages are **not verified here
-  yet**: the archived matrix artifacts above belong to historical source
-  `613b48f`/snapshot `77a42b5` and must not be cited as covering current
-  source.
+- Historical runs for source `613b48f` (snapshot `77a42b5`) remain in the
+  archive for traceability only and must not be cited as covering current
+  source `dfbf6cb`.
 - `apk-verification-r37-historical.json` is the former r37/r16/r4 report with
   `pmCommitSha: "unknown"`; it is retained for traceability only and is not a
   PASS for r112/r17.

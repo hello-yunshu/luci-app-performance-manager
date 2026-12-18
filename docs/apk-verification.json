@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "contract": "apk-exact-verification",
-  "pmCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+  "pmCommitSha": "1f3a3997479e36afdf6c629c9405646916e25a88",
   "sourceTree": {
-    "head": "77a42b539908f173b6158b97655ac2be5c9078b5",
+    "head": "1f3a3997479e36afdf6c629c9405646916e25a88",
     "worktreeDirty": false,
-    "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5"
+    "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636"
   },
-  "workflowRunId": "50369490927",
+  "workflowRunId": "50381289166",
   "workflowRunAttempt": "1",
   "openwrtVersion": "25.12.6",
   "expectedVersion": "1.1.2",
@@ -18,7 +18,7 @@
     "performance-manager": {
       "status": "ok",
       "filename": "performance-manager-1.1.2-r112.apk",
-      "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac",
+      "sha256": "1e1f740ef1c2e1ca337f2cae2b5d17f45f312c3f9e4938c27ff7a1186232f596",
       "pkgname": "performance-manager",
       "pkgver": "1.1.2-r112",
       "arch": "noarch",
@@ -55,11 +55,11 @@
         "/usr/sbin/performance-manager.uc": {
           "path": "/usr/sbin/performance-manager.uc",
           "status": "match",
-          "size": 520808,
-          "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
-          "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+          "size": 521043,
+          "apkSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
+          "sourceSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
           "acceptedPackageSha256": [
-            "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
+            "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77"
           ]
         },
         "/usr/share/performance-manager/contracts.uc": {
@@ -86,11 +86,11 @@
       "core": {
         "path": "/usr/sbin/performance-manager.uc",
         "status": "match",
-        "size": 520808,
-        "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
-        "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+        "size": 521043,
+        "apkSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
+        "sourceSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
         "acceptedPackageSha256": [
-          "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
+          "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77"
         ]
       }
     },
@@ -118,7 +118,7 @@
     "luci-app-performance-manager-all": {
       "status": "ok",
       "filename": "luci-app-performance-manager-all-1.1.2-r112.apk",
-      "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc",
+      "sha256": "e44183c7082859fde246dd5e6ef9139bd9520573749003c4f651034b9ce026f3",
       "pkgname": "luci-app-performance-manager-all",
       "pkgver": "1.1.2-r112",
       "arch": "x86_64",
@@ -215,11 +215,11 @@
         "/usr/sbin/performance-manager.uc": {
           "path": "/usr/sbin/performance-manager.uc",
           "status": "match",
-          "size": 520808,
-          "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
-          "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+          "size": 521043,
+          "apkSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
+          "sourceSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
           "acceptedPackageSha256": [
-            "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
+            "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77"
           ]
         },
         "/usr/share/performance-manager/contracts.uc": {
@@ -826,11 +826,11 @@
       "core": {
         "path": "/usr/sbin/performance-manager.uc",
         "status": "match",
-        "size": 520808,
-        "apkSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
-        "sourceSha256": "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933",
+        "size": 521043,
+        "apkSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
+        "sourceSha256": "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77",
         "acceptedPackageSha256": [
-          "c30e3dcb9f4c434026897de2b3e5434a2e589017d39f8b4e7cdf753dd80a4933"
+          "01f8f1e22229b1a4b481a122f6102014b00d5d5b5e5b167cdb38a0845bbdaa77"
         ]
       },
       "runtimeBinary": {
@@ -844,7 +844,7 @@
     "luci-app-performance-manager": {
       "status": "ok",
       "filename": "luci-app-performance-manager-1.1.2-r52.apk",
-      "sha256": "5839bc2d4158a8b2972b6caa9174a3f1888bbbe6ad94ca6282a75e3f1d5e801f",
+      "sha256": "4b6a4cea831ca36728a99b03d56ca00191047c54a245d8d70ed883b28e825843",
       "pkgname": "luci-app-performance-manager",
       "pkgver": "1.1.2-r52",
       "arch": "noarch",
