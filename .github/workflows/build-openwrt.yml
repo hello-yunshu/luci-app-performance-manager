@@ -337,7 +337,10 @@ jobs:
         # The endpoint is opt-in at install time, but it is part of the product
         # matrix: every supported target must publish an IPK/APK so a local
         # controlled A/B does not depend on an out-of-band build.
-        run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-loopback-endpoint/compile
+        # NO_DEPS avoids resolving the virtual performance-manager-core against
+        # the all-in-one provider (which would pull Rill and rebuild it from
+        # source); Core was built by the previous step.
+        run: cd "$SDKDIR" && NO_DEPS=1 bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-loopback-endpoint/compile
       - name: Build LuCI dependencies for unified PM
         shell: bash
         run: |
