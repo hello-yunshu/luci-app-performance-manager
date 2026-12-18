@@ -100,6 +100,14 @@ bir_check(_bir_wrong_interval_result.ok === false &&
 	_bir_wrong_interval_result.error == 'loaded-latency-caliber-mismatch',
 	'Core ingest requires exactly a 200 ms latency interval', _bir_wrong_interval_result);
 
+let _bir_missing_requested = bir_evidence(_bir_session);
+_bir_missing_requested.methodology.latencySamples = 50;
+delete _bir_missing_requested.methodology.requestedLatencySamples;
+let _bir_missing_requested_result = companion_evidence_valid(_bir_missing_requested, _bir_session, 'control');
+bir_check(_bir_missing_requested_result.ok === false &&
+	_bir_missing_requested_result.error == 'loaded-latency-caliber-mismatch',
+	'Core ingest rejects missing requestedLatencySamples instead of falling back to observed samples', _bir_missing_requested_result);
+
 let _bir_latency_goal = bir_session('latency');
 let _bir_missing = bir_evidence(_bir_latency_goal);
 delete _bir_missing.latencyP95Ms;

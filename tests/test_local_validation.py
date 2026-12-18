@@ -56,6 +56,15 @@ class LocalValidationTests(unittest.TestCase):
         self.assertIn("stable_output_tail", text)
         self.assertIn("<temporary-path>", text)
 
+    def test_pr_static_checkout_uses_head_sha_not_synthetic_merge_commit(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        static = ci[ci.index("  static:"):ci.index("  rill-runtime-v3:")]
+        checkout = static[:static.index("uses: actions/setup-python@v7")]
+        self.assertIn("actions/checkout@v7", checkout)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", checkout)
+        self.assertIn("fetch-depth: 0", checkout)
+        self.assertIn("make audit", static)
+
     def test_audit_workflows_checkout_full_history(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
         static = ci[ci.index("  static:"):ci.index("  rill-runtime-v3:")]

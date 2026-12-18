@@ -18,6 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # PR events expose a synthetic merge commit as github.sha; audit and
+          # evidence must bind to the actual reviewed PR head instead.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # final_audit.py walks snapshot-only children back to the audited
           # source commit; a shallow checkout cannot resolve that parent.
           fetch-depth: 0

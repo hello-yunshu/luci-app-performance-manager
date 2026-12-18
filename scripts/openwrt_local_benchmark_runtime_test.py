@@ -141,7 +141,7 @@ def run_leg(container: str, session: dict[str, Any], phase: str, port: int) -> d
             "--route-identity", str(session["routeIdentity"]),
             "--capability-hash", str(session["capabilityHash"]),
             "--port", str(port),
-            "--seconds", "3",
+            "--seconds", "10",
             "--latency-samples", "50",
             "--latency-interval-ms", "200",
             "--max-bandwidth-mbps", "10",

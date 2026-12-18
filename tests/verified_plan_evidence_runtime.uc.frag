@@ -89,6 +89,13 @@ vpe_check(_vpe_wrong_interval.ok === false && _vpe_wrong_interval.error == 'veri
 	_vpe_wrong_interval.gates?.loadedLatencyMethodology === false,
 	'Verified Plan requires exactly a 200 ms latency interval on both legs', _vpe_wrong_interval);
 vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
+_vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.latencySamples = 50;
+delete _vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.requestedLatencySamples;
+let _vpe_missing_requested = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
+vpe_check(_vpe_missing_requested.ok === false && _vpe_missing_requested.error == 'verified-plan-evidence-attempt-invalid' &&
+	_vpe_missing_requested.gates?.loadedLatencyMethodology === false,
+	'Verified Plan rejects missing requestedLatencySamples instead of falling back to observed samples', _vpe_missing_requested);
+vpe_reset([0.20, 0.10, 0.11, 0.12], [0.01, 0.01, 0.01, 0.01]);
 delete _vpe_sessions['bench-vpe-runtime-02'].controlEvidence.methodology.latencyProbe;
 let _vpe_missing_probe = verified_plan_evidence_group(_vpe_anchor, _vpe_pass.evidence.sessionIds);
 vpe_check(_vpe_missing_probe.ok === false && _vpe_missing_probe.error == 'verified-plan-evidence-attempt-invalid' &&

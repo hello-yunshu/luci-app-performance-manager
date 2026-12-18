@@ -594,12 +594,15 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe=='icmp-echo-during-iperf'", group)
         self.assertIn("cm.requestedLatencySamples==50 && nm.requestedLatencySamples==50", group)
         self.assertIn("cm.latencyIntervalMs==200 && nm.latencyIntervalMs==200", group)
+        self.assertNotIn("(m.requestedLatencySamples) ?? (m.latencySamples)", CORE)
+        self.assertNotIn("method.requestedLatencySamples ?? method.latencySamples", CORE)
         ingest_fragment = (ROOT / "tests/benchmark_ingest_runtime.uc.frag").read_text()
         for label in (
             "missing latency probe",
             "unknown latency probe",
             "exactly 50 requested latency samples",
             "exactly a 200 ms latency interval",
+            "missing requestedLatencySamples instead of falling back",
         ):
             self.assertIn(label, ingest_fragment)
         plan_fragment = (ROOT / "tests/verified_plan_evidence_runtime.uc.frag").read_text()
@@ -607,6 +610,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
             "exactly 50 requested latency samples on both legs",
             "exactly a 200 ms latency interval on both legs",
             "rejects a missing latency probe",
+            "rejects missing requestedLatencySamples instead of falling back",
         ):
             self.assertIn(label, plan_fragment)
 

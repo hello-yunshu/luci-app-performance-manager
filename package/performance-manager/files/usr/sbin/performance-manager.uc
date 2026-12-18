@@ -2989,7 +2989,7 @@ function measurement_methodology(e) {
 		toolVersion: m.toolVersion ?? null,
 		latencyProbe: m.latencyProbe ?? null,
 		latencySamples: max(0, +((m.latencySamples) ?? 0)),
-		requestedLatencySamples: max(0, +((m.requestedLatencySamples) ?? (m.latencySamples) ?? 0)),
+		requestedLatencySamples: max(0, +((m.requestedLatencySamples) ?? 0)),
 		latencyIntervalMs: max(0, +((m.latencyIntervalMs) ?? 0)),
 		latencyWarmupDiscardMs: max(0, +((m.latencyWarmupDiscardMs) ?? 0))
 	};
@@ -5026,7 +5026,7 @@ function benchmark_endpoint_pair_evidence_normalize(raw) {
 		methodology:{host:method.host,port:int(method.port),reverse:method.reverse===true,parallel:int(method.parallel),duration:int(method.duration),
 			maxAggregateBitrateBps:int(method.maxAggregateBitrateBps),streamBitrateBps:int(method.streamBitrateBps),protocol:method.protocol,
 			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:int(method.latencySamples),
-			requestedLatencySamples:int(method.requestedLatencySamples ?? method.latencySamples),
+			requestedLatencySamples:int(method.requestedLatencySamples ?? 0),
 			latencyIntervalMs:int(method.latencyIntervalMs),
 			latencyWarmupDiscardMs:int(method.latencyWarmupDiscardMs ?? 0)},
 		trafficBudget:{maxAggregateBitrateBps:int(budget.maxAggregateBitrateBps),streamBitrateBps:int(budget.streamBitrateBps),maxPayloadBytes:int(budget.maxPayloadBytes)},
