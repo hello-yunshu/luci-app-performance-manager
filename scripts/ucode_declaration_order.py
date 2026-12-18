@@ -13,6 +13,16 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def display_path(path: Path) -> str:
+    """Report a repository-relative path so host-syntax output is portable."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
 
 @dataclass(frozen=True)
 class Function:
@@ -223,7 +233,7 @@ def main() -> int:
     args = parser.parse_args()
     source = args.core.read_text()
     violations = find_forward_function_calls(source)
-    print(json.dumps({"core": str(args.core), "violations": violations,
+    print(json.dumps({"core": display_path(args.core), "violations": violations,
                       "verdict": "PASS" if not violations else "FAIL"}, indent=2))
     return 1 if violations else 0
 

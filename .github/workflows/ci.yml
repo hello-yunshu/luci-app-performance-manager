@@ -34,6 +34,26 @@ jobs:
           done
           node scripts/luci_render_smoke.js
           node tests/pm-rill-package-verdict.cjs
+      - name: Companion rate-limit runtime check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v iperf3 >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y iperf3 iputils-ping
+          fi
+          # Caliber v2: 50x200 ms with a 2 s warm-up; a 10 s window leaves at
+          # least 30 loaded in-window samples. The script fails closed on a
+          # shorter window instead of accepting latency-less evidence.
+          sudo python3 scripts/companion_rate_limit_runtime_test.py \
+            --seconds 10 --cap-mbps 2 --output rate-limit-runtime.json
+      - name: Upload Companion rate-limit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: companion-rate-limit-evidence
+          path: rate-limit-runtime.json
+          if-no-files-found: ignore
       - name: Upload static audit evidence
         if: always()
         uses: actions/upload-artifact@v7

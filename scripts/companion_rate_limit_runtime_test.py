@@ -3,6 +3,12 @@
 
 This validates the helper's rate limiter only. Loopback is not a forwarding
 path and this script must never be used as LAN-to-WAN A/B acceptance evidence.
+
+The client runs at the fixed caliber-v2 sampling defaults (50 ICMP requests at
+200 ms with a 2000 ms warm-up discard).  A 10 s iperf window leaves 8 s of
+loaded traffic after warm-up, which yields at least 30 valid in-window latency
+samples; shorter windows fail closed with ``latencyEvidenceError`` and are not
+accepted as a PASS here.
 """
 from __future__ import annotations
 
@@ -29,7 +35,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output")
     parser.add_argument("--cap-mbps", type=int, default=2, choices=range(1, 21))
-    parser.add_argument("--seconds", type=int, default=3, choices=range(1, 11))
+    # 10 s is the shortest supported window: 2 s warm-up discard leaves 8 s at
+    # 200 ms intervals (~40 samples), above the 30-sample caliber-v2 minimum.
+    parser.add_argument("--seconds", type=int, default=10, choices=range(1, 11))
     args = parser.parse_args()
     if not shutil.which("iperf3") or not shutil.which("ping"):
         print(json.dumps({"verdict": "BLOCKED", "reason": "iperf3-and-ping-required"}))
@@ -62,8 +70,8 @@ def main() -> int:
                 "--capability-hash", "local-rate-limit-check",
                 "--port", str(port),
                 "--seconds", str(args.seconds),
-                "--latency-samples", "8",
-                "--latency-interval-ms", "1000",
+                "--latency-samples", "50",
+                "--latency-interval-ms", "200",
                 "--max-bandwidth-mbps", str(args.cap_mbps),
             ],
             capture_output=True,
@@ -80,13 +88,31 @@ def main() -> int:
         sent = end.get("sum_sent") or {}
         actual_bytes = int(received.get("bytes") or sent.get("bytes") or 0)
         expected_budget = args.cap_mbps * 1_000_000 * args.seconds // 8
+        methodology = (envelope or {}).get("methodology") or {}
+        latency_evidence = (envelope or {}).get("latencyEvidence") or {}
+        latency_samples = latency_evidence.get("latencySamples")
+        if latency_samples is None:
+            latency_samples = latency_evidence.get("samplesInTrafficWindow")
+        latency_valid = (
+            isinstance(latency_evidence, dict)
+            and latency_evidence.get("ok") is True
+            and not latency_evidence.get("latencyEvidenceError")
+            and isinstance(latency_samples, int)
+            and latency_samples >= 30
+            and methodology.get("requestedLatencySamples") == 50
+            and methodology.get("latencyIntervalMs") == 200
+            and methodology.get("latencyWarmupDiscardMs") == 2000
+        )
         # Allow 10% for iperf reporting/interval boundary variance. This check
         # remains local traffic-policy evidence, not a router-path benchmark.
+        # The latency leg must also carry a valid caliber-v2 summary; a short
+        # window or v1 arguments make the Companion exit non-zero and fail here.
         passed = (
             client.returncode == 0
             and isinstance(envelope, dict)
             and envelope.get("trafficBudget", {}).get("maxPayloadBytes") == expected_budget
             and 0 < actual_bytes <= expected_budget * 1.10
+            and latency_valid
         )
         result = {
             "verdict": "PASS" if passed else "FAIL",
@@ -98,6 +124,14 @@ def main() -> int:
             "durationSeconds": args.seconds,
             "maxPayloadBytes": expected_budget,
             "observedPayloadBytes": actual_bytes,
+            "latencyCaliber": {
+                "requestedLatencySamples": 50,
+                "latencyIntervalMs": 200,
+                "latencyWarmupDiscardMs": 2000,
+                "minimumValidSamples": 30,
+            },
+            "latencySamplesInTrafficWindow": latency_samples,
+            "latencyEvidenceValid": latency_valid,
             "agentReturnCode": client.returncode,
             "agentStderr": client.stderr[-2000:],
         }

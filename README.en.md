@@ -53,6 +53,16 @@ uses `const`; the Core ingest returns `loaded-latency-caliber-mismatch` for any 
 optional loopback endpoint package uses the same caliber and is built by CI for every 24.10.8 /
 25.12.6 target.
 
+## Release scope (1.1.2 source candidate)
+
+The release scope is the **stable base source candidate** only, **non-promotable**:
+
+- PM 2.0 autonomous planning is **`NOT_COMPLETE`**: the v2 tail-latency ratio is **1.121 > 1.10**, and the Plan chain is **BLOCKED**; this is not a PM 2.0 completion or Stable release claim;
+- the `flow_offloading` automatic capability stays disabled;
+- the Rill Runtime keeps the `pm.noop` default and autonomous capabilities are not promoted;
+- tail latency (82–84 ms near the shaping queue ceiling) is a known limitation; the `candidate p95 / control p95 <= 1.10` gate is unchanged;
+- CI builds the endpoint, Rill glue and unified package with `NO_DEPS=1`, which skips rebuilding the dependency closure in the same step: Core and dependencies are built separately earlier, and the artifact payload and dependency declarations remain complete and are verified by `verify_apks.py`.
+
 ## Installation
 
 Configure the [unified package feed](https://github.com/hello-yunshu/yun-openwrt-packages/blob/main/docs/INSTALL.md) for your OpenWrt release and device architecture, then install `luci-app-performance-manager-all`.

@@ -19,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "VERSION").read_text().strip()
 TEMP_PATH = re.compile(r"/(?:private/)?(?:tmp|var/folders)/[^\s\"']+")
+ELAPSED_TIME = re.compile(r"Ran (\d+) tests? in [0-9.]+s")
+COMMIT_SHA = re.compile(r"\b[0-9a-f]{40}\b")
 
 # These files are rewritten by this audit itself.  They must not make the
 # source tree look dirty, and a commit that only changes them is a snapshot
@@ -48,8 +50,16 @@ def is_generated_evidence(path: str) -> bool:
 
 
 def stable_output_tail(output: str) -> str:
-    """Keep generated audit evidence stable across temporary directories."""
-    return TEMP_PATH.sub("<temporary-path>", output[-4000:])
+    """Keep generated audit evidence stable across temp dirs, clocks and HEAD.
+
+    Test logs embed the temporary directory, the test elapsed time and (for
+    evidence-aggregation tests) the current HEAD commit SHA.  None of those
+    change the source verdict, so normalize them instead of rewriting tracked
+    audit files on every clean checkout.
+    """
+    tail = TEMP_PATH.sub("<temporary-path>", output[-4000:])
+    tail = ELAPSED_TIME.sub(r"Ran \1 tests in <elapsed>s", tail)
+    return COMMIT_SHA.sub("<commit-sha>", tail)
 
 
 def git_output(args):
@@ -205,6 +215,9 @@ report = {
     "snapshotIdentity": "source-commit",
     "snapshotCommitPolicy": "pmCommitSha identifies the audited source commit. A commit that changes only GENERATED_EVIDENCE_PATHS is a snapshot-only child and is skipped, so regenerating after committing the snapshot is byte-identical.",
     "sourceCandidateVerdict": "PASS" if local_pass else "FAIL",
+    "releaseScope": "stable-base-source-candidate-non-promotable",
+    "pm20AutonomyVerdict": "NOT_COMPLETE",
+    "pm20AutonomyBlocker": "tail-latency-ratio-1.121-exceeds-1.10; Plan chain BLOCKED",
     "functionalIntegrationVerdict": "NOT_EVALUATED",
     "stableReleaseVerdict": "NOT_EVALUATED",
     "testEvidenceScope": "checked-in source-audit snapshot; current same-SHA CI artifacts are authoritative",
@@ -267,6 +280,18 @@ markdown = f"""# Source Audit — {VERSION}
 
 This is a source-only, non-promotable audit. It does not consume old runtime
 artifacts and cannot claim functional-integration or Stable-release PASS.
+
+Release scope: **stable base source candidate (稳定基础版源码候选), non-promotable**.
+PM 2.0 autonomous planning is **NOT_COMPLETE**: the v2 tail-latency ratio is
+1.121 (> 1.10), so the Plan chain is BLOCKED; this is not a PM 2.0 completion or
+Stable release claim.
+
+Known limitations retained in this candidate:
+- `flow_offloading` automatic capability stays disabled;
+- the Rill Runtime keeps the `pm.noop` default (no autonomous promotion);
+- tail latency (82–84 ms near the shaping queue ceiling, warm-up boundary) is a
+  known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
+  gate is unchanged.
 
 Snapshot source commit: **{report['pmCommitSha']}**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.

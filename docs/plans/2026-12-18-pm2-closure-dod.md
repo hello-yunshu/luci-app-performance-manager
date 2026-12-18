@@ -4,9 +4,14 @@
 > 也未找到可追溯副本。以下不是对原契约的还原或补写，而是本轮重建的验收口径；
 > 原 J01–J20 因缺少契约文本**无法逐条判定**，本文件不以任何替代条目宣称其“已满足”。
 
-定位：**稳定基础版交付**。Plan 自主链不晋升，Runtime 保持 `pm.noop` 默认，
-`flow_offloading` 自动能力关闭。候选尾延迟（整形队列上沿 82–84 ms、预热边界后易触发）
-列为已知限制，不包装为测量问题。
+定位：**稳定基础版源码候选（stable base source candidate），non-promotable**。
+**PM 2.0 自主规划：`NOT_COMPLETE`** —— v2 四连击尾延迟比值 **1.121 > 1.10**，
+唯一失败门 `p95LatencyWithinTenPercent`，Plan 链 **BLOCKED**。本次发布范围仅为
+稳定基础版源码候选，**不宣称 PM 2.0 完成或 Stable**。
+
+Plan 自主链不晋升，Runtime 保持 `pm.noop` 默认，`flow_offloading` 自动能力关闭。
+候选尾延迟（整形队列上沿 82–84 ms、预热边界后易触发）列为已知限制，不包装为测量问题；
+`候选 p95 / 控制 p95 ≤ 1.10` 门限未改。
 
 证据目录：`docs/evidence/pm2-v2-2026-12-18/`。该目录的 manifest 绑定 audited source
 commit 与 `worktreeFingerprintSha256`；运行时原始抓包未随仓库保存，无法复核的条目在文件内
@@ -29,7 +34,7 @@ commit 与 `worktreeFingerprintSha256`；运行时原始抓包未随仓库保存
 | B1 | IPK 安装/升级/卸载/重装（24.10.x） | 历史候选 scoped PASS；**r112 包本身未在本环境重跑** | 既有 lab 证据与 CI 构建产物 |
 | B2 | APK 安装/升级/卸载/重装（25.12.x） | 历史候选 scoped PASS；**r112 包本身未在本环境重跑** | 同上 |
 | B3 | split → all-in-one 迁移 | **UNVERIFIED**：原 DoD 引用的 `evidence-local/...` 不在仓库、git 对象或 GitHub tree 中，本轮无设备可重跑 | 无（不得据此记 PASS） |
-| B4 | endpoint 包 r17 重建 | **CI 构建已落地**：24.10.8 IPK 与 25.12.6 APK 全目标产出并列于 PR artifact/sha256；feed 签名仍由发布流水线完成，本环境无私钥 | CI artifact + `docs/apk-verification.json` |
+| B4 | endpoint 包 r17 重建 | **CI 构建已落地**：24.10.8 IPK 与 25.12.6 APK 全目标产出并列于 PR artifact/sha256；feed 签名仍由发布流水线完成，本环境无私钥。构建使用 `NO_DEPS=1` 跳过同一步的依赖闭包构建：Core 与依赖已在矩阵前序步骤单独构建，产物 payload 与依赖声明完整并由 `verify_apks.py` 校验 | CI artifact + `docs/apk-verification.json` + `docs/evidence/pm2-v2-2026-12-18/artifacts.json` |
 
 ## C. 设备与升级
 
@@ -73,4 +78,6 @@ commit 与 `worktreeFingerprintSha256`；运行时原始抓包未随仓库保存
 
 - 原 `goal/PM-2.0-Autonomy-LuCI-Goal-32def8f.md` 缺失，J01–J20 **无法逐条判定**。
 - 本 DoD 的 A–F 是可实际判定的替代口径，**不声称覆盖或满足原 J01–J20**。
-- 总体 verdict：`NOT_COMPLETE`。
+- 总体 verdict：`NOT_COMPLETE`。发布范围仅为**稳定基础版源码候选（non-promotable）**，
+  不宣称 PM 2.0 完成或 Stable；`flow_offloading` 自动能力保持关闭，Runtime 保持
+  `pm.noop` 默认，尾延迟 1.121 > 1.10 为已知限制，门限未改。

@@ -52,6 +52,16 @@
 `loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
 24.10.8 / 25.12.6 目标上构建 IPK/APK。
 
+## 发布范围（1.1.2 源码候选）
+
+本次发布范围仅为**稳定基础版源码候选**（stable base source candidate），**non-promotable**：
+
+- PM 2.0 自主规划 **`NOT_COMPLETE`**：v2 尾延迟比值 **1.121 > 1.10**，Plan 链 **BLOCKED**；不宣称 PM 2.0 完成或 Stable；
+- `flow_offloading` 自动能力保持关闭；
+- Rill Runtime 保持 `pm.noop` 默认，不晋升自主能力；
+- 尾延迟（整形队列上沿 82–84 ms）为已知限制，`候选 p95 / 控制 p95 ≤ 1.10` 门限未改；
+- CI 构建 endpoint / Rill glue / 统一包时使用 `NO_DEPS=1` 跳过同一步的依赖闭包重建：Core 与依赖已在前序步骤单独构建，产物 payload 与依赖声明完整并由 `verify_apks.py` 校验。
+
 ## 安装
 
 先按设备版本和架构配置[统一软件源](https://github.com/hello-yunshu/yun-openwrt-packages/blob/main/docs/INSTALL.md)，然后安装 `luci-app-performance-manager-all`。
