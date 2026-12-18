@@ -118,7 +118,10 @@ def evidence_matches_source(data, expected_commit, expected_source_tree):
 
 def main(argv):
     repo = env('GITHUB_REPOSITORY', 'luci-app-performance-manager')
-    commit = env('GITHUB_SHA', sh(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']) or 'unknown')
+    # The checked-out commit is authoritative.  On pull_request GITHUB_SHA is
+    # GitHub's synthetic merge commit, which is not the tree this job built and
+    # would make the evidence unverifiable against the reviewed head.
+    commit = sh(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']) or env('GITHUB_SHA', 'unknown')
     run_id = env('GITHUB_RUN_ID', 'local')
     workflow = env('GITHUB_WORKFLOW', 'build-openwrt')
     openwrt_version = env('OPENWRT_VERSION', argv[1] if len(argv) > 1 else '25.12.6')

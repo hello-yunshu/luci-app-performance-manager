@@ -35,6 +35,18 @@ GENERATED_EVIDENCE_PATHS = frozenset({
 })
 
 
+def is_generated_evidence(path: str) -> bool:
+    """Return whether a changed path is generated evidence, not source.
+
+    Committed evidence directories (for example the closure evidence that
+    binds a measurement to a source fingerprint) are outputs: adding or
+    refreshing them must not turn the evidence-only commit into a new source
+    revision, otherwise re-running the audit after committing evidence would
+    rewrite pmCommitSha and break snapshot idempotency.
+    """
+    return path in GENERATED_EVIDENCE_PATHS or path.startswith("docs/evidence/")
+
+
 def stable_output_tail(output: str) -> str:
     """Keep generated audit evidence stable across temporary directories."""
     return TEMP_PATH.sub("<temporary-path>", output[-4000:])
@@ -78,7 +90,7 @@ def source_commit(head: str) -> str:
             break
         parent_sha = parent.stdout.strip()
         paths = changed_paths(parent_sha, candidate)
-        if not paths or not set(paths).issubset(GENERATED_EVIDENCE_PATHS):
+        if not paths or not all(is_generated_evidence(path) for path in paths):
             break
         candidate = parent_sha
     return candidate
@@ -93,7 +105,7 @@ def dirty_source_paths() -> list[str]:
         path = line[3:].strip()
         if " -> " in path:
             path = path.split(" -> ", 1)[1]
-        if path and path not in GENERATED_EVIDENCE_PATHS:
+        if path and not is_generated_evidence(path):
             dirty.append(path)
     return dirty
 

@@ -3,7 +3,7 @@
     {
       "name": "ucode declaration order",
       "status": "pass",
-      "output": "{\n  \"core\": \"/workspace/luci-app-performance-manager/package/performance-manager/files/usr/sbin/performance-manager.uc\",\n  \"violations\": [],\n  \"verdict\": \"PASS\"\n}\n"
+      "output": "{\n  \"core\": \"/workspace/luci-app-performance-manager-w959ak44/package/performance-manager/files/usr/sbin/performance-manager.uc\",\n  \"violations\": [],\n  \"verdict\": \"PASS\"\n}\n"
     },
     {
       "name": "sh -n package/performance-manager/files/etc/init.d/performance-manager",

@@ -87,11 +87,11 @@
         },
         "requestedLatencySamples": {
           "type": "integer",
-          "minimum": 30
+          "const": 50
         },
         "latencyIntervalMs": {
           "type": "integer",
-          "minimum": 100
+          "const": 200
         },
         "latencySamples": {
           "type": "integer",

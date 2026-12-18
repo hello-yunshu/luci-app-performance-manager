@@ -48,7 +48,10 @@ Controlled A/B latency sampling is fixed at 50 ICMP requests, 200 ms interval, a
 discard after iperf starts, and at least 30 valid in-window samples; p95 uses nearest rank.
 The `candidate p95 / control p95 <= 1.10` gate is **unchanged**; v2 only reduces sampling noise.
 Evidence with fewer than 30 samples or no warm-up field is invalid, and v1/v2 samples cannot be
-mixed inside one evidence group.
+mixed inside one evidence group. `50` requests and `200 ms` are fixed product values (the schema
+uses `const`; the Core ingest returns `loaded-latency-caliber-mismatch` for any other pair). The
+optional loopback endpoint package uses the same caliber and is built by CI for every 24.10.8 /
+25.12.6 target.
 
 ## Installation
 

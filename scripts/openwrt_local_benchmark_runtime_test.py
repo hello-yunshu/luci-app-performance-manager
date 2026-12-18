@@ -142,8 +142,8 @@ def run_leg(container: str, session: dict[str, Any], phase: str, port: int) -> d
             "--capability-hash", str(session["capabilityHash"]),
             "--port", str(port),
             "--seconds", "3",
-            "--latency-samples", "8",
-            "--latency-interval-ms", "1000",
+            "--latency-samples", "50",
+            "--latency-interval-ms", "200",
             "--max-bandwidth-mbps", "10",
         ]
         client = docker_exec(container, *cmd, timeout=45)

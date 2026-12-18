@@ -8,15 +8,19 @@
 `flow_offloading` 自动能力关闭。候选尾延迟（整形队列上沿 82–84 ms、预热边界后易触发）
 列为已知限制，不包装为测量问题。
 
+证据目录：`docs/evidence/pm2-v2-2026-12-18/`。该目录的 manifest 绑定 audited source
+commit 与 `worktreeFingerprintSha256`；运行时原始抓包未随仓库保存，无法复核的条目在文件内
+逐条标为 `unverified`，不冒充当前提交的新测量。
+
 ## A. 离线门禁
 
 | # | 条目 | 判定 | 证据 |
 |---|---|---|---|
-| A1 | 主机单测（含 companion v2 采样、p95 最近秩、<30 无效） | 以 `make test` 输出为准 | 本仓 `tests/` |
-| A2 | 契约校验（schema/示例/ubus 方法） | 以 `make lint` 输出为准 | `contracts/`、`schemas/` |
+| A1 | 主机单测（含 companion v2 采样、p95 最近秩、<30 无效、endpoint worker 50×200 ms） | 以 `make test` 输出为准 | 本仓 `tests/` |
+| A2 | 契约校验（schema/示例/ubus 方法；`requestedLatencySamples`/`latencyIntervalMs` 为 `const`） | 以 `make lint` 输出为准 | `contracts/`、`schemas/` |
 | A3 | 宿主语法与源码门禁 | 以 `make syntax`、`make source-gates`、`make audit` 为准 | `docs/HOST_SYNTAX_REPORT.json`、`docs/SOURCE_GATES.json`、`docs/FINAL_AUDIT.md` |
-| A4 | GitHub Actions（static + 包构建/矩阵） | 以 PR 的 CI run 结论为准；未跑完前记 PENDING，不记 PASS | PR 链接与 run ID |
-| A5 | v2 采样契约字段 | `requestedLatencySamples=50`、`latencyIntervalMs=200`、`latencyWarmupDiscardMs=2000`、有效样本 ≥30、跨指纹 fail-closed | 代码/契约/单测 |
+| A4 | GitHub Actions（static + 包构建/矩阵） | 以 PR head 的 **push run** 与 **PR run** 分别计；两者作业数不同，GitHub 合并同一 SHA 的 check-run 总数不是“单个 workflow 36/36” | PR #37 的 run ID 与作业结论 |
+| A5 | v2 采样契约字段 | `requestedLatencySamples=50`、`latencyIntervalMs=200`、`latencyWarmupDiscardMs=2000`、有效样本 ≥30；非 50×200 由 Core ingest 报 `loaded-latency-caliber-mismatch`，样本不足报 `insufficient-loaded-latency-samples` | 代码/契约/单测 + `tests/benchmark_ingest_runtime.uc.frag` |
 
 ## B. 包生命周期
 
@@ -24,26 +28,26 @@
 |---|---|---|---|
 | B1 | IPK 安装/升级/卸载/重装（24.10.x） | 历史候选 scoped PASS；**r112 包本身未在本环境重跑** | 既有 lab 证据与 CI 构建产物 |
 | B2 | APK 安装/升级/卸载/重装（25.12.x） | 历史候选 scoped PASS；**r112 包本身未在本环境重跑** | 同上 |
-| B3 | split → all-in-one 迁移 | PASS（实验环境，见 C3） | `evidence-local/offline-2026-12-18/aio-apk/` |
-| B4 | endpoint 包 r17 重建与签名 | **未执行**：本环境无 OpenWrt SDK 与签名私钥，只能由 feed/CI 流水线完成 | 见 F 未验证项 |
+| B3 | split → all-in-one 迁移 | **UNVERIFIED**：原 DoD 引用的 `evidence-local/...` 不在仓库、git 对象或 GitHub tree 中，本轮无设备可重跑 | 无（不得据此记 PASS） |
+| B4 | endpoint 包 r17 重建 | **CI 构建已落地**：24.10.8 IPK 与 25.12.6 APK 全目标产出并列于 PR artifact/sha256；feed 签名仍由发布流水线完成，本环境无私钥 | CI artifact + `docs/apk-verification.json` |
 
 ## C. 设备与升级
 
 | # | 条目 | 判定 | 证据 |
 |---|---|---|---|
-| C1 | 24.10.2 → 24.10.8 跨版本 sysupgrade | PASS：配置哈希 `214a8ad8…`、policy `8d24bf6f…` 前后全等，core running、无锁、无 pending | `evidence-local/offline-2026-12-18/xversion-sysupgrade/` |
-| C2 | 同版本 sysupgrade（历史） | PASS（历史候选），仅作旁证 | 既有 lab 记录 |
-| C3 | AIO APK 双向迁移 | PASS：split → all-in-one → split，包集合与版本一致 | `evidence-local/offline-2026-12-18/aio-apk/` |
+| C1 | 24.10.2 → 24.10.8 跨版本 sysupgrade | **UNVERIFIED**：配置哈希 `214a8ad8…`、policy `8d24bf6f…` 的原始抓取未随仓库提交，无法复核 | `docs/evidence/pm2-v2-2026-12-18/m9/device-final-state.json`（标注 unverified） |
+| C2 | 同版本 sysupgrade（历史） | 历史候选，仅作旁证 | 既有 lab 记录 |
+| C3 | AIO APK 双向迁移 | **UNVERIFIED**：原引用目录缺失，本轮未重跑 | 无（不得据此记 PASS） |
 
 ## D. M7 对照与门禁
 
 | # | 条目 | 判定 | 证据 |
 |---|---|---|---|
-| D1 | v1 四连击（10×1000 ms，无预热） | 比值 0.812 / 1.248 / 1.008 / 1.283；2 次超 1.10× | `evidence-local/run-1d29fb3/m7/online-2026-12-18/` |
-| D2 | v2 四连击（50×200 ms、预热 2 s、有效 40） | 比值 0.953 / 0.935 / 1.008 / **1.121**；1 次超 1.10× | `evidence-local/run-1d29fb3/m7/v2-2026-12-18/` |
-| D3 | 尾延迟归因 | 真实尾部（81.7/83.7/84.3 ms，2/3 在预热边界后 1 s 内），非单点尖峰、非收尾、非丢包重传 | `…/v2-2026-12-18/TAIL-ATTRIBUTION.md` |
-| D4 | 采样口径 | v2 仅采样修正；`候选 p95 / 控制 p95 ≤ 1.10` 阈值未变 | 本文件与 `docs/BENCHMARK_PROTOCOL.md` |
-| D5 | 结论 | 该候选**不能稳定满足** 1.10× 延迟门；属产品结论 | D1–D3 |
+| D1 | v1 四连击（10×1000 ms，无预热） | **RECORDED SUMMARY ONLY**：比值 0.812 / 1.248 / 1.008 / 1.283，原始产物缺失；`run-1d29fb3` 的提交不含 v2 代码，不能绑定 source fingerprint | `docs/evidence/pm2-v2-2026-12-18/m7/v2-four-run.json`（historical/unverified） |
+| D2 | v2 四连击（50×200 ms、预热 2 s、有效 40） | **RECORDED SUMMARY ONLY**：比值 0.953 / 0.935 / 1.008 / **1.121**，原始产物缺失，本轮未重跑；不得当作当前提交的新证据 | 同上 |
+| D3 | 尾延迟归因 | **UNVERIFIED**：81.7/83.7/84.3 ms 的原始 trace 不在仓库 | 同上 |
+| D4 | 采样口径 | v2 仅采样修正；`候选 p95 / 控制 p95 ≤ 1.10` 阈值未变；50×200 ms 为固定约束 | 本文件与 `docs/BENCHMARK_PROTOCOL.md` |
+| D5 | 结论 | 该候选**不能稳定满足** 1.10× 延迟门；属产品结论 | D1–D3（历史数据，未重跑） |
 
 ## E. Plan 链状态
 
@@ -56,13 +60,14 @@
 
 ## F. 未验证项（明确不记 PASS）
 
-1. r112/r17 包在真实设备上的安装、升级、回滚与消费者兼容（需 CI/设备重跑）。
-2. endpoint 包重建与签名（需 SDK 与私钥，本环境不具备）。
-3. 12-target SDK 构建矩阵与运行时矩阵（需 CI）。
+1. r112/r17 包在真实设备上的安装、升级、回滚与消费者兼容（需设备重跑）。
+2. endpoint 包的 feed 签名（CI 只产出未签名构建产物；发布签名需私钥）。
+3. 12-target SDK 构建矩阵之外的运行时矩阵（需 CI/设备）。
 4. 物理硬件转发 A/B、12 小时硬件 soak、Hyper-V/KVM 热插拔。
 5. 真实浏览器 LuCI 计划卡旅程（因 Plan 链 BLOCKED 无法进入）。
 6. 跨 boot lease 恢复（因 Plan 链 BLOCKED 无法进入）。
 7. M4 第四轮（依赖 autonomy 候选，Runtime 当前 `pm.noop`）。
+8. v2 四连击与设备末态的原始抓包（本轮只有摘要，原始产物未随仓库保存）。
 
 ## G. 原契约与 J01–J20
 

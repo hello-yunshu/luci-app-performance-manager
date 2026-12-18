@@ -48,6 +48,9 @@
 控制/候选 `controlled_ab` 的延迟采样固定为：ICMP 50 个请求、间隔 200 ms、丢弃 iperf 启动后前 2000 ms、
 窗口内有效样本 ≥30；p95 采用最近秩。`候选 p95 / 控制 p95 ≤ 1.10` 门禁**未变**，v2 只降低采样噪声，
 不改判定标准。样本不足 30 或缺少预热字段的证据按无效处理，跨口径（v1/v2）样本不能混入同一证据组。
+`50` 与 `200 ms` 是固定产品口径（schema 用 `const` 约束，Core ingest 对其它取值报
+`loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
+24.10.8 / 25.12.6 目标上构建 IPK/APK。
 
 ## 安装
 

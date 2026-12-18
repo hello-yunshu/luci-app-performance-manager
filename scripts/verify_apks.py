@@ -338,15 +338,19 @@ def luci_packaged_source_variants(source: Path, sdk_dir: Path):
 
 
 def _pm_commit():
-    """PM commit SHA the evidence was produced at (same-commit chain)."""
-    sha = os.environ.get('GITHUB_SHA')
-    if sha:
-        return sha
+    """PM commit SHA the evidence was produced at (same-commit chain).
+
+    Prefer the commit that is actually checked out: on pull_request GITHUB_SHA
+    is GitHub's synthetic merge commit, not the built tree.
+    """
     try:
-        return subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'],
-                              capture_output=True, text=True).stdout.strip() or 'unknown'
+        head = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'],
+                              capture_output=True, text=True).stdout.strip()
+        if head:
+            return head
     except Exception:  # noqa: BLE001
-        return 'unknown'
+        pass
+    return os.environ.get('GITHUB_SHA') or 'unknown'
 
 
 def open_package(path):

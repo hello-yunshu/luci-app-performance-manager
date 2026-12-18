@@ -126,6 +126,10 @@ jobs:
       RILL_PACKAGE_COMMIT: ${{ github.event.inputs.rill_package_commit || '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Build the PR head, not the synthetic merge commit.  Evidence then
+          # binds to the commit a reviewer can inspect and reproduce.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Checkout canonical Runtime packages at explicit immutable commit
         shell: bash
         run: |
@@ -329,6 +333,11 @@ jobs:
           done
       - name: Build Core
         run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager/compile
+      - name: Build optional loopback endpoint
+        # The endpoint is opt-in at install time, but it is part of the product
+        # matrix: every supported target must publish an IPK/APK so a local
+        # controlled A/B does not depend on an out-of-band build.
+        run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-loopback-endpoint/compile
       - name: Build LuCI dependencies for unified PM
         shell: bash
         run: |
@@ -401,6 +410,10 @@ jobs:
           set -euo pipefail
           cd "$SDKDIR"
           find bin -name "*.$PACKAGE_MANAGER" | sort
+          # The optional endpoint is explicitly built by this matrix now, so a
+          # missing artifact is a build failure, not an acceptable "optional".
+          endpoint_count=$(find bin -type f -name "performance-manager-loopback-endpoint*.$PACKAGE_MANAGER" | wc -l | tr -d ' ')
+          test "$endpoint_count" -eq 1
           package_version="$(sed -E 's/-rc\./_rc/' "$GITHUB_WORKSPACE/VERSION")"
           rill_runtime_version="$(jq -er '.upstream.version' "$GITHUB_WORKSPACE/rill-openwrt-packages/metadata/rill-runtime.json")"
           # Exact verification reads package metadata (pkgname/pkgver/arch/deps) instead
@@ -490,6 +503,7 @@ jobs:
           cd "$SDKDIR"
           find bin -type f \( \
             -name 'performance-manager[-_]*.*' -o \
+            -name 'performance-manager-loopback-endpoint*.*' -o \
             -name 'luci-app-performance-manager*.*' -o \
             -name 'rill-runtime[-_]*.*' -o \
             -name 'rill-runtime-manager[-_]*.*' \
@@ -523,7 +537,7 @@ jobs:
             --sdk-dir "$SDKDIR" \
             --out full-upgrade-prior/synthetic-prior \
             --version 1.0.3 --release 1 --package-arch "$PACKAGE_ARCH" \
-            --commit "$GITHUB_SHA"
+            --commit "$(git rev-parse HEAD)"
       - name: Upload exact all-in-one prerelease asset
         uses: actions/upload-artifact@v7
         with:
@@ -566,6 +580,8 @@ jobs:
     needs: openwrt-sdk-build
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Download all target SDK build evidence
         uses: actions/download-artifact@v8
         with:
@@ -598,7 +614,7 @@ jobs:
             fi
           }
           python3 scripts/aggregate_build_matrix_evidence.py \
-            --input evidence --out docs --expected-commit "$GITHUB_SHA" \
+            --input evidence --out docs --expected-commit "$(git rev-parse HEAD)" \
             --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --expected-target 24.10.8:x86_64:ipk \
             --expected-target 24.10.8:aarch64_generic:ipk \
@@ -614,7 +630,7 @@ jobs:
             --expected-target 25.12.6:arm_cortex-a7_neon-vfpv4:apk
           python3 scripts/aggregate_final_evidence.py \
             --evidence-dir docs --scope build \
-            --expected-commit "$GITHUB_SHA" \
+            --expected-commit "$(git rev-parse HEAD)" \
             --expected-build-run-id "$GITHUB_RUN_ID" --expected-build-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --out docs/final-release-evidence.json
       - name: Upload final build evidence
@@ -633,6 +649,8 @@ jobs:
     needs: openwrt-sdk-build
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Download all target packages and evidence
         uses: actions/download-artifact@v8
         with:
@@ -652,16 +670,16 @@ jobs:
           mkdir -p release-public release-evidence
           python3 scripts/assemble_public_release.py \
             --input release-input --out release-public \
-            --expected-commit "$GITHUB_SHA" --version "$(cat VERSION)"
+            --expected-commit "$(git rev-parse HEAD)" --version "$(cat VERSION)"
           python3 scripts/build_release_manifest.py \
             --assets release-public --input release-input \
-            --evidence-dir release-evidence --expected-commit "$GITHUB_SHA" \
+            --evidence-dir release-evidence --expected-commit "$(git rev-parse HEAD)" \
             --version "$(cat VERSION)" --dry-run
           python3 scripts/verify_public_release_assets.py \
             --assets release-public --version "$(cat VERSION)"
           python3 scripts/verify_release_inventory.py \
             --assets release-public --version "$(cat VERSION)" \
-            --expected-commit "$GITHUB_SHA"
+            --expected-commit "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v7
         with:
           name: release-assembly-dry-run

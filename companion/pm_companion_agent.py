@@ -337,6 +337,18 @@ def cmd_server(args: argparse.Namespace) -> int:
     return 0 if result.get("ok") else 2
 
 
+def latency_evidence_valid(latency: dict[str, Any]) -> bool:
+    """Return whether the latency leg carries a promotable caliber-v2 summary.
+
+    ``run_latency_probe`` keeps ``ok`` true when ping itself succeeded even if
+    the post-warm-up window yielded fewer than ``MIN_LOADED_LATENCY_SAMPLES``;
+    in that case it records ``latencyEvidenceError`` and drops median/p95.  Such
+    evidence is rejected by the Core, so callers must not exit 0 as if the
+    measurement succeeded.
+    """
+    return latency.get("ok") is True and not latency.get("latencyEvidenceError")
+
+
 def cmd_client(args: argparse.Namespace) -> int:
     try:
         argv, stream_bitrate_bps = build_client_argv(args)
@@ -393,7 +405,10 @@ def cmd_client(args: argparse.Namespace) -> int:
     # Throughput-only goals may complete a short controlled A/B even when the
     # latency summary is unavailable; Core still requires latency fields for
     # latency/balanced goals and always applies the Verified Plan sample gate.
-    return 0 if result.get("ok") and latency.get("ok") else 2
+    # Throughput-only goals still cannot promote caliber-v2 evidence when the
+    # post-warm-up latency window is insufficient: the Core rejects it, so a
+    # zero exit here would falsely report a usable A/B leg.
+    return 0 if result.get("ok") is True and latency_evidence_valid(latency) else 2
 
 
 def build_client_argv(args: argparse.Namespace) -> tuple[list[str], int]:
@@ -599,7 +614,7 @@ def agent_lan_once(args: argparse.Namespace) -> bool:
         "latencyWarmupDiscardMs": int(latency.get("latencyWarmupDiscardMs", LATENCY_WARMUP_DISCARD_MS)),
     }
     evidence = {
-        "contract": CONTRACT, "role": "lan-client", "ok": result.get("ok") is True and latency.get("ok") is True,
+        "contract": CONTRACT, "role": "lan-client", "ok": result.get("ok") is True and latency_evidence_valid(latency),
         "capturedEpoch": int(time.time()), "sessionId": session_id, "phase": phase,
         "actionId": lease["actionId"], "pathId": lease["pathId"],
         "topologyGeneration": lease["topologyGeneration"], "routeIdentity": lease["routeIdentity"],

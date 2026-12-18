@@ -1,6 +1,8 @@
 ## 1.1.2-r112
 
 - Measurement caliber v2 (sampling only): the companion now samples ICMP at 200 ms for 50 requests, discards the first 2000 ms after iperf starts, requires at least 30 valid in-window samples, and records `latencyWarmupDiscardMs` in the methodology fingerprint. `p95` still uses nearest rank and the `candidate p95 / control p95 <= 1.10` promotion gate is unchanged. Evidence with fewer than 30 samples, no warm-up field, or a v1 fingerprint fails closed and cannot be mixed into a v2 evidence group. Endpoint package release is `1.1.2-r17`; Core/unified is `1.1.2-r112`; split LuCI stays `1.1.2-r52`.
+- Fixed the loopback endpoint worker still using the v1 `10×1000 ms` sampling and overriding the companion defaults: only ~8 post-warm-up samples reached Core, so `balanced` had no p95 and `throughput` was rejected for `<30` samples. The worker now sends 50×200 ms, enforces the 2000 ms warm-up and ≥30 valid samples, and fails the worker instead of submitting evidence whose companion recorded `latencyEvidenceError`. `50`/`200 ms` are fixed in the contract schema (`const`), and Core ingest rejects other pairs with `loaded-latency-caliber-mismatch`; a real-ucode ingest test covers the rejection path.
+- The optional loopback endpoint package is now built and uploaded by the 24.10.8/25.12.6 SDK matrix on every target instead of being absent from CI artifacts. Build evidence binds the checked-out PR head (not GitHub's synthetic merge commit), and the in-repo audit snapshot is refreshed to the audited source commit.
 
 # Changelog
 

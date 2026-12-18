@@ -36,7 +36,32 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         self.assertEqual(worker.MAX_SECONDS, 10)
         self.assertEqual(worker.MAX_BANDWIDTH_MBPS, 10)
         self.assertEqual(worker.PARALLEL, 1)
-        self.assertEqual(worker.LATENCY_SAMPLES, 10)
+        # Caliber v2 must match the Companion/Core product defaults exactly.
+        # The former 10×1000 ms values left only ~8 post-warm-up samples, so a
+        # balanced goal never had a p95 and Core rejected throughput evidence.
+        self.assertEqual(worker.LATENCY_SAMPLES, 50)
+        self.assertEqual(worker.LATENCY_INTERVAL_MS, 200)
+        self.assertEqual(worker.LATENCY_WARMUP_DISCARD_MS, 2000)
+        self.assertEqual(worker.MIN_LOADED_LATENCY_SAMPLES, 30)
+        # Insufficient or non-caliber evidence must fail the worker instead of
+        # being submitted after a zero exit.
+        sufficient = {"requestedLatencySamples": 50, "latencyIntervalMs": 200,
+                      "latencyWarmupDiscardMs": 2000, "latencySamples": 40}
+        worker.assert_latency_evidence_sufficient(sufficient, {})
+        cases = [
+            ({**sufficient, "latencySamples": 29}, {}, "companion-latency-samples-insufficient"),
+            ({**sufficient, "latencyWarmupDiscardMs": 1999}, {}, "companion-latency-samples-insufficient"),
+            (sufficient, {"latencyEvidenceError": "insufficient-latency-samples-in-traffic-window"},
+             "companion-latency-samples-insufficient"),
+            ({**sufficient, "requestedLatencySamples": 10, "latencyIntervalMs": 1000}, {},
+             "companion-latency-caliber-out-of-policy"),
+        ]
+        for methodology, evidence, reason in cases:
+            with self.assertRaises(RuntimeError) as raised:
+                worker.assert_latency_evidence_sufficient(methodology, evidence)
+            self.assertEqual(str(raised.exception), reason)
+        source = WORKER_PATH.read_text()
+        self.assertIn("assert_latency_evidence_sufficient(methodology, evidence)", source)
 
     def test_server_binds_only_localhost_with_one_shot_mode(self):
         argv = worker.iperf_server_argv()
@@ -57,7 +82,8 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("--seconds") + 1], "10")
         self.assertEqual(argv[argv.index("--parallel") + 1], "1")
         self.assertEqual(argv[argv.index("--max-bandwidth-mbps") + 1], "10")
-        self.assertEqual(argv[argv.index("--latency-samples") + 1], "10")
+        self.assertEqual(argv[argv.index("--latency-samples") + 1], "50")
+        self.assertEqual(argv[argv.index("--latency-interval-ms") + 1], "200")
         self.assertNotIn("--reverse", argv)
         self.assertEqual(argv[argv.index("--phase") + 1], "control")
 
@@ -217,7 +243,9 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
             "topologyGeneration": 2, "routeIdentity": "unresolved",
             "capabilityHash": "hash",
             "endpoint": {"host": "127.0.0.1", "port": 55231, "parallel": 1, "reverse": False},
-            "methodology": {"duration": 10, "maxAggregateBitrateBps": 10_000_000},
+            "methodology": {"duration": 10, "maxAggregateBitrateBps": 10_000_000,
+                            "requestedLatencySamples": 50, "latencyIntervalMs": 200,
+                            "latencyWarmupDiscardMs": 2000, "latencySamples": 40},
             "padding": "x" * 300000,
         })
         payload_file = Path(tempfile.mkstemp(prefix="pm-worker-payload-")[1])

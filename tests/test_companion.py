@@ -89,6 +89,10 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(latency['samplesInTrafficWindow'],10)
         self.assertEqual(latency['latencyEvidenceError'],'insufficient-latency-samples-in-traffic-window')
         self.assertNotIn('latencyP95Ms',latency)
+        # Entering the client loop must surface the failure, not exit 0 with a
+        # latencyEvidenceError that Core will reject later.
+        self.assertFalse(pm.latency_evidence_valid(latency))
+        self.assertTrue(pm.latency_evidence_valid({'ok':True,'latencyP95Ms':1.0}))
     def test_no_shell_execution(self):
         text=(ROOT/'companion/pm_companion_agent.py').read_text(); self.assertIn('shell=False',text); self.assertNotIn('shell=True',text)
 if __name__=='__main__': unittest.main()

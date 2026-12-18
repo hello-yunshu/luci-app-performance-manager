@@ -19,6 +19,8 @@
 - Valid samples: at least 30 replies inside the post-warm-up traffic window; fewer than 30 makes the latency evidence invalid.
 - p95: nearest rank over the valid samples. The promotion gate remains `candidate p95 / control p95 <= 1.10`.
 - The methodology fingerprint includes `requestedLatencySamples`, `latencyIntervalMs` and `latencyWarmupDiscardMs`; v1 and v2 samples fail closed when grouped together.
+- `requestedLatencySamples=50` and `latencyIntervalMs=200` are fixed product values, not lower bounds: the contract schema uses `const` and the Core ingest rejects any other pair with `loaded-latency-caliber-mismatch`.
+- Insufficient loaded-latency evidence fails closed at ingest with `insufficient-loaded-latency-samples`; the optional loopback endpoint worker uses the same 50×200 ms / 2000 ms warm-up caliber, and refuses to submit a leg whose companion recorded `latencyEvidenceError`.
 
 ## Controlled A/B state machine
 

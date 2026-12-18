@@ -3029,12 +3029,16 @@ function companion_evidence_valid(e, session, phase) {
 		return {ok:false,error:'companion-context-drift'};
 	if ((session.goal == 'latency' || session.goal == 'balanced') && (!(+e.latencyMedianMs > 0) || !(+e.latencyP95Ms > 0)))
 		return {ok:false,error:session.goal == 'latency' ? 'latency-median-p95-evidence-required' : 'balanced-latency-median-p95-evidence-required'};
-	/* Caliber v2 requires a 2 s warm-up discard and >=30 valid samples for
-	 * any loaded-latency (icing-during-iperf) evidence; fewer samples fail
-	 * closed instead of degrading into an unmeasurable p95. */
-	if (method.latencyProbe == 'icmp-echo-during-iperf' &&
-		(method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000))
-		return {ok:false,error:'insufficient-loaded-latency-samples'};
+	/* Caliber v2 is a fixed product methodology, not a lower bound: 50 ICMP
+	 * requests at 200 ms with a 2000 ms warm-up discard.  Accepting any other
+	 * request/interval pair would let a different measurement join (or be
+	 * promoted against) a v2 evidence group, so it fails closed here. */
+	if (method.latencyProbe == 'icmp-echo-during-iperf') {
+		if (method.requestedLatencySamples != 50 || method.latencyIntervalMs != 200)
+			return {ok:false,error:'loaded-latency-caliber-mismatch'};
+		if (method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000)
+			return {ok:false,error:'insufficient-loaded-latency-samples'};
+	}
 	return {ok:true};
 }
 
