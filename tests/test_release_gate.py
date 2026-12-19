@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +24,45 @@ class ReleaseGateSourceTests(unittest.TestCase):
             self.assertIn("github.event.workflow_run.event == 'workflow_run'", text, name)
             self.assertIn("github.event.workflow_run.event == 'push'", text, name)
             self.assertIn("github.event.workflow_run.head_branch == 'main'", text, name)
+
+    def test_stable_aggregate_passes_exact_build_run_identity_to_matrix_aggregation(self):
+        aggregate = (ROOT / ".github/workflows/stable-aggregate.yml").read_text()
+        self.assertIn("build_run_attempt: ${{ steps.identity.outputs.build_run_attempt }}", aggregate)
+        self.assertIn("printf 'build_run_attempt=%s\\n' \"$build_run_attempt\"", aggregate)
+        self.assertIn('--expected-run-id "${{ needs.resolve.outputs.build_run_id }}"', aggregate)
+        self.assertIn('--expected-run-attempt "${{ needs.resolve.outputs.build_run_attempt }}"', aggregate)
+        collect = (ROOT / "scripts/collect_stable_evidence.py").read_text()
+        self.assertIn('parser.add_argument("--expected-run-id", required=True', collect)
+        self.assertIn('parser.add_argument("--expected-run-attempt", required=True', collect)
+        self.assertIn('"--expected-run-id", args.expected_run_id', collect)
+        self.assertIn('"--expected-run-attempt", args.expected_run_attempt', collect)
+
+    def test_source_gate_accepts_only_snapshot_only_child_commits(self):
+        import aggregate_stable_evidence as stable
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+
+            def commit(files, message):
+                for relative, content in files.items():
+                    path = repo / relative
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(content)
+                subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+                subprocess.run([
+                    "git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
+                    "commit", "-qm", message,
+                ], check=True)
+                return subprocess.check_output(
+                    ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
+                ).strip()
+
+            source = commit({"src.txt": "a"}, "source")
+            snapshot = commit({"docs/FINAL_AUDIT.json": "{}"}, "snapshot")
+            self.assertTrue(stable.source_snapshot_commit_allowed(snapshot, source, repo))
+            self.assertFalse(stable.source_snapshot_commit_allowed(snapshot, "0" * 40, repo))
+            real = commit({"src.txt": "b"}, "real change")
+            self.assertFalse(stable.source_snapshot_commit_allowed(real, source, repo))
 
     def test_four_packages_include_real_all_in_one(self):
         for p in ['performance-manager','luci-app-performance-manager','performance-manager-rill',

@@ -2,6 +2,7 @@
 
 - Core and the unified package accept RillML 1.10.0 and 1.9.0 alongside 1.5.6. The runtime manager receives an explicit version list. Integration reports record the version returned by the runtime.
 - Stabilized the stable-release validation chain: the portable matrix now downloads only the exact OpenWrt 25.12.6 x86_64 packages-and-evidence artifact (never an ambiguous 24.10.8 IPK tree), and the package-composition gate fails closed if build metadata release/target/architecture does not match the requested contract. This preserves the required legacy split `luci-app-performance-manager` and `performance-manager-rill` checks without weakening assertions.
+- Hardened the hosted Stable evidence chain end to end: qualified Runtime fetches retry with bounded backoff, the pristine 25.12 gate prepares volatile runtime directories before install, post-mutation Rill status probes bypass the 15 s cache, chained `workflow_run` events on `main` are accepted by the downstream gates, and full 12-target matrix aggregation is bound to the exact Build OpenWrt run ID/attempt while treating generated-audit snapshot children as the same audited source commit. No Rill promotion threshold or PM 2.0 `NOT_COMPLETE` status changed.
 
 ## 1.1.2-r112
 

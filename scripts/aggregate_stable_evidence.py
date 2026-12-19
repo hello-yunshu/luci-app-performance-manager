@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,57 @@ from validate_external_evidence import RESOURCE_SOAK_MINIMUM_SECONDS, validate_e
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONTRACT = json.loads((ROOT / "contracts/rill-runtime.json").read_text())
+
+# Same generated-evidence policy as scripts/final_audit.py: a commit that only
+# refreshes these files is a snapshot child, not a new audited source revision.
+GENERATED_SNAPSHOT_PATHS = frozenset({
+    "docs/FINAL_AUDIT.json",
+    "docs/FINAL_AUDIT.md",
+    "docs/source-audit.json",
+    "docs/SOURCE_GATES.json",
+    "docs/HOST_SYNTAX_REPORT.json",
+    "docs/RESOURCE_BUDGET.json",
+    "docs/rill-integration-status.json",
+    "docs/apk-verification.json",
+})
+
+
+def is_generated_snapshot_path(path: str) -> bool:
+    return path in GENERATED_SNAPSHOT_PATHS or path.startswith("docs/evidence/")
+
+
+def source_snapshot_commit_allowed(expected_commit: str, recorded_commit: str,
+                                    repo: Path = ROOT) -> bool:
+    """Accept an audited source commit when expected_commit only adds snapshots."""
+    if recorded_commit == expected_commit:
+        return True
+    if not isinstance(expected_commit, str) or not isinstance(recorded_commit, str):
+        return False
+    sha = re.compile(r"[0-9a-f]{40}")
+    if not sha.fullmatch(expected_commit) or not sha.fullmatch(recorded_commit):
+        return False
+    candidate = expected_commit
+    for _ in range(10):
+        parent = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", f"{candidate}^"],
+            text=True, capture_output=True,
+        )
+        parent_sha = parent.stdout.strip()
+        if parent.returncode != 0 or not sha.fullmatch(parent_sha):
+            return False
+        changed = subprocess.run(
+            ["git", "-C", str(repo), "diff", "--name-only", parent_sha, candidate],
+            text=True, capture_output=True,
+        )
+        if changed.returncode != 0:
+            return False
+        paths = [line for line in changed.stdout.splitlines() if line]
+        if not paths or not all(is_generated_snapshot_path(path) for path in paths):
+            return False
+        candidate = parent_sha
+        if candidate == recorded_commit:
+            return True
+    return False
 
 REQUIRED = {
     "source": "source-audit.json",
@@ -186,7 +238,12 @@ def main(argv=None):
         commit = commit_of(name, data)
         runtime_sha = runtime_sha_of(data)
         identity_errors = []
-        if commit != args.expected_commit:
+        snapshot_child = (
+            name == "source"
+            and data.get("snapshotIdentity") == "source-commit"
+            and source_snapshot_commit_allowed(args.expected_commit, commit)
+        )
+        if commit != args.expected_commit and not snapshot_child:
             identity_errors.append(f"pmCommitSha={commit!r}, expected {args.expected_commit}")
         if name in rill_present and runtime_sha != expected_runtime_sha:
             identity_errors.append(f"runtimeSha256={runtime_sha!r}, expected {expected_runtime_sha}")

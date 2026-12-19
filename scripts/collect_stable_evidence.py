@@ -38,6 +38,10 @@ def main(argv=None):
     parser.add_argument("--target-root", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--expected-commit", required=True)
+    parser.add_argument("--expected-run-id", required=True,
+                        help="exact Build OpenWrt run ID required for full-matrix aggregation")
+    parser.add_argument("--expected-run-attempt", required=True,
+                        help="exact Build OpenWrt run attempt required for full-matrix aggregation")
     parser.add_argument("--profile", choices=("hardware", "portable-docker"), default="hardware")
     args = parser.parse_args(argv)
     out = Path(args.out)
@@ -50,6 +54,8 @@ def main(argv=None):
         aggregate_build_matrix([
             "--input", str(build_root), "--out", str(matrix_out),
             "--expected-commit", args.expected_commit,
+            "--expected-run-id", args.expected_run_id,
+            "--expected-run-attempt", args.expected_run_attempt,
             *target_identity_args(),
             "--include-path-fragment", "packages-and-evidence",
         ])

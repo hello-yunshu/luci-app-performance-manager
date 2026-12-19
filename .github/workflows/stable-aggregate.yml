@@ -52,6 +52,7 @@ jobs:
       expected_sha: ${{ steps.identity.outputs.expected_sha }}
       ci_run_id: ${{ steps.identity.outputs.ci_run_id }}
       build_run_id: ${{ steps.identity.outputs.build_run_id }}
+      build_run_attempt: ${{ steps.identity.outputs.build_run_attempt }}
       target_run_id: ${{ steps.identity.outputs.target_run_id }}
       profile: ${{ steps.identity.outputs.profile }}
     steps:
@@ -94,10 +95,16 @@ jobs:
             ci=$(resolve_run ci.yml)
             build=$(resolve_run build-openwrt.yml)
           fi
+          build_run_attempt=$(gh api "repos/${GH_REPO}/actions/runs/${build}" --jq '.run_attempt')
+          if ! [[ "$build_run_attempt" =~ ^[1-9][0-9]*$ ]]; then
+            echo "invalid run attempt for build run ${build}: ${build_run_attempt}" >&2
+            exit 1
+          fi
           {
             printf 'expected_sha=%s\n' "$sha"
             printf 'ci_run_id=%s\n' "$ci"
             printf 'build_run_id=%s\n' "$build"
+            printf 'build_run_attempt=%s\n' "$build_run_attempt"
             printf 'target_run_id=%s\n' "$target"
             printf 'profile=%s\n' "$profile"
           } >> "$GITHUB_OUTPUT"
@@ -141,7 +148,9 @@ jobs:
           python3 scripts/collect_stable_evidence.py \
             --ci-root evidence/ci --build-root evidence/build --target-root evidence/target \
             --out stable-evidence --profile "${{ needs.resolve.outputs.profile }}" \
-            --expected-commit "${{ needs.resolve.outputs.expected_sha }}"
+            --expected-commit "${{ needs.resolve.outputs.expected_sha }}" \
+            --expected-run-id "${{ needs.resolve.outputs.build_run_id }}" \
+            --expected-run-attempt "${{ needs.resolve.outputs.build_run_attempt }}"
           python3 scripts/final_release_audit.py \
             --evidence-dir stable-evidence \
             --expected-commit "${{ needs.resolve.outputs.expected_sha }}" \
