@@ -80,6 +80,13 @@ class ReleaseGateSourceTests(unittest.TestCase):
             hardware,
         )
 
+    def test_package_composition_gate_prepares_volatile_dirs_before_install(self):
+        gate = (ROOT / "scripts/package_composition_gate.py").read_text()
+        prepare = gate.index('"mkdir -p /var/run/ubus /run /var/lock /tmp/performance-manager /etc/performance-manager; "')
+        install = gate.index('retry_shell("apk add --allow-untrusted "')
+        self.assertLess(prepare, install)
+        self.assertIn('"rm -f /var/run/ubus/ubus.sock; "', gate)
+
     def test_package_composition_gate_rejects_wrong_openwrt_release_metadata(self):
         import package_composition_gate as composition
         with tempfile.TemporaryDirectory() as temp:

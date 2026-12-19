@@ -234,6 +234,12 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 "set -eu; "
                 "command -v apk >/dev/null 2>&1 || command -v opkg >/dev/null 2>&1; "
                 + preinstall_dependency_check
+                # A booted OpenWrt has these volatile runtime directories, but
+                # the pristine release rootfs tarball does not. Package
+                # postinst hooks (procd lock files, group/user shadow locks and
+                # the Core service) expect them before installation.
+                + "mkdir -p /var/run/ubus /run /var/lock /tmp/performance-manager /etc/performance-manager; "
+                + "rm -f /var/run/ubus/ubus.sock; "
                 + "if command -v apk >/dev/null 2>&1; then "
                 f"test '{suffix}' = '.apk'; "
                 + retry_shell("apk add --allow-untrusted " + " ".join(staged))
@@ -247,8 +253,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 + "test -x /usr/bin/rill-runtime; "
                 + "test -f /usr/share/rpcd/acl.d/luci-app-performance-manager.json; "
                 + "test -f /lib/upgrade/keep.d/performance-manager-rill; "
-                + "mkdir -p /var/run/ubus /run /var/lock /tmp/performance-manager /etc/performance-manager; "
-                + "rm -f /var/run/ubus/ubus.sock; "
                 + "core_pid=0; /sbin/ubusd >/tmp/pm-composition-ubusd.log 2>&1 & ubusd_pid=$!; "
                 + "trap 'kill $core_pid $ubusd_pid 2>/dev/null || true' EXIT; "
                 + "sleep 1; kill -0 $ubusd_pid; "
