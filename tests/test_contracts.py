@@ -382,7 +382,7 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertEqual(provenance.get("evidenceStatus"), "historical-only")
         self.assertEqual(provenance.get("supersededBy"), "contracts/rill-runtime.json")
         contract = json.loads((ROOT / "contracts/rill-runtime.json").read_text())
-        self.assertEqual(contract["resolved"]["version"], "1.5.6")
+        self.assertEqual(contract["resolved"]["version"], "1.10.0")
 
     def test_profile_badge_has_distinct_unhealthy_state(self):
         ui = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()

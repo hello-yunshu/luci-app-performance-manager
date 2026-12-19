@@ -29,11 +29,12 @@ class RuntimeCompatibilityManifestTests(unittest.TestCase):
         self.assertEqual(manifest["schemaVersion"], 1)
         self.assertEqual(manifest["consumer"], "luci-app-performance-manager-all")
         self.assertEqual(manifest["runtimePackage"], "rill-runtime")
-        self.assertEqual(manifest["minVersion"], match.group(1))
+        self.assertEqual(manifest["minVersion"], manifest["supportedVersions"][0])
         self.assertEqual(manifest["maxVersionExclusive"], "1.10.1")
-        self.assertEqual(manifest["supportedVersions"], [match.group(1), "1.9.0", "1.10.0"])
+        self.assertEqual(manifest["supportedVersions"], ["1.5.6", "1.9.0", "1.10.0"])
+        self.assertEqual(match.group(1), json.loads(RILL_CONTRACT.read_text())["resolved"]["version"])
         self.assertEqual(re.findall(r"response.rillVersion !== '([^']+)'", core),
-                         manifest["supportedVersions"][1:])
+                         [v for v in manifest["supportedVersions"] if v != match.group(1)])
         self.assertIn("rill-runtime-compat.json", BUNDLE.read_text())
         self.assertNotIn("maxVersion", manifest)
         import sys

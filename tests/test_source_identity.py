@@ -95,6 +95,8 @@ class SourceIdentityTests(unittest.TestCase):
                 "final audit": ("docs/FINAL_AUDIT.md", "generated audit\n"),
                 "apk report": ("docs/apk-verification.json", "generated packages\n"),
                 "Rill runtime job": ("docs/rill-runtime.json", "generated runtime\n"),
+                "portable test log": ("stable-output/unit-tests.log", "running tests\n"),
+                "portable input": ("stable-input/build/meta.json", "{}\n"),
             }
             for _label, (relative, contents) in generated.items():
                 path = repo / relative

@@ -42,7 +42,7 @@ const RILL_BINDINGS_TTL_MS = 3600000;
 const RILL_ADVISORY_TTL_MS = 3600000;
 const RILL_MODEL_GENERATION = 2;
 const RILL_OBSERVE_MIN_INTERVAL_MS = 30000;
-const RILL_RESOLVED_VERSION = '1.5.6';
+const RILL_RESOLVED_VERSION = '1.10.0';
 const RILL_FEATURE_SCHEMA_HASH = '925778554fc142043e49e3097ed94baa9fa4b2de251493ba62b96ea55c176557';
 const GOALS = [ 'balanced', 'throughput', 'latency', 'cpu_efficiency' ];
 const SMART_STATE_SCHEMA_VERSION = 3;
@@ -3389,7 +3389,7 @@ function rill_validate_status_response(request, response) {
 	if (!length(response.rillVersion ?? '')) return { ok: false, error: 'status-version-missing' };
 	// Keep the qualified package pin separate from tested IPC versions.
 	if (response.rillVersion !== RILL_RESOLVED_VERSION &&
-	    response.rillVersion !== '1.9.0' && response.rillVersion !== '1.10.0') return { ok: false, error: 'runtime-version-mismatch' };
+	    response.rillVersion !== '1.5.6' && response.rillVersion !== '1.9.0') return { ok: false, error: 'runtime-version-mismatch' };
 	return { ok: true, rillVersion: response.rillVersion, rillVersionPinned: response.rillVersion === RILL_RESOLVED_VERSION };
 }
 

@@ -62,3 +62,7 @@ local-artifacts/
 openwrt-*-x86-64-rootfs.tar.gz
 sha256sums
 .portable-rootfs/
+
+# Portable CI inputs and generated evidence
+/stable-input/
+/stable-output/

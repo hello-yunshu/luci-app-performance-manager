@@ -136,6 +136,16 @@ def parse_literal(makefile: Path) -> tuple[str, int]:
     return version[0], int(release[0])
 
 
+def pinned_recipe(stage: Path, makefile: Path) -> tuple[str, int]:
+    text = makefile.read_text()
+    if "include $(PKG_MAKEFILE_DIR)package-version.mk" not in text.splitlines():
+        return parse_literal(makefile)
+    releases = re.findall(r"^PKG_RELEASE:=([0-9]+)$", text, re.M)
+    if len(releases) != 1 or re.search(r"^PKG_VERSION:=", text, re.M):
+        raise ValueError(f"ambiguous shared version recipe: {makefile}")
+    return recipe_version(stage, makefile.parent.relative_to(stage)), int(releases[0])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-dir", type=Path, required=True,
@@ -185,6 +195,14 @@ def main() -> int:
             shutil.copytree(snapshot_root / "package" / package_name,
                             stage / "package" / package_name, symlinks=True)
 
+        # Match the SDK workflow: the Runtime VERSION symlink would otherwise
+        # resolve relative to the SDK root. The manager carries its own VERSION.
+        if (stage / "package/rill-runtime/VERSION").is_symlink():
+            runtime_file = stage / "package/rill-runtime/VERSION"
+            if runtime_file.readlink() != Path("../../VERSION"):
+                raise ValueError("unexpected Runtime VERSION symlink")
+            runtime_file.unlink()
+            runtime_file.write_text(git(external, "show", f"{pinned_commit}:VERSION") + "\n")
         pm_versions = {}
         for name in PM_RECIPES:
             recipe = pm_overlay / name
@@ -198,8 +216,8 @@ def main() -> int:
 
         runtime_make = stage / "package/rill-runtime/Makefile"
         manager_make = stage / "package/rill-runtime-manager/Makefile"
-        runtime_version, runtime_release = parse_literal(runtime_make)
-        manager_version, manager_release = parse_literal(manager_make)
+        runtime_version, runtime_release = pinned_recipe(stage, runtime_make)
+        manager_version, manager_release = pinned_recipe(stage, manager_make)
         if (runtime_version, runtime_release) != (contract["openwrtPackage"]["packageVersion"],
                                                    contract["openwrtPackage"]["packageRelease"]):
             raise ValueError("staged pinned Runtime recipe differs from the consumer lock")
@@ -225,12 +243,12 @@ def main() -> int:
         "pmVersion": pm_version,
         "stagedPmVersions": pm_versions,
         "stagingVariants": {
-            "literalLegacy": {
-                "form": "literal PKG_VERSION",
+            "pinnedRecipes": {
+                "form": "independently resolved package versions",
                 "source": "pinned Rill runtime and manager recipes",
                 "runtime": {"version": runtime_version, "release": runtime_release},
                 "manager": {"version": manager_version, "release": manager_release},
-                "usesPmResolver": False,
+                "usesPmResolver": (runtime_make.parent / "package-version.mk").is_symlink(),
                 "isolatedFromPmVersion": pm_version not in (runtime_version, manager_version),
             },
             **variants,
