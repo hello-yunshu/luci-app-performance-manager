@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-1234abcd-1000",
+  "revision": 1,
+  "status": "waiting_permission",
+  "stage": "plan_exploration",
+  "trigger": "boot",
+  "createdBootId": "0d94ac81-8478-4395-9385-dbc85b819e20",
+  "createdMonotonicMs": 1000,
+  "updatedBootId": "0d94ac81-8478-4395-9385-dbc85b819e20",
+  "updatedMonotonicMs": 1000,
+  "topologyGeneration": 1,
+  "topologySignature": "topology-signature-v1",
+  "authorizationRevision": 0,
+  "authorizationSignature": "authorization-signature-v1",
+  "authorizationStatus": "not-granted",
+  "authorizationGrantId": null,
+  "summary": "An explicit temporary experiment grant is required before any candidate test.",
+  "blockers": [
+    {
+      "code": "temporary_experiment_permission_required"
+    }
+  ],
+  "discovery": {
+    "targetCount": 1,
+    "pathCount": 2,
+    "candidateCount": 1,
+    "confidence": "high"
+  },
+  "requestHistory": [],
+  "lastRequestId": null,
+  "benchmarkSessionId": null,
+  "benchmarkTransactionId": null,
+  "benchmarkSessionHistory": [],
+  "candidateActionId": null,
+  "candidatePathId": null,
+  "verifiedPlanId": null,
+  "planContentDigest": null,
+  "verifiedPlanStatus": null,
+  "verifiedPlanRevision": null,
+  "verifiedPlanHistory": []
+}

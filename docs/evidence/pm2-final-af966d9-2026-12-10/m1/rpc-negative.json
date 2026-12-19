@@ -1,0 +1,31 @@
+[
+ {
+  "name": "unauthorized_begin",
+  "response": {
+   "ok": false,
+   "error": "temporary-experiment-authorization-required"
+  }
+ },
+ {
+  "name": "autopilot_stale_revision",
+  "response": {
+   "ok": false,
+   "error": "stale-authorization-revision",
+   "expectedRevision": 999999,
+   "currentRevision": 199
+  }
+ },
+ {
+  "name": "unknown_plan",
+  "response": {
+   "ok": false,
+   "error": "verified-plan-not-found-or-content-invalid"
+  }
+ },
+ {
+  "name": "path_traversal_session",
+  "response": {
+   "found": false
+  }
+ }
+]

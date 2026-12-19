@@ -1,0 +1,6 @@
+[rec] installed {"release": "DISTRIB_RELEASE='25.12.6'", "coreSha256": "2c027e52c2e0868003bb857bc8706ab071b16ad26bd56b4831130c945c36c983"}
+[rec] authorization_before {"status": "expired", "revision": 47}
+[rec] autonomy_pause {"ok": true, "idempotent": false, "task": {"schemaVersion": 1, "taskId": "task-00000000-16838220", "revision": 116, "status": "paused", "stage": "plan_exploration", "trigger": "authorization-changed", "createdBootId": "097be446-45d3-4250-bc33-2d549b03df6e", "createdMonotonicMs": 16838220, "updatedBo
+[rec] grant {"ok": true, "error": null, "grantId": "grant-00000000-48", "revision": 48}
+[rec] attempt {"attempt": 1, "sessionId": "bench-097be446-20940350", "state": "completed", "validated": true, "reward": 0.19043562689292, "c0": 20242793.398212, "c1": 20246176.299046, "gates": null, "ok": true, "error": null, "ccNow": "bbr"}
+{"verdict": "PASS", "plan": {"planId": "plan-02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622", "contentDigest": "02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622", "actionId": null, "targetRef": null, "revision": 1, "status": "awaiting_approval"}}

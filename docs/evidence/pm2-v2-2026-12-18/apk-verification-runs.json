@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-apk-verification-run-mapping/v1",
+  "note": "docs/apk-verification.json is re-archived from current-source run 50381289166 (HEAD 1f3a399, snapshot child of source dfbf6cb, PASS). Historical runs 50336484477 (d378378) and 50356257974 (HEAD 855fbff, snapshot child of d378378) are retained as evidence for source d378378 only; historical run 50369490927 (HEAD 77a42b5, snapshot child of 613b48f) is retained as evidence for source 613b48f only. The current run changes Core/unified/split-LuCI bytes because the source changed (Core sha256 01f8f1e2...); endpoint, Rill glue, Runtime and runtime-manager bytes remain identical across runs. All archived fingerprints use the corrected filtered-source algorithm; no empty-string SHA-256 placeholder is retained.",
+  "runs": [
+    {
+      "workflowRunId": "50336484477",
+      "headCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "684818393bf6ce699200006e4636c3dedc81aa6c0c28d1fc74a673a341f83d97",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "b2d5446b8ab8f5e248b4a19695f17e67bea790ce3dad4281b9c8d28fb49058a3"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc"
+        },
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50336484477.json",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
+    },
+    {
+      "workflowRunId": "50356257974",
+      "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "684818393bf6ce699200006e4636c3dedc81aa6c0c28d1fc74a673a341f83d97",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "86c6fcc38712769dff4b0495f1e31588e80fb15598e82cceefa9b9cda9975433"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc"
+        },
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50356257974.json",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
+    },
+    {
+      "workflowRunId": "50369490927",
+      "headCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+      "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "e7ded1a4d22bbd98f992002299bec71603c00213c62c61ca9f28b25ddc2933c5",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "5839bc2d4158a8b2972b6caa9174a3f1888bbbe6ad94ca6282a75e3f1d5e801f"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "11e8d618b37fe15b6f519a29dd0e756aef12c87d481b7d77fff49e2d01568adc"
+        },
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1f81ebd1851edacbd6b8d6aa27c8ae35d3c21335f5ef48c5952c08d3240471ac"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50369490927.json",
+      "historical": true
+    },
+    {
+      "workflowRunId": "50381289166",
+      "headCommitSha": "1f3a3997479e36afdf6c629c9405646916e25a88",
+      "sourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+      "event": "push",
+      "verdict": "PASS",
+      "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636",
+      "endpointPkgver": "1.1.2-r17",
+      "endpointApkSha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "packages": {
+        "performance-manager": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "1e1f740ef1c2e1ca337f2cae2b5d17f45f312c3f9e4938c27ff7a1186232f596"
+        },
+        "rill-runtime": {
+          "pkgver": "1.5.6-r8",
+          "sha256": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3"
+        },
+        "luci-app-performance-manager-all": {
+          "pkgver": "1.1.2-r112",
+          "sha256": "e44183c7082859fde246dd5e6ef9139bd9520573749003c4f651034b9ce026f3"
+        },
+        "luci-app-performance-manager": {
+          "pkgver": "1.1.2-r52",
+          "sha256": "4b6a4cea831ca36728a99b03d56ca00191047c54a245d8d70ed883b28e825843"
+        },
+        "performance-manager-rill": {
+          "pkgver": "1.1.2-r1",
+          "sha256": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309"
+        },
+        "performance-manager-loopback-endpoint": {
+          "pkgver": "1.1.2-r17",
+          "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127"
+        },
+        "rill-runtime-manager": {
+          "pkgver": "1.0.0-r6",
+          "sha256": "e4d93fa89d5084ffb7a4d26bb793ac2a1dec9efa049212ed719a9d800cabf56a"
+        }
+      },
+      "reportFile": "apk-verification-run50381289166.json",
+      "checkedInAs": "docs/apk-verification.json",
+      "historical": false
+    }
+  ],
+  "scope": "current-source",
+  "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+  "currentSourceEvidence": true,
+  "currentAuditedSourceCommitSha": "b39aa8b2ad012beefe8993f9d0e0317dfcadca36",
+  "sourceDeltaSinceBuild": "non-package workflow/test metadata only; package payload input hashes unchanged"
+}

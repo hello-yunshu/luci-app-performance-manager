@@ -13,7 +13,7 @@ return view.extend({
 	load: function() {
 		return Promise.resolve({ _lazy: true });
 	},
-	render: function(r) {
+	render: function(r, planResult, taskResult, transactionResult) {
 		if (r && r._lazy) {
 			const placeholderTitle = E('h3', {}, [ _('Optimization recommendations') ]);
 			const placeholder = E('div', { 'class': 'cbi-section' }, [ placeholderTitle, E('p', {
@@ -27,8 +27,13 @@ return view.extend({
 				placeholder.replaceChildren(placeholderTitle, E('p', {
 					'class': 'cbi-value-description', 'role': 'status', 'aria-live': 'polite'
 				}, _('Loading...')));
-				pm.recommendations().then(function(result) {
-					page.replaceWith(this.render(result));
+				Promise.all([
+					Promise.resolve().then(pm.recommendations).catch(function() { return { _loadError: true }; }),
+					Promise.resolve().then(pm.verifiedPlanStatus).catch(function() { return { _loadError: true }; }),
+					Promise.resolve().then(pm.autonomyTask).catch(function() { return { _loadError: true }; }),
+					Promise.resolve().then(pm.transactions).catch(function() { return { _loadError: true }; })
+				]).then(function(results) {
+					page.replaceWith(this.render(results[0], results[1], results[2], results[3]));
 				}.bind(this)).catch(function(error) {
 					started = false;
 					placeholder.replaceChildren(
@@ -52,10 +57,85 @@ return view.extend({
 			} else window.setTimeout(load, 0);
 			return page;
 		}
-		if (r && r._loadError)
-			return pu.page(_('Smart optimization'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
+		const recommendationLoadError = !!(r && r._loadError);
 		const actions = (r && r.actions) || [];
-		const nodes = [];
+		const mainNodes = [];
+		const expertNodes = [];
+		let pageNode = null;
+		let refreshing = false;
+		const refreshAuthoritative = function() {
+			if (refreshing) return;
+			refreshing = true;
+			Promise.all([
+				Promise.resolve().then(pm.recommendations).catch(function() { return { _loadError: true }; }),
+				Promise.resolve().then(pm.verifiedPlanStatus).catch(function() { return { _loadError: true }; }),
+				Promise.resolve().then(pm.autonomyTask).catch(function() { return { _loadError: true }; }),
+				Promise.resolve().then(pm.transactions).catch(function() { return { _loadError: true }; })
+			]).then(function(results) {
+				if (pageNode && pageNode.parentNode)
+					pageNode.replaceWith(this.render(results[0], results[1], results[2], results[3]));
+				else if (typeof window !== 'undefined' && window.location)
+					window.location.reload();
+			}.bind(this)).catch(function(error) {
+				ui.addNotification(null, E('p', {}, [ _('Current status could not be refreshed: %s. Refresh this page before retrying.').format(labels.errorSummary(error)) ]), 'warning');
+			}).finally(function() { refreshing = false; });
+		}.bind(this);
+		if (recommendationLoadError) {
+			const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button' }, [ _('Retry') ]);
+			retry.addEventListener('click', function() { window.location.reload(); });
+			mainNodes.push(E('div', { 'class': 'alert-message warning' }, [
+				E('p', {}, [ _('Recommendations are temporarily unavailable. Verified plans and task status can still be reviewed.') ]), retry
+			]));
+		}
+		const verifiedPlans = (planResult && planResult.plans) || [];
+		if (verifiedPlans.length) {
+			mainNodes.push(...verifiedPlans.map(function(plan) {
+				return pu.verifiedPlanCard(plan, { onChange: refreshAuthoritative });
+			}));
+		}
+		if (planResult && planResult._loadError)
+			mainNodes.push(pu.note(_('Verified plans are temporarily unavailable.'), 'warning'));
+		const task = taskResult && taskResult.task;
+		if (taskResult && taskResult._loadError) {
+			mainNodes.push(pu.note(_('Background task status is temporarily unavailable.'), 'warning'));
+		} else if (task) {
+			const taskLabels = {
+				queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
+				waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
+				waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
+				blocked: _('Blocked'), paused: _('Paused'),
+				cancelled: _('Cancelled'), completed: _('Completed'), no_op: _('No change needed'),
+				intervention_required: _('Intervention required')
+			};
+			const taskTitle = taskLabels[task.status] || _('Unknown');
+			const taskReason = task.blockers && task.blockers.length ? ({
+				health_guard_blocked: _('Health checks block further optimization work.'),
+				required_components_missing: _('Required Performance Manager components are missing.'),
+				recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.'),
+				profile_capabilities_missing: _('Some profile capabilities are unavailable.'),
+				supported_target_unavailable: _('No supported network target is available for a safe optimization test.'),
+				temporary_experiment_permission_required: _('An explicit temporary experiment grant is required before any candidate test.'),
+				active_network_test_permission_required: _('Active network testing needs its separate explicit permission.'),
+				trusted_test_endpoint_required: _('A trusted test endpoint is needed before a comparable experiment can run.'),
+				'autonomy-experiment-daily-budget-exhausted': _('The device-wide daily autonomous experiment budget is used. No new test starts today.'),
+				'autonomy-experiment-path-daily-budget-exhausted': _('This path reached its separate daily autonomous experiment limit; another path may still be eligible.'),
+				'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
+				'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
+				'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
+				'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
+				'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
+				'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.')
+			}[task.blockers[0].code] || _('An additional task requirement is not met.')) :
+				task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.') :
+				task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.');
+			mainNodes.push(pu.card(_('Current optimization'), E('div', {}, [
+				pu.badge(taskTitle, task.status == 'blocked' || task.status == 'intervention_required' ? 'warning' : 'info'),
+				E('p', { 'aria-live': 'polite' }, [ taskReason || _('The Core checks the system in the background. This page can be closed.') ]),
+				E('a', { 'class': 'btn cbi-button', 'href': '/cgi-bin/luci/admin/services/performance-manager/overview' }, [ _('View task and authorization') ])
+			])));
+		} else {
+			mainNodes.push(pu.note(_('Background task status is not available.'), 'warning'));
+		}
 		const observationItems = [];
 		const smart = (r && r.smartSelection) || {};
 		const noChangeNeeded = smart.selectedActionId === 'pm.noop';
@@ -89,25 +169,33 @@ return view.extend({
 			}, _('Learning and policy details'))
 		]);
 		const smartCard = pu.card(_('Smart policy'), smartBody);
-		if (smart.drifted) nodes.push(pu.note(_('Performance changed too much. Automatic Rill decisions paused.'), 'warning'));
-		if (!actions.length && smart.selectedActionId !== 'pm.noop') nodes.push(pu.note(_('No changes are recommended right now.'), 'success'));
+		expertNodes.push(smartCard);
+		if (smart.drifted) expertNodes.push(pu.note(_('Performance changed too much. Automatic Rill decisions paused.'), 'warning'));
+		if (!actions.length && smart.selectedActionId !== 'pm.noop') expertNodes.push(pu.note(_('No changes are recommended right now.'), 'success'));
 		actions.forEach(function(a) {
 			const apply = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button' }, [ _('Apply safely') ]);
 			apply.addEventListener('click', function() {
 				const restore = pu.setBusy(apply, _('Applying...'));
 				pm.apply(a.id, a.applyTarget).then(function(res) {
-					if (res && res.ok)
+					if (res && res.ok && res.transaction && res.transaction.state == 'committed') {
 						ui.addNotification(null, E('p', {}, [ _('Action committed after verification.') ]));
+						refreshAuthoritative();
+					} else if (res && res.ok && (res.awaitingConfirm === true || res.transaction?.state == 'awaiting_confirm')) {
+						ui.addNotification(null, E('p', {}, [ _('The change is temporary while safety checks finish. It will be restored if the checks fail.') ]), 'warning');
+						refreshAuthoritative();
+					}
 					else {
 						const details = [ E('p', {}, [ _('Action was not committed: %s. Check the transaction details and try again.').format(labels.errorSummary(res)) ]) ];
 						if (res) details.push(pu.jsonBox(res, _('Technical details')));
 						ui.addNotification(null, E('div', {}, details), 'error');
+						refreshAuthoritative();
 					}
 				}).catch(function(error) {
 					ui.addNotification(null, E('p', {}, [ _('Unable to apply action: %s. Check the transaction details and try again.').format(labels.errorSummary(error)) ]), 'error');
+					refreshAuthoritative();
 				}).finally(restore);
 			});
-			nodes.push(pu.card(labels.actionName(a.id), E('div', {}, [
+			expertNodes.push(pu.card(labels.actionName(a.id), E('div', {}, [
 				E('p', { 'class': 'cbi-value-description' }, [ labels.actionDesc(a.id) ]),
 				pu.kv([
 					[_('Applies to'), labels.target(a.applyTarget)],
@@ -126,7 +214,7 @@ return view.extend({
 			]));
 		});
 		if (observationItems.length)
-			nodes.push(pu.card(_('Observations'), E('div', {}, observationItems)));
+			expertNodes.push(pu.card(_('Observations'), E('div', {}, observationItems)));
 		((r && r.learnedAdvisory) || []).forEach(function(a) {
 			const body = E('div', {}, [ pu.kv([ [_('Authority'), labels.authority(a.authority)], [_('Execution path'), a.kind === 'benchmark' ? _('Controlled benchmark') : (a.kind === 'noop' ? _('No mutation') : _('Safe direct apply'))], [_('Confidence'), labels.percent(a.confidence)] ]) ]);
 			if (a.kind === 'safe-direct') {
@@ -134,15 +222,22 @@ return view.extend({
 				apply.addEventListener('click', function() {
 					const restore = pu.setBusy(apply, _('Applying...'));
 					pm.apply(a.actionId, a.applyTarget, 'rill-advisory', a.decisionId).then(function(res) {
-						if (res && res.ok)
-							ui.addNotification(null, E('p', {}, [ _('Rill recommendation applied and verified.') ]));
+					if (res && res.ok && res.transaction && res.transaction.state == 'committed') {
+						ui.addNotification(null, E('p', {}, [ _('Rill recommendation applied and verified.') ]));
+						refreshAuthoritative();
+					} else if (res && res.ok && (res.awaitingConfirm === true || res.transaction?.state == 'awaiting_confirm')) {
+						ui.addNotification(null, E('p', {}, [ _('The change is temporary while safety checks finish. It will be restored if the checks fail.') ]), 'warning');
+						refreshAuthoritative();
+					}
 						else {
 							const details = [ E('p', {}, [ _('Rill recommendation was not applied: %s. Review the safety state and try again.').format(labels.errorSummary(res)) ]) ];
 							if (res) details.push(pu.jsonBox(res, _('Technical details')));
 							ui.addNotification(null, E('div', {}, details), 'error');
+						refreshAuthoritative();
 						}
 					}).catch(function(error) {
 						ui.addNotification(null, E('p', {}, [ _('Unable to apply Rill recommendation: %s. Review the safety state and try again.').format(labels.errorSummary(error)) ]), 'error');
+						refreshAuthoritative();
 					}).finally(restore);
 				});
 				body.appendChild(E('div', {}, [ apply ]));
@@ -157,9 +252,21 @@ return view.extend({
 			smartBody.appendChild(E('h4', {}, [ advisoryTitle ]));
 			smartBody.appendChild(body);
 		});
-		/* Keep the policy and grouped observations in the native-theme grid.
-		 * Rill's advisory stays inside policy so it does not repeat a no-op action
-		 * or leave a lone card in themes whose content column fits two cards. */
-		return pu.page(_('Smart optimization'), _('Review supported actions. Performance Manager checks safety before applying changes.'), [ pu.grid([ smartCard, ...nodes ]) ]);
+		/* Keep the Core task and verified plan as the ordinary-user path. The
+		 * older direct actions, Rill advisory, and raw policy details remain
+		 * available below an explicit expert disclosure. */
+		const expert = E('details', { 'class': 'cbi-section pm-expert-tools' }, [
+			E('summary', {}, [ _('Expert tools') ]),
+			pu.grid(expertNodes)
+		]);
+		const transactions = transactionResult && transactionResult.transactions || [];
+		const txState = transactionResult && transactionResult._loadError
+			? pu.note(_('Transaction state is temporarily unavailable. Refresh this page before retrying a change.'), 'warning')
+			: transactions.length
+				? pu.kv([ [_('Most recent transaction'), labels.transaction(transactions[0].transactionId)], [_('Transaction state'), labels.state(transactions[0].state)] ])
+				: pu.note(_('No recent transaction is recorded.'), 'info');
+		mainNodes.push(pu.card(_('Latest transaction state'), txState));
+		pageNode = pu.page(_('Smart optimization'), _('Review the current task and any verified plan. Performance Manager checks safety before applying changes.'), [ pu.grid(mainNodes), expert ]);
+		return pageNode;
 	}
 });

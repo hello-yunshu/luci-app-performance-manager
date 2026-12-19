@@ -1,21 +1,41 @@
 'use strict';
 'require view';
 'require form';
+'require uci';
+'require ui';
 'require performance-manager.ui as pu';
+'require performance-manager.components as components';
 
 return view.extend({
-	render: function() {
+	load: function() {
+		return components.load().then(function(state) { return [ state ]; });
+	},
+	render: function(data) {
 		let m = new form.Map('performance-manager', null, null);
+		m.readonly = typeof L !== 'undefined' && L.hasViewPermission && L.hasViewPermission() === false;
 		let s = m.section(form.NamedSection, 'main', 'core', _('Core'));
 		s.tab('basic', _('Basic settings'));
 		s.tab('advanced', _('Advanced settings'), _('Adjust measurement, learning and automation thresholds.'));
-		let o = s.taboption('basic', form.Flag, 'enabled', _('Enable Core')); o.default = o.enabled; o.description = _('Enable the Performance Manager service.');
-		o = s.taboption('basic', form.ListValue, 'automation', _('Automation mode')); o.value('manual', _('Manual')); o.value('conservative', _('Conservative')); o.value('assisted', _('Assisted automation (opt-in; safe actions only)')); o.default = 'conservative'; o.description = _('Manual mode leaves each action to you. Conservative mode applies safe actions automatically. Assisted mode also needs a separate switch, a time window and low traffic.');
-
-		o = s.taboption('advanced', form.Flag, 'assisted_auto', _('Enable assisted automation')); o.default=o.disabled; o.depends('automation', 'assisted'); o.description = _('Allow only preset safe actions.');
-		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.depends('automation', 'assisted'); o.description = _('Local time when assisted automation may start.');
-		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.depends('automation', 'assisted'); o.description = _('Local time when assisted automation must stop.');
-		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.depends('automation', 'assisted'); o.description = _('Run assisted automation only while traffic is below this limit. The default is about 1 MiB/s.');
+		s.tab('expert', _('Expert settings'), _('Review detailed provider and data-collection controls. These settings never grant authorization.'));
+		let o = s.taboption('basic', form.Flag, 'enabled', _('Enable Core')); o.default = o.enabled; o.rmempty = false; o.description = _('Enable the Performance Manager service.');
+		o = s.taboption('expert', form.ListValue, 'automation', _('Legacy automation preference')); [
+			['smart_approval', _('Smart Approval')],
+			['smart_autopilot', _('Smart Autopilot')],
+			['manual', _('Manual')],
+			['conservative', _('Conservative')],
+			['assisted', _('Assisted')]
+		].forEach(function(v) { o.value(v[0], v[1]); });
+		o.description = _('Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Overview to grant, pause or revoke Smart Approval or Smart Autopilot.');
+		o = s.taboption('expert', form.Flag, 'assisted_auto', _('Legacy assisted automation preference')); o.default = o.disabled; o.rmempty = false; o.depends('automation', 'assisted');
+		o.description = _('Preserved legacy configuration only. It does not authorize experiments, active tests or autonomous policy application.');
+		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
+		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when authorized automatic changes must stop.');
+		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.description = _('Authorized automatic changes run only while traffic is below this limit. The default is about 1 MiB/s.');
+		let b = m.section(form.NamedSection, 'benchmark', 'benchmark', _('Controlled experiments'));
+		b.tab('advanced', _('Advanced settings'));
+		o = b.taboption('advanced', form.Value, 'autonomy_max_experiments_per_day', _('Maximum autonomous experiments per day')); o.datatype='uinteger'; o.default='12'; o.description = _('Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization.');
+		o = b.taboption('advanced', form.Value, 'autonomy_max_experiments_per_path_day', _('Maximum autonomous experiments per path per day')); o.datatype='uinteger'; o.default='6'; o.description = _('Per-path daily bound prevents one local or forwarding path from consuming the whole device budget.');
+		o = b.taboption('advanced', form.Value, 'autonomy_max_traffic_utilization', _('Maximum path utilization for autonomous experiments (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable.');
 		// Every goal uses controlled A/B; latency and CPU efficiency require the
 		// corresponding real evidence rather than a throughput proxy.
 		o = s.taboption('basic', form.ListValue, 'goal', _('Goal')); [
@@ -24,25 +44,88 @@ return view.extend({
 			['latency', _('Latency (requires latency evidence)')],
 			['cpu_efficiency', _('CPU efficiency (requires Core CPU evidence)')]
 		].forEach(function(v){ o.value(v[0], v[1]); }); o.default='balanced'; o.description = _('Rank supported actions and evaluate results against this goal.');
-		o = s.taboption('basic', form.ListValue, 'profile', _('Profile')); [['minimal', _('Minimal')], ['recommended', _('Recommended')], ['performance-x86', _('Performance x86')], ['wireless', _('Wireless')], ['diagnostics', _('Diagnostics')]].forEach(function(v){ o.value(v[0], v[1]); }); o.default='recommended'; o.description = _('Load this profile and its expected capabilities.');
-		o = s.taboption('basic', form.Flag, 'telemetry', _('Telemetry')); o.default=o.enabled; o.description = _('Collect data for health checks and decisions.');
-		o = s.taboption('basic', form.Flag, 'history', _('History')); o.default=o.enabled; o.description = _('Save events for review and rollback.');
-		o = s.taboption('basic', form.Flag, 'failsafe', _('Failsafe')); o.default=o.enabled; o.description = _('Protect changes with locks, health checks and verified rollback.');
-		o = s.taboption('advanced', form.Value, 'telemetry_interval', _('Fast telemetry interval (seconds)')); o.datatype='uinteger'; o.default='45'; o.description = _('How often to collect fast measurements.');
-		o = s.taboption('advanced', form.Value, 'deep_interval', _('Deep telemetry interval (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('How often to collect deeper measurements.');
+		o = s.taboption('expert', form.ListValue, 'profile', _('Profile')); [['minimal', _('Minimal')], ['recommended', _('Recommended')], ['performance-x86', _('Performance x86')], ['wireless', _('Wireless')], ['diagnostics', _('Diagnostics')]].forEach(function(v){ o.value(v[0], v[1]); }); o.default='recommended'; o.description = _('Load this profile and its expected capabilities.');
+		o = s.taboption('expert', form.Flag, 'telemetry', _('Telemetry')); o.default=o.enabled; o.rmempty = false; o.description = _('Collect data for health checks and decisions.');
+		o = s.taboption('expert', form.Flag, 'history', _('History')); o.default=o.enabled; o.rmempty = false; o.description = _('Save events for review and rollback.');
+		o = s.taboption('expert', form.Flag, 'failsafe', _('Failsafe')); o.default=o.enabled; o.rmempty = false; o.description = _('Required for new changes: when disabled, all new experiments, policy applications and dependency installation are blocked. Stop, rollback and restore remain available.');
+		o = s.taboption('expert', form.Value, 'telemetry_interval', _('Fast telemetry interval (seconds)')); o.datatype='uinteger'; o.default='45'; o.description = _('How often to collect fast measurements.');
+		o = s.taboption('expert', form.Value, 'deep_interval', _('Deep telemetry interval (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('How often to collect deeper measurements.');
 	let r = m.section(form.NamedSection, 'runtime', 'rill', _('Rill Runtime'));
-		o = r.option(form.Flag, 'enabled', _('Enable Runtime')); o.default=o.enabled; o.description = _('Enable Rill. Performance Manager still checks safety and applies changes.');
-		o = r.option(form.Value, 'binary', _('Generic Runtime binary')); o.default=''; o.placeholder='/usr/bin/rill-runtime'; o.description = _('Path to the external Rill program.');
-		o = s.taboption('advanced', form.Flag, 'smart_rill_auto', _('Use Rill ranking in automatic modes')); o.default=o.enabled; o.description = _('Let Rill rank eligible actions. Performance Manager still chooses and applies them.');
-		o = s.taboption('advanced', form.Value, 'min_validated_samples', _('Minimum validated samples')); o.datatype='uinteger'; o.default='8'; o.description = _('Validated samples needed before an action can be considered automatically.');
-		o = s.taboption('advanced', form.Value, 'min_confidence_conservative', _('Conservative minimum confidence (0–1 ratio)')); o.datatype='ufloat'; o.default='0.65'; o.description = _('Minimum confidence for conservative mode. 0.65 = 65%.');
-		o = s.taboption('advanced', form.Value, 'min_confidence_assisted', _('Assisted minimum confidence (0–1 ratio)')); o.datatype='ufloat'; o.default='0.75'; o.description = _('Minimum confidence for assisted mode. 0.75 = 75%.');
-		o = s.taboption('advanced', form.Value, 'performance_drift_threshold', _('Performance drift threshold (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('Pause automatic Rill decisions when performance changes by more than this value. 0.20 = 20%.');
-	o = s.taboption('advanced', form.Value, 'action_cooldown_base_seconds', _('Action cooldown (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('Minimum time between repeated applications of the same action.');
-		const rendered = m.render();
-		if (rendered && typeof rendered.then === 'function') return rendered.then(function(form) {
-			return pu.page(_('Settings'), _('Conservative mode is the default. Enable assisted automation separately.'), [ form ]);
+		r.tab('expert', _('Expert Runtime settings'), _('The Runtime is advisory only; Core retains all device access and authorization.'));
+		o = r.taboption('expert', form.Flag, 'enabled', _('Enable Runtime')); o.default=o.enabled; o.rmempty = false; o.description = _('Enable Rill. Performance Manager still checks safety and applies changes.');
+		o = r.taboption('expert', form.Value, 'binary', _('Generic Runtime binary')); o.default=''; o.placeholder='/usr/bin/rill-runtime'; o.description = _('Path to the external Rill program.');
+		o = s.taboption('advanced', form.Flag, 'smart_rill_auto', _('Use Rill ranking in automatic modes')); o.default=o.enabled; o.rmempty = false; o.description = _('Let Rill rank eligible actions. Performance Manager still chooses and applies them.');
+		o = s.taboption('expert', form.Value, 'min_validated_samples', _('Minimum validated samples')); o.datatype='uinteger'; o.default='8'; o.description = _('Validated samples needed before an action can be considered automatically.');
+		o = s.taboption('expert', form.Value, 'min_confidence_conservative', _('Conservative minimum confidence (0–1 ratio)')); o.datatype='ufloat'; o.default='0.65'; o.description = _('Minimum confidence for conservative mode. 0.65 = 65%.');
+		o = s.taboption('expert', form.Value, 'min_confidence_assisted', _('Assisted minimum confidence (0–1 ratio)')); o.datatype='ufloat'; o.default='0.75'; o.description = _('Minimum confidence for assisted mode. 0.75 = 75%.');
+		o = s.taboption('expert', form.Value, 'performance_drift_threshold', _('Performance drift threshold (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('Pause automatic Rill decisions when performance changes by more than this value. 0.20 = 20%.');
+		o = s.taboption('expert', form.Value, 'action_cooldown_base_seconds', _('Action cooldown (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('Minimum time between repeated applications of the same action.');
+		/* Options that live in a tab which is not currently shown are treated
+		 * as inactive by the generic save path and would be deleted on save.
+		 * Retain every option so saving one tab preserves the other tabs. */
+		[s, r, b].forEach(function(section) {
+			(section.children || []).forEach(function(option) { option.retain = true; });
 		});
-		return pu.page(_('Settings'), _('Conservative mode is the default. Enable assisted automation separately.'), [ rendered ]);
+		const rendered = m.render();
+		const flagTitles = {
+			'main.enabled': _('Enable Core'),
+			'main.assisted_auto': _('Legacy assisted automation preference'),
+			'main.telemetry': _('Telemetry'),
+			'main.history': _('History'),
+			'main.failsafe': _('Failsafe'),
+			'runtime.enabled': _('Enable Runtime'),
+			'main.smart_rill_auto': _('Use Rill ranking in automatic modes')
+		};
+		const annotateFlagLabels = function(node) {
+			node.querySelectorAll('[data-field]').forEach(function(field) {
+				const key = field.getAttribute('data-field').replace(/^cbid\.performance-manager\./, '');
+				const title = flagTitles[key];
+				const checkbox = field.querySelector('input[type="checkbox"]');
+				if (title && checkbox) checkbox.setAttribute('aria-label', title);
+			});
+		};
+		/* pu.page() already renders a .cbi-map container. Nesting the CBI map
+		 * inside another .cbi-map makes LuCI's generic save walk call
+		 * DOM.callClassMethod('save') on the outer wrapper first, which aborts
+		 * before the real map is reached. Keep the visual container but let the
+		 * inner map remain the only .cbi-map the framework saves. */
+		const wrap = function(form) {
+			/* The footer Save buttons belong to LuCI's generic view shell, but
+			 * this page wraps the CBI map in a custom container that the shell
+			 * cannot reliably associate with a savable map. Ship one explicit
+			 * button bound straight to the map so saving never depends on that
+			 * association. */
+			const saveButton = E('button', {
+				'class': 'btn cbi-button cbi-button-save',
+				'type': 'button',
+				'name': 'pm-save-settings'
+			}, [ _('Save settings') ]);
+			saveButton.addEventListener('click', function() {
+				saveButton.disabled = true;
+				return Promise.resolve(m.save())
+					.then(function() { return uci.apply(30); })
+					.then(function() {
+						saveButton.disabled = false;
+						pu.applyReadOnly(saveButton.parentNode || saveButton);
+						/* The unsaved-changes indicator is re-rendered by uci-loaded
+						 * before the apply above commits, so refresh it explicitly. */
+						if (ui.changes && ui.changes.init) ui.changes.init();
+						ui.addNotification(null, E('p', {}, [ _('Settings saved and applied.') ]), 'info');
+					}, function(err) {
+						saveButton.disabled = false;
+						pu.applyReadOnly(saveButton.parentNode || saveButton);
+						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
+					});
+			});
+			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot on Overview. Legacy automation settings do not grant permission.'), [ components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
+			if (node && node.classList) {
+				node.classList.remove('cbi-map');
+				node.classList.add('pm-settings-page');
+			}
+			annotateFlagLabels(node);
+			return node;
+		};
+		if (rendered && typeof rendered.then === 'function') return rendered.then(wrap);
+		return wrap(rendered);
 	}
 });

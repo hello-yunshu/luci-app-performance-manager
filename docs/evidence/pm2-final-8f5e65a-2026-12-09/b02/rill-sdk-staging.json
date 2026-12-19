@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "verdict": "PASS",
+  "contract": "B02 pinned Rill SDK staging",
+  "pmVersion": "1.1.2",
+  "stagedPmVersions": {
+    "performance-manager": "1.1.2",
+    "luci-app-performance-manager": "1.1.2",
+    "performance-manager-rill": "1.1.2",
+    "luci-app-performance-manager-all": "1.1.2"
+  },
+  "stagingVariants": {
+    "literalLegacy": {
+      "form": "literal PKG_VERSION",
+      "source": "pinned Rill runtime and manager recipes",
+      "runtime": {
+        "version": "1.5.6",
+        "release": 8
+      },
+      "manager": {
+        "version": "1.0.0",
+        "release": 4
+      },
+      "usesPmResolver": false,
+      "isolatedFromPmVersion": true
+    },
+    "rootVersionLegacy": {
+      "form": "root VERSION",
+      "source": "fixture matching the historical Rill root-VERSION lookup",
+      "resolvedVersion": "1.5.6",
+      "pmVersion": "1.1.2",
+      "isolatedFromPmVersion": true
+    },
+    "adjacentSharedHelper": {
+      "form": "adjacent shared helper",
+      "source": "shared package-version.mk beside a Rill-style recipe",
+      "resolvedVersion": "1.5.6",
+      "pmVersion": "1.1.2",
+      "isolatedFromPmVersion": true
+    }
+  },
+  "externalRepository": "hello-yunshu/rill-openwrt-packages",
+  "externalCommit": "9ef47d6e372677a256afbde534bc1964bfd8990f",
+  "managerExternalCommit": "6a0ba13ec8e8f216aa75510b16bbc59397b24401",
+  "externalCheckoutHead": "78ba109e9a5a2f4db55d02b62ead5fa93038aeae",
+  "runtimeRecipe": {
+    "version": "1.5.6",
+    "release": 8,
+    "usesPmResolver": false
+  },
+  "managerRecipe": {
+    "version": "1.0.0",
+    "release": 4,
+    "usesPmResolver": false
+  },
+  "qualifiedRuntimeArtifactIsHashCheckedBeforeStaging": true,
+  "runtimeBinaryPath": "/usr/bin/rill-runtime",
+  "qualification": {
+    "required": true,
+    "workflow": "qualify.yml",
+    "runId": 45174192577,
+    "runAttempt": 1,
+    "manifestSha256": "5c69efe58993ef28f1a7395374f073665862db2ee5379734e2481add0d5f23da",
+    "verdict": "PASS"
+  },
+  "sourceTree": {
+    "head": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+    "worktreeDirty": false,
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

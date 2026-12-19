@@ -1,0 +1,89 @@
+{
+	"schemaVersion": 2,
+	"transactionId": "tx-f8869cac-88443130-5",
+	"state": "rolled_back",
+	"actionId": "network.buffers",
+	"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+	"businessActionId": "network.buffers",
+	"executionSource": "manual",
+	"rillDecision": null,
+	"applyScope": "system",
+	"applyTarget": "system:kernel",
+	"evaluationPaths": [
+		"path:local-endpoint"
+	],
+	"owner": "performance_manager",
+	"topologyGeneration": 1,
+	"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+	"before": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"health": {
+			"schemaVersion": 2,
+			"capturedMonotonicMs": 88443510,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"lan": true,
+			"wan": true,
+			"dns": true,
+			"ipv4": true,
+			"ipv6": false,
+			"proxy": null,
+			"vpn": null,
+			"route": true,
+			"evaluationPath": "path:local-endpoint",
+			"memAvailableKiB": 1411960,
+			"load1": 0.62,
+			"cpu": {
+				"stealPct": 0,
+				"busyPct": 0,
+				"total": 17688226,
+				"idle": 16917763,
+				"count": 2
+			},
+			"recentOom": false,
+			"stateStorageWritable": true,
+			"persistentStorageWritable": true,
+			"thermal": {
+				"available": false,
+				"maxMilliCelsius": null,
+				"throttleCount": 0
+			}
+		}
+	},
+	"applied": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.core.rmem_max",
+			"path": "/proc/sys/net/core/rmem_max",
+			"before": "212992",
+			"candidate": "4194304"
+		},
+		"candidate": "4194304",
+		"benchmarkSessionId": "bench-f8869cac-88394600"
+	},
+	"requiredLocks": [
+		"sysctl:net.core.rmem_max"
+	],
+	"deadlineMonotonicMs": null,
+	"commitPolicy": "rollback_after_benchmark",
+	"requiresCommitConfirm": true,
+	"pendingMarker": null,
+	"verification": {
+		"readBack": "pass",
+		"healthRegression": "none",
+		"commitConfirm": "pending",
+		"rollbackReadBack": "pass"
+	},
+	"result": {
+		"reason": "benchmark-failed:core-restart-orphaned-benchmark",
+		"benchmarkSessionId": "bench-f8869cac-88394600"
+	},
+	"updatedMonotonicMs": 88457590
+}

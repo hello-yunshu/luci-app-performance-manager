@@ -126,6 +126,13 @@ jobs:
       RILL_PACKAGE_COMMIT: ${{ github.event.inputs.rill_package_commit || '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Build the PR head, not the synthetic merge commit.  Evidence then
+          # binds to the commit a reviewer can inspect and reproduce.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # make audit needs the full commit chain to resolve the audited
+          # source commit across snapshot-only evidence commits.
+          fetch-depth: 0
       - name: Checkout canonical Runtime packages at explicit immutable commit
         shell: bash
         run: |
@@ -145,10 +152,67 @@ jobs:
             echo 'The explicit Rill package commit differs from contracts/rill-runtime.json; qualification lock update is pending.' >&2
             exit 1
           }
-          git clone --filter=blob:none https://github.com/hello-yunshu/rill-openwrt-packages.git rill-openwrt-packages
-          git -C rill-openwrt-packages fetch --depth=1 origin "$package_commit"
-          git -C rill-openwrt-packages checkout --detach "$package_commit"
-          test "$(git -C rill-openwrt-packages rev-parse HEAD)" = "$package_commit"
+          # The Runtime and its Manager are locked to separate immutable
+          # commits; the Runtime tip does not necessarily contain the Manager
+          # commit, so fetch the second lock explicitly before staging audits
+          # ask the local clone to resolve it.
+          manager_commit=$(jq -r '.managerPackage.commit' contracts/rill-runtime.json)
+          [[ "$manager_commit" =~ ^[0-9a-f]{40}$ ]] || {
+            echo 'The Stable Rill manager commit is pending; update contracts/rill-runtime.json after Rill qualification.' >&2
+            exit 1
+          }
+          clone_rill_packages() {
+            local attempt=1
+            local max_attempts=3
+            local status
+            local delay
+            while [ "$attempt" -le "$max_attempts" ]; do
+              rm -rf rill-openwrt-packages
+              echo "RILL_CLONE_ATTEMPT=${attempt}/${max_attempts}"
+              status=0
+              git clone --filter=blob:none https://github.com/hello-yunshu/rill-openwrt-packages.git rill-openwrt-packages || status=$?
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages fetch --depth=1 origin "$package_commit" || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages checkout --detach "$package_commit" || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                test "$(git -C rill-openwrt-packages rev-parse HEAD)" = "$package_commit" || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages fetch --depth=1 origin "$manager_commit" || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages rev-parse "$manager_commit^{commit}" >/dev/null || status=$?
+              fi
+              # Materialize the exact blobs needed by later archive/copy/audit
+              # steps while the retry budget is active, so a lazy promisor
+              # fetch cannot hit the network midway through the build.
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages archive "$manager_commit" package/rill-runtime-manager >/dev/null || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                git -C rill-openwrt-packages archive "$package_commit" package/rill-runtime package/rill-runtime-manager >/dev/null || status=$?
+              fi
+              if [ "$status" -eq 0 ]; then
+                echo "RILL_CLONE_RESULT attempt=${attempt}/${max_attempts} status=success"
+                return 0
+              fi
+              echo "RILL_CLONE_RESULT attempt=${attempt}/${max_attempts} status=failure exit=${status}" >&2
+              if [ "$attempt" -ge "$max_attempts" ]; then
+                echo "ERROR: rill-openwrt-packages clone/checkout failed after ${max_attempts} attempts; refusing to continue." >&2
+                return "$status"
+              fi
+              delay=$((attempt * 20))
+              echo "RILL_CLONE_BACKOFF attempt=${attempt}/${max_attempts} wait_seconds=${delay}" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+            echo "ERROR: rill-openwrt-packages clone/checkout loop exited without a result." >&2
+            return 1
+          }
+          clone_rill_packages
           test -f rill-openwrt-packages/package/rill-runtime/Makefile
           test -f rill-openwrt-packages/package/rill-runtime-manager/Makefile || {
             echo 'The immutable Rill package commit does not yet contain rill-runtime-manager.' >&2
@@ -259,11 +323,32 @@ jobs:
           # Runtime and its updater are canonical packages from the pinned Rill
           # feed. Include both recipes in the SDK package graph; stage only the
           # already qualified Runtime artifact later, without rebuilding it.
+          # The two locks are different immutable commits: the Runtime checkout
+          # is at the Runtime commit, so the manager recipe must be extracted
+          # from its own commit instead of the checked-out tree (that tree still
+          # carries the older r3 manager recipe).
+          manager_commit=$(jq -r '.managerPackage.commit' "$GITHUB_WORKSPACE/contracts/rill-runtime.json")
+          [[ "$manager_commit" =~ ^[0-9a-f]{40}$ ]]
+          manager_tree="$RUNNER_TEMP/rill-manager-package"
+          rm -rf "$manager_tree"
+          mkdir -p "$manager_tree"
+          git -C "$GITHUB_WORKSPACE/rill-openwrt-packages" archive "$manager_commit" package/rill-runtime-manager | tar -x -C "$manager_tree"
           for name in rill-runtime rill-runtime-manager; do
-            test -f "$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name/Makefile"
+            if [ "$name" = rill-runtime-manager ]; then
+              source_dir="$manager_tree/package/$name"
+            else
+              source_dir="$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name"
+            fi
+            test -f "$source_dir/Makefile"
             mkdir -p "package/$name"
-            cp -a "$GITHUB_WORKSPACE/rill-openwrt-packages/package/$name"/. "package/$name/"
+            cp -a "$source_dir"/. "package/$name/"
           done
+          expected_manager_release=$(jq -r '.managerPackage.packageRelease' "$GITHUB_WORKSPACE/contracts/rill-runtime.json")
+          staged_manager_release=$(sed -n 's/^PKG_RELEASE:=//p' package/rill-runtime-manager/Makefile | tr -d '[:space:]')
+          test "$staged_manager_release" = "$expected_manager_release" || {
+            echo "staged manager release r$staged_manager_release differs from lock r$expected_manager_release" >&2
+            exit 1
+          }
           # The PM resolver is also the SDK's common implementation for the
           # separately locked Rill recipe, which may be on an older commit.
           cp "$GITHUB_WORKSPACE/package-version.mk" package-version.mk
@@ -271,6 +356,9 @@ jobs:
             rm -f package/rill-runtime/VERSION
             cp "$GITHUB_WORKSPACE/rill-openwrt-packages/VERSION" package/rill-runtime/VERSION
           fi
+          python3 "$GITHUB_WORKSPACE/scripts/audit_rill_sdk_staging.py" \
+            --package-dir "$GITHUB_WORKSPACE/rill-openwrt-packages" \
+            --output "$GITHUB_WORKSPACE/docs/rill-sdk-staging.json"
           make defconfig
           config="$SDKDIR/.config"
           test -f "$config"
@@ -294,6 +382,14 @@ jobs:
           done
       - name: Build Core
         run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager/compile
+      - name: Build optional loopback endpoint
+        # The endpoint is opt-in at install time, but it is part of the product
+        # matrix: every supported target must publish an IPK/APK so a local
+        # controlled A/B does not depend on an out-of-band build.
+        # NO_DEPS avoids resolving the virtual performance-manager-core against
+        # the all-in-one provider (which would pull Rill and rebuild it from
+        # source); Core was built by the previous step.
+        run: cd "$SDKDIR" && NO_DEPS=1 bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-loopback-endpoint/compile
       - name: Build LuCI dependencies for unified PM
         shell: bash
         run: |
@@ -366,6 +462,10 @@ jobs:
           set -euo pipefail
           cd "$SDKDIR"
           find bin -name "*.$PACKAGE_MANAGER" | sort
+          # The optional endpoint is explicitly built by this matrix now, so a
+          # missing artifact is a build failure, not an acceptable "optional".
+          endpoint_count=$(find bin -type f -name "performance-manager-loopback-endpoint*.$PACKAGE_MANAGER" | wc -l | tr -d ' ')
+          test "$endpoint_count" -eq 1
           package_version="$(sed -E 's/-rc\./_rc/' "$GITHUB_WORKSPACE/VERSION")"
           rill_runtime_version="$(jq -er '.upstream.version' "$GITHUB_WORKSPACE/rill-openwrt-packages/metadata/rill-runtime.json")"
           # Exact verification reads package metadata (pkgname/pkgver/arch/deps) instead
@@ -444,6 +544,31 @@ jobs:
           find bin -name '*.apk' -o -name '*.ipk' | sort | xargs -r sha256sum > "$GITHUB_WORKSPACE/checksums.txt"
           cd "$GITHUB_WORKSPACE"
           cat checksums.txt
+      - name: Stage installable PM packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The full packages-and-evidence artifact carries the complete SDK
+          # output (hundreds of MB), which makes device-side downloads fragile.
+          # Publish the exact PM/Rill packages separately for install tests.
+          mkdir -p "$GITHUB_WORKSPACE/pm-packages"
+          cd "$SDKDIR"
+          find bin -type f \( \
+            -name 'performance-manager[-_]*.*' -o \
+            -name 'performance-manager-loopback-endpoint*.*' -o \
+            -name 'luci-app-performance-manager*.*' -o \
+            -name 'rill-runtime[-_]*.*' -o \
+            -name 'rill-runtime-manager[-_]*.*' \
+          \) ! -name '*.json' ! -name '*.txt' -exec cp -t "$GITHUB_WORKSPACE/pm-packages" {} +
+          cd "$GITHUB_WORKSPACE"
+          sha256sum pm-packages/* > pm-packages/SHA256SUMS.txt
+          cat pm-packages/SHA256SUMS.txt
+      - name: Upload installable PM packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: openwrt-${{ env.SDK_CACHE_TAG }}-pm-packages
+          path: pm-packages/
+          if-no-files-found: error
       - name: Stage exact all-in-one release asset
         shell: bash
         run: |
@@ -464,7 +589,7 @@ jobs:
             --sdk-dir "$SDKDIR" \
             --out full-upgrade-prior/synthetic-prior \
             --version 1.0.3 --release 1 --package-arch "$PACKAGE_ARCH" \
-            --commit "$GITHUB_SHA"
+            --commit "$(git rev-parse HEAD)"
       - name: Upload exact all-in-one prerelease asset
         uses: actions/upload-artifact@v7
         with:
@@ -492,6 +617,7 @@ jobs:
             docs/rill-integration-status.json
             docs/apk-verification.json
             docs/runtime-ownership.json
+            docs/rill-sdk-staging.json
             full-upgrade-prior/
           if-no-files-found: error
 
@@ -506,11 +632,19 @@ jobs:
     needs: openwrt-sdk-build
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Download all target SDK build evidence
         uses: actions/download-artifact@v8
         with:
           path: evidence
           pattern: openwrt-*-packages-and-evidence
+          merge-multiple: false
+      - name: Download exact PM package bytes for independent aggregation
+        uses: actions/download-artifact@v8
+        with:
+          path: evidence
+          pattern: openwrt-*-pm-packages
           merge-multiple: false
       - name: Aggregate final build evidence (same-commit SDK/APK chain)
         shell: bash
@@ -532,7 +666,8 @@ jobs:
             fi
           }
           python3 scripts/aggregate_build_matrix_evidence.py \
-            --input evidence --out docs --expected-commit "$GITHUB_SHA" \
+            --input evidence --out docs --expected-commit "$(git rev-parse HEAD)" \
+            --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --expected-target 24.10.8:x86_64:ipk \
             --expected-target 24.10.8:aarch64_generic:ipk \
             --expected-target 24.10.8:aarch64_cortex-a53:ipk \
@@ -547,7 +682,8 @@ jobs:
             --expected-target 25.12.6:arm_cortex-a7_neon-vfpv4:apk
           python3 scripts/aggregate_final_evidence.py \
             --evidence-dir docs --scope build \
-            --expected-commit "$GITHUB_SHA" \
+            --expected-commit "$(git rev-parse HEAD)" \
+            --expected-build-run-id "$GITHUB_RUN_ID" --expected-build-run-attempt "$GITHUB_RUN_ATTEMPT" \
             --out docs/final-release-evidence.json
       - name: Upload final build evidence
         uses: actions/upload-artifact@v7
@@ -565,6 +701,8 @@ jobs:
     needs: openwrt-sdk-build
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Download all target packages and evidence
         uses: actions/download-artifact@v8
         with:
@@ -584,16 +722,16 @@ jobs:
           mkdir -p release-public release-evidence
           python3 scripts/assemble_public_release.py \
             --input release-input --out release-public \
-            --expected-commit "$GITHUB_SHA" --version "$(cat VERSION)"
+            --expected-commit "$(git rev-parse HEAD)" --version "$(cat VERSION)"
           python3 scripts/build_release_manifest.py \
             --assets release-public --input release-input \
-            --evidence-dir release-evidence --expected-commit "$GITHUB_SHA" \
+            --evidence-dir release-evidence --expected-commit "$(git rev-parse HEAD)" \
             --version "$(cat VERSION)" --dry-run
           python3 scripts/verify_public_release_assets.py \
             --assets release-public --version "$(cat VERSION)"
           python3 scripts/verify_release_inventory.py \
             --assets release-public --version "$(cat VERSION)" \
-            --expected-commit "$GITHUB_SHA"
+            --expected-commit "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v7
         with:
           name: release-assembly-dry-run

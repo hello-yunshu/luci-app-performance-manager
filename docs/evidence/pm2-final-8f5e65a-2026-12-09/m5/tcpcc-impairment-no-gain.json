@@ -1,0 +1,66 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-09T04:12:00+08:00",
+ "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+ "device": "pm32 OpenWrt 25.12.6 x86_64 (apk), QEMU TCG, final AIO installed",
+ "installedCoreSha256": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+ "scope": "path:local-endpoint loopback (127.0.0.1), tc netem on lo, companion cap 20 Mbps; NOT LAN-to-WAN",
+ "purpose": "attempt a throughput-only positive plan for tcp.cc (cubic -> bbr) by adding packet loss/RTT on the loopback path",
+ "runs": [
+  {
+   "config": {"netem": "delay 20ms loss 1%", "seconds": 3, "maxBandwidthMbps": 20, "goal": "throughput"},
+   "sessionId": "bench-f8869cac-87343260",
+   "state": "completed",
+   "validated": true,
+   "reward": 0.00019680951729617,
+   "controlBitsPerSecond": 19978446.535668,
+   "candidateBitsPerSecond": 19982378.484087,
+   "components": {"throughput": 0.00019680951729617, "latency": 0.0, "cpuEfficiency": 0.38749231909809},
+   "planCreate": {"ok": false, "error": "benchmark-evidence-does-not-meet-promotion-gates", "gates": {"minimumReward": 0.03, "throughputImproved": true, "p95LatencyWithinTenPercent": true}},
+   "candidateTransaction": "tx-f8869cac-87393540-1",
+   "transactionState": "rolled_back",
+   "note": "both legs pinned at the 20 Mbps companion cap; product gate correctly refused promotion"
+  },
+  {
+   "config": {"netem": "delay 20ms loss 10%", "seconds": 10, "maxBandwidthMbps": 20, "goal": "throughput"},
+   "sessionId": "bench-f8869cac-88063500",
+   "state": "completed",
+   "validated": true,
+   "reward": 0.0054972094058167,
+   "controlBitsPerSecond": 19729267.211939,
+   "candidateBitsPerSecond": 19837723.125226,
+   "components": {"throughput": 0.0054972094058167},
+   "planCreate": {"ok": false, "error": "benchmark-evidence-does-not-meet-promotion-gates", "gates": {"minimumReward": 0.03, "throughputImproved": true, "p95LatencyWithinTenPercent": true}},
+   "candidateTransaction": "tx-f8869cac-88118710-4",
+   "transactionState": "rolled_back",
+   "note": "the netem loss effect on local delivery is not reproducible; a direct probe saw cubic 15.8 Mbps in one 4 s run and 19.7-20.0 Mbps in others. Product gate correctly refused promotion."
+  }
+ ],
+ "environmentLimitation": {
+  "finding": "tc netem attached to lo does not reliably drop locally delivered IPv4 TCP segments on this 6.12.112 QEMU kernel; retransmit counts stayed at 0-21 even at loss 10%, and cubic often still reached the 20 Mbps cap.",
+  "probeEvidence": "raw/loopback-netem-probe.txt",
+  "probeSummary": [
+   "cubic loss=10% delay=20ms bps=15810720 retr=21",
+   "bbr loss=10% delay=20ms bps=19960863 retr=22",
+   "cubic loss=5% delay=20ms bps=19963972 retr=10",
+   "bbr loss=5% delay=20ms bps=19706356 retr=11",
+   "cubic loss=1% delay=20ms bps=19962052 retr=5",
+   "bbr loss=1% delay=20ms bps=19959012 retr=4"
+  ],
+  "veth": "ip link add ... type veth -> Unknown device type; veth/dummy/tun kernel modules are absent from /lib/modules/6.12.112 on this image"
+ },
+ "environmentRestored": {
+  "tcpCongestionControl": "bbr",
+  "qdiscLo": "noqueue",
+  "authorization": "revoked",
+  "locks": []
+ },
+ "conclusion": "Negative evidence: the only throughput-gated candidate on the reproducible loopback path did not reach minimumReward=0.03, and the product refused Verified Plan creation. A positive lifecycle run was instead obtained with the balanced goal (positive-balanced-network-buffers.json), with its own documented noise caveat.",
+ "raw": [
+  "raw/bench-f8869cac-87343260.json",
+  "raw/tx-f8869cac-87393540-1.json",
+  "raw/bench-f8869cac-88063500.json",
+  "raw/tx-f8869cac-88118710-4.json",
+  "raw/loopback-netem-probe.txt"
+ ]
+}

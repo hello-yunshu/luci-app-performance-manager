@@ -1,0 +1,68 @@
+{
+	"ok": true,
+	"decisionId": "obs-71216410",
+	"recommendation": {
+		"actionId": "pm.noop",
+		"confidence": 0.5,
+		"advisory": true,
+		"scores": [
+			{
+				"id": "pm.noop",
+				"actionId": "pm.noop",
+				"score": 0.0080410867783134166
+			}
+		],
+		"ranking": [
+			{
+				"id": "pm.noop",
+				"actionId": "pm.noop",
+				"score": 0.0080410867783134166
+			}
+		]
+	},
+	"binding": {
+		"schemaVersion": 2,
+		"decisionId": "obs-71216410",
+		"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:64fe1661;topo=1;path=paths_d9435fb9;route=73000cd3;workload=w:fd084cab;integ=6d193180;goal=throughput",
+		"actionId": "pm.noop",
+		"candidateId": "pm.noop",
+		"goal": "throughput",
+		"modelGeneration": 2,
+		"topologyGeneration": 1,
+		"selectorMode": "conservative",
+		"businessActionId": "pm.noop",
+		"decisionGeneration": 50,
+		"featureSchemaHash": "925778554fc142043e49e3097ed94baa9fa4b2de251493ba62b96ea55c176557",
+		"advisory": true,
+		"confidence": 0.5,
+		"executionAuthority": "none",
+		"bootId": "097be446-45d3-4250-bc33-2d549b03df6e",
+		"atMs": 71218330
+	},
+	"response": {
+		"ok": true,
+		"requestId": "obs-71216410",
+		"decisionId": "obs-71216410",
+		"recommendation": {
+			"actionId": "pm.noop",
+			"confidence": 0.5,
+			"advisory": true,
+			"scores": [
+				{
+					"id": "pm.noop",
+					"actionId": "pm.noop",
+					"score": 0.0080410867783134166
+				}
+			],
+			"ranking": [
+				{
+					"id": "pm.noop",
+					"actionId": "pm.noop",
+					"score": 0.0080410867783134166
+				}
+			]
+		},
+		"stateGeneration": 50,
+		"runtimeVersion": "1.5.6"
+	}
+}

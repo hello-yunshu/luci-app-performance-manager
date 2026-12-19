@@ -1,0 +1,21 @@
+{
+  "verdict": "PASS",
+  "scope": "local-loopback-rate-limiter-only",
+  "forwardingPathEvidence": false,
+  "server": "real iperf3 -s -1 process bound to 127.0.0.1",
+  "client": "real Companion CLI process",
+  "capMbps": 2,
+  "durationSeconds": 10,
+  "maxPayloadBytes": 2500000,
+  "observedPayloadBytes": 2621440,
+  "latencyCaliber": {
+    "requestedLatencySamples": 50,
+    "latencyIntervalMs": 200,
+    "latencyWarmupDiscardMs": 2000,
+    "minimumValidSamples": 30
+  },
+  "latencySamplesInTrafficWindow": 40,
+  "latencyEvidenceValid": true,
+  "agentReturnCode": 0,
+  "agentStderr": ""
+}

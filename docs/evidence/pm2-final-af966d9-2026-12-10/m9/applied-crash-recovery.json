@@ -1,0 +1,36 @@
+{
+ "schemaVersion": 1,
+ "commit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+ "device": "pm32 25.12.6 x86_64 official AIO",
+ "scenario": "SIGKILL Core while network.buffers candidate applied and tx awaiting_confirm",
+ "sessionId": "bench-f8869cac-181909010",
+ "transactionId": "tx-f8869cac-181936700-12",
+ "pidBefore": 21946,
+ "pidAfter": 1814,
+ "restartSeconds": 9,
+ "rmemApplied": "4194304",
+ "rmemFinal": "212992",
+ "txState": "rolled_back",
+ "txResult": {
+  "reason": "confirm-timeout",
+  "benchmarkSessionId": "bench-f8869cac-181909010"
+ },
+ "rollbackReadBack": "pass",
+ "sessionState": "failed",
+ "sessionResult": {
+  "validated": false,
+  "error": "confirm-timeout"
+ },
+ "locks": [],
+ "poll": [
+  {
+   "t": 13.0,
+   "rmem": "212992",
+   "txState": "rolled_back",
+   "rollbackReadBack": "pass",
+   "locks": []
+  }
+ ],
+ "verdict": "PASS (safe rollback/readback; deadline recovery path)",
+ "limitation": "Recovery was observed after the transaction confirm deadline; the process had restarted, but no immediate orphan rollback was proven before the 30 s timer. Same boot_id; real reboot and committed plan lease crash not covered."
+}

@@ -1,4 +1,603 @@
+## 1.1.2-r112
+
+- Release scope: **stable base source candidate, non-promotable**. PM 2.0 autonomous planning is **NOT_COMPLETE**: the v2 tail-latency ratio is 1.121 > 1.10 and the Plan chain is BLOCKED. The `flow_offloading` automatic capability remains disabled, the Rill Runtime keeps the `pm.noop` default, and tail latency (82–84 ms near the shaping queue ceiling) is a known limitation; the `candidate p95 / control p95 <= 1.10` gate is unchanged. CI builds the endpoint, Rill glue and unified package with `NO_DEPS=1`, which skips rebuilding the dependency closure in the same step; Core and dependencies are built separately earlier, and the artifact payload and dependency declarations remain complete and are verified by `verify_apks.py`.
+- The companion rate-limiter runtime smoke (`scripts/companion_rate_limit_runtime_test.py`) now runs in CI at the fixed caliber-v2 `50 × 200 ms` sampling with a 10 s window (≥30 loaded in-window samples); it previously passed the v1 `8 × 1000 ms` arguments and asserted exit 0, which fails closed under caliber v2. The closure evidence manifest records `1f8569f` as the commit that first introduced `docs/evidence/pm2-v2-2026-12-18/`.
+- Measurement caliber v2 (sampling only): the companion now samples ICMP at 200 ms for 50 requests, discards the first 2000 ms after iperf starts, requires at least 30 valid in-window samples, and records `latencyWarmupDiscardMs` in the methodology fingerprint. `p95` still uses nearest rank and the `candidate p95 / control p95 <= 1.10` promotion gate is unchanged. Evidence with fewer than 30 samples, no warm-up field, or a v1 fingerprint fails closed and cannot be mixed into a v2 evidence group. Endpoint package release is `1.1.2-r17`; Core/unified is `1.1.2-r112`; split LuCI stays `1.1.2-r52`.
+- Fixed the loopback endpoint worker still using the v1 `10×1000 ms` sampling and overriding the companion defaults: only ~8 post-warm-up samples reached Core, so `balanced` had no p95 and `throughput` was rejected for `<30` samples. The worker now sends 50×200 ms, enforces the 2000 ms warm-up and ≥30 valid samples, and fails the worker instead of submitting evidence whose companion recorded `latencyEvidenceError`. `50`/`200 ms` are fixed in the contract schema (`const`), and Core ingest rejects other pairs with `loaded-latency-caliber-mismatch`; a real-ucode ingest test covers the rejection path.
+- The optional loopback endpoint package is now built and uploaded by the 24.10.8/25.12.6 SDK matrix on every target instead of being absent from CI artifacts. Build evidence binds the checked-out PR head (not GitHub's synthetic merge commit), and the in-repo audit snapshot is refreshed to the audited source commit.
+
 # Changelog
+
+## 1.1.2-r111
+
+- Fixed the paired-endpoint companion re-claiming a forwarding phase whose signed evidence it had already submitted. Core keeps the completed `control` lease claimable until the WAN attestation advances the session, so the poll that lands in that window re-entered `agent_wait_server` and waited on an already-`measuring` one-shot server; the wait exceeded the 20 s candidate-gap sweep and every `path:lan-to-wan` experiment failed with `paired-lan-endpoint-disconnected` after a correct `candidate_applied`. The companion now records `sessionId|phase` after a successful `lan-signature`, skips that phase on re-poll, and treats a live `measuring` server as armed so a lost arm response resumes instead of stalling. Endpoint package release is `1.1.2-r16`; evidence schema, budgets, leases, rewards and promotion gates are unchanged.
+- r110 package/device/CI evidence is historical for the r110 payload and cannot be relabelled as r111.
+
+## 1.1.2-r110
+
+- Synchronized the packaged runtime copy of `schemas/rill-ipc.schema.json` with the root contract after the r109 outcome-time description change. The r109 package omitted this mirrored payload update and failed `test_runtime_package_has_every_formal_schema`; r110 restores exact contract/package equality and requires a clean rebuild. No runtime behavior changes beyond r109.
+- r109 package/device evidence is historical for the r109 payload and cannot be relabelled as r110.
+
+## 1.1.2-r109
+
+- Core/AIO feedback now sends `outcomeTimeMs` from Unix epoch milliseconds instead of the local monotonic clock. Rill persists this value as `outcome_time_unix_ms` in completed decision ledgers; monotonic time remains unchanged for deadlines, leases and cache expiry. Added a real-Core ucode regression with deliberately distinct epoch/monotonic values and a CI production-runtime step. No reward, authorization, promotion, transaction or evidence-threshold semantics changed.
+- r108 build/device/soak evidence applies to the previous Core payload and is historical for r109 until the affected packages and gates are rebuilt and rerun.
+
+## 1.1.2-r108
+
+- Optional benchmark endpoint `1.1.2-r15` drains Companion stdout/stderr to bounded temporary files while polling the child. The previous pipe stayed unread until process exit and could block a valid evidence document larger than the pipe buffer, causing `endpoint-measurement-timeout-or-stop` before candidate application. Evidence schema, context checks, fixed budgets and the 2 MiB result limit are unchanged; Core/AIO payload remains r108.
+- Optional benchmark endpoint `1.1.2-r14` declares `python3-urllib`, required by the companion's unconditional urllib imports for local evidence submission; this does not change Core/AIO payload or release `r108`.
+- Preserve a usable WAN traffic interval during rapid autonomy/telemetry samples and use fractional elapsed seconds. Real ucode showed integer division turned a 240 ms window into zero, erasing the previous baseline and leaving autonomous experiments stuck at `autonomy-experiment-traffic-unavailable`; zero-elapsed duplicates now reuse the prior measured interval without double-counting counters, while missing or generation-incompatible baselines still fail closed. Split LuCI is `1.1.2-r52`; endpoint is `1.1.2-r14` after the urllib dependency correction.
+
+## 1.1.2-r107
+
+- Declare `python3-logging` for the optional benchmark endpoint. A clean OpenWrt 25.12 rootfs exposed the missing runtime module when the companion imported `concurrent.futures` before measuring; exact APK dependency verification now requires it. Endpoint package is `1.1.2-r13`, split LuCI is `1.1.2-r51`, and Core behavior is unchanged from r106.
+
+## 1.1.2-r106
+
+- Preflight authorized diagnostic dependency installation with root-free-space and signed-feed/key checks, then run the native APK/IPK solver in simulation/no-action mode. Solver failures, lock errors, missing/conflicting packages, removals, upgrades, downgrades and replacements stop before the real install; successful preflight rechecks authorization and disk immediately before installation and retains package/command read-back.
+- Give every settings checkbox an explicit accessible name and make PM footer text use theme foreground tokens that meet contrast requirements in light and dark themes. Split LuCI packaging is `1.1.2-r50`.
+
+## 1.1.2-r105
+
+- Prevent paired LAN→WAN endpoint jobs from launching duplicate WAN iperf servers after a ready/measuring timestamp ages past the old polling intervals. Only unready or potentially lost dispatch offers are re-offered, and an existing LAN attestation takes priority over another WAN job.
+- Start the bounded WAN attestation deadline when the LAN signature is accepted instead of when LAN evidence is created, and extend that lease through the WAN signature handoff. This prevents a slow but valid LAN measurement/signing RPC from consuming the WAN attestation window. Evidence, signature, task/grant/decision binding and rollback checks remain unchanged.
+
+## 1.1.2-r104
+
+- Fail closed when pause/revoke cannot replace persistent authorization state: quarantine the old active file, retain the complete higher-revision de-escalated row in a root-only boot-bound tmpfs record so CAS/idempotency and daemon restart behavior remain consistent, and still invoke experiment cleanup even if the emergency write also fails. r103's byte-verified JSON writes prevent zero-byte replacement, but real ENOSPC testing showed that a failed revoke otherwise left the old grant active.
+- r103 write-integrity fix: verify the actual temporary-file bytes before atomically replacing JSON state and verify JSONL size growth after append. The supported ucode `fs.writefile`/`f.write` result can equal the requested byte count on ENOSPC while leaving a zero-byte file; previously this could overwrite authorization or other durable state and report success. Failed JSON writes now preserve the previous record and callers return their existing persist-failure error. Add deterministic real-ucode ENOSPC-result regression coverage.
+
+## 1.1.2-r103
+
+- Superseded validation candidate: introduced the write-integrity checks above; its failed-revoke behavior was exposed by real ENOSPC testing and is fixed in r104.
+
+## 1.1.2-r102
+
+- Keep expired and invalidated Verified Plans visible on the Overview with their authoritative reason instead of dropping them from the main task surface. These terminal review states expose no approve/apply action; the full Plan list remains available in Optimization. Split LuCI packaging is `1.1.2-r49`.
+
+## 1.1.2-r101
+
+- Project expired, paused, revoked or replaced authorization into the authoritative Verified Plan review state even when its revision did not change. Previously an approved plan could remain visually `approved` after natural grant expiry; apply already rejected it. Add real ucode coverage for expired, paused, revoked and replacement grants while preserving active matching reviews.
+
+## 1.1.2-r100
+
+- Lock Manager `1.0.0-r6`, which uses valid opkg `>=` / `<<` version operators and recognizes only an actually installed IPK consumer status. This fixes false `compatible=false` results for normal 24.10 consumers and prevents `deinstall ... installed` residue from being treated as installed. Runtime remains `1.5.6-r8`.
+
+## 1.1.2-r99
+
+- Include both the canonical and packaged Companion copies in the r98 probe-label correction. The r98 commit accidentally omitted the canonical file, causing CI to reject the mismatch; no same-release package replacement is used.
+
+## 1.1.2-r98
+
+- Mark filtered concurrent ICMP evidence explicitly as `icmp-echo-during-iperf`; the first real BusyBox run exposed that sample filtering worked while the returned probe label remained generic. Add a regression using the generic probe label from the subprocess seam.
+
+## 1.1.2-r97
+
+- Measure ICMP latency concurrently with the iperf traffic window instead of after throughput has stopped. Local and paired agents use bounded 10-second windows; methodology records in-window sample counts. Verified Plan evidence now requires both legs to use the during-iperf probe, at least eight in-window samples and a duration of at least eight seconds, so post-test ICMP cannot promote a policy. Preserve existing manual client options and signed evidence fields.
+
+## 1.1.2-r96
+
+- Do not advertise or launch `nic.coalescing` experiments from a successful read-only `ethtool -c` alone. On virtio-net, require the negotiated `VIRTIO_NET_F_NOTF_COAL` feature; a missing/invalid feature bitmap fails closed as unknown, and unsupported `rx-usecs` is reported as read-only/unavailable. Other drivers retain the existing bounded apply-failure guard. This prevents the observed QEMU `rx-usecs 0→16` candidate from failing only after mutation while preserving eligible devices.
+
+## 1.1.2-r95
+
+- Reconcile Verified Plan status when History or another Core rollback restores its owned transaction directly. A matching applied/failed plan now projects `restored / transaction-rollback-verified` only with the same plan owner and verified rollback read-back; a new restore request is idempotent, while an earlier failed request keeps its original failure record. No plan revision or fake request-history entry is invented by the projection.
+
+## 1.1.2-r94
+
+- Split LuCI packaging is `1.1.2-r47`.
+- Fix History refresh and rollback-completion redraw after asynchronous RPC: the Promise callback now uses the owning view instead of an undefined strict-mode `this`. Successful refreshes replace the stale page, while the regression smoke mounts the page and verifies actual node replacement rather than only repeated RPC calls.
+
+## 1.1.2-r93
+
+- Split LuCI packaging is `1.1.2-r46`.
+- Preserve verified-plan ownership and session metadata when transaction rollback fails, and allow a new request with current plan CAS to retry a failed benchmark rollback after external drift is cleared. The provider candidate/snapshot ownership checks remain unchanged; failed requests retain their idempotent failure record.
+- Show retry actions only for retryable failed benchmark recoveries in History and failed plans, refresh the authoritative plan revision after a failed restore, and keep ordinary failed transactions without a blind rollback action. Add real Core recovery runtime and LuCI interaction coverage.
+
+## 1.1.2-r92
+
+- Build grant and autonomy task IDs by interpolating the existing eight-character FNV-1a hexadecimal digest directly. Re-formatting that string with ucode `%08x` produced the constant `7fffffffffffffff`; revision/CAS authorization remained enforced, but the intended stable per-request identity was lost. Add source and real Core format regressions.
+
+## 1.1.2-r91
+
+- Use the projected terminal timestamp in experiment-budget history as well, completing the r90 cooldown fix: legacy terminal sessions now derive both failure ordering/accounting and the latest-terminal cooldown start from final state-file mtime.
+
+## 1.1.2-r90
+
+- Recover `updatedEpochMs` for historical terminal benchmark sessions from the final state-file mtime in the shared projection, so failure cooldown accounting no longer treats session creation as the terminal time. Active sessions do not receive a synthetic terminal timestamp.
+
+## 1.1.2-r89
+
+- Persist a newly launched or recovered benchmark task binding before running reconciliation, so the endpoint lease gate immediately sees `waiting_endpoint/baseline` or `candidate_measure` instead of rejecting the Core's own active session and leaving the task at `plan_exploration`. Persistence or reconcile failure now fails closed.
+
+## 1.1.2-r88
+
+- Reapply read-only permissions after asynchronous control-state refreshes and `setBusy()` restoration, and make the read-only MutationObserver relock disabled-state attribute changes. This closes a client-side regression that enabled the Benchmark start control and could affect Autopilot or settings refresh paths for read-only viewers; rpcd still rejected the corresponding writes.
+
+## 1.1.2-r45
+
+- Carry read-only reapplication for refreshed control state, busy-button restoration and disabled-attribute mutations, with regression coverage for Benchmark, Autopilot and settings.
+
+## 1.1.2-r87
+
+- Ignore a terminal benchmark session's delayed reconciliation after an explicit stop or maintenance-window defer has already detached it from the task, preventing the queued rollback callback from re-adopting stale state and overwriting `waiting_low_traffic`, paused or cancelled status. Active-session ownership mismatches still fail closed.
+
+## 1.1.2-r44
+
+- Carry the delayed-terminal-reconcile regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r86
+
+- Stop an active Core-owned autonomous experiment when the configured maintenance window ends, using the existing endpoint cancellation and transaction rollback path. Verified restoration defers the task to `waiting_low_traffic`; asynchronous local workers finalize only after verified stop; failed or stale rollback enters `intervention_required`. Manual expert benchmarks are not cancelled by this scheduler guard.
+
+## 1.1.2-r43
+
+- Carry the active-experiment maintenance-window regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r85
+
+- Make benchmark-list evidence-availability projection idempotent so the RPC response wrapper cannot clear `controlEvidenceAvailable`, `candidateEvidenceAvailable`, `beforeAvailable`, or `afterAvailable` after the shared list builder has removed the raw evidence.
+
+## 1.1.2-r42
+
+- Carry the idempotent benchmark-list projection regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r84
+
+- Apply evidence stripping inside the shared benchmark-list projection used by both `benchmark_status` and embedded diagnostics, so diagnostics no longer serializes full control/candidate telemetry after selecting the latest 50 sessions.
+
+## 1.1.2-r41
+
+- Carry the shared bounded-list regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r83
+
+- Bound the full diagnostics benchmark section through the same limited, evidence-stripped list projection as `benchmark_status`, preventing accumulated sessions from turning a liveness/resource diagnostic into a multi-megabyte serialization operation.
+
+## 1.1.2-r40
+
+- Carry the bounded diagnostics regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r82
+
+- Keep strict evaluation-path validation for every measurement class while allowing non-mutating `observe` health/passive runs to inspect either valid topology path; concrete benchmark actions remain bound to their local or forwarding semantics.
+
+## 1.1.2-r39
+
+- Carry the observe-path regression contract; no LuCI runtime behavior change.
+
+## 1.1.2-r81
+
+- Validate every benchmark evaluation path against the authoritative topology before context construction, including health-only and passive runs, so path-traversal or semantics-mismatched identifiers cannot be persisted as measurement attribution.
+
+## 1.1.2-r38
+
+- Carry the benchmark path-validation regression contract and current UI matrix documentation; no LuCI runtime behavior change.
+
+## 1.1.2-r80
+
+- Treat a legacy `failsafe=0` setting as an explicit health-guard blocker for every new guarded mutation and dependency installation; stop, rollback and restore remain available instead of leaving a cosmetic switch that appeared to disable protection without enforcing it.
+- Explain the mandatory failsafe behavior in the Chinese and English settings/guard labels.
+
+## 1.1.2-r37
+
+- Show the enforced failsafe semantics and localized guard reason; no mutation-control ACL or stylesheet cache change is required.
+
+## 1.1.2-r79
+
+- Grant authenticated read-only LuCI sessions the non-mutating `luci/getFeatures` and `session/access` probes so a limited PM role does not trigger a false “session expired” modal; no network UCI or PM write permission is added.
+
+## 1.1.2-r36
+
+- Include the minimal LuCI feature/session-access reads in the PM ACL while retaining server-side rejection of all mutation methods for read-only users.
+
+## 1.1.2-r78
+
+- Treat a zero provider write status with failed rollback read-back as a failed restoration instead of allowing the transaction to be recorded as rolled back and verified.
+
+## 1.1.2-r77
+
+- Recognize LuCI read-only view permission, disable PM mutation controls and settings while retaining explicit refresh actions, and apply the same state to dynamically replaced task/plan cards.
+- Clarify that legacy `assisted_auto` is migration preference rather than authorization in the Chinese and English README.
+
+## 1.1.2-r35
+
+- Add the shared read-only control state, refresh-action allowlist, settings readonly binding and `pm-readonly-v14` cache key.
+
+## 1.1.2-r76
+
+- Keep Overview task polling in a stable host so an authoritative task revision arriving before the view is mounted replaces the stale permission card instead of leaving contradictory next steps visible.
+
+## 1.1.2-r34
+
+- Fix the pre-mount Overview task-card replacement race and invalidate the plugin stylesheet/resource cache key.
+
+## 1.1.2-r75
+
+- Show stopped, failed, expired and intervention-required benchmark sessions with visible reason, restoration state, session and transaction identity instead of leaving only pending stage rows and collapsed raw JSON.
+
+## 1.1.2-r33
+
+- Add the terminal benchmark explanation and identity panel, invalidate the LuCI stylesheet cache key, and synchronize bilingual/template catalogs including the r73 dependency-preparation strings.
+
+## 1.1.2-r74
+
+- Allow a deferred dependency-preparation request to be retried after a competing experiment releases the global lock; deferred records mean no package command ran, while terminal install outcomes remain idempotent.
+
+## 1.1.2-r73
+
+- Add a separately authorized, allowlisted diagnostic-dependency preparation path with normal signed package-manager resolution, bounded detached execution, persisted idempotency, lock exclusion from A/B transactions and package/command read-back. PM/Rill upgrades and kernel/conflicting packages remain outside this path.
+- Refresh Overview task state in place from the authoritative task RPC and reload only when authorization revision changes, preventing stale permission/blocker text after background progress.
+
+## 1.1.2-r32
+
+- Add the explicit dependency-install consent control and authorized recommended-tools action; live task revisions update the task card without a full-page polling reload.
+- Invalidate the plugin stylesheet cache key for the r72 contrast correction and synchronize bilingual/template text.
+
+## 1.1.2-r72
+
+- Keep alert heading and body text on the active theme's alert color, fixing dark headings on green Bootstrap success surfaces without replacing theme backgrounds.
+
+## 1.1.2-r31
+
+- Apply the same theme-native contrast inheritance to PM status banners and inline notes.
+
+## 1.1.2-r71
+
+- Explain when multiple active LAN/WAN pairings prevent autonomous forwarding and point users to the obsolete pairings that must be revoked; keep the one-pair lease and signature binding unchanged.
+- Include the evaluated path in task blocker messages and deduplicate identical blocker reasons; fold revoked/expired endpoint history out of the primary Overview flow.
+
+## 1.1.2-r30
+
+- Improve Overview task blockers with path context and deduplication, make multiple-active-pair remediation actionable, and collapse revoked/expired endpoint history.
+
+## 1.1.2-r70
+
+- Build the autonomous experiment-day and failure-cooldown journal summary once per inspection instead of once per candidate/path, eliminating repeated parsing of all full benchmark evidence blobs that blocked the Core event loop for tens of seconds during Overview retry/status reads; all budget, cooldown, maintenance and traffic gates remain unchanged.
+
+## 1.1.2-r69
+
+- Cache the complete Rill health/status probe for 15 seconds, including unavailable results, so Overview status cannot repeatedly spawn competing Runtime calls during active autonomy work; Rill diagnostics explicitly requests a fresh probe.
+
+## 1.1.2-r29
+
+- Request an explicit fresh Runtime status when opening Rill Intelligence while Overview benefits from the bounded Core status cache.
+
+## 1.1.2-r68
+
+- Keep Core/AIO release metadata aligned; Core executable payload is unchanged from r67.
+- Ship the r28 LuCI overview transport fix while retaining Core r67: slow recommendations, status, transactions, task and plan reads no longer share one 20-second batched RPC that can fail every panel together.
+
+## 1.1.2-r28
+
+- Use independent non-batched requests for slow/critical overview reads so a recommendation timeout cannot take down the authorization/task/status panels; retain per-panel error isolation.
+
+## 1.1.2-r67
+
+- Add a separate per-path daily autonomous experiment budget, deduplicate path blockers in the task projection, and expose the new control and wait-state guidance in LuCI.
+
+## 1.1.2-r27
+
+- Show distinct device-wide and per-path budget wait states and provide the per-path experiment budget control with Chinese and English catalogs.
+
+## 1.1.2-r66
+
+- Include workflow run ID and attempt in the aggregated matrix verification report, fixing final evidence rejection after all 12 targets and package verification passed.
+
+## 1.1.2-r65
+
+- Persist the exact Core payload SHA in newly created benchmark sessions, completing the r64 evidence binding; r64 sessions lacking that field fail closed and cannot be reused for promotion.
+- Require numeric workflow run/attempt identity in final aggregated evidence and validate separate Rill/CI and Build run bindings, rejecting cross-run splices while exposing the actual provenance in `final-release-evidence.json`.
+
+## 1.1.2-r64
+
+- Bind every controlled benchmark and Verified Plan context to the exact installed Core payload SHA-256; repeated evidence and plan revalidation fail closed across a Core upgrade instead of mixing measurements from different implementations.
+
+## 1.1.2-r63
+
+- Check trusted endpoint availability before autonomous experiment budget/maintenance deferrals, so a missing loopback or paired runner remains the primary actionable blocker; preserve the pre-Rill budget gate for usable endpoints.
+- Keep the r62 repeated-evidence and daily/failure/traffic budget requirements, with distinct waiting states and schema-valid blocker details. LuCI split package r26 includes the corresponding task status and guidance.
+
+## 1.1.2-r62
+
+- Require a bound group of four consecutive same-candidate A/B attempts, one warm-up and three evaluated runs, with per-run rollback/p95/reward checks and aggregate throughput/variance gates before Verified Plan creation or revalidation at apply time.
+- Enforce autonomous experiment daily budget, failure cooldown, maintenance window and live path-traffic gates in the Core launch path; manual authorized benchmarks remain separate.
+- Expose the autonomous experiment budget controls in Advanced settings and validate the new evidence schema and real-ucode runtime fixtures in CI.
+
+## 1.1.2-r61
+
+- Declare the LuCI `ui` dependency explicitly in the shared plan card so approve/apply notifications cannot abort authoritative card replacement with `ui is not defined`; add an asynchronous interaction smoke regression for the applied/restore transition.
+
+## 1.1.2-r60
+
+- Do not offer manual confirmation for benchmark transactions whose Core policy forbids it; open the actual package-manager route for missing dependencies; restore legacy automation preference fields without treating them as grants; announce and focus authoritative plan-card status changes.
+- Return a failed/unverified Verified Plan restore result when its original request is replayed instead of reporting idempotent success.
+- Classify a Runtime `pm.noop` decision as stable `no_op` rather than an endpoint failure while retaining environment/authorization-triggered re-evaluation.
+- Require an explicit expected GitHub Actions run ID and attempt for full 12-target evidence aggregation.
+
+## 1.1.2-r59
+
+- Replace a verified-plan card from the authoritative Core response after approve/apply/restore instead of relying on a full page reload that could leave stale actions visible; preserve the existing refresh fallback for unsuccessful or incomplete responses.
+
+## 1.1.2-r58
+
+- Keep candidate-gap disconnect monitoring alive during the task reconciliation window and record bounded LAN/WAN silence ages and server state. When both endpoints are stale, prefer the WAN-specific reason once the longer WAN threshold has elapsed.
+
+## 1.1.2-r57
+
+- Apply the 45-second WAN silence bound to pending jobs as well as ready/measuring/dispatched jobs, using the job creation time until WAN polling or readiness proves progress. A WAN disappearance before dispatch can no longer surface only as a later LAN timeout.
+
+## 1.1.2-r56
+
+- Detect LAN endpoint loss in the gap after control evidence is consumed and before the candidate lease is issued; previously that window waited for the full confirm timeout instead of the 20-second paired-endpoint silence bound.
+- Reload the transaction journal after failure-path rollback so verified restoration cannot be misreported as `intervention-required`.
+
+## 1.1.2-r55
+
+- Fix two ucode declaration-order runtime defects found by booted fault injection: provider apply-failure catalog invalidation and paired-endpoint cryptographic helpers could call functions that were not initialized yet.
+- Add a whole-Core forward-function-call audit with positive/negative fixtures; wire it into host syntax validation so `ucode -c`-only misses fail before packaging.
+
+## 1.1.2-r54
+
+- Reconnect an orphaned benchmark session to its durable transaction by session/decision ownership when a Core restart lands before `session.transactionId` is persisted.
+- Make Rill no-outcome finalization monotonic: duplicate recovery cannot replace verified restoration with `intervention-required`, silently clear an intervention, or downgrade an in-flight outcome state.
+
+## 1.1.2-r53
+
+- Abandon `reserved` Rill decisions after any Core process restart, including the same OpenWrt boot, because mutation has not started and the old in-memory owner cannot resume.
+- Keep `executing`/uncertain mutation recovery fail-closed; this does not automatically clear intervention-required journals.
+
+## 1.1.2-r52
+
+- Move provider failure-runtime state ahead of its first possible ucode execution to fix an undeclared-variable crash loop found by the r51 booted-package smoke test.
+- Add a source-order regression assertion; host syntax alone remains insufficient for ucode declaration-order behavior.
+
+## 1.1.2-r51
+
+- Isolate a provider resource for the remainder of the current Core runtime after a rejected apply, invalidating the benchmark/Rill catalog so the same unsupported device is not selected repeatedly.
+- Keep the failure non-persistent across Core restart: a later restart may probe once, while stale environment and transaction ownership checks remain enforced.
+
+## 1.1.2-r50
+
+- Reconcile an intervention-required Rill execution only after a later exact transaction rollback read-back, and only when outcome transport is provably unsent; unknown peer delivery remains blocked for intervention.
+- Make repeated verified rollback requests idempotent for reconciliation without rewriting provider state or treating a stale transaction as newly applied.
+
+## 1.1.2-r49
+
+- Make benchmark restoration idempotent after rejected or partial provider applies: verify the exact snapshot before rewriting it, while preserving stale-state refusal and final read-back failure semantics.
+- Treat an unchanged failed apply as restored only when the live value independently matches the snapshot; unsupported or drifted devices remain explicitly failed instead of reporting a false rollback success.
+
+## 1.1.2-r48
+
+- Detect silent paired LAN/WAN agents during autonomous forwarding experiments and fail closed through the existing session/transaction rollback path instead of waiting only for confirm timeout.
+- Revoke paired rendezvous state immediately when an autonomous session is stopped or cancelled, while preserving exact transaction read-back and lock release.
+
+## 1.1.2-r47
+
+- Exclude transient WAN discovery labels from resolved route identity so an empty netifd cache during Core restart cannot look like a forwarding-path change.
+- Give Verified Plan monitoring a bounded 30-second topology-provider warmup for missing interface/device evidence; lease, authorization, transaction, ownership and health checks remain active, and persistent drift still rolls back.
+- Report the exact mismatching plan context fields when environment revalidation rejects a plan.
+
+## 1.1.2-r46
+
+- Read Rill state sizes with base BusyBox `wc -c` in the resource-soak helper when the target lacks `stat`; unavailable sizes still fail closed.
+- Sample idle soak liveness through bounded `resources` RPC instead of repeatedly rebuilding full diagnostics; keep diagnostics at both endpoints and preserve all CPU/RSS/write/runtime gates.
+
+## 1.1.2-r45
+
+- Show readable kernel/UCI targets and localized rollback conditions in Verified Plan review cards while retaining raw identifiers in technical details.
+
+## 1.1.2-r44
+
+- Show actionable Verified Plans on the Overview and share the same review card with Optimization, including exact before/after values, path, reward, p95 evidence, risk and rollback conditions.
+- Add an explicit apply action for an already-approved plan and expose bounded plan review metadata through the status projection.
+
+## 1.1.2-r43
+
+- Parse canonical decimal-string throughput and latency evidence in reward and Verified Plan gates, fixing validated forwarding measurements being reported as missing throughput.
+- Skip expired WAN rendezvous jobs so one stale lease cannot block a newer valid server job.
+
+## 1.1.2-r42
+
+- Flush the endpoint CGI response through normal ucode teardown and bound signed evidence to the normalized measurement fields with stable numeric types.
+
+## 1.1.2-r41
+
+- Canonicalize endpoint agent/evidence signatures and add signed LAN/WAN polling, one-shot WAN listener arming, lease recovery and bounded job re-dispatch for autonomous forwarding A/B.
+
+## 1.1.2-r40
+
+- Fix the paired endpoint CGI request-length variable shadowing the ucode length builtin.
+
+## 1.1.2-r39
+
+- Add signed Companion polling for paired LAN-client/WAN-server autonomous forwarding measurements while retaining one-use leases, dual endpoint signatures, frozen route/context binding and Core-owned transaction rollback.
+- Add the restricted endpoint CGI transport and include it in exact Core/AIO package payload verification.
+- Bound benchmark session list responses and restore interrupted benchmark transactions immediately after a Core restart.
+
+## 1.1.2-r38
+
+- Fix Verified Plan monitor execution under OpenWrt ucode and use native array append semantics.
+- Complete Smart Autopilot's scoped controlled-experiment and Verified Plan approve/apply flow with revoke-race protection.
+- Let users select an exact supported benchmark action/provider grant; keep forwarding-test permission separate and off by default.
+- Keep dirty-source target-matrix aggregation candidate-only and explicitly ineligible for Stable release.
+
+## 1.1.2-r37
+
+- Pass the frozen provider state into verified-plan environment validation so eligible positive A/B evidence can create a plan when the live provider still matches the rolled-back snapshot.
+
+## 1.1.2-r36
+
+- Align the optional loopback endpoint package to the canonical Companion client, including current endpoint pairing proof support; bump the optional endpoint package to r4. The endpoint remains local-only and does not provide LAN-to-WAN forwarding acceptance.
+- Show a clear localized explanation when benchmark evidence fails the verified-plan promotion gates.
+
+## 1.1.2-r35
+
+- Fix Core benchmark endpoint callback dispatch so autonomous local endpoint measurements can complete.
+- Fix loopback endpoint worker lookup of the OpenWrt ubus executable and bound result submission timeouts.
+
+## 1.1.2-r34
+
+- Add explicit endpoint identity pairing for LAN clients and WAN servers, with short-lived one-use tickets, Ed25519 proof verification, fingerprint confirmation and revoke controls.
+- Keep pairing separate from test authorization; endpoint identity registration alone never enables forwarding benchmarks.
+- Fix component status loading so Settings waits for both manager and Rill RPC results.
+- Require OpenSSL utilities for Core-owned endpoint proof verification.
+
+## 1.1.2-r33
+
+- Fix the installed Settings view module constructor so LuCI loads the component manager on OpenWrt 25.12.
+- Keep background task summaries localized in LuCI instead of displaying raw English Core messages in Chinese sessions.
+- Increment package releases for the current-source runtime-fix candidate; this is not a Stable or v2.0 release.
+
+## 1.1.2-r32
+
+- Retry the bounded startup package-readiness check while the package manager commits installed state, so a fresh install can recover without waiting for the periodic autonomy cycle.
+
+## 1.1.2-r31
+
+- Guard autonomous benchmark path selection against malformed or missing evaluation paths so the Core reports a safe endpoint blocker instead of restarting.
+
+## 1.1.2-r30
+
+- Keep Core responsive when netifd interface or device snapshots are slow by refreshing them asynchronously and serving the last bounded snapshot.
+- Show the installed Rill handshake version when package metadata parsing fails, and explain when the signed Runtime feed is not configured.
+
+## 1.1.2-r29
+
+- Render the shipped Smart Approval and Smart Autopilot modes with their translated names in Overview.
+
+## 1.1.2-r28
+
+- Skip the retrying `logread` probe when OpenWrt has no `log` ubus service, keeping health and Overview status responsive on minimal systems.
+- Explain missing temporary experiment and active network test grants directly in the benchmark UI.
+
+## 1.1.2-r27
+
+- Bind Core-to-Rill qualification to the current task, benchmark session, and authorization revision; reject stale goal/context evidence before accepting outcomes and hide advisories invalidated by selector-mode drift.
+- Synchronize Core and all-in-one package releases at r27, and increment the changed split LuCI payload to r10 so package managers install the updated files.
+
+## 1.1.2-r26
+
+- Re-evaluate no-op tasks as capabilities and workloads change; scope missing optional tools to candidate preparation.
+- Align autonomy blocker payloads with the shipped task schema.
+- Use deterministic NO_OP when Rill lacks a validated recommendation, except for the explicitly defined Hyper-V ring repair.
+
+## 1.1.2-r25
+
+- Keep intervention-required autonomy tasks locked until an explicit retry or recovery action.
+
+## 1.1.2-r24
+
+- Re-probe waiting/blocked autonomy tasks on the bounded worker interval and keep revisions stable when no material state changes.
+- Prioritize task and verified-plan recovery in Optimize; place legacy direct actions under Expert tools.
+
+## 1.1.2-r23
+
+- Put the Core task and verified plans first on Smart optimization; keep legacy direct actions and Rill advisories under Expert tools.
+- Show transaction confirmation state accurately and refresh the page after direct action updates.
+- Keep task and plan status visible when recommendation loading fails.
+- Validate r22 on an isolated real LAN-to-WAN forwarding path; the negative result was not promoted to a policy.
+
+## 1.1.2-r22
+
+- Roll back an applied benchmark transaction when candidate Companion evidence is rejected, and report intervention-required when rollback cannot be verified.
+- Use the same local iperf3 port for control and candidate legs so the real A/B methodology remains identical.
+
+## 1.1.2-r21
+
+- Use ucode's `int()` conversion when validating non-negative Companion byte budgets; the invalid `Math.floor` reference caused runtime failure on control evidence.
+- Verify the exact installed APK package version with `apk list --installed` in the isolated OpenWrt runtime gate.
+
+## 1.1.2-r20
+
+- Cap Companion TCP benchmark traffic at 10 Mbps by default and 20 Mbps maximum across all parallel streams.
+- Include aggregate and per-stream rate limits in endpoint evidence and the Core measurement fingerprint so mismatched A/B legs are rejected.
+
+## 1.1.2-r19
+
+- Include endpoint-backed service-scope benchmark candidates in the autonomy task planner even when the host has no tunable physical NIC target; report the correct permission or endpoint wait state without observing or applying a policy.
+
+## 1.1.2-r18
+
+- Limit new Smart Approval grants to 30 minutes and state the expiry in the Overview UI. Keep the separate Smart Autopilot grant at its documented 30-day maximum.
+- Reject longer Smart Approval durations in Core so direct RPC calls cannot bypass the shorter UI default.
+
+## 1.1.2-r17
+
+- Synchronize the Core and all-in-one package release at r17.
+- Grant the PM LuCI page read-only access to the `luci` UCI package required by LuCI's updated session access check; keep all PM configuration write access unchanged.
+
+## 1.1.2-r16
+
+- Restart the Core daemon after package installation and upgrade so the running service immediately loads the installed version.
+- Keep the health and passive benchmark session recovery fix from r15.
+
+## 1.1.2-r15
+
+- Recover the latest saved health-only and passive benchmark sessions after reload, including across device restarts, by persisting epoch and monotonic creation timestamps and deriving display order for older saved sessions without rewriting them.
+- Describe timestamp fields in the benchmark-session schema and example while keeping older saved sessions valid.
+
+## 1.1.2-r14
+
+- Restore the saved benchmark session after page reload or return, with a Core-backed refresh action.
+- Add a cancel action that routes through Core and verifies the session's rollback result.
+- Keep health-only and passive measurements available when the device has no active benchmark candidate.
+
+## 1.1.2-r13
+
+- Keep the four primary LuCI destinations while restoring bookmark-compatible aliases for the four nested expert routes.
+- Keep aliases out of visible navigation and direct legacy URLs to the matching expert views.
+
+## 1.1.2-r12
+
+- Reshape the LuCI menu into four primary destinations and nest benchmark, capability, Rill, and advanced views under Optimize → Expert tools.
+- Keep all expert views and their RPCs available while reducing first-level navigation.
+
+## 1.1.2-r11
+
+- Add a render-level regression for Verified Plan approval CAS revision handoff and distinct idempotency keys.
+- Rebuild and re-verify the signed official APKs against the updated source identity.
+
+## 1.1.2-r10
+
+- Add a LuCI path to prepare a Verified Plan from completed controlled A/B evidence, review and explicitly approve it, reject it, and restore an active plan.
+- Implement Core-owned transactional plan application, read-back and health verification, a bounded runtime lease, user restore, and periodic drift/health monitoring. Real positive-promotion and apply qualification remains open.
+
+## 1.1.2-r8
+
+- Keep integration fingerprints stable when benchmark-masked UCI options move from absent to present, while preserving detection of all other config changes.
+- Record real r7 proof that this masked-row absence caused the remaining fastpath context rollback.
+
+## 1.1.2-r7
+
+- Include exact per-field context drift diagnostics in safely rolled back benchmark failures.
+
+## 1.1.2-r6
+
+- Normalize only the dynamic firewall fastpath capability availability in the benchmark context hash, while preserving exact nftables drift validation.
+- Record the r5 real device rollback caused by the candidate's own UCI value changing that capability from unknown to available.
+
+## 1.1.2-r5
+
+- Accept the exact firewall4 fastpath rule when nftables emits its protocol match before the flow add expression.
+- Record a real candidate rollback caused by the previous expression-order mismatch and verify the repaired OpenWrt 25.12.6 runtime.
+
+## 1.1.2-r4
+
+- Recognize the exact OpenWrt firewall4 flow-offload rule structure during fastpath A/B attribution; unrelated or modified nftables rules still fail closed.
+- Keep the unified package version, README and installed LuCI footer aligned at `1.1.2-r4`.
+
+## 1.1.2-r3
+
+- Fix controlled fastpath attribution so the control leg must match the frozen nftables baseline and only the candidate leg accepts the expected flowtable/rule delta.
+- Add real ICMP median/P95 endpoint measurements for balanced and latency goals, and bind the probe/sample methodology across both experiment legs.
+- Keep the unified package version, README and installed LuCI footer aligned at `1.1.2-r3`.
+
+## 1.1.2-r2
+
+- Make package removal tolerate valid whitespace in ubus JSON responses, retry cleanup if APK has stopped the service, and report cleanup failure when the daemon cannot restore its owned runtime state.
+- Keep the package release, README package information, and the installed LuCI footer aligned at `1.1.2-r2`; document the actual Services menu location.
 
 ## 1.1.2-r1
 

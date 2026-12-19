@@ -4,8 +4,8 @@
 This is the ONLY place that turns the per-job evidence files into the release
 verdict.  It enforces two hard rules that the individual jobs cannot:
 
-  1. same-commit evidence chain -- every per-job evidence file MUST carry the
-     SAME PM commit SHA (or match --expected-commit).  A job that ran on a
+  1. same-source evidence chain -- every per-job evidence file MUST carry the
+     SAME PM commit SHA and non-docs worktree fingerprint. A job that ran on a
      different commit makes the whole chain FAIL, because its verdicts cannot
      be attributed to this release.  Any missing/unknown commit SHA is FAIL
      (fail-closed: absence of proof is never proof).
@@ -38,6 +38,9 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+import re
+
+from source_identity import EMPTY_SHA256, source_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -130,6 +133,20 @@ def main(argv=None) -> int:
     ap.add_argument("--evidence-dir", default=str(ROOT / "docs"))
     ap.add_argument("--expected-commit", default=None,
                     help="the PM commit SHA this release is being gated on; every evidence file must match")
+    ap.add_argument("--expected-source-fingerprint", default=None,
+                    help="SHA-256 worktree fingerprint; defaults to this checkout's non-docs source identity")
+    ap.add_argument("--expected-run-id", default=None,
+                    help="expected GitHub Actions run ID for Rill evidence (and Build unless overridden)")
+    ap.add_argument("--expected-run-attempt", default=None,
+                    help="expected GitHub Actions run attempt for Rill evidence (and Build unless overridden)")
+    ap.add_argument("--expected-rill-run-id", default=None,
+                    help="expected run ID for the separate CI/Rill workflow")
+    ap.add_argument("--expected-rill-run-attempt", default=None,
+                    help="expected run attempt for the separate CI/Rill workflow")
+    ap.add_argument("--expected-build-run-id", default=None,
+                    help="expected run ID for the separate OpenWrt Build workflow")
+    ap.add_argument("--expected-build-run-attempt", default=None,
+                    help="expected run attempt for the separate OpenWrt Build workflow")
     ap.add_argument("--scope", choices=("full", "rill", "rill-runtime", "build"), default="full",
                     help="evidence chain to gate on: full = Rill + SDK/APK; rill = Rill jobs only "
                          "(SDK/APK gates owned by build-openwrt.yml); build = SDK/APK only "
@@ -138,6 +155,24 @@ def main(argv=None) -> int:
     ap.add_argument("--contract", default=str(ROOT / "contracts" / "rill-runtime.json"),
                     help="authoritative Runtime pin copied into the aggregated evidence")
     args = ap.parse_args(argv)
+
+    current_source = source_identity(ROOT)
+    expected_fingerprint = args.expected_source_fingerprint or current_source.get("worktreeFingerprintSha256")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(expected_fingerprint or "")):
+        ap.error("--expected-source-fingerprint must be a full lowercase SHA-256")
+    if expected_fingerprint == EMPTY_SHA256:
+        ap.error("--expected-source-fingerprint must not be the empty-string SHA-256")
+    rill_run_id = args.expected_rill_run_id or args.expected_run_id
+    rill_run_attempt = args.expected_rill_run_attempt or args.expected_run_attempt
+    build_run_id = args.expected_build_run_id or args.expected_run_id
+    build_run_attempt = args.expected_build_run_attempt or args.expected_run_attempt
+    for label, run_id, attempt in (("rill", rill_run_id, rill_run_attempt),
+                                   ("build", build_run_id, build_run_attempt)):
+        if bool(run_id) != bool(attempt):
+            ap.error(f"--expected-{label}-run-id and attempt must be supplied together")
+        if run_id and (not re.fullmatch(r"[1-9][0-9]*", str(run_id)) or
+                       not re.fullmatch(r"[1-9][0-9]*", str(attempt))):
+            ap.error(f"--expected-{label}-run-id/attempt must be numeric GitHub Actions identity")
 
     ev_dir = Path(args.evidence_dir)
     required = REQUIRED_FILES[args.scope]
@@ -159,7 +194,10 @@ def main(argv=None) -> int:
     # ------------------------------------------------------------------
     # Gate 0: same-commit evidence chain (fail-closed on any uncertainty)
     # ------------------------------------------------------------------
+    chain_verdict = "PASS"
     chain_commits = {}
+    chain_fingerprints = {}
+    chain_runs = {}
     for name, data in files.items():
         # The mock wire harness is deliberately supplementary: it is useful
         # diagnostic context, but it is neither a release-critical gate nor
@@ -170,13 +208,26 @@ def main(argv=None) -> int:
         if name == "rill-wire-harness.json":
             continue
         c = commit_of(name, data)
+        source = data.get("sourceTree") if isinstance(data, dict) else None
+        fingerprint = source.get("worktreeFingerprintSha256") if isinstance(source, dict) else None
         if c:
             chain_commits[name] = c
         elif name in required:
             chain_commits[name] = "<missing>"
+        if fingerprint:
+            chain_fingerprints[name] = fingerprint
+        elif name in required:
+            chain_fingerprints[name] = "<missing>"
+        if name in required:
+            run_id = data.get("workflowRunId") if isinstance(data, dict) else None
+            run_attempt = data.get("workflowRunAttempt") if isinstance(data, dict) else None
+            chain_runs[name] = {"runId": run_id, "runAttempt": run_attempt}
+            if not re.fullmatch(r"[1-9][0-9]*", str(run_id or "")) or \
+                    not re.fullmatch(r"[1-9][0-9]*", str(run_attempt or "")):
+                errors.append(f"required evidence lacks numeric workflow run/attempt: {name}")
+                chain_verdict = "FAIL"
 
     expected = args.expected_commit
-    chain_verdict = "PASS"
     chain_reason = None
     if missing:
         chain_verdict = "FAIL"
@@ -200,6 +251,51 @@ def main(argv=None) -> int:
             chain_verdict = "FAIL"
             chain_reason = f"evidence file(s) carry no PM commit SHA: {', '.join(unknown)}"
             errors.append(chain_reason)
+
+    run_groups = {
+        "rill": {"rill-provenance.json", "rill-runtime.json", "rill-core-integration.json"},
+        "build": {"build-metadata.json", "apk-verification.json"},
+    }
+    for group, names in run_groups.items():
+        if not any(name in files for name in names):
+            continue
+        expected_id = rill_run_id if group == "rill" else build_run_id
+        expected_attempt = rill_run_attempt if group == "rill" else build_run_attempt
+        observed = {(str(v.get("runId")), str(v.get("runAttempt")))
+                    for name, v in chain_runs.items() if name in names}
+        if len(observed) > 1:
+            chain_verdict = "FAIL"
+            error = f"cross-run/attempt {group} evidence splice: {sorted(observed)}"
+            errors.append(error)
+        if expected_id:
+            bad = [name for name, v in chain_runs.items() if name in names and
+                   (str(v.get("runId")) != str(expected_id) or str(v.get("runAttempt")) != str(expected_attempt))]
+            if bad:
+                chain_verdict = "FAIL"
+                error = (f"{group} evidence run/attempt mismatch expected "
+                         f"{expected_id}/{expected_attempt}: {', '.join(bad)}")
+                errors.append(error)
+
+    identity_files = [name for name in required if name in files]
+    bad_fingerprint = [name for name in identity_files
+                       if chain_fingerprints.get(name) != expected_fingerprint
+                       or chain_fingerprints.get(name) == EMPTY_SHA256]
+    bad_source_head = [name for name in identity_files
+                       if not isinstance(files.get(name), dict)
+                       or not isinstance(files[name].get("sourceTree"), dict)
+                       or files[name]["sourceTree"].get("head") != commit_of(name, files[name])
+                       or files[name]["sourceTree"].get("head") != current_source.get("head")]
+    if bad_fingerprint or bad_source_head:
+        chain_verdict = "FAIL"
+        details = []
+        if bad_fingerprint:
+            details.append("worktree fingerprint missing/mismatch: " + ", ".join(
+                f"{name}={chain_fingerprints.get(name)}" for name in bad_fingerprint))
+        if bad_source_head:
+            details.append("sourceTree.head missing/mismatch with evidence commit/current checkout: " + ", ".join(bad_source_head))
+        chain_reason = (f"evidence does not match expected source identity {expected_fingerprint}: "
+                        + "; ".join(details))
+        errors.append(chain_reason)
 
     # ------------------------------------------------------------------
     # Per-source verdicts (authoritative per-job files, never re-derived)
@@ -321,11 +417,18 @@ def main(argv=None) -> int:
         "contract": "pm-release-final-evidence",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "aggregationRule": "ANY FAIL -> FAIL; ALL PASS -> PASS; otherwise BLOCKED (combine_required); "
-                           "evidence chain must be same-commit else FAIL",
+                           "evidence chain must match PM commit and non-docs source fingerprint else FAIL",
         "scope": args.scope,
         "outOfScope": [k for k, v in release_verdicts.items() if v == OUT_OF_SCOPE],
         "expectedCommitSha": expected,
+        "expectedSourceFingerprintSha256": expected_fingerprint,
+        "expectedWorkflowRuns": {
+            "rill": {"runId": rill_run_id, "runAttempt": rill_run_attempt},
+            "build": {"runId": build_run_id, "runAttempt": build_run_attempt},
+        },
+        "evidenceWorkflowRuns": chain_runs,
         "evidenceCommits": {k: v for k, v in chain_commits.items()},
+        "evidenceSourceFingerprints": {k: v for k, v in chain_fingerprints.items()},
         "evidenceSources": {name: str(ev_dir / name) for name in files},
         "missingEvidence": missing,
         "rillRelease": {
@@ -368,6 +471,7 @@ def main(argv=None) -> int:
         "rillRuntimeCompatibilityVerdict": runtime_compat,
         "rillFunctionalIntegrationVerdict": functional,
         "evidenceCommits": chain_commits,
+        "evidenceSourceFingerprints": chain_fingerprints,
         "missingEvidence": missing,
         "errors": errors,
         "output": str(out),

@@ -134,7 +134,7 @@ jobs:
           version=$(cat VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           for makefile in package/*/Makefile; do
-            grep -Fq 'include $(PKG_MAKEFILE_DIR)package-version.mk' "$makefile" || {
+            grep -Fq "include \$(PKG_MAKEFILE_DIR)package-version.mk" "$makefile" || {
               echo "$makefile does not include the shared VERSION rule" >&2
               exit 1
             }

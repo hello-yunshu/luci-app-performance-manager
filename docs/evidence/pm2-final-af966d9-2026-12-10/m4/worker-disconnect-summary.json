@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "commit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+ "device": "pm32 25.12.6 x86_64 official AIO",
+ "scenario": "SIGKILL package-owned loopback endpoint worker after control evidence and candidate apply, before candidate evidence",
+ "sessionId": "bench-f8869cac-176957040",
+ "transactionId": "tx-f8869cac-176981750-1",
+ "killedWorkerPid": 22841,
+ "killObservedUtc": "2026-12-09T20:41:01Z",
+ "initialCandidateState": "candidate_applied",
+ "initialRmemMax": "4194304",
+ "finalRmemMax": "212992",
+ "finalLocks": [],
+ "transaction": {
+  "state": "rolled_back",
+  "result": {
+   "reason": "confirm-timeout",
+   "benchmarkSessionId": "bench-f8869cac-176957040"
+  },
+  "verification": {
+   "readBack": "pass",
+   "healthRegression": "none",
+   "commitConfirm": "pending",
+   "rollbackReadBack": "pass"
+  }
+ },
+ "poll": [
+  {
+   "t": 19.2,
+   "txState": "rolled_back",
+   "rollbackReadBack": "pass",
+   "sessionState": "failed",
+   "rmem": "212992",
+   "locks": []
+  }
+ ],
+ "verdict": "PASS (bounded confirm-timeout recovery; prompt exit-driven recovery not proven in this run)",
+ "limitation": "Core has a uloop worker exit handler that calls benchmark_stop, but in this run the candidate remained applied until the transaction confirm deadline; final rollback reason was confirm-timeout. Therefore prompt disconnect detection/recovery before the deadline is NOT proven. Time to recovery was bounded by the existing transaction timer. loopback only."
+}

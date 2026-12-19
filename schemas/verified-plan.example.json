@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "planId": "plan-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "revision": 1,
+  "status": "awaiting_approval",
+  "contentDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "content": {
+    "schemaVersion": 1,
+    "actionId": "network.backlog",
+    "targetRef": "sysctl:net.core.netdev_max_backlog",
+    "provider": {
+      "kind": "sysctl",
+      "resource": "sysctl:net.core.netdev_max_backlog",
+      "before": "1000",
+      "candidate": "2000"
+    },
+    "evaluationPath": "path:lan-to-wan",
+    "context": {
+      "capabilityHash": "fnv1a32:00000000",
+      "topologyGeneration": 1,
+      "routeIdentity": "route-v3:00000000",
+      "integrationFingerprint": "integ-v1:00000000",
+      "goal": "balanced",
+      "workloadHash": "workload:00000000"
+    },
+    "evidence": {
+      "benchmarkSessionId": "bench-00000000-1",
+      "reward": 0.05,
+      "healthPass": true,
+      "rollbackReadBack": "pass"
+    },
+    "authorization": {
+      "grantId": "grant-00000000-1",
+      "revision": 1
+    },
+    "generatedBootId": "boot-id",
+    "generatedMonotonicMs": 1000,
+    "expiresMonotonicMs": 1801000,
+    "risk": "caution",
+    "rollback": "restore exact captured provider value if current value remains PM-owned",
+    "impact": {
+      "actionId": "network.backlog",
+      "target": "sysctl:net.core.netdev_max_backlog",
+      "pathId": "path:lan-to-wan"
+    },
+    "runtimeLeaseSeconds": 1800
+  },
+  "createdBootId": "boot-id",
+  "createdMonotonicMs": 1000,
+  "updatedMonotonicMs": 1000,
+  "requestHistory": []
+}

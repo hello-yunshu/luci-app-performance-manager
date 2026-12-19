@@ -1,0 +1,76 @@
+{
+	"found": true,
+	"task": {
+		"schemaVersion": 1,
+		"taskId": "task-00000000-176954370",
+		"revision": 76,
+		"status": "blocked",
+		"stage": "plan_exploration",
+		"trigger": "authorization-changed",
+		"createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+		"createdMonotonicMs": 176954370,
+		"updatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+		"updatedMonotonicMs": 177628520,
+		"topologyGeneration": 1,
+		"topologySignature": "topology-v2:d97a25a7",
+		"authorizationRevision": 142,
+		"authorizationSignature": "authorization-v1:b7328a87",
+		"authorizationStatus": "active",
+		"authorizationGrantId": "grant-00000000-142",
+		"summary": "The controlled benchmark ended without eligible evidence.",
+		"blockers": [
+			{
+				"code": "benchmark_ended_without_positive_evidence"
+			}
+		],
+		"discovery": {
+			"targetCount": 2,
+			"pathCount": 2,
+			"candidateCount": 8,
+			"confidence": "high"
+		},
+		"requestHistory": [
+			"pm2-m9-cleanup-cancel-8f5e65a-01",
+			"pm2-b5fc43b-cancel-stale-task",
+			"pm2-b5fc43b-retry-null-1",
+			"pm2-b5-retry-op-1796840768502",
+			"m4af-retry-91ef2eaa49da4736",
+			"m4af-cancel-5222cd3edbe948a4"
+		],
+		"lastRequestId": "m4af-cancel-5222cd3edbe948a4",
+		"benchmarkSessionId": null,
+		"benchmarkTransactionId": "tx-f8869cac-177617350-2",
+		"candidateActionId": "network.buffers",
+		"candidatePathId": "path:local-endpoint",
+		"pendingStopOperation": "cancel",
+		"pendingStopRequestId": "m4af-cancel-5222cd3edbe948a4",
+		"benchmarkSessionHistory": [
+			"bench-f8869cac-177577270"
+		]
+	},
+	"authorization": {
+		"schemaVersion": 1,
+		"grantId": "grant-00000000-142",
+		"revision": 142,
+		"mode": "smart_approval",
+		"status": "active",
+		"scopes": [
+			"temporary_experiments"
+		],
+		"grantedMonotonicMs": 177560290,
+		"expiresMonotonicMs": 179360290,
+		"actionIds": [
+			
+		],
+		"targetRefs": [
+			
+		],
+		"constraints": {
+			"durationSeconds": 1800,
+			"source": "luci-explicit-user-grant"
+		},
+		"legacyConfigurationDetected": false,
+		"legacyConfiguration": "smart_approval",
+		"reason": null
+	}
+}

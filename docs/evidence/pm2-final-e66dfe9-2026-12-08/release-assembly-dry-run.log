@@ -1,0 +1,390 @@
+Release assembly dry-run	Set up job	﻿2026-12-07T18:36:04.4203722Z Current runner version: '2.338.2'
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4223639Z ##[group]Runner Image Provisioner
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4224392Z Hosted Compute Agent
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4224813Z Version: 20261111.635
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4225250Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4225839Z Build Date: 2026-11-11T01:49:01Z
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4226317Z Worker ID: {2f103152-06a4-4538-b10b-a0378466fc19}
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4226841Z Region: us-west-2
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4227231Z Cloud: AWS
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4227596Z ##[endgroup]
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4228552Z ##[group]Operating System
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4228985Z Ubuntu
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4229367Z 26.04.1
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4229736Z LTS
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4230329Z ##[endgroup]
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4230759Z ##[group]Runner Image
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4231209Z Image: ubuntu-26.04
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4231825Z Version: 20261129.15.1
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4232583Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4233970Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4234668Z ##[endgroup]
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4235451Z ##[group]GITHUB_TOKEN Permissions
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4237172Z Contents: read
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4237585Z Metadata: read
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4237987Z ##[endgroup]
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4239557Z Secret source: Actions
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4240499Z Cache mode: write
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4241007Z Prepare workflow directory
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4468591Z Prepare all required actions
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.4520877Z Getting action download info
+Release assembly dry-run	Set up job	2026-12-07T18:36:04.7917130Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+Release assembly dry-run	Set up job	2026-12-07T18:36:07.1301587Z Download action repository 'actions/download-artifact@v8' (SHA:9000827ccba6bdab643e8b6fd33ac0654aef8333)
+Release assembly dry-run	Set up job	2026-12-07T18:36:07.5542922Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+Release assembly dry-run	Set up job	2026-12-07T18:36:07.9573612Z Complete job name: Release assembly dry-run
+Release assembly dry-run	Run actions/checkout@v7	﻿2026-12-07T18:36:08.0153590Z ##[group]Run actions/checkout@v7
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0154216Z with:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0154568Z   repository: hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0156583Z   token: ***
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0156825Z   ssh-strict: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0157113Z   ssh-user: git
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0157382Z   persist-credentials: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0157660Z   clean: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0157956Z   sparse-checkout-cone-mode: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0158255Z   fetch-depth: 1
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0158515Z   fetch-tags: false
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0158780Z   show-progress: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0159048Z   lfs: false
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0159361Z   submodules: false
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0159633Z   set-safe-directory: true
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0159950Z   allow-unsafe-pr-checkout: false
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:08.0160605Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6240222Z Syncing repository: hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6242141Z ##[group]Getting Git version info
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6242802Z Working directory is '/home/runner/work/luci-app-performance-manager/luci-app-performance-manager'
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6243420Z [command]/usr/bin/git version
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6243690Z git version 2.56.1
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6254487Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6260759Z Temporarily overriding HOME='/home/runner/work/_temp/776f3f67-295e-4a28-97b3-a95d24a7d585' before making global git config changes
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6261799Z Adding repository directory to the temporary git global config as a safe directory
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6264424Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6677127Z Deleting the contents of '/home/runner/work/luci-app-performance-manager/luci-app-performance-manager'
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6680907Z ##[group]Determining repository object format
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6682489Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6683003Z ##[group]Initializing the repository
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.6686590Z [command]/usr/bin/git init /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8166231Z hint: Using 'master' as the name for the initial branch. This default branch name
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8167591Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8168324Z hint: to use in all of your new repositories, which will suppress this warning,
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8168829Z hint: call:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8169159Z hint:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8169594Z hint: 	git config --global init.defaultBranch <name>
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8170238Z hint:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8170670Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8171290Z hint: 'development'. The just-created branch can be renamed via this command:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8171843Z hint:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8172180Z hint: 	git branch -m <name>
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8172552Z hint:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8172974Z hint: Disable this message with "git config set advice.defaultBranchName false"
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8199710Z Initialized empty Git repository in /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8211170Z [command]/usr/bin/git remote add origin https://github.com/hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8303886Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8304416Z ##[group]Disabling automatic garbage collection
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8307586Z [command]/usr/bin/git config --local gc.auto 0
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8334488Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8335059Z ##[group]Setting up auth
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8340672Z Removing SSH command configuration
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8346940Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:12.8366708Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2745524Z Removing HTTP extra header
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2750247Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2774752Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2952894Z Removing includeIf entries pointing to credentials config files
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2958655Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.2989972Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3164665Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3190304Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path /home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3210946Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3237612Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3258213Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3279371Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3279849Z ##[group]Fetching the repository
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:13.3286074Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e66dfe9970bca62e95f647faf9d5fda7cc6711dd:refs/remotes/origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4357491Z From https://github.com/hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4358240Z  * [new ref]         e66dfe9970bca62e95f647faf9d5fda7cc6711dd -> origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4367118Z [command]/usr/bin/git branch --list --remote origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4388310Z   origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4395216Z [command]/usr/bin/git rev-parse refs/remotes/origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4413047Z e66dfe9970bca62e95f647faf9d5fda7cc6711dd
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4415191Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4415732Z ##[group]Determining the checkout info
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4416389Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4419177Z [command]/usr/bin/git sparse-checkout disable
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4478310Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4499819Z ##[group]Checking out the ref
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4503365Z [command]/usr/bin/git checkout --progress --force -B verify/bfc5a272-2026-12-07 refs/remotes/origin/verify/bfc5a272-2026-12-07
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4921956Z Switched to a new branch 'verify/bfc5a272-2026-12-07'
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4932071Z branch 'verify/bfc5a272-2026-12-07' set up to track 'origin/verify/bfc5a272-2026-12-07'.
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4936109Z ##[endgroup]
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.4987518Z [command]/usr/bin/git log -1 --format=%H
+Release assembly dry-run	Run actions/checkout@v7	2026-12-07T18:36:14.5004744Z e66dfe9970bca62e95f647faf9d5fda7cc6711dd
+Release assembly dry-run	Download all target packages and evidence	﻿2026-12-07T18:36:14.5196754Z ##[group]Run actions/download-artifact@v8
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5197046Z with:
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5197283Z   path: release-input
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5197533Z   pattern: openwrt-*-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5197816Z   merge-multiple: false
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5198105Z   repository: hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5198422Z   run-id: 47887226626
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5198656Z   skip-decompress: false
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5198918Z   digest-mismatch: error
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:14.5199143Z ##[endgroup]
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0582715Z Found 42 artifact(s)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0583667Z Filtering artifacts by pattern 'openwrt-*-packages-and-evidence'
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0598291Z Preparing to download the following artifacts:
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0599178Z - openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence (ID: 16092330431, Size: 267411051, Expected Digest: sha256:f8742d50cea506350a162120cc67e4f9cbe4f797c223cf6076ebc9290bb29bd2)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0600446Z - openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence (ID: 16092316136, Size: 265737493, Expected Digest: sha256:cf332f6d0f3cd063a28112cb1d5613bbf69211b5016742462e7960ef2eae1143)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0601730Z - openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence (ID: 16091413381, Size: 224448336, Expected Digest: sha256:09ab8d3ed84e227b44aaaa30232804c9b642a223ebd47b8d7dc720380dd09a7b)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0602742Z - openwrt-25.12.6-x86-64-x86_64-packages-and-evidence (ID: 16090854671, Size: 273523043, Expected Digest: sha256:d6e662e879f051b5d8aa3e6fbe2865a37284d62fddc440f3040f845fb1f20447)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0603732Z - openwrt-25.12.6-armsr-armv8-aarch64_generic-packages-and-evidence (ID: 16090534724, Size: 266785979, Expected Digest: sha256:26d9ce5de05033fa803d51293ba93e58a7d73815674408f089f57efd3b7075b4)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0604876Z - openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence (ID: 16090278745, Size: 265411466, Expected Digest: sha256:43b64457c00457f57e7cae4d380c1a8f8e46696f21a56dd03a61477372806df1)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0605975Z - openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence (ID: 16089719579, Size: 224444359, Expected Digest: sha256:8cb64ab6fdd6d6dbc9f8cd631b57605d36372fde7723dd8ef87d3f75e6c636fd)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0607421Z - openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence (ID: 16089704160, Size: 222886683, Expected Digest: sha256:efedb8e0025e71c63672dd50879453802c4f04748b2fdfc6c3ae3a3a15c67b5c)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0608470Z - openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence (ID: 16089414914, Size: 222430560, Expected Digest: sha256:144a792cd207b3a5663541fe695ee786f649d55c2f9b8b37ff284f9da72210c2)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0609549Z - openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence (ID: 16089294115, Size: 267421303, Expected Digest: sha256:20a27827fa43b8d798a4589b6e0962ea2fed0b2fad246fa7c3cb85e521d40ac7)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0610731Z - openwrt-24.10.8-armsr-armv8-aarch64_generic-packages-and-evidence (ID: 16088964886, Size: 223898996, Expected Digest: sha256:5c17265a30902c79515262cac2a1c51a3fe9d7102cc15b255206e98d622b2616)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.0611656Z - openwrt-24.10.8-x86-64-x86_64-packages-and-evidence (ID: 16088954694, Size: 232795168, Expected Digest: sha256:68b9175eea8a5b53e6ae8b12451252c21177b0f8052902de9b5488c28a0d2dbd)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8325676Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-3ecc87ea-11d1-5e8c-b083-e4cd2ae1fc87/artifacts/82b0e9bc0f31eb6139225df2e48cabc0bd217559c6706a12d74614cf900d1861.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8327076Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8356403Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-e7aab9a7-0f09-5f64-a62a-cce7237c3405/artifacts/0de78b9d23cc68f5cda34f641c2243c72ede3a7a8a480b1396d448a0434c2522.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8358145Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8500192Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-6604cccc-0a41-5933-a37a-a22367b8fd6f/artifacts/e8f6fe525ee20a51485af70874c280315c91e000c14d42b21f64a0c620e47030.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8501869Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-x86-64-x86_64-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8534836Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-78f9d732-5558-529b-b2f6-2db6b4ffe2a0/artifacts/b3c27e00e6ec8a8f803dee17e7fd2d2e29522a5903743e6bc5a36d5ad57a8af0.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8536334Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8605173Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-c7126ffb-4008-541b-8911-ac3d2afd4abb/artifacts/44d1da1e5b906183f7651ced4498266f2ef6f539736543663c59e3018010cae8.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8607161Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8642545Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-a4eb3ebb-9b0f-5f29-8835-6acc1e2541ab/artifacts/872012a48f9a6026e923a547e1e60a34f39a0a979ee99309740d6d92a8cdbd59.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8644679Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-x86-64-x86_64-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8739726Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-013df7f7-0a96-566e-a789-5b8a19c41a19/artifacts/9bbbb1d3f4b48fd5b9e425d089149675be7400975617fc8c3b58c2fbca681ca0.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8741635Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8848481Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-bc67375e-52ce-53fc-adc3-27c7531a9f36/artifacts/c4eeb535929d85b20454fe844b6049d2568a48b4864af4112ec61a544a816822.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.8849920Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-armsr-armv8-aarch64_generic-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9180740Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-02215283-1547-533a-a2ac-06aad1ef2a2e/artifacts/1a24bf272ea4260f1bb302b7ba47fc82810861ecf122ffd01da3b60d579fa2c1.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9182419Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9314680Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-eb8556ad-a20c-5366-9d85-2a4b82e1e4cc/artifacts/9a710a9a15fbd79201b8254ddbcedaef7327a532b7dc715f1a9a0cd89e3269f3.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9316611Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9501890Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-be3d884e-9838-5921-b7b2-704bd4536ecb/artifacts/f7184d6448021a0d90fdd0cacd897c14a1f259226ea54e7ac07405d9fb828b80.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9503691Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-armsr-armv8-aarch64_generic-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9709541Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-dea634cc-197d-50c9-9758-c232f89169fa/artifacts/532bc3584165945f46bb192c7358ffbf0ffd2e4870d5d47a419228055eb71605.zip
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:15.9711215Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:16.2107831Z (node:2395) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:16.2109309Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:27.9819710Z SHA256 digest of downloaded artifact is 09ab8d3ed84e227b44aaaa30232804c9b642a223ebd47b8d7dc720380dd09a7b
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:27.9821079Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.2885613Z SHA256 digest of downloaded artifact is d6e662e879f051b5d8aa3e6fbe2865a37284d62fddc440f3040f845fb1f20447
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.2886577Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.9036680Z SHA256 digest of downloaded artifact is 26d9ce5de05033fa803d51293ba93e58a7d73815674408f089f57efd3b7075b4
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.9037404Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.9234651Z SHA256 digest of downloaded artifact is 43b64457c00457f57e7cae4d380c1a8f8e46696f21a56dd03a61477372806df1
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:28.9235522Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:29.2912207Z SHA256 digest of downloaded artifact is f8742d50cea506350a162120cc67e4f9cbe4f797c223cf6076ebc9290bb29bd2
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:29.2913091Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:30.5436373Z SHA256 digest of downloaded artifact is 68b9175eea8a5b53e6ae8b12451252c21177b0f8052902de9b5488c28a0d2dbd
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:30.5437239Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:30.6752845Z SHA256 digest of downloaded artifact is 5c17265a30902c79515262cac2a1c51a3fe9d7102cc15b255206e98d622b2616
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:30.6754044Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:31.5783168Z SHA256 digest of downloaded artifact is efedb8e0025e71c63672dd50879453802c4f04748b2fdfc6c3ae3a3a15c67b5c
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:31.5783831Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:34.5342701Z SHA256 digest of downloaded artifact is 20a27827fa43b8d798a4589b6e0962ea2fed0b2fad246fa7c3cb85e521d40ac7
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:34.5343381Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:35.1220462Z SHA256 digest of downloaded artifact is cf332f6d0f3cd063a28112cb1d5613bbf69211b5016742462e7960ef2eae1143
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:35.1221431Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:37.3720269Z SHA256 digest of downloaded artifact is 8cb64ab6fdd6d6dbc9f8cd631b57605d36372fde7723dd8ef87d3f75e6c636fd
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:41.8545831Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:41.8547489Z SHA256 digest of downloaded artifact is 144a792cd207b3a5663541fe695ee786f649d55c2f9b8b37ff284f9da72210c2
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:41.8549095Z Artifact download completed successfully.
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:41.8549639Z Total of 12 artifact(s) downloaded
+Release assembly dry-run	Download all target packages and evidence	2026-12-07T18:36:41.8551342Z Download artifact has finished successfully
+Release assembly dry-run	Download dedicated all-in-one manifests	﻿2026-12-07T18:36:41.8782095Z ##[group]Run actions/download-artifact@v8
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8782505Z with:
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8782774Z   path: release-input
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8783159Z   pattern: openwrt-*-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8783543Z   merge-multiple: false
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8783922Z   repository: hello-yunshu/luci-app-performance-manager
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8784348Z   run-id: 47887226626
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8784640Z   skip-decompress: false
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8784998Z   digest-mismatch: error
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:41.8785334Z ##[endgroup]
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4104004Z Found 42 artifact(s)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4105164Z Filtering artifacts by pattern 'openwrt-*-all-in-one-package'
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4119584Z Preparing to download the following artifacts:
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4121082Z - openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-all-in-one-package (ID: 16092465105, Size: 183643, Expected Digest: sha256:b737e69c5d80444e01950cfc0b76aee02db269dcf4664c5d470782f2cd1a1717)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4122812Z - openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-all-in-one-package (ID: 16092286954, Size: 184588, Expected Digest: sha256:727439b2f697070efcdb8ad918334167541b225cb03999d695d485391d87ac21)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4124572Z - openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-all-in-one-package (ID: 16092231297, Size: 183607, Expected Digest: sha256:e640dc1d7a628315907ae49e342e43af828e15eebdb3a4f9122f4238f1e34b0c)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4126060Z - openwrt-25.12.6-x86-64-x86_64-all-in-one-package (ID: 16092099279, Size: 184547, Expected Digest: sha256:d41bf7799ddeded3e9cab63a38d868327b4affe9bdfed85a57719fb3cd204b46)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4127590Z - openwrt-24.10.8-armsr-armv8-aarch64_generic-all-in-one-package (ID: 16091867124, Size: 183595, Expected Digest: sha256:684146f06a9f3145c47b85e20a97fa8ab91f3bb44634e7694ea2b6a1dbcd83ac)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4129433Z - openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-all-in-one-package (ID: 16091482311, Size: 183610, Expected Digest: sha256:f98a1279692fc3be4d56df7ee0ad2b1767a4f6cc41913319282f7e869784f2b7)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4131013Z - openwrt-24.10.8-x86-64-x86_64-all-in-one-package (ID: 16090992058, Size: 183555, Expected Digest: sha256:791baec89cbdb02784e65936a6893b32d8348d4aca06f03980dacc7ddfaa825a)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4132581Z - openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-all-in-one-package (ID: 16090928866, Size: 184604, Expected Digest: sha256:19dce674f96cf1a62e81081e9219caa31ee64b3a34e795b48cbace6b441ce488)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4133992Z - openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-all-in-one-package (ID: 16090677691, Size: 184587, Expected Digest: sha256:a601c242966e5f6c436e0ede5057914b19df5a00e5859cfe8ea9d7da4fded1cc)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4135497Z - openwrt-25.12.6-armsr-armv8-aarch64_generic-all-in-one-package (ID: 16090464734, Size: 184563, Expected Digest: sha256:7cfb0e19fc387f85661c6d5a424d4ba59977278fe63fda20d9209a76ae328ea6)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4137097Z - openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-all-in-one-package (ID: 16089664301, Size: 183607, Expected Digest: sha256:7f6b1aad12c7382175b88e5c770e1cfdbca0d15fcfb693821a71e9d246848d8b)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.4138644Z - openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-all-in-one-package (ID: 16089369988, Size: 184599, Expected Digest: sha256:9a2fd76517fbde3d72257341cfee6ece62533368b18290e8325c98e3fffd84a7)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.9826566Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-bc67375e-52ce-53fc-adc3-27c7531a9f36/artifacts/2a5c8bdc1c07a181bd97572370cb3a0226622a1393df44956554fdd056d96b35.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.9828024Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-armsr-armv8-aarch64_generic-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.9956824Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-6604cccc-0a41-5933-a37a-a22367b8fd6f/artifacts/c52027762a079b0ca2c060e345d486dec67d64ee318c8555c31e401de77f8619.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:42.9959343Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-x86-64-x86_64-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0039769Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-eb8556ad-a20c-5366-9d85-2a4b82e1e4cc/artifacts/a72a8b74e4eef28e5ad1df4f013ef6f2463f3453837851b95fadd699579d2716.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0041542Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0063825Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-013df7f7-0a96-566e-a789-5b8a19c41a19/artifacts/ab1ff60d92a4f1a883ba3a107d775e7842a29dcd575a44bf32c2ae1dc437cd10.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0065976Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0080284Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-78f9d732-5558-529b-b2f6-2db6b4ffe2a0/artifacts/25efd71da375d9c89acf94490bcfbd34a783977aa0fa1e06dad35ca0d698b14c.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0082631Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0087512Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-c7126ffb-4008-541b-8911-ac3d2afd4abb/artifacts/a94357be5d29ff362c6fc9dba716327ef042e00952631ea7180726c892c17421.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0089735Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0105285Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-dea634cc-197d-50c9-9758-c232f89169fa/artifacts/0ab9da2a02231aa468dbda2db8f004956eecf7c30db171d32c2635287af8d09c.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0106770Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0399559Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-02215283-1547-533a-a2ac-06aad1ef2a2e/artifacts/6784e52d59cddb21dd0c34ac0c6326cfd2050ffcd61438d71f6cec1cf7566e12.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0401538Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0482177Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-a4eb3ebb-9b0f-5f29-8835-6acc1e2541ab/artifacts/e4cc6a0e64058ab91c636b3b24ab3bb92637cd21d8b8ae0793cddb83501a409e.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0483630Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-x86-64-x86_64-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0504104Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-e7aab9a7-0f09-5f64-a62a-cce7237c3405/artifacts/1e0abb4049be1a0e9fa30dbd8a4a94097aaadf026d1f94f6b544ca4c1387ea6c.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0505870Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0523401Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-3ecc87ea-11d1-5e8c-b083-e4cd2ae1fc87/artifacts/e4fd69d2b4f9f281a8a3bdd9c3e7cec2f8d8625b46da5fe690ddccd15d7d4e28.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0525301Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0594182Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-be3d884e-9838-5921-b7b2-704bd4536ecb/artifacts/f3a175a0099c9e83c5a26335d36d82c1c689d73692d3e3d24a71dc887338ca26.zip
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.0595886Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-input/openwrt-24.10.8-armsr-armv8-aarch64_generic-all-in-one-package
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.3430502Z (node:2410) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.3431601Z (Use `node --trace-deprecation ...` to show where the warning was created)
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5832960Z SHA256 digest of downloaded artifact is f98a1279692fc3be4d56df7ee0ad2b1767a4f6cc41913319282f7e869784f2b7
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5834228Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5890322Z SHA256 digest of downloaded artifact is a601c242966e5f6c436e0ede5057914b19df5a00e5859cfe8ea9d7da4fded1cc
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5891096Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5891820Z SHA256 digest of downloaded artifact is 9a2fd76517fbde3d72257341cfee6ece62533368b18290e8325c98e3fffd84a7
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.5892493Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6070240Z SHA256 digest of downloaded artifact is d41bf7799ddeded3e9cab63a38d868327b4affe9bdfed85a57719fb3cd204b46
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6071171Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6307901Z SHA256 digest of downloaded artifact is 791baec89cbdb02784e65936a6893b32d8348d4aca06f03980dacc7ddfaa825a
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6308572Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6601971Z SHA256 digest of downloaded artifact is 7cfb0e19fc387f85661c6d5a424d4ba59977278fe63fda20d9209a76ae328ea6
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6602779Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6688222Z SHA256 digest of downloaded artifact is e640dc1d7a628315907ae49e342e43af828e15eebdb3a4f9122f4238f1e34b0c
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6689100Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6785659Z SHA256 digest of downloaded artifact is b737e69c5d80444e01950cfc0b76aee02db269dcf4664c5d470782f2cd1a1717
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.6786352Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7013446Z SHA256 digest of downloaded artifact is 19dce674f96cf1a62e81081e9219caa31ee64b3a34e795b48cbace6b441ce488
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7014202Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7151450Z SHA256 digest of downloaded artifact is 727439b2f697070efcdb8ad918334167541b225cb03999d695d485391d87ac21
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7152198Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7152798Z SHA256 digest of downloaded artifact is 7f6b1aad12c7382175b88e5c770e1cfdbca0d15fcfb693821a71e9d246848d8b
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7153550Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7190438Z SHA256 digest of downloaded artifact is 684146f06a9f3145c47b85e20a97fa8ab91f3bb44634e7694ea2b6a1dbcd83ac
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7191649Z Artifact download completed successfully.
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7192173Z Total of 12 artifact(s) downloaded
+Release assembly dry-run	Download dedicated all-in-one manifests	2026-12-07T18:36:43.7197292Z Download artifact has finished successfully
+Release assembly dry-run	Assemble and validate public inventory without publishing	﻿2026-12-07T18:36:43.7306849Z ##[group]Run set -euo pipefail
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7307432Z ^[[36;1mset -euo pipefail^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7308014Z ^[[36;1mmkdir -p release-public release-evidence^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7308573Z ^[[36;1mpython3 scripts/assemble_public_release.py \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7309078Z ^[[36;1m  --input release-input --out release-public \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7309665Z ^[[36;1m  --expected-commit "$GITHUB_SHA" --version "$(cat VERSION)"^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7310445Z ^[[36;1mpython3 scripts/build_release_manifest.py \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7311191Z ^[[36;1m  --assets release-public --input release-input \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7311850Z ^[[36;1m  --evidence-dir release-evidence --expected-commit "$GITHUB_SHA" \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7312418Z ^[[36;1m  --version "$(cat VERSION)" --dry-run^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7312964Z ^[[36;1mpython3 scripts/verify_public_release_assets.py \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7313586Z ^[[36;1m  --assets release-public --version "$(cat VERSION)"^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7314162Z ^[[36;1mpython3 scripts/verify_release_inventory.py \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7314788Z ^[[36;1m  --assets release-public --version "$(cat VERSION)" \^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7315311Z ^[[36;1m  --expected-commit "$GITHUB_SHA"^[[0m
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7338098Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.7338670Z ##[endgroup]
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9075155Z {
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9076250Z   "version": "1.1.2",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9077319Z   "commit": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9078765Z   "files": [
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9079553Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a53.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9080837Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a72.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9081785Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a76.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9082775Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_generic.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9083711Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9084686Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-x86_64.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9085612Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a53.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9086510Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a72.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9087493Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a76.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9088408Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_generic.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9089400Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9090635Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-x86_64.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9091393Z     "SHA256SUMS.txt"
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9091952Z   ]
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9092475Z }
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9704794Z {
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9705817Z   "verdict": "PASS",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9706949Z   "output": "/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/release-evidence/release-manifest.json",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9708070Z   "publicFiles": [
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9708684Z     "SHA256SUMS.txt",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9709597Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a53.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9710912Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a72.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9711967Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a76.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9712878Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_generic.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9714048Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9714976Z     "performance-manager-all-v1.1.2-openwrt-24.10.8-x86_64.ipk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9715964Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a53.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9716980Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a72.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9718242Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a76.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9719566Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_generic.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9721149Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk",
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9722271Z     "performance-manager-all-v1.1.2-openwrt-25.12.6-x86_64.apk"
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9723621Z   ]
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:43.9724339Z }
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:44.0108042Z PASS: public release whitelist (SHA256SUMS.txt, performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a53.ipk, performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a72.ipk, performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a76.ipk, performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_generic.ipk, performance-manager-all-v1.1.2-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk, performance-manager-all-v1.1.2-openwrt-24.10.8-x86_64.ipk, performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a53.apk, performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a72.apk, performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a76.apk, performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_generic.apk, performance-manager-all-v1.1.2-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk, performance-manager-all-v1.1.2-openwrt-25.12.6-x86_64.apk)
+Release assembly dry-run	Assemble and validate public inventory without publishing	2026-12-07T18:36:44.0485008Z {'verdict': 'PASS', 'publicFiles': ['SHA256SUMS.txt', 'performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a53.ipk', 'performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a72.ipk', 'performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_cortex-a76.ipk', 'performance-manager-all-v1.1.2-openwrt-24.10.8-aarch64_generic.ipk', 'performance-manager-all-v1.1.2-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk', 'performance-manager-all-v1.1.2-openwrt-24.10.8-x86_64.ipk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a53.apk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a72.apk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_cortex-a76.apk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-aarch64_generic.apk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk', 'performance-manager-all-v1.1.2-openwrt-25.12.6-x86_64.apk']}
+Release assembly dry-run	Run actions/upload-artifact@v7	﻿2026-12-07T18:36:44.0592307Z ##[group]Run actions/upload-artifact@v7
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0592794Z with:
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0593220Z   name: release-assembly-dry-run
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0593807Z   path: release-public/
+Release assembly dry-run	Run actions/upload-artifact@v7	release-evidence/
+Release assembly dry-run	Run actions/upload-artifact@v7	
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0594328Z   if-no-files-found: error
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0594784Z   compression-level: 6
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0595171Z   overwrite: false
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0595630Z   include-hidden-files: false
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0596064Z   archive: true
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.0596503Z ##[endgroup]
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.1714871Z Multiple search paths detected. Calculating the least common ancestor of all paths
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.1716731Z The least common ancestor is /home/runner/work/luci-app-performance-manager/luci-app-performance-manager. This will be the root directory of the artifact
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.1717805Z With the provided path, there will be 14 files uploaded
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.1719142Z Artifact name is valid!
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.1719730Z Root directory input is valid!
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.5881407Z Uploading artifact: release-assembly-dry-run.zip
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:44.5908776Z Beginning upload of artifact content to blob storage
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:45.6498502Z Uploaded bytes 2199083
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:45.7440805Z Finished uploading artifact content to blob storage!
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:45.7442207Z SHA256 digest of uploaded artifact is dba35f96d6e08791931548be5ccabf730626ba5b0563ce0911e4e066adbebb0c
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:45.7443119Z Finalizing artifact upload
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:46.3290445Z Artifact release-assembly-dry-run successfully finalized. Artifact ID 16091478126
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:46.3291773Z Artifact release-assembly-dry-run has been successfully uploaded! Final size is 2199083 bytes. Artifact ID is 16091478126
+Release assembly dry-run	Run actions/upload-artifact@v7	2026-12-07T18:36:46.3294466Z Artifact download URL: https://github.com/hello-yunshu/luci-app-performance-manager/actions/runs/47887226626/artifacts/16091478126
+Release assembly dry-run	Post Run actions/checkout@v7	﻿2026-12-07T18:36:46.3459415Z Post job cleanup.
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4132280Z [command]/usr/bin/git version
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4154764Z git version 2.56.1
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4178274Z Temporarily overriding HOME='/home/runner/work/_temp/144eaea1-0e58-4940-9bd4-92d4047bbe7e' before making global git config changes
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4179846Z Adding repository directory to the temporary git global config as a safe directory
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4181958Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4204589Z Removing SSH command configuration
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4208260Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4232740Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4420481Z Removing HTTP extra header
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4422733Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4446258Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4651790Z Removing includeIf entries pointing to credentials config files
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4656206Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4675283Z includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4676617Z includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4677614Z includeif.gitdir:/github/workspace/.git.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4678361Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4685949Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4704026Z /home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4713107Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-1e237ead\-48ef\-49bd\-bb98\-d62a7b133dd3\.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4741097Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4765029Z /home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4777337Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-1e237ead\-48ef\-49bd\-bb98\-d62a7b133dd3\.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4799293Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4813887Z /github/runner_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4818503Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-1e237ead\-48ef\-49bd\-bb98\-d62a7b133dd3\.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4839037Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4853384Z /github/runner_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4857425Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-1e237ead\-48ef\-49bd\-bb98\-d62a7b133dd3\.config
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.4879843Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Release assembly dry-run	Post Run actions/checkout@v7	2026-12-07T18:36:46.5051350Z Removing credentials config '/home/runner/work/_temp/git-credentials-1e237ead-48ef-49bd-bb98-d62a7b133dd3.config'
+Release assembly dry-run	Complete job	﻿2026-12-07T18:36:46.5162802Z Cleaning up orphan processes

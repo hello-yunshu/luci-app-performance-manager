@@ -21,11 +21,13 @@
     "domain": "benchmark:global",
     "sessionId": "bench-example"
   },
-  "createdMonotonicMs": 123456,
+  "createdMonotonicMs": 155277420,
   "measurementClass": "controlled_ab",
   "variableCount": 1,
+  "createdEpochMs": 1795856000000,
   "transactionId": null,
   "controlEvidence": null,
   "candidateEvidence": null,
-  "result": null
+  "result": null,
+  "autonomyTaskId": null
 }

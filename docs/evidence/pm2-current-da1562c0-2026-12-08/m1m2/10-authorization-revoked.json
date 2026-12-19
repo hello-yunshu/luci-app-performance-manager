@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"grantId": "grant-00000000-50",
+	"revision": 51,
+	"mode": "smart_autopilot",
+	"status": "revoked",
+	"scopes": [
+		"temporary_experiments",
+		"policy_auto_apply"
+	],
+	"grantedMonotonicMs": 65290950,
+	"expiresMonotonicMs": 76090950,
+	"actionIds": [
+		"network.buffers"
+	],
+	"targetRefs": [
+		"sysctl:net.core.rmem_max"
+	],
+	"constraints": {
+		"durationSeconds": 10800,
+		"source": "luci-explicit-user-grant"
+	},
+	"legacyConfigurationDetected": false,
+	"legacyConfiguration": "smart_approval",
+	"reason": null
+}

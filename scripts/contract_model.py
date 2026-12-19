@@ -153,6 +153,23 @@ def validate_companion_evidence(e: dict[str, Any], session: dict[str, Any], phas
             return False, "invalid-companion-evidence"
     except (TypeError, ValueError):
         return False, "invalid-companion-evidence"
+    methodology = e.get("methodology") or {}
+    budget = e.get("trafficBudget") or {}
+    try:
+        duration = int(methodology.get("duration", 0))
+        aggregate_bps = int(methodology.get("maxAggregateBitrateBps", 0))
+        stream_bps = int(methodology.get("streamBitrateBps", 0))
+        parallel = max(1, int(methodology.get("parallel", 1)))
+        expected_payload_bytes = aggregate_bps * duration // 8
+        if (not 1 <= duration <= 60 or parallel > 16 or not 1_000_000 <= aggregate_bps <= 20_000_000
+                or stream_bps <= 0 or stream_bps * parallel > aggregate_bps + parallel
+                or float(e.get("bitsPerSecond", 0)) > aggregate_bps * 1.10
+                or int(budget.get("maxAggregateBitrateBps", 0)) != aggregate_bps
+                or int(budget.get("streamBitrateBps", 0)) != stream_bps
+                or int(budget.get("maxPayloadBytes", 0)) != expected_payload_bytes):
+            return False, "invalid-companion-traffic-budget"
+    except (TypeError, ValueError):
+        return False, "invalid-companion-traffic-budget"
     if (e.get("sessionId"), e.get("phase"), e.get("actionId"), e.get("pathId")) != (
         session.get("sessionId"), phase, session.get("actionId"), session.get("evaluationPath")
     ):
@@ -338,11 +355,14 @@ def derive_workload_class(*, proto: str | None, transparent_proxy: bool, vpn: bo
 
 
 def measurement_methodology(*, host: str | None, port, reverse: bool, parallel, duration,
+                            max_aggregate_bitrate_bps: int = 10_000_000,
+                            stream_bitrate_bps: int = 10_000_000,
                             protocol: str = "iperf3-tcp", tool: str = "iperf3",
                             tool_version: str | None = None) -> tuple[str, ...]:
     """Canonical frozen measurement fingerprint (Blocker 3)."""
     return (host, port, "R" if reverse else "F", max(1, int(parallel or 1)),
-            int(duration or 0), protocol, tool, tool_version)
+            int(duration or 0), int(max_aggregate_bitrate_bps), int(stream_bitrate_bps),
+            protocol, tool, tool_version)
 
 
 def methodology_matches(control_methodology: tuple[str, ...], candidate: tuple[str, ...]) -> bool:

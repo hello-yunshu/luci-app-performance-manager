@@ -1,0 +1,1 @@
+{"verdict": "PASS", "goalBefore": "balanced", "goalSelected": "throughput", "goalAfterSave": "throughput", "goalRestored": "balanced", "save": "button[name=\"pm-save-settings\"]", "rows": null, "first": true}

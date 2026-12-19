@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "grantId": "grant-00000000-85",
+ "revision": 85,
+ "mode": "smart_autopilot",
+ "status": "active",
+ "scopes": [
+  "temporary_experiments",
+  "policy_auto_apply"
+ ],
+ "grantedMonotonicMs": 85203160,
+ "expiresMonotonicMs": 87003160,
+ "actionIds": [
+  "network.busy_poll"
+ ],
+ "targetRefs": [
+  "sysctl:net.core.busy_poll"
+ ],
+ "constraints": {
+  "durationSeconds": 1800,
+  "source": "luci-explicit-user-grant"
+ },
+ "legacyConfigurationDetected": false,
+ "legacyConfiguration": "smart_approval",
+ "reason": null
+}

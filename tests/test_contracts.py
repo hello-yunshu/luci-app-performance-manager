@@ -36,6 +36,11 @@ class ResourceBudgetTests(unittest.TestCase):
                         core.index("let dir_issue = runtime_dir_diagnosis()"))
         self.assertLess(core.index("if (dir_issue)"), core.index("let obj = conn.publish("))
 
+    def test_core_ubus_provider_calls_have_a_bounded_timeout(self):
+        core = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
+        self.assertIn("const UBUS_CALL_TIMEOUT_SECONDS = 2;", core)
+        self.assertIn("ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS)", core)
+
     def test_ci_aggregator_resolves_unique_artifact_layouts(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("rill-runtime-v3:", workflow)
@@ -65,6 +70,18 @@ class ResourceBudgetTests(unittest.TestCase):
         self.assertNotIn("detail.persistentWrites", script)
         self.assertIn("blocked core-pid-unavailable", script)
         self.assertIn("blocked rill-runtime-sha-unavailable", script)
+
+    def test_resource_soak_state_size_uses_base_busybox_wc_without_stat(self):
+        script = (ROOT / "scripts/openwrt-resource-soak.sh").read_text()
+        start = script.index("state_max() {")
+        end = script.index("\nblocked()", start)
+        state_max = script[start:end]
+        self.assertIn('size=$(wc -c <"$file"', state_max)
+        self.assertNotIn("stat -c", state_max)
+        self.assertIn('is_uint "$size" || return 1', state_max)
+        loop = script[script.index("while :; do"):script.index("end_epoch=")]
+        self.assertIn("ubus call performance-manager resources", loop)
+        self.assertNotIn("ubus call performance-manager diagnostics", loop)
 
     def test_precommitted_resource_budgets_match_target_gate(self):
         budget = json.loads((ROOT / "docs/RESOURCE_BUDGET.json").read_text())["precommittedStableBudgets"]
@@ -395,6 +412,13 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertIn("function history_summary_row(row)", core)
         self.assertIn("rill_feedback", acl["luci-app-performance-manager"]["read"]["ubus"]["performance-manager"])
         self.assertIn("history_summary", acl["luci-app-performance-manager"]["read"]["ubus"]["performance-manager"])
+        self.assertIn("get", acl["luci-app-performance-manager"]["read"]["ubus"]["uci"])
+        self.assertIn("set", acl["luci-app-performance-manager"]["write"]["ubus"]["uci"])
+
+    def test_openwrt_runtime_acceptance_uses_a_valid_rpc_session(self):
+        harness = (ROOT / "scripts/openwrt_package_runtime_acceptance.py").read_text()
+        self.assertIn('"session", "login"', harness)
+        self.assertIn('arguments["ubus_rpc_session"] = session', harness)
 
 
     def test_harness_strips_multiline_ubus_startup_guard(self):
@@ -413,5 +437,27 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertNotIn("if (!conn)", text)
         self.assertIn("function diagnostics(", text)
 
+
+class PerformanceManagerAccessibilityTests(unittest.TestCase):
+    def test_views_keep_a_visible_keyboard_focus_indicator(self):
+        # The stock theme only underlines focused links; PM pages must keep a
+        # visible ring on buttons and form controls for keyboard users.
+        css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
+        self.assertIn("button:focus-visible", css)
+        self.assertIn("select:focus-visible", css)
+        self.assertIn("outline: 2px solid", css)
+        # The narrow English settings labels truncate inside the theme's
+        # single-line CBI title cell unless PM's page lets them wrap.
+        self.assertIn(".pm-settings-page .cbi-value-title", css)
+        self.assertIn(".pm-settings-page .cbi-tabmenu > li > a", css)
+        self.assertIn("overflow-wrap: anywhere", css)
+
+    def test_inline_ids_wrap_instead_of_forcing_page_horizontal_scroll(self):
+        css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
+        ui=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js").read_text()
+        self.assertIn("#maincontent .pm-page code", css)
+        self.assertIn("#maincontent [data-pm-view] code", css)
+        self.assertIn("overflow-wrap: anywhere", css[css.index("#maincontent .pm-page code"):])
+        self.assertIn("'class': 'cbi-map pm-page', 'data-pm-view': '1'", ui)
 
 if __name__=='__main__': unittest.main()

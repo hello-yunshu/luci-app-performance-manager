@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -533,9 +534,13 @@ def validate_evidence(data: Any, gate: str, expected_commit: str, *, require_ril
     if not str(data.get("buildRunId") or ""):
         errors.append("buildRunId missing")
     controller = data.get("controller") or {}
-    if controller.get("source") != "repository" or not str(controller.get("path") or "").startswith("tools/stable-testbed/") \
+    controller_path = str(controller.get("path") or "")
+    if controller.get("source") != "repository" or not (
+            controller_path.startswith("tools/stable-testbed/") or controller_path.startswith("scripts/")) \
             or not _sha(controller.get("sha256")):
-        errors.append("controller must be repository-sourced with exact SHA-256")
+        errors.append("controller must be repository-sourced under tools/stable-testbed/ or scripts/ with exact SHA-256")
+    elif not (ROOT / controller_path).is_file() or hashlib.sha256((ROOT / controller_path).read_bytes()).hexdigest() != controller.get("sha256"):
+        errors.append("controller sha256 does not match the checked-in repository file")
     checks = data.get("subchecks")
     if not isinstance(checks, dict):
         errors.append("subchecks object missing")

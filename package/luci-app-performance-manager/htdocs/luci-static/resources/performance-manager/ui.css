@@ -52,6 +52,15 @@
 	margin: 0;
 }
 .pm-grid > .alert-message { grid-column: 1 / -1; }
+/* LuCI's global heading rule sets a dark text variable on h3 inside alerts,
+ * while bootstrap success alerts use white body text.  Keep the theme-owned
+ * background and alert color, but let PM headings/body inherit that contrast. */
+#maincontent .alert-message.pm-status-banner h3,
+#maincontent .alert-message.pm-status-banner p,
+#maincontent .alert-message.pm-status-banner strong,
+#maincontent .alert-message.pm-note h3,
+#maincontent .alert-message.pm-note p,
+#maincontent .alert-message.pm-note strong { color: inherit; }
 .pm-overview-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pm-rill-ranking-actions { margin-bottom: .75em; }
 /* The package card states the facts first (native cbi-value rows) and then
@@ -77,6 +86,16 @@
 	max-width: 100%; max-height: 26rem; margin: .5rem 0 0; padding: .8rem; overflow: auto;
 	border: 1px solid; border-radius: 6px; font-family: var(--font-mono);
 	font-size: .76em; line-height: 1.55; white-space: pre-wrap;
+}
+/* Inline IDs and digest values are unbroken mono strings.  Without wrapping
+ * they expanded overview cards to 472px at a 320px viewport.  Scope the rule
+ * to PM content so native LuCI code blocks keep their own behavior. */
+#maincontent .pm-page code,
+#maincontent [data-pm-view] code {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	white-space: normal;
 }
 
 /* ===== Screen-reader only ===== */
@@ -141,12 +160,18 @@
 	border-radius: 4px;
 	background-color: var(--ys-footer-blue-bg);
 	background: color-mix(in srgb, var(--ys-footer-blue) 12%, transparent);
-	color: var(--ys-footer-blue);
+	color: inherit;
 	font-size: .86em;
 	font-weight: 700;
 	line-height: 1.6;
 }
 .ys-tool-footer-title { color: inherit; font-weight: 600; }
+/* LuCI's generic copyright bar sits outside the PM page root. When a PM view
+ * is present, inherit the active theme's body foreground instead of fixed
+ * #808080, which fails WCAG AA in the default light theme and dark mode. */
+body:has(.pm-page) > footer {
+	color: inherit;
+}
 .ys-tool-footer-separator {
 	margin: 0 .15em;
 	color: color-mix(in srgb, var(--subtext-color, #666) 65%, transparent);
@@ -215,6 +240,33 @@
 /* Plugin-owned action groups use the theme spacing scale. Native
  * .cbi-page-actions remain controlled by the active LuCI theme. */
 #maincontent { --ys-action-gap: calc(var(--spacing, .25rem) * 3); }
+
+/* LuCI themes render CBI value titles as single-line table cells. The longer
+ * English settings labels then overflow their column at phone widths instead
+ * of wrapping, which hides text from the user. Let PM's own settings page
+ * wrap its labels and descriptions below the phone breakpoint. */
+@media (max-width: 600px) {
+	.pm-settings-page .cbi-value-title,
+	.pm-settings-page .cbi-section-descr,
+	.pm-settings-page .cbi-value-description {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	/* Native section tabs keep a fixed 25px row and ellipsize their label.
+	 * The longer English Runtime tab is then unreadable on phones, so let this
+	 * page's own tab bar grow and wrap instead of hiding its controller text. */
+	.pm-settings-page .cbi-tabmenu > li {
+		height: auto;
+		max-width: 100%;
+	}
+	.pm-settings-page .cbi-tabmenu > li > a {
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+		overflow-wrap: anywhere;
+		line-height: 1.35;
+	}
+}
 .ys-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -226,6 +278,16 @@
 .ys-actions > button,
 .ys-actions > select,
 .ys-actions > input { margin: 0; }
+
+.pm-plan-change,
+.pm-plan-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--spacing, .25rem) * 2);
+}
+.pm-plan-change code { overflow-wrap: anywhere; }
+.pm-plan-actions { margin-top: calc(var(--spacing, .25rem) * 3); }
 
 /* Keep the benchmark choices and primary action in a predictable two-column
  * form rhythm instead of allowing flex wrapping to strand the final button. */
@@ -325,4 +387,18 @@
 		min-width: 9rem;
 		text-align: left;
 	}
+}
+
+/* The stock theme only underlines focused links; buttons and form controls
+ * lose their native ring, leaving keyboard users without a visible focus
+ * position. This stylesheet is only loaded on Performance Manager views. */
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+	outline: 2px solid #1f6feb;
+	outline-offset: 2px;
 }

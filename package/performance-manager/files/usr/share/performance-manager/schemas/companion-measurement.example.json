@@ -9,5 +9,17 @@
   "pathId": "path:lan-to-wan",
   "topologyGeneration": 42,
   "routeIdentity": "route-v2:89abcdef",
-  "capabilityHash": "fnv1a32:01234567"
+  "capabilityHash": "fnv1a32:01234567",
+  "methodology": {
+    "latencyProbe": "icmp-echo-during-iperf",
+    "requestedLatencySamples": 50,
+    "latencyIntervalMs": 200,
+    "latencySamples": 40,
+    "latencyWarmupDiscardMs": 2000
+  },
+  "latencyWarmupDiscardMs": 2000,
+  "latencySamples": 40,
+  "samplesInTrafficWindow": 40,
+  "latencyMedianMs": 12.5,
+  "latencyP95Ms": 19.0
 }

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "kind": "final-build-matrix-and-manager-qualification",
+  "capturedAt": "2026-12-08T10:40:00+0800",
+  "source": {
+    "commit": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+    "worktreeDirty": true,
+    "buildFingerprint": "da1562c0d992601e8f37fffbc5a0cd1157adcafe14dbcc87511f9644b0ffecb9",
+    "note": "The matrix was built from commit e66dfe9; the da1562c0 worktree used for the device packages is content-identical to this commit (the commit adds the measurement sources/tests/evidence)."
+  },
+  "matrixRun": {
+    "runId": 47887226626,
+    "conclusion": "success",
+    "verdict": null,
+    "targets": 12,
+    "packagesVerified": 50,
+    "allHashesMatchRecorded": true,
+    "artifact": "build-matrix-aggregate.json (from final-release-evidence-build)",
+    "provenance": "ci-package-provenance.json"
+  },
+  "x8664DevicePackages": {
+    "aioApk": "packages/x86-64-25.12.6/luci-app-performance-manager-all-1.1.2-r38.apk",
+    "aioApkSha256": "31fab76ca6b25e02d4a5ddc2a6d07e1d8354d80e462090c7c5a6cccb06671e7b",
+    "matchesDeviceMeasurementPackage": true
+  },
+  "managerQualification": {
+    "file": "manager-qualification/status.txt",
+    "authoritativeManagerApkSha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+    "installedDeviceManagerScriptSha256": "ca90b014fc0ce76fb447da39618ff027630748720f319f11d89de30736c19e90",
+    "pinCommit": "6a0ba13ec8e8f216aa75510b16bbc59397b24401",
+    "check": "rill-runtime-manager status -> version 1.5.6-r8, compatible=true, feedReady=false(errorCode feed-not-configured); Core rill_status -> available, protocol 3, model healthy",
+    "correction": "Earlier M4/M6 evidence named a locally built manager 3c756e14; it is not the pinned-commit artifact and is not on the measurement write path."
+  },
+  "luciGate": {
+    "runId": 47887226479,
+    "status": "see docs/plans/2026-11-27-pm-2.0-autonomy-execution.md for the latest result"
+  }
+}

@@ -1,0 +1,1571 @@
+{
+	"transactions": [
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-176981750-1",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "benchmark-rill",
+			"rillDecision": {
+				"schemaVersion": 2,
+				"decisionId": "obs-176950000",
+				"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=balanced",
+				"actionId": "network.buffers@target=c89df72b|path=867afd4b",
+				"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.buffers",
+				"goal": "balanced",
+				"modelGeneration": 2,
+				"topologyGeneration": 1,
+				"selectorMode": "assisted",
+				"advisory": true,
+				"confidence": 0.5,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"atMs": 176953600,
+				"executionAuthority": "benchmark",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-176957040"
+			},
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 176982230,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1395992,
+					"load1": 0.64000000000000001,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 35395789,
+						"idle": 33911267,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-176957040"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "confirm-timeout",
+				"benchmarkSessionId": "bench-f8869cac-176957040"
+			},
+			"updatedMonotonicMs": 177103940
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-176699590-1",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "benchmark-rill",
+			"rillDecision": {
+				"schemaVersion": 2,
+				"decisionId": "obs-176667850",
+				"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=throughput",
+				"actionId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+				"businessActionId": "tcp.cc",
+				"goal": "throughput",
+				"modelGeneration": 2,
+				"topologyGeneration": 1,
+				"selectorMode": "assisted",
+				"advisory": true,
+				"confidence": 0.5,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"atMs": 176671510,
+				"executionAuthority": "benchmark",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-176675170"
+			},
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 176699930,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1397704,
+					"load1": 0.48999999999999999,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 35339327,
+						"idle": 33864497,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"candidate": "cubic",
+				"benchmarkSessionId": "bench-f8869cac-176675170"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-176675170"
+			},
+			"updatedMonotonicMs": 176717860
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-169707210-3",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 169707660,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1404696,
+					"load1": 0.79000000000000004,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 33940892,
+						"idle": 32654548,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-169658790"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-failed:core-restart-orphaned-benchmark",
+				"benchmarkSessionId": "bench-f8869cac-169658790"
+			},
+			"updatedMonotonicMs": 169721400
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-169564980-2",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "verified-plan",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 169565440,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1407912,
+					"load1": 0.70999999999999996,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 33912444,
+						"idle": 32637977,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"verifiedPlanId": "plan-59a633403df1b735bb4944e5d23d1b9a3a4e51449332f5a513fd057e9be356bf"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "verified_policy_lease",
+			"requiresCommitConfirm": false,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "confirmed",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "verified-plan-user-restore",
+				"benchmarkSessionId": null
+			},
+			"updatedMonotonicMs": 169576850
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-169487190-1",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 169487670,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1408800,
+					"load1": 0.63,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 33896890,
+						"idle": 32627535,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-169433300"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-169433300"
+			},
+			"updatedMonotonicMs": 169519660
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-88443130-5",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 88443510,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1411960,
+					"load1": 0.62,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17688226,
+						"idle": 16917763,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-88394600"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-failed:core-restart-orphaned-benchmark",
+				"benchmarkSessionId": "bench-f8869cac-88394600"
+			},
+			"updatedMonotonicMs": 88457590
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-88118710-4",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "cubic",
+					"candidate": "bbr"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 88119050,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1414792,
+					"load1": 0.62,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17623842,
+						"idle": 16876063,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "cubic",
+					"candidate": "bbr"
+				},
+				"candidate": "bbr",
+				"benchmarkSessionId": "bench-f8869cac-88063500"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-88063500"
+			},
+			"updatedMonotonicMs": 88155440
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-87838720-3",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "verified-plan",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 87839060,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1410628,
+					"load1": 0.64000000000000001,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17567336,
+						"idle": 16833707,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"verifiedPlanId": "plan-b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "verified_policy_lease",
+			"requiresCommitConfirm": false,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "confirmed",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "verified-plan-user-restore",
+				"benchmarkSessionId": null
+			},
+			"updatedMonotonicMs": 87850170
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-87760800-2",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 87761200,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1412256,
+					"load1": 0.56000000000000005,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17551764,
+						"idle": 16823186,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-87707150"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-87707150"
+			},
+			"updatedMonotonicMs": 87793020
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-87393540-1",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "cubic",
+					"candidate": "bbr"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 87393910,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1410108,
+					"load1": 0.72999999999999998,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17478316,
+						"idle": 16763413,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "cubic",
+					"candidate": "bbr"
+				},
+				"candidate": "bbr",
+				"benchmarkSessionId": "bench-f8869cac-87343260"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-87343260"
+			},
+			"updatedMonotonicMs": 87419600
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-85894960-2",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "65536",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 85895310,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1410852,
+					"load1": 0.68000000000000005,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17178588,
+						"idle": 16567692,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "65536",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-85839930"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-85839930"
+			},
+			"updatedMonotonicMs": 85919640
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-85385140-1",
+			"state": "rolled_back",
+			"actionId": "network.busy_poll",
+			"candidateId": "network.busy_poll@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.busy_poll",
+			"executionSource": "benchmark-rill",
+			"rillDecision": {
+				"schemaVersion": 2,
+				"decisionId": "obs-85237270",
+				"contextKey": "ctx-v1:profile=recommended;cap=fnv1a32:4c405fe8;topo=1;path=paths_811c9dc5;route=d15a30e1;workload=w:2ddc772c;integ=c3960c72;goal=throughput",
+				"actionId": "network.busy_poll@target=c89df72b|path=867afd4b",
+				"candidateId": "network.busy_poll@target=c89df72b|path=867afd4b",
+				"businessActionId": "network.busy_poll",
+				"goal": "throughput",
+				"modelGeneration": 2,
+				"topologyGeneration": 1,
+				"selectorMode": "assisted",
+				"advisory": true,
+				"confidence": 0.50942248694699999,
+				"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+				"atMs": 85251010,
+				"executionAuthority": "benchmark",
+				"ownerType": "benchmark",
+				"ownerId": "bench-f8869cac-85254450"
+			},
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 1,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.busy_poll",
+					"path": "/proc/sys/net/core/busy_poll",
+					"before": "0",
+					"candidate": "50"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 85385490,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1407504,
+					"load1": 0.97999999999999998,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 17076624,
+						"idle": 16497473,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.busy_poll",
+					"path": "/proc/sys/net/core/busy_poll",
+					"before": "0",
+					"candidate": "50"
+				},
+				"candidate": "50",
+				"benchmarkSessionId": "bench-f8869cac-85254450"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.busy_poll"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-85254450"
+			},
+			"updatedMonotonicMs": 85452740
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-76261510-5",
+			"state": "rolled_back",
+			"actionId": "network.buffers",
+			"candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+			"businessActionId": "network.buffers",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 2,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 76261950,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1419640,
+					"load1": 0.68999999999999995,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 15252025,
+						"idle": 14751121,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.core.rmem_max",
+					"path": "/proc/sys/net/core/rmem_max",
+					"before": "212992",
+					"candidate": "4194304"
+				},
+				"candidate": "4194304",
+				"benchmarkSessionId": "bench-f8869cac-76211310"
+			},
+			"requiredLocks": [
+				"sysctl:net.core.rmem_max"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-76211310"
+			},
+			"updatedMonotonicMs": 76285870
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-76062650-4",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 2,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 76063030,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1416360,
+					"load1": 0.65000000000000002,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 15212251,
+						"idle": 14725029,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"candidate": "cubic",
+				"benchmarkSessionId": "bench-f8869cac-76013400"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-76013400"
+			},
+			"updatedMonotonicMs": 76086960
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-75883870-3",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 2,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 75884260,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1416632,
+					"load1": 0.94999999999999996,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 15176480,
+						"idle": 14702527,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"candidate": "cubic",
+				"benchmarkSessionId": "bench-f8869cac-75835860"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-75835860"
+			},
+			"updatedMonotonicMs": 75907090
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-75561980-2",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 2,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 75562500,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1417952,
+					"load1": 0.76000000000000001,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 15112143,
+						"idle": 14665047,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"candidate": "cubic",
+				"benchmarkSessionId": "bench-f8869cac-75515400"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-75515400"
+			},
+			"updatedMonotonicMs": 75584750
+		},
+		{
+			"schemaVersion": 2,
+			"transactionId": "tx-f8869cac-75366000-1",
+			"state": "rolled_back",
+			"actionId": "tcp.cc",
+			"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+			"businessActionId": "tcp.cc",
+			"executionSource": "manual",
+			"rillDecision": null,
+			"applyScope": "system",
+			"applyTarget": "system:kernel",
+			"evaluationPaths": [
+				"path:local-endpoint"
+			],
+			"owner": "performance_manager",
+			"topologyGeneration": 2,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"before": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"health": {
+					"schemaVersion": 2,
+					"capturedMonotonicMs": 75366410,
+					"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+					"lan": true,
+					"wan": true,
+					"dns": true,
+					"ipv4": true,
+					"ipv6": false,
+					"proxy": null,
+					"vpn": null,
+					"route": true,
+					"evaluationPath": "path:local-endpoint",
+					"memAvailableKiB": 1416184,
+					"load1": 0.76000000000000001,
+					"cpu": {
+						"stealPct": 0,
+						"busyPct": 0,
+						"total": 15072913,
+						"idle": 14640756,
+						"count": 2
+					},
+					"recentOom": false,
+					"stateStorageWritable": true,
+					"persistentStorageWritable": true,
+					"thermal": {
+						"available": false,
+						"maxMilliCelsius": null,
+						"throttleCount": 0
+					}
+				}
+			},
+			"applied": {
+				"benchmark": {
+					"ok": true,
+					"kind": "sysctl",
+					"resource": "sysctl:net.ipv4.tcp_congestion_control",
+					"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+					"before": "bbr",
+					"candidate": "cubic"
+				},
+				"candidate": "cubic",
+				"benchmarkSessionId": "bench-f8869cac-75318410"
+			},
+			"requiredLocks": [
+				"sysctl:net.ipv4.tcp_congestion_control"
+			],
+			"deadlineMonotonicMs": null,
+			"commitPolicy": "rollback_after_benchmark",
+			"requiresCommitConfirm": true,
+			"pendingMarker": null,
+			"verification": {
+				"readBack": "pass",
+				"healthRegression": "none",
+				"commitConfirm": "pending",
+				"rollbackReadBack": "pass"
+			},
+			"result": {
+				"reason": "benchmark-complete",
+				"benchmarkSessionId": "bench-f8869cac-75318410"
+			},
+			"updatedMonotonicMs": 75388230
+		}
+	]
+}

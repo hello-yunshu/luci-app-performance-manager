@@ -12,6 +12,18 @@
 - Forwarding evaluation is mandatory for IRQ/backlog/budget, NIC/coalescing, tx queue and fast-path classes and uses an explicit `path:lan-to-<wan>` identity.
 - In multi-WAN/PBR environments the selected path carries a WAN-specific default-route identity derived from `ip -j route/rule` evidence. Any capability/topology/route drift invalidates the session.
 
+## Measurement caliber v2 (sampling only)
+
+- iperf3 duration, protocol, stream count and the 10 Mbps experiment budget are unchanged.
+- ICMP probe: 50 requests at 200 ms, concurrent with iperf3; the first 2000 ms after iperf starts are discarded as warm-up.
+- Valid samples: at least 30 replies inside the post-warm-up traffic window; fewer than 30 makes the latency evidence invalid.
+- p95: nearest rank over the valid samples. The promotion gate remains `candidate p95 / control p95 <= 1.10`.
+- The methodology fingerprint includes `requestedLatencySamples`, `latencyIntervalMs` and `latencyWarmupDiscardMs`; v1 and v2 samples fail closed when grouped together.
+- `requestedLatencySamples=50` and `latencyIntervalMs=200` are fixed product values, not lower bounds: the contract schema uses `const` and the Core ingest rejects any other pair with `loaded-latency-caliber-mismatch`.
+- Insufficient loaded-latency evidence fails closed at ingest with `insufficient-loaded-latency-samples`; the optional loopback endpoint worker uses the same 50×200 ms / 2000 ms warm-up caliber, and refuses to submit a leg whose companion recorded `latencyEvidenceError`.
+- `scripts/companion_rate_limit_runtime_test.py` runs in CI with `--seconds 10 --cap-mbps 2` at the same 50×200 ms caliber (≥30 loaded in-window samples). It validates only the local traffic ceiling and is not forwarding-path evidence.
+- Release scope for this candidate is the stable base source candidate (non-promotable): PM 2.0 autonomous planning is `NOT_COMPLETE` because the v2 tail-latency ratio is 1.121 > 1.10 (Plan chain BLOCKED); `flow_offloading` automatic capability stays disabled and the Runtime keeps the `pm.noop` default.
+
 ## Controlled A/B state machine
 
 ```text

@@ -79,9 +79,11 @@ jobs:
               exit 1
             fi
           fi
-          printf 'expected_sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
-          printf 'build_run_id=%s\n' "$build" >> "$GITHUB_OUTPUT"
-          printf 'ci_run_id=%s\n' "$ci" >> "$GITHUB_OUTPUT"
+          {
+            printf 'expected_sha=%s\n' "$sha"
+            printf 'build_run_id=%s\n' "$build"
+            printf 'ci_run_id=%s\n' "$ci"
+          } >> "$GITHUB_OUTPUT"
 
   portable-docker:
     needs: resolve

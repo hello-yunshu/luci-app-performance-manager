@@ -66,17 +66,22 @@ function shell(command) {
 }
 
 async function login(page) {
-	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/benchmark', { waitUntil: 'domcontentloaded' });
+	await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/optimize/expert/benchmark', { waitUntil: 'domcontentloaded' });
 	const username = page.locator('input[name="luci_username"]');
-	if (await username.count()) {
+	try {
+		await username.waitFor({ state: 'visible', timeout: 15000 });
+	} catch (error) {
+		if (await page.locator('input[name="luci_password"]').count()) throw error;
+	}
+	if (await username.isVisible().catch(() => false)) {
 		await username.fill('root');
 		await page.locator('input[name="luci_password"]').fill(password);
 		const submit = page.locator('button[type="submit"], input[type="submit"]');
-		if (await submit.count()) await submit.first().click();
+		if (await submit.count() && await submit.first().isVisible()) await submit.first().click();
 		else await page.locator('input[name="luci_password"]').press('Enter');
 		await page.waitForLoadState({ state: 'domcontentloaded', timeout: 20000 }).catch(() => {});
 	}
-	if (await page.locator('input[name="luci_password"]').count()) throw new Error('LuCI login failed');
+	if (await page.locator('input[name="luci_password"]').isVisible().catch(() => false)) throw new Error('LuCI login failed');
 }
 
 function fixture(scenario) {
@@ -202,7 +207,7 @@ async function capture(page, theme, scenario, width, height) {
 	if (!metrics.pluginCssLoaded) errors.push('plugin-css-not-loaded');
 	await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
 	if (height < 900) await page.screenshot({ path: file.replace(/\.png$/, '-viewport.png'), fullPage: false, animations: 'disabled' });
-	const row = { theme: theme.id, language, route: 'admin/services/performance-manager/benchmark', scenario, viewport: `${width}x${height}`, result: errors.length ? 'FAIL' : 'PASS', errors, metrics, screenshot: name };
+	const row = { theme: theme.id, language, route: 'admin/services/performance-manager/optimize/expert/benchmark', scenario, viewport: `${width}x${height}`, result: errors.length ? 'FAIL' : 'PASS', errors, metrics, screenshot: name };
 	report.rows.push(row);
 	if (errors.length) report.errors.push(row);
 	fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
@@ -240,7 +245,7 @@ async function capture(page, theme, scenario, width, height) {
 				await installRpcFixture(page, fixtureState);
 				for (const scenario of selectedScenarios) {
 					fixtureState.scenario = scenario;
-					await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/benchmark', { waitUntil: 'domcontentloaded' });
+					await page.goto(base + '/cgi-bin/luci/admin/services/performance-manager/optimize/expert/benchmark', { waitUntil: 'domcontentloaded' });
 					await page.waitForFunction(() => {
 						const main = document.querySelector('#maincontent');
 						return main && main.innerText.trim().length > 10 && !/Loading view|加载视图/.test(main.innerText);

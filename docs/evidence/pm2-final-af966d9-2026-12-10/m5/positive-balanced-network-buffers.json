@@ -1,0 +1,1743 @@
+{
+ "schemaVersion": 1,
+ "commit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+ "device": "pm32 25.12.6 x86_64 official AIO",
+ "actionId": "network.buffers",
+ "goal": "balanced",
+ "scope": "router-local loopback companion, 10 Mbps cap, 10 s legs, QEMU TCG; not LAN-to-WAN",
+ "steps": [
+  {
+   "name": "baseline",
+   "value": {
+    "rmemMax": "212992",
+    "goal": "balanced"
+   }
+  },
+  {
+   "name": "goal_set",
+   "value": {
+    "rc": 0,
+    "value": "balanced"
+   }
+  },
+  {
+   "name": "pause_autonomy",
+   "value": {
+    "ok": true,
+    "error": null,
+    "status": "paused"
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "name": "begin",
+   "value": {
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "name": "control_measured",
+   "value": {
+    "ok": true,
+    "bps": 10062666.7892887,
+    "p95": 0.479
+   }
+  },
+  {
+   "name": "control_submit",
+   "value": {
+    "ok": true,
+    "stage": "candidate",
+    "error": null,
+    "rmem": "4194304"
+   }
+  },
+  {
+   "name": "candidate_measured",
+   "value": {
+    "ok": true,
+    "bps": 10063022.890678125,
+    "p95": 0.419
+   }
+  },
+  {
+   "name": "candidate_submit",
+   "value": {
+    "ok": true,
+    "stage": "result",
+    "error": null,
+    "rmem": "212992"
+   }
+  },
+  {
+   "name": "session_final",
+   "value": {
+    "state": "completed",
+    "validated": true,
+    "reward": 0.04828004773919,
+    "components": {
+     "throughput": 3.5388371351423e-05,
+     "latency": 0.23568109576209,
+     "latencyMedian": 0.34610123119015,
+     "latencyP95": 0.12526096033403,
+     "cpuEfficiency": -0.17112130272325,
+     "cpuBusyInterval": {
+      "control": 0.11232980332829,
+      "candidate": 0.13552499161355
+     },
+     "cpuWindowValid": {
+      "control": true,
+      "candidate": true
+     }
+    },
+    "c0": 10062666.789289,
+    "c1": 10063022.890678,
+    "transactionId": "tx-f8869cac-182326910-1",
+    "rolledBack": true
+   }
+  },
+  {
+   "name": "plan_create",
+   "value": {
+    "ok": true,
+    "error": null,
+    "gates": null,
+    "planId": "plan-a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235"
+   }
+  },
+  {
+   "name": "approve",
+   "value": {
+    "ok": true,
+    "error": null
+   }
+  },
+  {
+   "name": "apply",
+   "value": {
+    "ok": true,
+    "error": null,
+    "rmem": "4194304",
+    "status": "applied",
+    "revision": 3,
+    "transactionId": "tx-f8869cac-182369440-2"
+   }
+  },
+  {
+   "name": "restore",
+   "value": {
+    "ok": true,
+    "error": null,
+    "rmem": "212992",
+    "status": "restored",
+    "revision": 4,
+    "txState": "rolled_back",
+    "rollbackReadBack": "pass",
+    "locks": []
+   }
+  },
+  {
+   "name": "revoke",
+   "value": {
+    "ok": true,
+    "status": "revoked",
+    "aborted": []
+   }
+  }
+ ],
+ "session": {
+  "schemaVersion": 2,
+  "sessionId": "bench-f8869cac-182299370",
+  "state": "completed",
+  "userInitiated": true,
+  "autonomyTaskId": null,
+  "actionId": "network.buffers",
+  "candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+  "executionSource": "manual",
+  "rillDecision": null,
+  "authorization": {
+   "grantId": "grant-00000000-169",
+   "revision": 169
+  },
+  "evaluationSemantics": "local",
+  "authorizationTargetRef": "sysctl:net.core.rmem_max",
+  "applyTarget": null,
+  "evaluationPath": "path:local-endpoint",
+  "workloadClass": [
+   "local_endpoint"
+  ],
+  "capabilityHash": "fnv1a32:4c405fe8",
+  "topologyGeneration": 1,
+  "routeIdentity": "route-v3:7fa903c9",
+  "integrationState": {
+   "openclash": false,
+   "passwall": false,
+   "homeproxy": false,
+   "sqm": false,
+   "qosify": false,
+   "mwan3": false,
+   "pbr": false,
+   "wireguard": false,
+   "openvpn": false,
+   "docker": false,
+   "transparentProxy": false
+  },
+  "integrationFingerprint": "integ-v1:dc92dc4e",
+  "deviceProfile": "recommended",
+  "goal": "balanced",
+  "benchmarkLock": {
+   "domain": "benchmark:global",
+   "sessionId": "bench-f8869cac-182299370"
+  },
+  "createdEpochMs": 1796854168122,
+  "createdMonotonicMs": 182299920,
+  "controlCpuStart": {
+   "stealPct": 0,
+   "busyPct": 0,
+   "total": 36459307,
+   "idle": 34913380,
+   "count": 2
+  },
+  "controlCpuEnd": {
+   "stealPct": 0,
+   "busyPct": 0,
+   "total": 36464595,
+   "idle": 34918074,
+   "count": 2
+  },
+  "candidateCpuStart": {
+   "stealPct": 0,
+   "busyPct": 0,
+   "total": 36464677,
+   "idle": 34918114,
+   "count": 2
+  },
+  "candidateCpuEnd": {
+   "stealPct": 0,
+   "busyPct": 0,
+   "total": 36470639,
+   "idle": 34923268,
+   "count": 2
+  },
+  "measurementClass": "controlled_ab",
+  "variableCount": 1,
+  "transactionId": "tx-f8869cac-182326910-1",
+  "controlEvidence": {
+   "actionId": "network.buffers",
+   "bitsPerSecond": 10062666.789289,
+   "capabilityHash": "fnv1a32:4c405fe8",
+   "capturedEpoch": 1796854192,
+   "contract": "pm-companion/v2",
+   "endpoint": {
+    "host": "127.0.0.1",
+    "parallel": 1,
+    "port": 55231,
+    "reverse": false,
+    "tool": "iperf3"
+   },
+   "iperf3": {
+    "end": {
+     "cpu_utilization_percent": {
+      "host_system": 1.5313600780777,
+      "host_total": 1.8283934079142,
+      "host_user": 0.29613501337144,
+      "remote_system": 0.92737688493847,
+      "remote_total": 0.92750682985482,
+      "remote_user": 0
+     },
+     "receiver_tcp_congestion": "cubic",
+     "sender_tcp_congestion": "cubic",
+     "streams": [
+      {
+       "receiver": {
+        "bits_per_second": 10062666.789289,
+        "bytes": 12582912,
+        "end": 10.00364,
+        "seconds": 10.002433,
+        "sender": true,
+        "socket": 4,
+        "start": 0
+       },
+       "sender": {
+        "bits_per_second": 10063881.057739,
+        "bytes": 12582912,
+        "end": 10.002433,
+        "max_rtt": 1226,
+        "max_snd_cwnd": 654830,
+        "max_snd_wnd": 5173376,
+        "mean_rtt": 796,
+        "min_rtt": 596,
+        "reorder": 0,
+        "retransmits": 0,
+        "seconds": 10.002433,
+        "sender": true,
+        "socket": 4,
+        "start": 0
+       }
+      }
+     ],
+     "sum_received": {
+      "bits_per_second": 10062666.789289,
+      "bytes": 12582912,
+      "end": 10.00364,
+      "seconds": 10.00364,
+      "sender": true,
+      "start": 0
+     },
+     "sum_sent": {
+      "bits_per_second": 10063881.057739,
+      "bytes": 12582912,
+      "end": 10.002433,
+      "retransmits": 0,
+      "seconds": 10.002433,
+      "sender": true,
+      "start": 0
+     }
+    },
+    "intervals": [
+     {
+      "streams": [
+       {
+        "bits_per_second": 10469427.97751,
+        "bytes": 1310720,
+        "end": 1.00156,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 612,
+        "rttvar": 393,
+        "seconds": 1.0015599727631,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2476800,
+        "socket": 4,
+        "start": 0
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10469427.97751,
+       "bytes": 1310720,
+       "end": 1.00156,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0015599727631,
+       "sender": true,
+       "start": 0
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10483946.563675,
+        "bytes": 1310720,
+        "end": 2.001733,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 596,
+        "rttvar": 257,
+        "seconds": 1.0001729726791,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5096064,
+        "socket": 4,
+        "start": 1.00156
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10483946.563675,
+       "bytes": 1310720,
+       "end": 2.001733,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0001729726791,
+       "sender": true,
+       "start": 1.00156
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9437674.5254952,
+        "bytes": 1179648,
+        "end": 3.001681,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 959,
+        "rttvar": 463,
+        "seconds": 0.99994802474976,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 2.001733
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9437674.5254952,
+       "bytes": 1179648,
+       "end": 3.001681,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99994802474976,
+       "sender": true,
+       "start": 2.001733
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10485435.010073,
+        "bytes": 1310720,
+        "end": 4.001712,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 1226,
+        "rttvar": 533,
+        "seconds": 1.0000309944153,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 3.001681
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10485435.010073,
+       "bytes": 1310720,
+       "end": 4.001712,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0000309944153,
+       "sender": true,
+       "start": 3.001681
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9439251.0776641,
+        "bytes": 1179648,
+        "end": 5.001493,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 894,
+        "rttvar": 235,
+        "seconds": 0.9997810125351,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 4.001712
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9439251.0776641,
+       "bytes": 1179648,
+       "end": 5.001493,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.9997810125351,
+       "sender": true,
+       "start": 4.001712
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10484491.403497,
+        "bytes": 1310720,
+        "end": 6.001614,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 812,
+        "rttvar": 358,
+        "seconds": 1.0001209974289,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 5.001493
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10484491.403497,
+       "bytes": 1310720,
+       "end": 6.001614,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0001209974289,
+       "sender": true,
+       "start": 5.001493
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9434013.6903857,
+        "bytes": 1179648,
+        "end": 7.00195,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 756,
+        "rttvar": 317,
+        "seconds": 1.0003360509872,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 6.001614
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9434013.6903857,
+       "bytes": 1179648,
+       "end": 7.00195,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0003360509872,
+       "sender": true,
+       "start": 6.001614
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10490029.237496,
+        "bytes": 1310720,
+        "end": 8.001543,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 676,
+        "rttvar": 340,
+        "seconds": 0.99959301948547,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 7.00195
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10490029.237496,
+       "bytes": 1310720,
+       "end": 8.001543,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99959301948547,
+       "sender": true,
+       "start": 7.00195
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9436296.4584787,
+        "bytes": 1179648,
+        "end": 9.001637,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 651,
+        "rttvar": 332,
+        "seconds": 1.0000940561295,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 8.001543
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9436296.4584787,
+       "bytes": 1179648,
+       "end": 9.001637,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0000940561295,
+       "sender": true,
+       "start": 8.001543
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10477420.388001,
+        "bytes": 1310720,
+        "end": 10.002433,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 779,
+        "rttvar": 257,
+        "seconds": 1.0007959604263,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 5173376,
+        "socket": 4,
+        "start": 9.001637
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10477420.388001,
+       "bytes": 1310720,
+       "end": 10.002433,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0007959604263,
+       "sender": true,
+       "start": 9.001637
+      }
+     }
+    ],
+    "start": {
+     "connected": [
+      {
+       "local_host": "127.0.0.1",
+       "local_port": 45218,
+       "remote_host": "127.0.0.1",
+       "remote_port": 55231,
+       "socket": 4
+      }
+     ],
+     "connecting_to": {
+      "host": "127.0.0.1",
+      "port": 55231
+     },
+     "cookie": "jbwen4otwwoq36372rqyxng32xsczmwlq7ut",
+     "fq_rate": 0,
+     "rcvbuf_actual": 131072,
+     "sndbuf_actual": 16384,
+     "sock_bufsize": 0,
+     "system_info": "Linux OpenWrt 6.12.112 #0 SMP Sat Oct 17 21:45:38 2026 x86_64",
+     "target_bitrate": 10000000,
+     "tcp_mss_default": 32768,
+     "test_start": {
+      "bidir": 0,
+      "blksize": 131072,
+      "blocks": 0,
+      "bytes": 0,
+      "duration": 10,
+      "fqrate": 0,
+      "gro": 0,
+      "gso": 0,
+      "interval": 1,
+      "num_streams": 1,
+      "omit": 0,
+      "protocol": "TCP",
+      "reverse": 0,
+      "target_bitrate": 10000000,
+      "tos": 0
+     },
+     "timestamp": {
+      "time": "Wed, 09 Dec 2026 22:09:32 UTC",
+      "timemillisecs": 1796854172446,
+      "timesecs": 1796854172
+     },
+     "version": "iperf 3.22"
+    }
+   },
+   "latencyEvidence": {
+    "latencyIntervalMs": 500,
+    "latencyMedianMs": 0.3655,
+    "latencyP95Ms": 0.479,
+    "latencySamples": 20,
+    "ok": true,
+    "probe": "icmp-echo",
+    "raw": "PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.\n64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.383 ms\n64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.284 ms\n64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.414 ms\n64 bytes from 127.0.0.1: icmp_seq=4 ttl=64 time=0.295 ms\n64 bytes from 127.0.0.1: icmp_seq=5 ttl=64 time=0.466 ms\n64 bytes from 127.0.0.1: icmp_seq=6 ttl=64 time=0.275 ms\n64 bytes from 127.0.0.1: icmp_seq=7 ttl=64 time=0.479 ms\n64 bytes from 127.0.0.1: icmp_seq=8 ttl=64 time=0.428 ms\n64 bytes from 127.0.0.1: icmp_seq=9 ttl=64 time=0.348 ms\n64 bytes from 127.0.0.1: icmp_seq=10 ttl=64 time=0.322 ms\n64 bytes from 127.0.0.1: icmp_seq=11 ttl=64 time=0.454 ms\n64 bytes from 127.0.0.1: icmp_seq=12 ttl=64 time=0.476 ms\n64 bytes from 127.0.0.1: icmp_seq=13 ttl=64 time=0.422 ms\n64 bytes from 127.0.0.1: icmp_seq=14 ttl=64 time=0.344 ms\n64 bytes from 127.0.0.1: icmp_seq=15 ttl=64 time=0.286 ms\n64 bytes from 127.0.0.1: icmp_seq=16 ttl=64 time=0.331 ms\n64 bytes from 127.0.0.1: icmp_seq=17 ttl=64 time=0.304 ms\n64 bytes from 127.0.0.1: icmp_seq=18 ttl=64 time=0.502 ms\n64 bytes from 127.0.0.1: icmp_seq=19 ttl=64 time=0.321 ms\n64 bytes from 127.0.0.1: icmp_seq=20 ttl=64 time=0.423 ms\n\n--- 127.0.0.1 ping statistics ---\n20 packets transmitted, 20 received, 0% packet loss, time 9777ms\nrtt min/avg/max/mdev = 0.275/0.377/0.502/0.073 ms\n\n",
+    "requestedSamples": 20
+   },
+   "latencyIntervalMs": 500,
+   "latencyMedianMs": 0.3655,
+   "latencyP95Ms": 0.479,
+   "latencySamples": 20,
+   "methodology": {
+    "duration": 10,
+    "host": "127.0.0.1",
+    "latencyIntervalMs": 500,
+    "latencyProbe": "icmp-echo",
+    "latencySamples": 20,
+    "maxAggregateBitrateBps": 10000000,
+    "parallel": 1,
+    "port": 55231,
+    "protocol": "iperf3-tcp",
+    "reverse": false,
+    "streamBitrateBps": 10000000,
+    "tool": "iperf3",
+    "toolVersion": "iperf 3.22"
+   },
+   "ok": true,
+   "pathId": "path:local-endpoint",
+   "phase": "control",
+   "retransmits": 0,
+   "role": "router-local-client",
+   "routeIdentity": "route-v3:7fa903c9",
+   "seconds": 10.00364,
+   "sessionId": "bench-f8869cac-182299370",
+   "topologyGeneration": 1,
+   "trafficBudget": {
+    "maxAggregateBitrateBps": 10000000,
+    "maxPayloadBytes": 12500000,
+    "streamBitrateBps": 10000000
+   }
+  },
+  "candidateEvidence": {
+   "actionId": "network.buffers",
+   "bitsPerSecond": 10063022.890678,
+   "capabilityHash": "fnv1a32:4c405fe8",
+   "capturedEpoch": 1796854221,
+   "contract": "pm-companion/v2",
+   "endpoint": {
+    "host": "127.0.0.1",
+    "parallel": 1,
+    "port": 55231,
+    "reverse": false,
+    "tool": "iperf3"
+   },
+   "iperf3": {
+    "end": {
+     "cpu_utilization_percent": {
+      "host_system": 1.77317158503,
+      "host_total": 1.7734112851412,
+      "host_user": 0,
+      "remote_system": 0.89144827631708,
+      "remote_total": 0.89111839537111,
+      "remote_user": 0
+     },
+     "receiver_tcp_congestion": "cubic",
+     "sender_tcp_congestion": "cubic",
+     "streams": [
+      {
+       "receiver": {
+        "bits_per_second": 10063022.890678,
+        "bytes": 12582912,
+        "end": 10.003286,
+        "seconds": 10.00223,
+        "sender": true,
+        "socket": 4,
+        "start": 0
+       },
+       "sender": {
+        "bits_per_second": 10064085.308976,
+        "bytes": 12582912,
+        "end": 10.00223,
+        "max_rtt": 912,
+        "max_snd_cwnd": 654830,
+        "max_snd_wnd": 2264704,
+        "mean_rtt": 791,
+        "min_rtt": 655,
+        "reorder": 0,
+        "retransmits": 0,
+        "seconds": 10.00223,
+        "sender": true,
+        "socket": 4,
+        "start": 0
+       }
+      }
+     ],
+     "sum_received": {
+      "bits_per_second": 10063022.890678,
+      "bytes": 12582912,
+      "end": 10.003286,
+      "seconds": 10.003286,
+      "sender": true,
+      "start": 0
+     },
+     "sum_sent": {
+      "bits_per_second": 10064085.308976,
+      "bytes": 12582912,
+      "end": 10.00223,
+      "retransmits": 0,
+      "seconds": 10.00223,
+      "sender": true,
+      "start": 0
+     }
+    },
+    "intervals": [
+     {
+      "streams": [
+       {
+        "bits_per_second": 10470640.582169,
+        "bytes": 1310720,
+        "end": 1.001444,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 833,
+        "rttvar": 470,
+        "seconds": 1.0014439821243,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 0
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10470640.582169,
+       "bytes": 1310720,
+       "end": 1.001444,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0014439821243,
+       "sender": true,
+       "start": 0
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10486399.413989,
+        "bytes": 1310720,
+        "end": 2.001383,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 885,
+        "rttvar": 299,
+        "seconds": 0.99993902444839,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 1.001444
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10486399.413989,
+       "bytes": 1310720,
+       "end": 2.001383,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99993902444839,
+       "sender": true,
+       "start": 1.001444
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9437005.1283904,
+        "bytes": 1179648,
+        "end": 3.001402,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 664,
+        "rttvar": 295,
+        "seconds": 1.000018954277,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 2.001383
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9437005.1283904,
+       "bytes": 1179648,
+       "end": 3.001402,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.000018954277,
+       "sender": true,
+       "start": 2.001383
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10484847.579401,
+        "bytes": 1310720,
+        "end": 4.001489,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 841,
+        "rttvar": 393,
+        "seconds": 1.0000870227814,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 3.001402
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10484847.579401,
+       "bytes": 1310720,
+       "end": 4.001489,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0000870227814,
+       "sender": true,
+       "start": 3.001402
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9437306.6265934,
+        "bytes": 1179648,
+        "end": 5.001476,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 912,
+        "rttvar": 338,
+        "seconds": 0.99998700618744,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 4.001489
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9437306.6265934,
+       "bytes": 1179648,
+       "end": 5.001476,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99998700618744,
+       "sender": true,
+       "start": 4.001489
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10486829.48407,
+        "bytes": 1310720,
+        "end": 6.001374,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 655,
+        "rttvar": 232,
+        "seconds": 0.99989801645279,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 5.001476
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10486829.48407,
+       "bytes": 1310720,
+       "end": 6.001374,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99989801645279,
+       "sender": true,
+       "start": 5.001476
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9436560.7911579,
+        "bytes": 1179648,
+        "end": 7.00144,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 812,
+        "rttvar": 359,
+        "seconds": 1.0000660419464,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 6.001374
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9436560.7911579,
+       "bytes": 1179648,
+       "end": 7.00144,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0000660419464,
+       "sender": true,
+       "start": 6.001374
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10486347.532919,
+        "bytes": 1310720,
+        "end": 8.001384,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 811,
+        "rttvar": 299,
+        "seconds": 0.99994397163391,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 7.00144
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10486347.532919,
+       "bytes": 1310720,
+       "end": 8.001384,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99994397163391,
+       "sender": true,
+       "start": 7.00144
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 9437608.7066124,
+        "bytes": 1179648,
+        "end": 9.001339,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 803,
+        "rttvar": 231,
+        "seconds": 0.99995499849319,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 8.001384
+       }
+      ],
+      "sum": {
+       "bits_per_second": 9437608.7066124,
+       "bytes": 1179648,
+       "end": 9.001339,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 0.99995499849319,
+       "sender": true,
+       "start": 8.001384
+      }
+     },
+     {
+      "streams": [
+       {
+        "bits_per_second": 10476425.81648,
+        "bytes": 1310720,
+        "end": 10.00223,
+        "omitted": false,
+        "pmtu": 65535,
+        "reorder": 0,
+        "retransmits": 0,
+        "rtt": 698,
+        "rttvar": 286,
+        "seconds": 1.0008909702301,
+        "sender": true,
+        "snd_cwnd": 654830,
+        "snd_wnd": 2264704,
+        "socket": 4,
+        "start": 9.001339
+       }
+      ],
+      "sum": {
+       "bits_per_second": 10476425.81648,
+       "bytes": 1310720,
+       "end": 10.00223,
+       "omitted": false,
+       "retransmits": 0,
+       "seconds": 1.0008909702301,
+       "sender": true,
+       "start": 9.001339
+      }
+     }
+    ],
+    "start": {
+     "connected": [
+      {
+       "local_host": "127.0.0.1",
+       "local_port": 49810,
+       "remote_host": "127.0.0.1",
+       "remote_port": 55231,
+       "socket": 4
+      }
+     ],
+     "connecting_to": {
+      "host": "127.0.0.1",
+      "port": 55231
+     },
+     "cookie": "i24zvbbghladfre7bvyhotiuqhm4tn35n3ly",
+     "fq_rate": 0,
+     "rcvbuf_actual": 131072,
+     "sndbuf_actual": 16384,
+     "sock_bufsize": 0,
+     "system_info": "Linux OpenWrt 6.12.112 #0 SMP Sat Oct 17 21:45:38 2026 x86_64",
+     "target_bitrate": 10000000,
+     "tcp_mss_default": 32768,
+     "test_start": {
+      "bidir": 0,
+      "blksize": 131072,
+      "blocks": 0,
+      "bytes": 0,
+      "duration": 10,
+      "fqrate": 0,
+      "gro": 0,
+      "gso": 0,
+      "interval": 1,
+      "num_streams": 1,
+      "omit": 0,
+      "protocol": "TCP",
+      "reverse": 0,
+      "target_bitrate": 10000000,
+      "tos": 0
+     },
+     "timestamp": {
+      "time": "Wed, 09 Dec 2026 22:10:01 UTC",
+      "timemillisecs": 1796854201604,
+      "timesecs": 1796854201
+     },
+     "version": "iperf 3.22"
+    }
+   },
+   "latencyEvidence": {
+    "latencyIntervalMs": 500,
+    "latencyMedianMs": 0.239,
+    "latencyP95Ms": 0.419,
+    "latencySamples": 20,
+    "ok": true,
+    "probe": "icmp-echo",
+    "raw": "PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.\n64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.534 ms\n64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.318 ms\n64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.419 ms\n64 bytes from 127.0.0.1: icmp_seq=4 ttl=64 time=0.221 ms\n64 bytes from 127.0.0.1: icmp_seq=5 ttl=64 time=0.205 ms\n64 bytes from 127.0.0.1: icmp_seq=6 ttl=64 time=0.226 ms\n64 bytes from 127.0.0.1: icmp_seq=7 ttl=64 time=0.381 ms\n64 bytes from 127.0.0.1: icmp_seq=8 ttl=64 time=0.233 ms\n64 bytes from 127.0.0.1: icmp_seq=9 ttl=64 time=0.237 ms\n64 bytes from 127.0.0.1: icmp_seq=10 ttl=64 time=0.245 ms\n64 bytes from 127.0.0.1: icmp_seq=11 ttl=64 time=0.216 ms\n64 bytes from 127.0.0.1: icmp_seq=12 ttl=64 time=0.197 ms\n64 bytes from 127.0.0.1: icmp_seq=13 ttl=64 time=0.359 ms\n64 bytes from 127.0.0.1: icmp_seq=14 ttl=64 time=0.298 ms\n64 bytes from 127.0.0.1: icmp_seq=15 ttl=64 time=0.204 ms\n64 bytes from 127.0.0.1: icmp_seq=16 ttl=64 time=0.239 ms\n64 bytes from 127.0.0.1: icmp_seq=17 ttl=64 time=0.214 ms\n64 bytes from 127.0.0.1: icmp_seq=18 ttl=64 time=0.239 ms\n64 bytes from 127.0.0.1: icmp_seq=19 ttl=64 time=0.387 ms\n64 bytes from 127.0.0.1: icmp_seq=20 ttl=64 time=0.291 ms\n\n--- 127.0.0.1 ping statistics ---\n20 packets transmitted, 20 received, 0% packet loss, time 9777ms\nrtt min/avg/max/mdev = 0.197/0.283/0.534/0.088 ms\n\n",
+    "requestedSamples": 20
+   },
+   "latencyIntervalMs": 500,
+   "latencyMedianMs": 0.239,
+   "latencyP95Ms": 0.419,
+   "latencySamples": 20,
+   "methodology": {
+    "duration": 10,
+    "host": "127.0.0.1",
+    "latencyIntervalMs": 500,
+    "latencyProbe": "icmp-echo",
+    "latencySamples": 20,
+    "maxAggregateBitrateBps": 10000000,
+    "parallel": 1,
+    "port": 55231,
+    "protocol": "iperf3-tcp",
+    "reverse": false,
+    "streamBitrateBps": 10000000,
+    "tool": "iperf3",
+    "toolVersion": "iperf 3.22"
+   },
+   "ok": true,
+   "pathId": "path:local-endpoint",
+   "phase": "candidate",
+   "retransmits": 0,
+   "role": "router-local-client",
+   "routeIdentity": "route-v3:7fa903c9",
+   "seconds": 10.003286,
+   "sessionId": "bench-f8869cac-182299370",
+   "topologyGeneration": 1,
+   "trafficBudget": {
+    "maxAggregateBitrateBps": 10000000,
+    "maxPayloadBytes": 12500000,
+    "streamBitrateBps": 10000000
+   }
+  },
+  "result": {
+   "validated": true,
+   "changedSystemState": true,
+   "rolledBack": true,
+   "oneVariable": true,
+   "reward": 0.04828004773919,
+   "rewardResult": {
+    "goal": "balanced",
+    "reward": 0.04828004773919,
+    "components": {
+     "throughput": 3.5388371351423e-05,
+     "latency": 0.23568109576209,
+     "latencyMedian": 0.34610123119015,
+     "latencyP95": 0.12526096033403,
+     "cpuEfficiency": -0.17112130272325,
+     "cpuBusyInterval": {
+      "control": 0.11232980332829,
+      "candidate": 0.13552499161355
+     },
+     "cpuWindowValid": {
+      "control": true,
+      "candidate": true
+     }
+    },
+    "measurementQuality": "controlled_ab",
+    "validated": true,
+    "reason": "validated-controlled-ab"
+   },
+   "controlBitsPerSecond": 10062666.789289,
+   "candidateBitsPerSecond": 10063022.890678,
+   "health": {
+    "pass": true,
+    "failures": []
+   }
+  },
+  "companion": {
+   "contract": "pm-companion/v2",
+   "requiredRole": "router-local-client",
+   "phases": [
+    "control",
+    "candidate"
+   ],
+   "methodology": {
+    "host": "127.0.0.1",
+    "port": 55231,
+    "reverse": false,
+    "parallel": 1,
+    "duration": 10,
+    "maxAggregateBitrateBps": 10000000,
+    "streamBitrateBps": 10000000,
+    "protocol": "iperf3-tcp",
+    "tool": "iperf3",
+    "toolVersion": "iperf 3.22",
+    "latencyProbe": "icmp-echo",
+    "latencySamples": 20,
+    "latencyIntervalMs": 500
+   },
+   "metadata": {
+    "sessionId": "bench-f8869cac-182299370",
+    "actionId": "network.buffers",
+    "pathId": "path:local-endpoint",
+    "topologyGeneration": 1,
+    "routeIdentity": "route-v3:7fa903c9",
+    "capabilityHash": "fnv1a32:4c405fe8",
+    "goal": "balanced"
+   }
+  },
+  "controlTelemetry": {
+   "monotonicMs": 182326370,
+   "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "topologyGeneration": 1,
+   "softnet": {
+    "processed": 177021,
+    "dropped": 0,
+    "timeSqueezed": 175
+   },
+   "interfaces": {
+    "lo": {
+     "rxBytes": 664982397,
+     "rxPackets": 47180,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 664982397,
+     "txPackets": 47180,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "eth0": {
+     "rxBytes": 25686668,
+     "rxPackets": 129946,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 65422113,
+     "txPackets": 109862,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "eth1": {
+     "rxBytes": 32235307,
+     "rxPackets": 23030,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 2930205,
+     "txPackets": 23814,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "teql0": {
+     "rxBytes": 0,
+     "rxPackets": 0,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 0,
+     "txPackets": 0,
+     "txErrors": 0,
+     "txDrop": 0
+    }
+   },
+   "health": {
+    "schemaVersion": 2,
+    "capturedMonotonicMs": 182326480,
+    "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+    "lan": true,
+    "wan": true,
+    "dns": true,
+    "ipv4": true,
+    "ipv6": false,
+    "proxy": null,
+    "vpn": null,
+    "route": true,
+    "evaluationPath": null,
+    "memAvailableKiB": 1402216,
+    "load1": 0.26,
+    "cpu": {
+     "stealPct": 0,
+     "busyPct": 0,
+     "total": 36464629,
+     "idle": 34918091,
+     "count": 2
+    },
+    "recentOom": false,
+    "stateStorageWritable": true,
+    "persistentStorageWritable": true,
+    "thermal": {
+     "available": false,
+     "maxMilliCelsius": null,
+     "throttleCount": 0
+    }
+   },
+   "memoryKiB": 1524144,
+   "memAvailableKiB": 1402216,
+   "trafficCapacityBytesPerSecond": 125000000,
+   "pathFeatures": {
+    "path:lan-to-wan": {
+     "available": true,
+     "source": "interval-netdev",
+     "netdevs": [
+      "eth0"
+     ],
+     "intervalSeconds": 19,
+     "trafficUtilization": 0,
+     "ppsPressure": 0,
+     "dropErrorPressure": 0
+    },
+    "path:local-endpoint": {
+     "available": true,
+     "source": "interval-netdev",
+     "netdevs": [
+      "eth0"
+     ],
+     "intervalSeconds": 19,
+     "trafficUtilization": 0,
+     "ppsPressure": 0,
+     "dropErrorPressure": 0
+    }
+   },
+   "interval": {
+    "seconds": 19,
+    "bytes": 17896800,
+    "packets": 821,
+    "drops": 0,
+    "errors": 0,
+    "interfaces": {
+     "lo": {
+      "bytes": 17869030,
+      "packets": 756,
+      "drops": 0,
+      "errors": 0
+     },
+     "eth0": {
+      "bytes": 27652,
+      "packets": 64,
+      "drops": 0,
+      "errors": 0
+     },
+     "eth1": {
+      "bytes": 118,
+      "packets": 1,
+      "drops": 0,
+      "errors": 0
+     },
+     "teql0": {
+      "bytes": 0,
+      "packets": 0,
+      "drops": 0,
+      "errors": 0
+     }
+    }
+   },
+   "trafficUtilization": 0,
+   "ppsPressure": 0,
+   "dropErrorPressure": 0,
+   "cpuBusyInterval": 0.11232980332829,
+   "cpuWindowValid": true,
+   "softirqPressure": 0,
+   "queuePressure": 0,
+   "memoryPressure": 0,
+   "intervalSeconds": 19
+  },
+  "candidateDeadlineMonotonicMs": 182448470,
+  "candidateTelemetry": {
+   "monotonicMs": 182356590,
+   "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "topologyGeneration": 1,
+   "softnet": {
+    "processed": 177681,
+    "dropped": 0,
+    "timeSqueezed": 175
+   },
+   "interfaces": {
+    "lo": {
+     "rxBytes": 677596932,
+     "rxPackets": 47743,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 677596932,
+     "txPackets": 47743,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "eth0": {
+     "rxBytes": 25713410,
+     "rxPackets": 130052,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 65462373,
+     "txPackets": 109941,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "eth1": {
+     "rxBytes": 32235307,
+     "rxPackets": 23030,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 2930205,
+     "txPackets": 23814,
+     "txErrors": 0,
+     "txDrop": 0
+    },
+    "teql0": {
+     "rxBytes": 0,
+     "rxPackets": 0,
+     "rxErrors": 0,
+     "rxDrop": 0,
+     "txBytes": 0,
+     "txPackets": 0,
+     "txErrors": 0,
+     "txDrop": 0
+    }
+   },
+   "health": {
+    "schemaVersion": 2,
+    "capturedMonotonicMs": 182356700,
+    "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+    "lan": true,
+    "wan": true,
+    "dns": true,
+    "ipv4": true,
+    "ipv6": false,
+    "proxy": null,
+    "vpn": null,
+    "route": true,
+    "evaluationPath": null,
+    "memAvailableKiB": 1413484,
+    "load1": 0.16,
+    "cpu": {
+     "stealPct": 0,
+     "busyPct": 0,
+     "total": 36470673,
+     "idle": 34923286,
+     "count": 2
+    },
+    "recentOom": false,
+    "stateStorageWritable": true,
+    "persistentStorageWritable": true,
+    "thermal": {
+     "available": false,
+     "maxMilliCelsius": null,
+     "throttleCount": 0
+    }
+   },
+   "memoryKiB": 1524144,
+   "memAvailableKiB": 1413484,
+   "trafficCapacityBytesPerSecond": 125000000,
+   "pathFeatures": {
+    "path:lan-to-wan": {
+     "available": true,
+     "source": "interval-netdev",
+     "netdevs": [
+      "eth0"
+     ],
+     "intervalSeconds": 3,
+     "trafficUtilization": 0,
+     "ppsPressure": 0,
+     "dropErrorPressure": 0
+    },
+    "path:local-endpoint": {
+     "available": true,
+     "source": "interval-netdev",
+     "netdevs": [
+      "eth0"
+     ],
+     "intervalSeconds": 3,
+     "trafficUtilization": 0,
+     "ppsPressure": 0,
+     "dropErrorPressure": 0
+    }
+   },
+   "interval": {
+    "seconds": 3,
+    "bytes": 29284,
+    "packets": 88,
+    "drops": 0,
+    "errors": 0,
+    "interfaces": {
+     "lo": {
+      "bytes": 1312,
+      "packets": 20,
+      "drops": 0,
+      "errors": 0
+     },
+     "eth0": {
+      "bytes": 27972,
+      "packets": 68,
+      "drops": 0,
+      "errors": 0
+     },
+     "eth1": {
+      "bytes": 0,
+      "packets": 0,
+      "drops": 0,
+      "errors": 0
+     },
+     "teql0": {
+      "bytes": 0,
+      "packets": 0,
+      "drops": 0,
+      "errors": 0
+     }
+    }
+   },
+   "trafficUtilization": 0,
+   "ppsPressure": 0,
+   "dropErrorPressure": 0,
+   "cpuBusyInterval": 0.13552499161355,
+   "cpuWindowValid": true,
+   "softirqPressure": 0,
+   "queuePressure": 0,
+   "memoryPressure": 0,
+   "intervalSeconds": 3
+  }
+ },
+ "planCreate": {
+  "ok": true,
+  "idempotent": false,
+  "plan": {
+   "schemaVersion": 1,
+   "revision": 1,
+   "status": "awaiting_approval",
+   "content": {
+    "schemaVersion": 1,
+    "actionId": "network.buffers",
+    "targetRef": "sysctl:net.core.rmem_max",
+    "provider": {
+     "kind": "sysctl",
+     "resource": "sysctl:net.core.rmem_max",
+     "path": "/proc/sys/net/core/rmem_max",
+     "key": null,
+     "service": null,
+     "targetRef": null,
+     "rows": null,
+     "before": "212992",
+     "candidate": "4194304"
+    },
+    "evaluationPath": "path:local-endpoint",
+    "context": {
+     "capabilityHash": "fnv1a32:4c405fe8",
+     "topologyGeneration": 1,
+     "routeIdentity": "route-v3:7fa903c9",
+     "integrationFingerprint": "integ-v1:dc92dc4e",
+     "goal": "balanced",
+     "workloadHash": "workload:2ddc772c"
+    },
+    "evidence": {
+     "benchmarkSessionId": "bench-f8869cac-182299370",
+     "transactionId": "tx-f8869cac-182326910-1",
+     "measurementClass": "controlled_ab",
+     "reward": 0.04828004773919,
+     "controlBitsPerSecond": 10062666.789289,
+     "candidateBitsPerSecond": 10063022.890678,
+     "controlLatencyP95Ms": 0.479,
+     "candidateLatencyP95Ms": 0.419,
+     "healthPass": true,
+     "rollbackReadBack": "pass"
+    },
+    "authorization": {
+     "grantId": "grant-00000000-169",
+     "revision": 169
+    },
+    "generatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+    "generatedMonotonicMs": 182363440,
+    "expiresMonotonicMs": 184163440,
+    "runtimeLeaseSeconds": 1800,
+    "risk": "caution",
+    "rollback": "restore exact captured provider value if current value remains PM-owned",
+    "impact": {
+     "actionId": "network.buffers",
+     "target": "sysctl:net.core.rmem_max",
+     "pathId": "path:local-endpoint"
+    }
+   },
+   "contentDigest": "a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235",
+   "createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "createdMonotonicMs": 182363440,
+   "updatedMonotonicMs": 182363650,
+   "requestHistory": [],
+   "approval": null,
+   "transactionId": null,
+   "result": null,
+   "planId": "plan-a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235"
+  }
+ },
+ "plan": {
+  "planId": "plan-a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235",
+  "revision": 4,
+  "status": "restored",
+  "contentDigest": "a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235",
+  "actionId": "network.buffers",
+  "targetRef": "sysctl:net.core.rmem_max",
+  "evidence": {
+   "benchmarkSessionId": "bench-f8869cac-182299370",
+   "transactionId": "tx-f8869cac-182326910-1",
+   "measurementClass": "controlled_ab",
+   "reward": 0.04828004773919,
+   "controlBitsPerSecond": 10062666.789289,
+   "candidateBitsPerSecond": 10063022.890678,
+   "controlLatencyP95Ms": 0.479,
+   "candidateLatencyP95Ms": 0.419,
+   "healthPass": true,
+   "rollbackReadBack": "pass"
+  },
+  "expiresMonotonicMs": 184163440,
+  "transactionId": "tx-f8869cac-182369440-2",
+  "reason": null
+ },
+ "transaction": {
+  "schemaVersion": 2,
+  "transactionId": "tx-f8869cac-182369440-2",
+  "state": "rolled_back",
+  "actionId": "network.buffers",
+  "candidateId": "network.buffers@target=c89df72b|path=867afd4b",
+  "businessActionId": "network.buffers",
+  "executionSource": "verified-plan",
+  "rillDecision": null,
+  "applyScope": "system",
+  "applyTarget": "system:kernel",
+  "evaluationPaths": [
+   "path:local-endpoint"
+  ],
+  "owner": "performance_manager",
+  "topologyGeneration": 1,
+  "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+  "before": {
+   "benchmark": {
+    "ok": true,
+    "kind": "sysctl",
+    "resource": "sysctl:net.core.rmem_max",
+    "path": "/proc/sys/net/core/rmem_max",
+    "before": "212992",
+    "candidate": "4194304"
+   },
+   "health": {
+    "schemaVersion": 2,
+    "capturedMonotonicMs": 182369780,
+    "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+    "lan": true,
+    "wan": true,
+    "dns": true,
+    "ipv4": true,
+    "ipv6": false,
+    "proxy": null,
+    "vpn": null,
+    "route": true,
+    "evaluationPath": "path:local-endpoint",
+    "memAvailableKiB": 1411484,
+    "load1": 0.2,
+    "cpu": {
+     "stealPct": 0,
+     "busyPct": 0,
+     "total": 36473289,
+     "idle": 34925007,
+     "count": 2
+    },
+    "recentOom": false,
+    "stateStorageWritable": true,
+    "persistentStorageWritable": true,
+    "thermal": {
+     "available": false,
+     "maxMilliCelsius": null,
+     "throttleCount": 0
+    }
+   }
+  },
+  "applied": {
+   "benchmark": {
+    "ok": true,
+    "kind": "sysctl",
+    "resource": "sysctl:net.core.rmem_max",
+    "path": "/proc/sys/net/core/rmem_max",
+    "before": "212992",
+    "candidate": "4194304"
+   },
+   "candidate": "4194304",
+   "verifiedPlanId": "plan-a9997712d11b3ee099a65beb9a98eb02788f8acc078c1dd67f41deaef37e5235"
+  },
+  "requiredLocks": [
+   "sysctl:net.core.rmem_max"
+  ],
+  "deadlineMonotonicMs": null,
+  "commitPolicy": "verified_policy_lease",
+  "requiresCommitConfirm": false,
+  "pendingMarker": null,
+  "verification": {
+   "readBack": "pass",
+   "healthRegression": "none",
+   "commitConfirm": "confirmed",
+   "rollbackReadBack": "pass"
+  },
+  "result": {
+   "reason": "verified-plan-user-restore",
+   "benchmarkSessionId": null
+  },
+  "updatedMonotonicMs": 182376820
+ },
+ "appliedRmem": "4194304",
+ "restoredRmem": "212992",
+ "verdict": "PASS",
+ "finalLocks": [],
+ "finalAuth": "revoked",
+ "selectionBiasDisclosure": "The single positive run was one real A/B among many unsuccessful attempts. Later repeated candidate-leg selection for a browser-only plan fixture was stopped because it risked cherry-picking favorable noise; no selected duplicate evidence was submitted. The positive lifecycle proves plan mechanics, not a reproducible performance improvement."
+}

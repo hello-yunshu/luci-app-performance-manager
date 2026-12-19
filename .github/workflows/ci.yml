@@ -17,6 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # PR events expose a synthetic merge commit as github.sha; audit and
+          # evidence must bind to the actual reviewed PR head instead.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # final_audit.py walks snapshot-only children back to the audited
+          # source commit; a shallow checkout cannot resolve that parent.
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -34,6 +41,26 @@ jobs:
           done
           node scripts/luci_render_smoke.js
           node tests/pm-rill-package-verdict.cjs
+      - name: Companion rate-limit runtime check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v iperf3 >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y iperf3 iputils-ping
+          fi
+          # Caliber v2: 50x200 ms with a 2 s warm-up; a 10 s window leaves at
+          # least 30 loaded in-window samples. The script fails closed on a
+          # shorter window instead of accepting latency-less evidence.
+          sudo python3 scripts/companion_rate_limit_runtime_test.py \
+            --seconds 10 --cap-mbps 2 --output rate-limit-runtime.json
+      - name: Upload Companion rate-limit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: companion-rate-limit-evidence
+          path: rate-limit-runtime.json
+          if-no-files-found: ignore
       - name: Upload static audit evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -120,22 +147,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p rill-evidence
+          source_tree=$(python3 -c 'import json,sys; from pathlib import Path; sys.path.insert(0,"scripts"); from source_identity import source_identity; print(json.dumps(source_identity(Path("."))))')
           python3 scripts/rill_runtime_v3_integration.py \
             --binary rill-runtime-bin/rill-runtime \
             --out rill-evidence/runtime-v3.json
           runtime_sha=$(jq -r '.runtimeSha256' rill-evidence/runtime-v3.json)
           test "$runtime_sha" = "$(jq -r '.qualifiedTarget.binarySha256' rill-evidence/qualified-rill-selection.json)"
-          jq --arg commit "$GITHUB_SHA" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" \
-            '. + {pmCommitSha:$commit, overallVerdict:"PASS", runtimeCompatibilityVerdict:"PASS", functionalIntegrationVerdict:"PASS", runtimeVersion:$version, functionalIntegrationReason:"generic Runtime lifecycle is exercised here; PM Core-to-Runtime production roundtrip is owned by the SDK/target gate"}' \
+          jq --arg commit "$(git rev-parse HEAD)" --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" --argjson sourceTree "$source_tree" --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+            '. + {pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, overallVerdict:"PASS", runtimeCompatibilityVerdict:"PASS", functionalIntegrationVerdict:"PASS", runtimeVersion:$version, functionalIntegrationReason:"generic Runtime lifecycle is exercised here; PM Core-to-Runtime production roundtrip is owned by the SDK/target gate"}' \
             rill-evidence/runtime-v3.json > rill-evidence/rill-runtime.json
-          jq -n --arg commit "$GITHUB_SHA" --arg owner "hello-yunshu/rill-ml" \
+          jq -n --arg commit "$(git rev-parse HEAD)" --argjson sourceTree "$source_tree" --arg owner "hello-yunshu/rill-ml" \
+            --arg runId "$GITHUB_RUN_ID" --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
             --arg upstreamCommit "$(jq -r '.resolved.upstreamCommit' contracts/rill-runtime.json)" \
             --arg version "$(jq -r '.resolved.version' contracts/rill-runtime.json)" \
             --arg sha "$runtime_sha" \
-            '{schemaVersion:1, contract:"rill-runtime-provenance", pmCommitSha:$commit, provenanceVerdict:"PASS", runtimeSha256:$sha, runtimeOwner:$owner, upstreamCommit:$upstreamCommit, runtimeVersion:$version}' \
+            '{schemaVersion:1, contract:"rill-runtime-provenance", pmCommitSha:$commit, sourceTree:$sourceTree, workflowRunId:$runId, workflowRunAttempt:$runAttempt, provenanceVerdict:"PASS", runtimeSha256:$sha, runtimeOwner:$owner, upstreamCommit:$upstreamCommit, runtimeVersion:$version}' \
             > rill-evidence/rill-provenance.json
           python3 scripts/aggregate_final_evidence.py --evidence-dir rill-evidence --scope rill-runtime \
-            --expected-commit "$GITHUB_SHA" --out rill-evidence/final-release-evidence.json
+            --expected-commit "$(git rev-parse HEAD)" --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --out rill-evidence/final-release-evidence.json
           tar -czf rill-evidence/rill-runtime.tar.gz \
             -C rill-runtime-bin rill-runtime
       - name: Upload real Runtime evidence
@@ -151,6 +181,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - name: Download exact Runtime binary artifact
         uses: actions/download-artifact@v8
         with:
@@ -207,8 +239,42 @@ jobs:
             --binary rill-runtime-input/rill-runtime \
             --docker-image pm-production-ucode:ci \
             --harness "$RUNNER_TEMP/production_core_rill_test.uc" \
-            --expected-commit "$GITHUB_SHA" \
+            --expected-commit "$(git rev-parse HEAD)" \
             --out production-evidence/rill-core-integration.json
+      - name: Exercise authorization lifecycle in official OpenWrt ucode
+        run: python3 scripts/authorization_runtime_test.py --docker-image pm-production-ucode:ci --out production-evidence/authorization-runtime.json
+      - name: Exercise repeated Verified Plan evidence in real ucode
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/verified-plan-evidence.uc" tests/verified_plan_evidence_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/verified-plan-evidence.uc:/tmp/verified-plan-evidence.uc:ro" \
+            pm-production-ucode:ci /tmp/verified-plan-evidence.uc | tee production-evidence/verified-plan-evidence-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/autonomy-experiment-budget.uc" tests/autonomy_experiment_budget_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/autonomy-experiment-budget.uc:/tmp/autonomy-experiment-budget.uc:ro" \
+            pm-production-ucode:ci /tmp/autonomy-experiment-budget.uc | tee production-evidence/autonomy-experiment-budget-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/telemetry-snapshot.uc" tests/telemetry_snapshot_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/telemetry-snapshot.uc:/tmp/telemetry-snapshot.uc:ro" \
+            pm-production-ucode:ci /tmp/telemetry-snapshot.uc | tee production-evidence/telemetry-snapshot-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/rill-status-cache.uc" tests/rill_status_cache_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/rill-status-cache.uc:/tmp/rill-status-cache.uc:ro" \
+            pm-production-ucode:ci /tmp/rill-status-cache.uc | tee production-evidence/rill-status-cache-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/provider-eligibility.uc" tests/provider_eligibility_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/provider-eligibility.uc:/tmp/provider-eligibility.uc:ro" \
+            pm-production-ucode:ci /tmp/provider-eligibility.uc | tee production-evidence/provider-eligibility-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/benchmark-ingest.uc" tests/benchmark_ingest_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/benchmark-ingest.uc:/tmp/benchmark-ingest.uc:ro" \
+            pm-production-ucode:ci /tmp/benchmark-ingest.uc | tee production-evidence/benchmark-ingest-runtime.log
+          python3 tools/docker-validate/harness/build-harness.py "$RUNNER_TEMP/rill-outcome-time.uc" tests/rill_outcome_time_runtime.uc.frag
+          docker run --rm --entrypoint /usr/bin/ucode \
+            --volume "$RUNNER_TEMP/rill-outcome-time.uc:/tmp/rill-outcome-time.uc:ro" \
+            pm-production-ucode:ci /tmp/rill-outcome-time.uc | tee production-evidence/rill-outcome-time-runtime.log
       - name: Upload production Core evidence
         if: always()
         uses: actions/upload-artifact@v7

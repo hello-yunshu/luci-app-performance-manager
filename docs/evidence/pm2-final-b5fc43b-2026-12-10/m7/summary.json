@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "commit": "b5fc43badf41e6b12f5c329e40fd7431844406c5",
+ "uiGateRunId": 48156193918,
+ "uiPackageRunId": 48156193930,
+ "result": "PASS",
+ "jobs": {"real-luci-ui (en)": "success", "real-luci-ui (zh_cn)": "success"},
+ "note": "UI assets are byte-identical to 8f5e65a (ui.css sha256 5d3aa821d416555b687b76faf245017f3b52a1a923c5abdc69e791e4049fbf82); the b5 gate re-ran both locales against the b5 source tree. Screenshot artifacts are retained in the GitHub Actions run and the untracked local 8f5e65a m7 directory; no new visual change was introduced by the diagnostics-only core fix.",
+ "notCovered": ["manual human accessibility review", "non-bootstrap themes", "physical device displays"]
+}

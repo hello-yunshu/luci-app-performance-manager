@@ -8,11 +8,15 @@ import * as rtnl from 'rtnl';
 const basename = fs.basename;
 import { VERSION, SCHEMA_VERSION, WORKLOAD_CLASSES, SAFE_ACTIONS, BENCHMARK_ACTIONS } from '/usr/share/performance-manager/contracts.uc';
 
+let benchmark_start_forward = null;
+
 const UBUS_NAME = 'performance-manager';
 const DEFAULT_STATE_DIR = '/tmp/performance-manager';
 const DEFAULT_PERSIST_DIR = '/etc/performance-manager';
+const BENCHMARK_TERMINAL_STATES = [ 'completed', 'cancelled', 'stopped', 'failed' ];
 const PROFILE_DIR = '/usr/share/performance-manager/profiles';
 const MAX_HISTORY_LINES = 512;
+const MAX_COMPANION_AGGREGATE_BITRATE_BPS = 20000000;
 /* History rows are one-record-per-line JSON. A record larger than this is not
  * useful in the UI and is expensive enough to parse that a single oversized
  * legacy row used to crash the daemon; writers are bounded too, so the read
@@ -66,7 +70,24 @@ let tx_counter = 0;
 let event_timer = null;
 let telemetry_timer = null;
 let deep_timer = null;
+let autonomy_timer = null;
+let autonomy_startup_readiness_timer = null;
+let autonomy_startup_readiness_attempts = 0;
+const AUTONOMY_STARTUP_READINESS_INTERVAL_MS = 12000;
+const AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS = 10;
+let autonomy_debounce_timer = null;
+let autonomy_deferred_timer = null;
+let autonomy_deferred_attempts = 0;
+const AUTONOMY_DEFERRED_MAX_ATTEMPTS = 10;
+let autonomy_deferred_schedule_hook = null;
+let verified_plan_monitor_timer = null;
+let verified_plan_monitor_tick = null;
+let verified_plan_timer = function(delay, callback) { return uloop.timer(delay, callback); };
+let autonomy_refresh_hook = null;
+let autonomy_authorization_hook = null;
+let autonomy_session_sync_hook = null;
 let rill_outcome_timer = null;
+let dependency_poll_timer = null;
 let rill_outcome_schedule_hook = null;
 let rill_recover_execution_hook = null;
 let rill_prepare_outcome = null;
@@ -116,6 +137,37 @@ let rill_execution_path = null;
 let rill_execution_finalize_without_outcome = null;
 let rill_finalize_transaction_failure = null;
 let build_reward = null;
+let authorization_abort_hook = null;
+let loopback_endpoint_workers = {};
+let loopback_endpoint_worker_stop_hook = null;
+let core_instance_identity = null;
+let benchmark_endpoint_leases = {};
+let benchmark_endpoint_claimed_phases = {};
+let benchmark_endpoint_lease_counter = 0;
+let benchmark_endpoint_pair_challenges = {};
+let benchmark_endpoint_pair_leases = {};
+/* Companion transport state is deliberately in-memory.  A Core restart ends
+ * the authoritative session/transaction, so rendezvous and attestation data
+ * must never survive as a reusable capability. */
+let benchmark_endpoint_pair_agent_requests = {};
+let benchmark_endpoint_pair_server_jobs = {};
+let benchmark_endpoint_pair_attestations = {};
+let benchmark_endpoint_pair_disconnect_timer = null;
+let benchmark_endpoint_pair_disconnect_tick = null;
+/* Declared before any provider-plan function executes: ucode rejects access
+ * to later top-level `let` declarations at runtime even when syntax passes. */
+let benchmark_provider_apply_failures = {};
+let benchmark_endpoint_pair_schedule_disconnect_monitor = null;
+const PAIRED_LAN_SILENCE_TIMEOUT_MS = 20000;
+const PAIRED_WAN_SILENCE_TIMEOUT_MS = 45000;
+/* The WAN attestation clock starts only after the LAN signature arrives.  A
+ * slow LAN measurement/signing RPC must not consume the WAN half of the
+ * handshake.  This remains bounded and is shorter than the extended lease. */
+const PAIRED_WAN_ATTESTATION_TIMEOUT_MS = 120000;
+let autonomy_task_read_hook = null;
+let autonomy_task_finalize_endpoint_stop_hook = null;
+let autonomy_task_save_hook = null;
+let autonomy_transaction_rollback_sync_hook = null;
 /* Startup diagnostics: a daemon that cannot expose its ubus object must fail
  * closed, but the reported reason has to name the real cause instead of a
  * generic connect/publish failure. */
@@ -147,7 +199,12 @@ function ubus_socket_text(info) {
 	return sprintf('socket %s exists (mode %04o uid %s gid %s writable %s)', info.path, info.mode, info.uid, info.gid, info.writable ? 'yes' : 'no');
 }
 
-let conn = ubusmod.connect();
+/* A dead or wedged optional system provider must not hold every LuCI RPC in
+ * the Core's single uloop thread for ubus' 30-second default.  Keep the
+ * synchronous reads bounded; callers already treat unavailable topology as
+ * unknown and fail closed for writes. */
+const UBUS_CALL_TIMEOUT_SECONDS = 2;
+let conn = ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS);
 if (!conn) {
 	let sock = ubus_socket_info();
 	let code = !sock.exists ? 'ubus-socket-unavailable' : (!sock.writable ? 'ubus-permission-denied' : 'ubus-connect-failed');
@@ -350,13 +407,26 @@ function runtime_dir_diagnosis() {
 	return { euid: proc_euid(), paths: unwritable, socket: ubus_socket_info() };
 }
 
+let cached_boot_id = null;
 function boot_id() {
-	return trimstr(read('/proc/sys/kernel/random/boot_id')) || 'unknown-boot';
+	/* The boot id cannot change while this process lives, and every RPC that
+	 * reports authorization or task state needs it.  Caching it removes a
+	 * per-call /proc read from the hottest read-only paths. */
+	if (cached_boot_id == null)
+		cached_boot_id = trimstr(read('/proc/sys/kernel/random/boot_id')) || 'unknown-boot';
+	return cached_boot_id;
 }
 
 function monotonic_ms() {
 	let u = split(trimstr(read('/proc/uptime') ?? '0 0'), ' ')[0] ?? '0';
 	return int(+u * 1000);
+}
+
+function epoch_ms() {
+	let current = clock();
+	if (type(current) == 'array' && length(current) > 1)
+		return int(current[0]) * 1000 + int(current[1] / 1000000);
+	return int(time()) * 1000;
 }
 
 function safe_name(s) {
@@ -389,6 +459,22 @@ function json_read(path, fallback) {
 	}
 }
 
+function json_canonical(value) {
+	/* JCS-style object key ordering for endpoint signatures.  Arrays retain
+	 * their order; object member order never depends on decode/insertion. */
+	if (type(value)=='array') {
+		let out=[];
+		for (let item in value) push(out,json_canonical(item));
+		return out;
+	}
+	if (type(value)=='object') {
+		let out={};
+		for (let key in sort(keys(value))) out[key]=json_canonical(value[key]);
+		return out;
+	}
+	return value;
+}
+
 function json_compact(value) {
 	/* Rust serde_json (used by the generic Runtime) emits compact JSON.  The
 	 * OpenWrt ucode %J formatter inserts insignificant whitespace, so remove
@@ -412,6 +498,28 @@ function json_compact(value) {
 	return out;
 }
 
+function persistence_write_file(path, contents) {
+	return fs.writefile(path, contents);
+}
+
+/* Plan approvals need a content digest stronger than the short context hashes
+ * used for cache keys.  Keep the digest input in a bounded tmpfs file and let
+ * the platform sha256sum applet hash the canonical JSON bytes. */
+function sha256_json(value) {
+	let path = `/tmp/performance-manager-plan-digest-${monotonic_ms()}`;
+	let wire = json_compact(value);
+	if (persistence_write_file(path, wire) == null || fs.stat(path)?.size != length(wire) ||
+		read(path, length(wire)) != wire) {
+		fs.unlink(path);
+		return null;
+	}
+	let result = run([ 'sha256sum', path ]);
+	fs.unlink(path);
+	if (result.rc != 0) return null;
+	let m = match(result.out ?? '', /^([a-fA-F0-9]{64})\s/);
+	return m ? lc(m[1]) : null;
+}
+
 function note_persistent_write(path, bytes) {
 	let root=persist_dir();
 	if (path == root || substr(path,0,length(root)+1) == `${root}/`) {
@@ -426,12 +534,306 @@ function json_write(path, obj) {
 		dir = '/';
 	ensure_dir(dir);
 	let tmp = `${path}.tmp`, wire=sprintf('%.J\n', obj);
-	if (fs.writefile(tmp, wire) == null)
+	if (persistence_write_file(tmp, wire) == null || fs.stat(tmp)?.size != length(wire) ||
+		read(tmp, length(wire)) != wire) {
+		fs.unlink(tmp);
 		return false;
+	}
 	let mv = run([ 'mv', '-f', tmp, path ]);
 	if (mv.rc != 0) { fs.unlink(tmp); return false; }
 	note_persistent_write(path,length(wire));
 	return true;
+}
+
+const AUTHORIZATION_SCHEMA_VERSION = 1;
+const AUTHORIZATION_MAX_SCOPES = [ 'dependency_install', 'temporary_experiments', 'active_network_tests', 'policy_auto_apply' ];
+
+function authorization_action_allowed(action_id) {
+	return index(SAFE_ACTIONS,action_id)>=0 ||
+		(index(BENCHMARK_ACTIONS,action_id)>=0 && index(['qdisc.replace','fastpath.third_party_sfe'],action_id)<0);
+}
+
+function authorization_target_allowed(action_id,target_ref) {
+	if (type(target_ref)!='string') return false;
+	if (action_id=='nic.ring.floor') return match(target_ref,/^nic:(pci|vmbus|device):[A-Za-z0-9_.:-]{1,128}$/);
+	if (action_id=='network.backlog') return target_ref=='sysctl:net.core.netdev_max_backlog';
+	if (action_id=='network.budget') return target_ref=='sysctl:net.core.netdev_budget';
+	if (action_id=='network.buffers') return target_ref=='sysctl:net.core.rmem_max';
+	if (action_id=='network.busy_poll') return target_ref=='sysctl:net.core.busy_poll';
+	if (action_id=='tcp.cc') return target_ref=='sysctl:net.ipv4.tcp_congestion_control';
+	if (action_id=='service.irqbalance') return target_ref=='service:irqbalance';
+	if (action_id=='cpu.governor') return target_ref=='cpu:governor';
+	if (action_id=='fastpath.software_flow_offload') return target_ref=='uci:firewall.@defaults[0].flow_offloading';
+	if (action_id=='fastpath.hardware_flow_offload') return target_ref=='uci:firewall.@defaults[0].flow_offloading_hw';
+	if (action_id=='netdev.tx_queue_len' || action_id=='nic.coalescing')
+		return match(target_ref,/^nic:(pci|vmbus|device):[A-Za-z0-9_.:-]{1,128}$/);
+	return false;
+}
+
+function authorization_path() {
+	return `${persist_dir()}/authorization.json`;
+}
+
+/* ucode's regex engine takes multiple seconds for a bounded 16..128 character
+ * class repeat against ordinary idempotency keys on the OpenWrt 6.12/Musl
+ * target.  authorization_record() validates up to 64 historical request ids on
+ * every status/task read, which made LuCI wait ~5 s per RPC and stalled the
+ * single-threaded event loop.  Validate the same alphabet and length with a
+ * linear byte scan instead; this is not a relaxation of the contract. */
+const REQUEST_ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-';
+function request_id_valid(value) {
+	if (type(value) != 'string' || length(value) < 16 || length(value) > 128) return false;
+	for (let ch in split(value, ''))
+		if (index(REQUEST_ID_ALPHABET, ch) < 0) return false;
+	return true;
+}
+
+let authorization_memory_override = null;
+
+function authorization_emergency_path() {
+	return '/run/performance-manager/authorization-emergency.json';
+}
+
+function authorization_emergency_ensure_dir() {
+	run([ 'mkdir', '-p', '/run/performance-manager' ]);
+	run([ 'chmod', '0700', '/run/performance-manager' ]);
+}
+
+function authorization_emergency_override(row) {
+	/* A full persistent filesystem must not leave a revoked/paused grant live
+	 * merely because the replacement JSON could not be written.  The tmpfs row
+	 * carries the complete higher-revision state so CAS and idempotency history
+	 * survive a daemon restart.  The old persistent row is separately moved out
+	 * of the active path, so losing /tmp cannot resurrect it.  After reboot the
+	 * original boot-bound grant is already expired. */
+	let candidates = [ json_read(authorization_emergency_path(), null), authorization_memory_override ];
+	for (let emergency in candidates) {
+		if (type(emergency) == 'object' && emergency.schemaVersion == AUTHORIZATION_SCHEMA_VERSION &&
+			type(emergency.requestHistory) == 'array' && emergency.bootId == boot_id() &&
+			type(emergency.revision) == 'int' && emergency.revision > (row?.revision ?? 0) &&
+			index([ 'paused', 'revoked' ], emergency.status) >= 0 &&
+			(!row || emergency.grantId == row.grantId)) return emergency;
+	}
+	return row;
+}
+
+function authorization_record() {
+	let row = json_read(authorization_path(), null);
+	row = authorization_emergency_override(row);
+	if (type(row) != 'object' || row.schemaVersion != AUTHORIZATION_SCHEMA_VERSION ||
+		type(row.revision) != 'int' || type(row.scopes) != 'array' ||
+		type(row.actionIds) != 'array' || type(row.targetRefs) != 'array' ||
+		type(row.requestHistory) != 'array' ||
+		type(row.grantId) != 'string' || type(row.bootId) != 'string' ||
+		type(row.grantedMonotonicMs) != 'int' || type(row.expiresMonotonicMs) != 'int' ||
+		length(row.scopes) > length(AUTHORIZATION_MAX_SCOPES) || length(row.actionIds) > 8 ||
+		length(row.targetRefs) > 64 || !length(row.requestHistory) || length(row.requestHistory) > 64 ||
+		index([ 'smart_approval', 'smart_autopilot' ], row.mode) < 0 ||
+		index([ 'active', 'paused', 'revoked' ], row.status) < 0 ||
+		type(row.lastChangeMonotonicMs) != 'int' || row.lastChangeMonotonicMs < 0)
+		return null;
+	for (let scope in row.scopes)
+		if (type(scope) != 'string' || index(AUTHORIZATION_MAX_SCOPES, scope) < 0) return null;
+	for (let action_id in row.actionIds)
+		if (!authorization_action_allowed(action_id)) return null;
+	for (let target_ref in row.targetRefs) {
+		let target_allowed=false;
+		for (let action_id in row.actionIds) if (authorization_target_allowed(action_id,target_ref)) target_allowed=true;
+		if (!target_allowed) return null;
+	}
+	for (let request_id in row.requestHistory)
+		if (!request_id_valid(request_id)) return null;
+	if (index(row.requestHistory, row.lastRequestId) < 0) return null;
+	if (type(row.constraints) != 'object' || type(row.constraints.durationSeconds) != 'int' ||
+		row.constraints.durationSeconds < 300 || row.constraints.durationSeconds > 2592000 ||
+		row.constraints.source != 'luci-explicit-user-grant') return null;
+	if (row.mode == 'smart_approval' && (index(row.scopes, 'policy_auto_apply') >= 0 ||
+		length(row.actionIds) || length(row.targetRefs))) return null;
+	if (row.mode == 'smart_autopilot' && (index(row.scopes, 'policy_auto_apply') < 0 ||
+		index(row.scopes, 'temporary_experiments') < 0 || !length(row.actionIds) || !length(row.targetRefs))) return null;
+	if (row.mode=='smart_autopilot' && index(row.actionIds,'nic.ring.floor')<0 &&
+	(length(row.actionIds)!=1 || length(row.targetRefs)!=1)) return null;
+	return row;
+}
+
+function authorization_status() {
+	let row = authorization_record(), legacy = cfg('main.automation', 'conservative');
+	if (!row) return {
+		schemaVersion: AUTHORIZATION_SCHEMA_VERSION, revision: 0, mode: 'smart_approval',
+		status: 'not-granted', scopes: [], expiresMonotonicMs: null,
+		legacyConfigurationDetected: index([ 'conservative', 'assisted', 'manual' ], legacy) >= 0,
+		legacyConfiguration: legacy, reason: file_exists(authorization_path()) ? 'authorization-record-invalid' : 'explicit-grant-required'
+	};
+	let expired = row.bootId != boot_id() || (row.expiresMonotonicMs ?? 0) <= monotonic_ms();
+	return {
+		schemaVersion: AUTHORIZATION_SCHEMA_VERSION, grantId: row.grantId, revision: row.revision,
+		mode: row.mode, status: expired && row.status == 'active' ? 'expired' : row.status,
+		scopes: row.scopes, grantedMonotonicMs: row.grantedMonotonicMs,
+		expiresMonotonicMs: row.expiresMonotonicMs, actionIds: row.actionIds ?? [],
+		targetRefs: row.targetRefs ?? [], constraints: row.constraints ?? {},
+		legacyConfigurationDetected: index([ 'conservative', 'assisted', 'manual' ], legacy) >= 0,
+		legacyConfiguration: legacy, reason: expired ? 'grant-expired-or-rebooted' : null
+	};
+}
+
+function authorization_allows(scope, required_mode, action_id, target_ref) {
+	let row = authorization_record();
+	if (!row || row.status != 'active' || row.bootId != boot_id() ||
+		(row.expiresMonotonicMs ?? 0) <= monotonic_ms()) return false;
+	if (required_mode && row.mode != required_mode) return false;
+	if (index(row.scopes, scope) < 0) return false;
+	if (action_id && index(row.actionIds ?? [], action_id) < 0) return false;
+	if (target_ref && index(row.targetRefs ?? [], target_ref) < 0) return false;
+	if (action_id && target_ref && !authorization_target_allowed(action_id,target_ref)) return false;
+	return true;
+}
+
+function authorization_allows_benchmark(auth, session) {
+	if (!auth || auth.status!='active' || auth.grantId!=session?.authorization?.grantId ||
+		auth.revision!=session?.authorization?.revision || auth.bootId!=boot_id() || auth.expiresMonotonicMs<=monotonic_ms()) return false;
+	let action=session?.actionId, target=session?.authorizationTargetRef ?? session?.applyTarget ?? null;
+	if (auth.mode=='smart_approval') {
+		if (!authorization_allows('temporary_experiments',null)) return false;
+		return session?.evaluationSemantics!='forwarding' || authorization_allows('active_network_tests',null);
+	}
+	if (auth.mode!='smart_autopilot' || !authorization_allows('temporary_experiments','smart_autopilot',action,target)) return false;
+	return session?.evaluationSemantics!='forwarding' || authorization_allows('active_network_tests','smart_autopilot',action,target);
+}
+
+function authorization_request_seen(row, request_id) {
+	return index(row?.requestHistory ?? [], request_id) >= 0 || row?.lastRequestId == request_id;
+}
+
+function authorization_remember_request(row, request_id) {
+	let history = row.requestHistory ?? [];
+	if (index(history, request_id) < 0) push(history, request_id);
+	while (length(history) > 64) shift(history);
+	row.requestHistory = history;
+	row.lastRequestId = request_id;
+}
+
+function authorization_abort_pending(rows) {
+	let pending=false;
+	for (let row in rows ?? []) if (row.state=='stop-pending') pending=true;
+	return pending;
+}
+
+function authorization_grant(msg) {
+	let mode = msg?.mode, request_id = msg?.requestId, scopes = msg?.scopes;
+	if (index([ 'smart_approval', 'smart_autopilot' ], mode) < 0)
+		return { ok: false, error: 'invalid-authorization-mode' };
+	if (!request_id_valid(request_id))
+		return { ok: false, error: 'invalid-idempotency-key' };
+	if (type(scopes) != 'array' || length(scopes) > length(AUTHORIZATION_MAX_SCOPES))
+		return { ok: false, error: 'invalid-authorization-scopes' };
+	let normalized = [];
+	for (let scope in scopes) {
+		if (type(scope) != 'string' || index(AUTHORIZATION_MAX_SCOPES, scope) < 0)
+			return { ok: false, error: 'unsupported-authorization-scope', scope: scope };
+		if (index(normalized, scope) < 0) push(normalized, scope);
+	}
+	if (mode == 'smart_approval' && index(normalized, 'policy_auto_apply') >= 0)
+		return { ok: false, error: 'smart-approval-cannot-grant-autonomous-policy-apply' };
+	let actions = msg?.actionIds ?? [], targets = msg?.targetRefs ?? [];
+	if (type(actions) != 'array' || type(targets) != 'array' || length(actions) > 8 || length(targets) > 64)
+		return { ok: false, error: 'invalid-authorization-target-scope' };
+	let normalized_actions = [], normalized_targets = [];
+	for (let action_id in actions) {
+		if (!authorization_action_allowed(action_id)) return { ok: false, error: 'unsupported-authorization-action', actionId: action_id };
+		if (index(normalized_actions, action_id) < 0) push(normalized_actions, action_id);
+	}
+	for (let target_ref in targets) {
+		let target_allowed=false;
+		for (let action_id in normalized_actions) if (authorization_target_allowed(action_id,target_ref)) target_allowed=true;
+		if (!target_allowed)
+			return { ok: false, error: 'invalid-authorization-target', targetRef: target_ref };
+		if (index(normalized_targets, target_ref) < 0) push(normalized_targets, target_ref);
+	}
+	if (mode == 'smart_approval' && (length(normalized_actions) || length(normalized_targets)))
+		return { ok: false, error: 'smart-approval-does-not-authorize-persistent-actions' };
+	if (mode == 'smart_autopilot' && (index(normalized, 'policy_auto_apply') < 0 ||
+		index(normalized, 'temporary_experiments') < 0 || !length(normalized_actions) || !length(normalized_targets)))
+		return { ok: false, error: 'autopilot-requires-explicit-scopes-actions-and-targets' };
+	if (mode=='smart_autopilot' && index(normalized_actions,'nic.ring.floor')>=0 &&
+		length(normalized_actions)>1)
+		return {ok:false,error:'autopilot-mixed-action-scopes-unsupported'};
+	if (mode=='smart_autopilot' && index(normalized_actions,'nic.ring.floor')<0 &&
+		(length(normalized_actions)!=1 || length(normalized_targets)!=1))
+		return {ok:false,error:'autopilot-benchmark-grant-requires-one-action-and-one-target'};
+	let duration = int(msg?.durationSeconds ?? 0);
+	if (duration < 300 || duration > 2592000)
+		return { ok: false, error: 'invalid-authorization-duration', minSeconds: 300, maxSeconds: 2592000 };
+	if (mode == 'smart_approval' && duration > 1800)
+		return { ok: false, error: 'invalid-authorization-duration', minSeconds: 300, maxSeconds: 1800 };
+	let previous = authorization_record();
+	if (authorization_request_seen(previous, request_id))
+		return previous.lastRequestId == request_id ? { ok: true, idempotent: true, authorization: authorization_status() } : { ok: false, error: 'stale-idempotency-key' };
+	let expected_revision = int(msg?.expectedRevision ?? -1), current_revision = previous?.revision ?? 0;
+	if (expected_revision != current_revision)
+		return { ok: false, error: 'stale-authorization-revision', expectedRevision: expected_revision, currentRevision: current_revision };
+	let revision = (previous?.revision ?? 0) + 1, granted = monotonic_ms();
+	let row = {
+		schemaVersion: AUTHORIZATION_SCHEMA_VERSION, revision: revision,
+		grantId: `grant-${fnv1a32(`${boot_id()}|${granted}|${request_id}`)}-${revision}`,
+		mode: mode, scopes: normalized, actionIds: normalized_actions, targetRefs: normalized_targets, status: 'active',
+		requestHistory: previous?.requestHistory ?? [],
+		bootId: boot_id(), grantedMonotonicMs: granted,
+		expiresMonotonicMs: granted + duration * 1000,
+		lastChangeMonotonicMs: granted,
+		constraints: { durationSeconds: duration, source: 'luci-explicit-user-grant' }
+	};
+	authorization_remember_request(row, request_id);
+	if (!json_write(authorization_path(), row)) return { ok: false, error: 'authorization-persist-failed' };
+	authorization_memory_override = null;
+	fs.unlink(authorization_emergency_path());
+	let aborted = previous?.grantId && previous.grantId != row.grantId && authorization_abort_hook
+		? authorization_abort_hook(previous.grantId, 'authorization-replaced') : [];
+	if (autonomy_authorization_hook) autonomy_authorization_hook('authorization-changed');
+	return { ok: true, idempotent: false, cleanupPending:authorization_abort_pending(aborted), authorization: authorization_status(), abortedExperiments: aborted };
+}
+
+function authorization_change(msg) {
+	let op = msg?.operation, request_id = msg?.requestId, row = authorization_record();
+	if (!request_id_valid(request_id))
+		return { ok: false, error: 'invalid-idempotency-key' };
+	if (!row) return { ok: false, error: 'authorization-not-found' };
+	if (authorization_request_seen(row, request_id))
+		return row.lastRequestId == request_id ? { ok: true, idempotent: true, authorization: authorization_status() } : { ok: false, error: 'stale-idempotency-key' };
+	let expected_revision = int(msg?.expectedRevision ?? -1);
+	if (expected_revision != row.revision)
+		return { ok: false, error: 'stale-authorization-revision', expectedRevision: expected_revision, currentRevision: row.revision };
+	if (op == 'revoke') row.status = 'revoked';
+	else if (op == 'pause' && row.status == 'active') row.status = 'paused';
+	else if (op == 'resume' && row.status == 'paused' && row.bootId == boot_id() && row.expiresMonotonicMs > monotonic_ms()) row.status = 'active';
+	else return { ok: false, error: 'invalid-authorization-transition' };
+	row.revision++;
+	authorization_remember_request(row, request_id);
+	row.lastChangeMonotonicMs = monotonic_ms();
+	let persisted = json_write(authorization_path(), row), emergency = false, quarantined = false;
+	if (!persisted && row.status != 'active') {
+		/* De-escalation must fail closed even when the persistent volume is
+		 * full or read-only.  Move the old active record out of the trusted
+		 * path, then preserve the complete higher-revision row in a root-only
+		 * tmpfs directory for CAS/idempotency across a service restart. */
+		let quarantine = `${authorization_path()}.de-escalate-${run_pid()}-${row.revision}`;
+		quarantined = run([ 'mv', '-f', authorization_path(), quarantine ]).rc == 0;
+		authorization_emergency_ensure_dir();
+		emergency = json_write(authorization_emergency_path(), row);
+		if (emergency) run([ 'chmod', '0600', authorization_emergency_path() ]);
+		authorization_memory_override = row;
+	}
+	if (!persisted && row.status == 'active')
+		return { ok: false, error: 'authorization-persist-failed' };
+	if (persisted) {
+		authorization_memory_override = null;
+		fs.unlink(authorization_emergency_path());
+	}
+	let aborted = row.status == 'active' ? [] : (authorization_abort_hook ? authorization_abort_hook(row.grantId, `authorization-${row.status}`) : []);
+	if (autonomy_authorization_hook) autonomy_authorization_hook(`authorization-${row.status}`);
+	return { ok: !persisted && !emergency && !quarantined ? false : true,
+		error: !persisted && !emergency && !quarantined ? 'authorization-persist-failed' : null,
+		persisted: persisted, emergency: emergency, quarantined: quarantined,
+		cleanupPending:authorization_abort_pending(aborted), authorization: authorization_status(), abortedExperiments: aborted };
 }
 
 /* Smart Decision v2 is intentionally a small Core-owned policy layer.  The
@@ -479,6 +881,18 @@ function smart_num(v, fallback) {
 	 * Reject NaN and IEEE infinity explicitly; all product-level numbers are
 	 * bounded well below this finite sentinel. */
 	return (t == 'int' || t == 'double') && v == v && v <= 1e308 && v >= -1e308 ? +v : fallback;
+}
+
+function smart_evidence_num(v, fallback) {
+	/* Paired evidence is canonicalized for cross-language signatures: integer
+	 * and latency values arrive as bounded decimal strings.  Parse only that
+	 * exact representation here; do not widen general RPC numeric handling. */
+	if (type(v) == 'string') {
+		if (!match(v, /^[0-9]+(\.[0-9]+)?$/)) return fallback;
+		let parsed=+v;
+		return parsed == parsed && parsed <= 1e308 ? parsed : fallback;
+	}
+	return smart_num(v, fallback);
 }
 
 function smart_abs(v) {
@@ -541,7 +955,9 @@ function rill_context_scope(paths) {
 }
 
 function active_selector_mode() {
-	return cfg('main.automation', 'conservative') == 'assisted' ? 'assisted' : 'conservative';
+	let authorization = authorization_record();
+	if (authorization?.mode == 'smart_autopilot') return 'assisted';
+	return cfg('main.automation', 'smart_approval') == 'assisted' ? 'assisted' : 'conservative';
 }
 
 function smart_risk_level(risk) {
@@ -607,12 +1023,12 @@ function smart_record_validated_outcome(context_key, goal_id, candidate_id, rewa
 	let variance = n > 1 ? smart_num(ctx.rewardM2, 0) / (n - 1) : 0;
 	let threshold = max(0.05, smart_float_cfg('main.performance_drift_threshold', 0.20));
 	let deviation = smart_abs(recent_mean - smart_num(ctx.ewmaReward, 0));
-	if (n >= max(3, int_cfg('main.min_validated_samples', SMART_MIN_VALIDATED_SAMPLES)) && deviation > max(threshold, 2 * sqrt(max(0, variance)))) {
+	if (n >= max(3, int_cfg('main.min_validated_samples', SMART_MIN_VALIDATED_SAMPLES)) && deviation > max(threshold, 2 * (max(0, variance) ** 0.5))) {
 		ctx.drifted = true; ctx.driftRecoverySamples = 0;
 	}
 	if (ctx.drifted === true) {
 		ctx.driftRecoverySamples = (ctx.driftRecoverySamples ?? 0) + 1;
-		if (ctx.driftRecoverySamples >= max(1, int_cfg('main.drift_recovery_samples', SMART_DRIFT_RECOVERY_SAMPLES)) && deviation <= max(threshold, 2 * sqrt(max(0, variance)))) {
+		if (ctx.driftRecoverySamples >= max(1, int_cfg('main.drift_recovery_samples', SMART_DRIFT_RECOVERY_SAMPLES)) && deviation <= max(threshold, 2 * (max(0, variance) ** 0.5))) {
 			ctx.drifted = false; ctx.driftRecoverySamples = 0;
 		}
 	}
@@ -675,9 +1091,9 @@ function append_line(path, obj) {
 		return false;
 	/* %J is compact single-line JSON. %.J is pretty-printed multi-line JSON
 	 * and would corrupt the JSONL reader's one-record-per-line contract. */
-	let wire=sprintf('%J\n', obj), n=f.write(wire);
+	let wire=sprintf('%J\n', obj), before=fs.stat(path)?.size ?? 0, n=f.write(wire);
 	f.close();
-	if (n == null) return false;
+	if (n == null || (fs.stat(path)?.size ?? 0) != before + length(wire)) return false;
 	note_persistent_write(path,length(wire));
 	return true;
 }
@@ -816,17 +1232,113 @@ function stable_ref_for_runtime(runtime) {
 	return ref?.stableId ? ref : null;
 }
 
+const TOPOLOGY_PROVIDER_CACHE_MS = 10000;
+const TOPOLOGY_PROVIDER_RETRY_MS = 5000;
+const PM_CORE_STARTED_MONOTONIC_MS = monotonic_ms();
+const VERIFIED_PLAN_TOPOLOGY_GRACE_MS = 30000;
+let interface_dump_cache = null;
+let interface_dump_cache_ms = 0;
+let interface_dump_pending = false;
+let interface_dump_request = null;
+let interface_dump_retry_after_ms = 0;
+let interface_dump_generation = 0;
+let device_dump_cache = null;
+let device_dump_cache_ms = 0;
+let device_dump_pending = false;
+let device_dump_request = null;
+let device_dump_retry_after_ms = 0;
+let device_dump_generation = 0;
+
+function invalidate_topology_provider_cache() {
+	interface_dump_cache = null;
+	device_dump_cache = null;
+	interface_dump_cache_ms = 0;
+	device_dump_cache_ms = 0;
+	interface_dump_generation++;
+	device_dump_generation++;
+	interface_dump_retry_after_ms = 0;
+	device_dump_retry_after_ms = 0;
+	topology_cache = null;
+	topology_cache_ms = 0;
+}
+
+/* netifd is an optional topology provider from the Core's point of view. A
+ * synchronous ubus call to an unresponsive network.interface/device object
+ * blocks this single ucode event loop, delaying every unrelated Core RPC.
+ * Refresh snapshots asynchronously and keep using the last good snapshot
+ * while it is refreshed. After an event invalidation there is no trusted
+ * snapshot, so callers get an empty one until the provider responds. The
+ * connection's two-second ubus timeout bounds the asynchronous request too. */
+function request_interface_dump() {
+	let now = monotonic_ms();
+	if (interface_dump_pending || now < interface_dump_retry_after_ms) return false;
+	interface_dump_pending = true;
+	let generation = interface_dump_generation;
+	try {
+		interface_dump_request = conn.defer('network.interface', 'dump', {}, function(rc, data) {
+			interface_dump_pending = false;
+			interface_dump_request = null;
+			if (generation != interface_dump_generation) return;
+			if (rc == 0 && data && type(data.interface) == 'array') {
+				interface_dump_cache = data;
+				interface_dump_cache_ms = monotonic_ms();
+				interface_dump_retry_after_ms = 0;
+				topology_cache = null;
+				topology_cache_ms = 0;
+			}
+			else {
+				interface_dump_retry_after_ms = monotonic_ms() + TOPOLOGY_PROVIDER_RETRY_MS;
+			}
+		});
+	}
+	catch (e) {
+		interface_dump_pending = false;
+		interface_dump_retry_after_ms = now + TOPOLOGY_PROVIDER_RETRY_MS;
+		return false;
+	}
+	return true;
+}
+
+function request_device_dump() {
+	let now = monotonic_ms();
+	if (device_dump_pending || now < device_dump_retry_after_ms) return false;
+	device_dump_pending = true;
+	let generation = device_dump_generation;
+	try {
+		device_dump_request = conn.defer('network.device', 'dump', {}, function(rc, data) {
+			device_dump_pending = false;
+			device_dump_request = null;
+			if (generation != device_dump_generation) return;
+			if (rc == 0 && data && type(data.device) == 'array') {
+				device_dump_cache = data;
+				device_dump_cache_ms = monotonic_ms();
+				device_dump_retry_after_ms = 0;
+				topology_cache = null;
+				topology_cache_ms = 0;
+			}
+			else {
+				device_dump_retry_after_ms = monotonic_ms() + TOPOLOGY_PROVIDER_RETRY_MS;
+			}
+		});
+	}
+	catch (e) {
+		device_dump_pending = false;
+		device_dump_retry_after_ms = now + TOPOLOGY_PROVIDER_RETRY_MS;
+		return false;
+	}
+	return true;
+}
+
 function device_dump() {
 	/* netifd device dump carries parent relations (VLAN -> bridge -> L3 ->
 	 * physical) that the interface dump omits.  Used to walk a real underlay
 	 * chain so a PPPoE/VLAN/tunnel logical interface resolves to the NIC that
-	 * actually owns the tunable. */
-	try {
-		return conn.call('network.device', 'dump', {}) ?? { device: [] };
-	}
-	catch (e) {
-		return { device: [] };
-	}
+	 * actually owns the tunable. A slow provider is refreshed asynchronously,
+	 * so this read never blocks other Core RPCs on the event loop. */
+	let now = monotonic_ms();
+	if (device_dump_cache == null || now - device_dump_cache_ms >= TOPOLOGY_PROVIDER_CACHE_MS)
+		request_device_dump();
+	return device_dump_cache ?? { device: [] };
 }
 
 function underlay_chain(iface) {
@@ -875,12 +1387,10 @@ function device_type_map() {
 }
 
 function interface_dump() {
-	try {
-		return conn.call('network.interface', 'dump', {}) ?? { interface: [] };
-	}
-	catch (e) {
-		return { interface: [] };
-	}
+	let now = monotonic_ms();
+	if (interface_dump_cache == null || now - interface_dump_cache_ms >= TOPOLOGY_PROVIDER_CACHE_MS)
+		request_interface_dump();
+	return interface_dump_cache ?? { interface: [] };
 }
 
 function route_row_matches_devices(row, devices) {
@@ -1056,16 +1566,33 @@ function derive_workload(entry) {
 function masked_uci_digest(name, masked_keys) {
 	let r = run([ 'uci', 'show', name ]);
 	if (r.rc != 0) return null;
-	let rows = [];
+	let rows = [], masked_seen = {};
 	for (let line in split(r.out, '\n')) {
 		let t = trimstr(line);
 		if (!length(t)) continue;
 		let masked = false;
-		for (let key in masked_keys ?? [])
-			if (substr(t, 0, length(key)) == key) { masked = true; break; }
+		for (let key in masked_keys ?? []) {
+			let assignment = `${key}=`;
+			if (substr(t, 0, length(assignment)) == assignment) {
+				masked = true;
+				masked_seen[key] = true;
+				break;
+			}
+		}
 		push(rows, masked ? `${split(t, '=')[0] ?? t}=<benchmark-controlled>` : t);
 	}
 	if (!length(rows)) return null;
+	/* A benchmark may create a previously absent option. Represent every
+	 * action-masked key with the same placeholder whether UCI reported it or
+	 * not, so absence -> candidate value is not mistaken for unrelated drift. */
+	for (let key in masked_keys ?? []) {
+		let package_prefix = `${name}.`;
+		if (substr(key, 0, length(package_prefix)) != package_prefix || masked_seen[key]) continue;
+		push(rows, `${key}=<benchmark-controlled>`);
+	}
+	/* Inserting a formerly absent option can change its output position in
+	 * `uci show`; context identity is a set of key/value facts, not print order. */
+	sort(rows);
 	return `${name}:${fnv1a32(join('\n', rows))}`;
 }
 
@@ -1114,7 +1641,39 @@ function nft_item_matches_spec(item, spec) {
 		if (kind != 'rule') return false;
 		let r = item.rule ?? {};
 		if (r.family != FASTPATH_FLOW_RULE.family || r.table != FASTPATH_FLOW_RULE.table || r.chain != FASTPATH_FLOW_RULE.chain) return false;
-		return (r.flow?.add ?? null) == FASTPATH_FLOW_RULE.ref;
+		/* firewall4 emits the PM flow insertion as the first expression and
+		 * constrains it to TCP/UDP in the second. Match that complete known
+		 * structure: accepting any rule that merely mentions @ft could hide an
+		 * unrelated expression change inside the candidate delta. */
+		for (let key in keys(r))
+			if (index([ 'family', 'table', 'chain', 'expr', 'handle' ], key) < 0) return false;
+		let expr = r.expr ?? [];
+		if (type(expr) != 'array' || length(expr) != 2) return false;
+		/* nftables preserves fw4's expression order as protocol match first,
+		 * flow add second. Compare the two exact expression forms independent
+		 * of order because the snapshot canonicalizer sorts array elements. */
+		let flow = null, match_expr = null;
+		for (let part in expr) {
+			if (type(part) != 'object' || length(keys(part)) != 1) return false;
+			if (part.flow != null) {
+				if (flow != null) return false;
+				flow = part.flow;
+			} else if (part.match != null) {
+				if (match_expr != null) return false;
+				match_expr = part.match;
+			} else return false;
+		}
+		flow = flow ?? {};
+		match_expr = match_expr ?? {};
+		if (type(flow) != 'object' || length(keys(flow)) != 2 ||
+			flow.flowtable != FASTPATH_FLOW_RULE.ref || flow.op != 'add') return false;
+		if (type(match_expr) != 'object' || length(keys(match_expr)) != 3 || match_expr.op != '==') return false;
+		let left = match_expr.left ?? {}, right = match_expr.right ?? {}, meta = left.meta ?? {}, protocols = right.set ?? [];
+		if (type(left) != 'object' || length(keys(left)) != 1 || type(meta) != 'object' ||
+			length(keys(meta)) != 1 || meta.key != 'l4proto' || type(right) != 'object' ||
+			length(keys(right)) != 1 || type(protocols) != 'array' || length(protocols) != 2 ||
+			index(protocols, 'tcp') < 0 || index(protocols, 'udp') < 0) return false;
+		return true;
 	}
 	return false;
 }
@@ -1188,6 +1747,17 @@ function nft_comparable(control_snapshot, candidate_snapshot) {
 	return { comparable: d.ok, reason: d.ok ? 'expected-delta' : 'unexpected-nft-delta', delta: d };
 }
 
+function nft_unchanged(control_snapshot, current_snapshot) {
+	/* Before the candidate is applied, the control phase must see the exact
+	 * frozen ruleset.  The expected flowtable delta is meaningful only after
+	 * the transaction applies the candidate; accepting it during control would
+	 * let unrelated pre-existing state masquerade as an A/B treatment. */
+	let a = control_snapshot ?? null, b = current_snapshot ?? null;
+	if (a == null || b == null || type(a.canonical) != 'string' || type(b.canonical) != 'string')
+		return { comparable: false, reason: 'nft-snapshot-unavailable' };
+	return { comparable: a.canonical == b.canonical, reason: a.canonical == b.canonical ? 'unchanged' : 'unexpected-control-drift' };
+}
+
 function queue_topology() {
 	let out = [];
 	for (let d in netdevs()) {
@@ -1234,6 +1804,40 @@ function packet_steering_capability() {
 		ownership: mode != null ? 'preexisting' : 'unknown',
 		policy: 'observe-respect'
 	};
+}
+
+function virtio_feature_bit(features, bit) {
+	let hex = lc(trimstr(features));
+	if (!match(hex, /^[0-9a-f]{1,128}$/)) return null;
+	let offset = length(hex) - 1 - int(bit / 4);
+	if (offset < 0) return false;
+	let digit = index('0123456789abcdef', substr(hex, offset, 1));
+	if (digit < 0) return null;
+	return (digit & (1 << (bit % 4))) != 0;
+}
+
+function ethtool_coalescing_probe(ref) {
+	if (!ref?.runtimeName) return { ok:false, error:'provider-unavailable:coalescing-target' };
+	let r = run([ 'ethtool', '-c', ref.runtimeName ]);
+	if (r.rc != 0) return { ok:false, error:'provider-unavailable:coalescing' };
+	let m = match(r.out, /rx-usecs:\s*([0-9]+)/);
+	if (!m) return { ok:false, error:'provider-unavailable:rx-usecs' };
+	/* `ethtool -c` is a GET and succeeds even when the driver rejects every
+	 * usecs SET.  virtio-net without device-wide notification coalescing is
+	 * the concrete case observed on OpenWrt/QEMU: Linux returns
+	 * -EOPNOTSUPP for rx-usecs despite exposing the zero value.  Detect the
+	 * negotiated feature before creating an experiment; other drivers keep
+	 * the existing bounded apply-failure guard. */
+	if (ref.driver == 'virtio_net') {
+		let raw = read(`/sys/class/net/${ref.runtimeName}/device/features`);
+		let notf = virtio_feature_bit(raw, 53); /* VIRTIO_NET_F_NOTF_COAL */
+		if (notf == null)
+			return { ok:false, error:'provider-unavailable:virtio-coalescing-features', reason:'feature-bitmap-missing-or-invalid' };
+		if (!notf)
+			return { ok:false, error:'provider-unavailable:coalescing-usecs-unsupported',
+				reason:'virtio-net-notification-coalescing-not-negotiated', requiredFeature:'VIRTIO_NET_F_NOTF_COAL' };
+	}
+	return { ok:true, before:m[1] };
 }
 
 function ethtool_ring(runtime) {
@@ -1356,12 +1960,21 @@ function capabilities() {
 				evidence: [{ source: `ethtool -k ${ref.runtimeName}`, observed: { protected: true } }],
 				policy: 'observe-protect-preexisting'
 			});
-		let coal = run([ 'ethtool', '-c', ref.runtimeName ]);
-		if (coal.rc == 0)
+		let coal = ethtool_coalescing_probe(ref);
+		let coal_unsupported = coal.error == 'provider-unavailable:coalescing-usecs-unsupported' ||
+			coal.error == 'provider-unavailable:rx-usecs';
+		let coal_unknown = coal.error == 'provider-unavailable:virtio-coalescing-features';
+		if (coal.ok || coal_unsupported || coal_unknown)
 			push(caps, {
-				schemaVersion: 2, id: 'nic.coalescing', domain: 'nic', provider: 'driver-ethtool', availability: 'available',
-				scope: 'device', targetRef: ref.stableId, confidence: 'high', adjustable: false, dynamic: true, active: true,
-				evidence: [{ source: `ethtool -c ${ref.runtimeName}`, observed: { discovered: true } }], policy: 'benchmark-only'
+				schemaVersion: 2, id: 'nic.coalescing', domain: 'nic', provider: 'driver-ethtool',
+				availability: coal.ok ? 'available' : (coal_unknown ? 'unknown' : 'unavailable'),
+				scope: 'device', targetRef: ref.stableId, confidence: coal_unknown ? 'low' : 'high',
+				adjustable: false, experimentAllowed: coal.ok === true, dynamic: true, active: true,
+				unavailableReason: coal.ok ? null : (coal.reason ?? coal.error),
+				evidence: [{ source: `ethtool -c ${ref.runtimeName}`, observed: {
+					discovered: true, rxUsecs: coal.before ?? null,
+					writeEligibility: coal.ok ? (ref.driver == 'virtio_net' ? 'notification-coalescing-negotiated' : 'apply-guarded') : (coal.reason ?? coal.error)
+				} }], policy: coal.ok ? 'benchmark-only' : 'read-only-usecs-unverified-or-unsupported'
 			});
 	}
 	return { schemaVersion: SCHEMA_VERSION, topologyGeneration: topology_generation, capabilities: caps };
@@ -1373,7 +1986,15 @@ function capability_hash(snapshot) {
 	 * benchmark is allowed to change active configuration without creating a
 	 * false capability-drift event. */
 	for (let c in snapshot?.capabilities ?? [])
-		push(rows,sprintf('%s|%s|%s|%s|%s',c.id ?? '',c.targetRef ?? '',c.provider ?? '',c.availability ?? '',c.adjustable ? '1':'0'));
+		/* The firewall fastpath candidate creates its own UCI value when the
+		 * option was previously absent. That changes the reported availability
+		 * from unknown to available even though the provider did not change.
+		 * Its live ruleset delta is checked separately and exactly by nft_comparable;
+		 * normalize only this dynamic capability's availability in the context
+		 * hash so the authorized candidate cannot invalidate its own A/B run. */
+		push(rows,sprintf('%s|%s|%s|%s|%s',c.id ?? '',c.targetRef ?? '',c.provider ?? '',
+			c.id == 'fastpath.firewall' && c.dynamic === true ? 'candidate-managed' : (c.availability ?? ''),
+			c.adjustable ? '1':'0'));
 	return stable_list_hash('fnv1a32',rows);
 }
 
@@ -1520,6 +2141,14 @@ function storage_writable(path) {
 }
 
 function recent_oom_state() {
+	/* logread retries the ubus lookup while the logging service is missing on
+	 * some minimal/container images.  That can block this synchronous health
+	 * query for several seconds.  Ubus reports an absent named object as rc=4;
+	 * return the same fail-soft "no recent OOM detected" value as a failed
+	 * logread, without invoking the retrying client.  Other probe errors keep
+	 * the legacy path so a transient ubus CLI failure does not suppress logs. */
+	let log_service = run([ 'ubus', '-S', 'list', 'log' ]);
+	if (log_service.rc == 4) return false;
 	let r = run([ 'logread', '-e', 'Out of memory' ]);
 	if (r.rc != 0) return false;
 	let text = trimstr(r.out);
@@ -1671,7 +2300,16 @@ function compact_jsonl(path, limit) {
 	rows = slice(rows, length(rows) - limit);
 	let text = '';
 	for (let row in rows) text += sprintf('%J\n', row);
-	if (fs.writefile(path, text) != null) note_persistent_write(path,length(text));
+	let tmp = `${path}.compact-${run_pid()}`;
+	if (persistence_write_file(tmp, text) == null || fs.stat(tmp)?.size != length(text) ||
+		read(tmp, length(text)) != text) {
+		fs.unlink(tmp);
+		return false;
+	}
+	let mv = run([ 'mv', '-f', tmp, path ]);
+	if (mv.rc != 0) { fs.unlink(tmp); return false; }
+	note_persistent_write(path,length(text));
+	return true;
 }
 
 /* Keep a history row small enough to stay readable and cheap to parse: nested
@@ -1845,17 +2483,37 @@ function benchmark_provider_matches(plan, value) {
 	return false;
 }
 
+function benchmark_provider_restore_snapshot(plan) {
+	/* An unsuccessful apply may not have changed anything.  Writing the
+	 * original value again can itself fail (for example ethtool rejects an
+	 * unchanged rx-usecs with rc=80), so verify the snapshot first and make
+	 * restoration idempotent without weakening final read-back checks. */
+	let restore_value=plan.kind == 'governor' ? 'before' : plan.before;
+	if (benchmark_provider_matches(plan, restore_value))
+		return { rc:0, out:'already-at-snapshot', alreadyAtSnapshot:true };
+	let r=benchmark_provider_apply(plan, restore_value);
+	let restored=r.rc == 0 && benchmark_provider_matches(plan, restore_value);
+	/* A zero write status is not proof of restoration: some providers can
+	 * accept a write call without changing the live value.  Preserve a real
+	 * nonzero command error, but never let rc=0 plus a failed read-back
+	 * propagate as successful rollback. */
+	return { rc:restored ? 0 : (r.rc != null && r.rc != 0 ? r.rc : 1), out:r.out ?? '', restored:restored,
+		alreadyAtSnapshot:false };
+}
+
 function benchmark_restore_transaction(tx, reason) {
 	let plan=tx.before?.benchmark;
 	if (!plan) return { ok:false, error:'benchmark-snapshot-missing' };
-	/* Refuse to overwrite somebody else's same-knob change. */
+	/* Refuse to overwrite somebody else's same-knob change.  If the failed
+	 * apply never reached the candidate, the original snapshot is also a
+	 * valid expected state and may be confirmed without another write. */
 	let expected = plan.kind == 'governor' ? 'candidate' : plan.candidate;
-	if (!benchmark_provider_matches(plan, expected)) return { ok:false, error:'live-state-drift-refuses-stale-rollback' };
 	let restore_value = plan.kind == 'governor' ? 'before' : plan.before;
-	let r=benchmark_provider_apply(plan, restore_value);
-	let restored=r.rc == 0 && benchmark_provider_matches(plan, restore_value);
-	if (!restored) return { ok:false, error:'rollback-apply-or-readback-failed', output:r.out ?? '' };
-	return { ok:true, reason:reason ?? 'benchmark-rollback' };
+	if (!benchmark_provider_matches(plan, expected) && !benchmark_provider_matches(plan, restore_value))
+		return { ok:false, error:'live-state-drift-refuses-stale-rollback' };
+	let r=benchmark_provider_restore_snapshot(plan);
+	if (r.rc != 0) return { ok:false, error:'rollback-apply-or-readback-failed', output:r.out ?? '' };
+	return { ok:true, reason:reason ?? 'benchmark-rollback', alreadyAtSnapshot:r.alreadyAtSnapshot===true };
 }
 
 function transaction_list() {
@@ -1938,8 +2596,22 @@ function acquire_benchmark_lock(domain, session_id) {
 	ensure_dir(benchmark_lock_dir());
 	let p = benchmark_lock_path(domain);
 	let existing = json_read(p, null);
-	if (existing && existing.bootId == boot_id() && existing.sessionId != session_id)
-		return { ok: false, conflict: existing };
+	if (existing && existing.bootId == boot_id() && existing.sessionId != session_id) {
+		if (match(existing.sessionId ?? '', /^dependency:/)) {
+			/* Package preparation is synchronous. A live holder excludes A/B
+			 * transactions; only an obviously abandoned same-boot record may
+			 * be reclaimed, never a different live operation. */
+			if ((monotonic_ms() - (existing.acquiredMonotonicMs ?? 0)) < 300000)
+				return { ok: false, conflict: existing };
+		} else {
+			/* Only a live experiment may keep the experiment domain. If the
+			 * recorded holder is gone, terminal, or idled out, reclaim the lock
+			 * instead of blocking every later benchmark until the next boot. */
+			let holder = json_read(benchmark_path(existing.sessionId), null);
+			if (holder && benchmark_session_active(holder) && !benchmark_session_expired(holder, monotonic_ms()))
+				return { ok: false, conflict: existing };
+		}
+	}
 	if (!json_write(p, { schemaVersion: 1, domain: domain, sessionId: session_id, bootId: boot_id(), acquiredMonotonicMs: monotonic_ms() }))
 		return { ok: false, conflict: null };
 	return { ok: true };
@@ -1956,7 +2628,15 @@ function release_benchmark_lock(domain, session_id) {
 function rollback_transaction(txid, reason) {
 	let tx = json_read(tx_path(txid), null);
 	if (!tx) return { ok: false, error: 'transaction-not-found' };
-	if (tx.state == 'rolled_back') return { ok: false, error: 'transaction-already-rolled-back' };
+	if (tx.state == 'rolled_back') {
+		/* Repeated operator rollback is idempotent only for an already verified
+		 * restoration.  It still reconciles any journal left intervention-required
+		 * by an earlier failed attempt; it never rewrites provider state. */
+		if (tx.verification?.rollbackReadBack == 'pass' && tx.rillDecision) {
+			rill_finalize_transaction_failure(tx, reason ?? 'repeat-rollback-reconcile');
+		}
+		return { ok: false, error: 'transaction-already-rolled-back', transaction: tx, alreadyRolledBack: true };
+	}
 	if (tx.bootId != boot_id()) return { ok: false, error: 'rollback-snapshot-from-different-boot' };
 	cancel_tx_timer(tx.transactionId);
 	let lock = acquire_locks(tx.requiredLocks ?? [], tx.transactionId);
@@ -1972,7 +2652,7 @@ function rollback_transaction(txid, reason) {
 		let r = ring_restore(ref, tx.before.ring);
 		let restored = r.rc == 0 && ring_matches(ref, tx.before.ring);
 		if (!restored) {
-			tx.state = 'failed'; tx.result = { error: 'rollback-apply-or-readback-failed', output: r.out ?? '' };
+			tx.state = 'failed'; tx.result = {...(tx.result ?? {}), error: 'rollback-apply-or-readback-failed', output: r.out ?? '' };
 			tx.verification.rollbackReadBack = 'fail'; tx_save(tx); rill_finalize_transaction_failure(tx, 'transaction-rollback-failed'); release_locks(tx.requiredLocks, tx.transactionId);
 			history('transaction.rollback_failed', tx); return { ok: false, transaction: tx };
 		}
@@ -1982,13 +2662,13 @@ function rollback_transaction(txid, reason) {
 	} else if (tx.before?.benchmark) {
 		let r=benchmark_restore_transaction(tx, reason);
 		if (!r.ok) {
-			tx.state='failed'; tx.verification.rollbackReadBack='fail'; tx.result={error:r.error,output:r.output ?? '',benchmarkSessionId:tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null};
+			tx.state='failed'; tx.verification.rollbackReadBack='fail'; tx.result={...(tx.result ?? {}),error:r.error,output:r.output ?? '',benchmarkSessionId:tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null};
 			tx_save(tx); rill_finalize_transaction_failure(tx, 'benchmark-transaction-rollback-failed'); release_locks(tx.requiredLocks,tx.transactionId); history('transaction.rollback_failed',tx); return {ok:false,transaction:tx};
 		}
 		tx.verification.rollbackReadBack='pass';
 	}
 	let bench_id=tx.result?.benchmarkSessionId ?? tx.applied?.benchmarkSessionId ?? null;
-	tx.state = 'rolled_back'; tx.deadlineMonotonicMs=null; tx.result = { reason: reason ?? 'manual', benchmarkSessionId:bench_id }; tx_save(tx);
+	tx.state = 'rolled_back'; tx.deadlineMonotonicMs=null; tx.result = {...(tx.result ?? {}), reason: reason ?? 'manual', benchmarkSessionId:bench_id}; tx_save(tx);
 	/* A controlled benchmark deliberately rolls back before publishing its
 	 * validated Outcome. Keep the executing Rill journal alive for that
 	 * success path; every other rollback is a terminal failure/retirement. */
@@ -2003,8 +2683,13 @@ function rollback_transaction(txid, reason) {
 		/* A terminal session must release its experiment-domain lock; the next
 		 * benchmark may then start.  The benchmark-complete reason is the
 		 * success path and releases in benchmark_start itself. */
-		if (reason != 'benchmark-complete')
+		if (reason != 'benchmark-complete') {
 			release_benchmark_lock(sess?.benchmarkLock?.domain, bench_id);
+			if (sess?.autonomyTaskId && autonomy_transaction_rollback_sync_hook) {
+				let sync_session_id=bench_id;
+				uloop.timer(0,function() { autonomy_transaction_rollback_sync_hook(sync_session_id); });
+			}
+		}
 	}
 	return { ok: true, transaction: tx };
 }
@@ -2097,6 +2782,15 @@ function recover_pending() {
 				rollback_transaction(tx.transactionId, 'missing-confirm-deadline-recovery');
 				continue;
 			}
+			/* A benchmark transaction's only driver was the endpoint worker and
+			 * its Core-side session.  After a daemon restart both are gone, so
+			 * re-arming the confirm timer would leave a real tuning mutation in
+			 * place for the rest of the deadline.  Fail closed immediately;
+			 * ordinary user-confirmable transactions keep their deadline. */
+			if (tx.commitPolicy == 'rollback_after_benchmark' || tx.before?.benchmark) {
+				rollback_transaction(tx.transactionId, 'core-restart-orphaned-benchmark');
+				continue;
+			}
 			if (monotonic_ms() >= tx.deadlineMonotonicMs) {
 				rollback_transaction(tx.transactionId, 'confirm-timeout-recovery');
 				continue;
@@ -2116,6 +2810,21 @@ function recover_pending() {
 
 function cleanup_owned(reason) {
 	let summary={ok:true,reason:reason ?? 'package-remove',activeTransactions:[],policies:[],remainingLocks:[]};
+	/* Verified Plans may own a committed runtime lease whose transaction no
+	 * longer carries a pending marker. Restore only when both the plan digest
+	 * and transaction owner still match; preserve external drift. */
+	for (let p in fs.glob(`${persist_dir()}/plans/*.json`) ?? []) {
+		let plan=json_read(p,null), digest=type(plan?.content)=='object'?sha256_json(plan.content):null;
+		if (!plan||plan.status!='applied'||plan.contentDigest!=digest||plan.planId!=`plan-${digest}`) continue;
+		if (plan.appliedBootId!=boot_id()) { plan.status='expired';plan.result={reason:'lease-ended-on-reboot'};plan.revision++;plan.updatedMonotonicMs=monotonic_ms();json_write(p,plan);continue; }
+		let tx=json_read(tx_path(plan.transactionId),null);
+		if (!tx||tx.state!='committed'||tx.result?.verifiedPlanId!=plan.planId||tx.actionId!=plan.content?.actionId) { summary.ok=false;push(summary.policies,{planId:plan.planId,status:'transaction-owner-unresolved'});continue; }
+		let rr=rollback_transaction(tx.transactionId,'package-remove-verified-plan');
+		plan.status=rr.ok?'restored':'failed';plan.result={reason:'package-remove',rollback:rr.ok?'verified':(rr.error??'failed')};plan.revision++;plan.updatedMonotonicMs=monotonic_ms();
+		if (!json_write(p,plan)) summary.ok=false;
+		push(summary.policies,{planId:plan.planId,status:rr.ok?'runtime-lease-restored':'runtime-lease-restore-failed',error:rr.error??null});
+		if (!rr.ok) summary.ok=false;
+	}
 	/* First close every live transaction through the normal stale-safe rollback
 	 * engine. Never delete its recovery marker merely to make uninstall look
 	 * clean: a failed rollback is evidence that needs operator attention. */
@@ -2162,6 +2871,34 @@ function cleanup_owned(reason) {
 function benchmark_fail_session(sp, sid, error) {
 	let sess = json_read(sp, null);
 	if (!sess) return;
+	let rollback = null;
+	let tx = null;
+	let txid = sess.transactionId ?? sess.appliedTransactionId ?? null;
+	if (!txid) {
+		/* A crash can land between the transaction journal's benchmarkSessionId
+		 * write and the session.transactionId update.  Recovery then rolls the
+		 * transaction back before this function runs.  Recover that durable
+		 * ownership link instead of losing the rollback evidence and turning a
+		 * verified retirement into intervention-required. */
+		for (let candidate in transaction_list()) {
+			let candidate_sid = candidate.result?.benchmarkSessionId ?? candidate.applied?.benchmarkSessionId ?? null;
+			if (candidate_sid == sid && (!sess.rillDecision?.decisionId ||
+				candidate.rillDecision?.decisionId == sess.rillDecision.decisionId)) {
+				tx = candidate; txid = candidate.transactionId;
+				sess.transactionId = txid;
+				break;
+			}
+		}
+	}
+	if (txid) {
+		tx ??= json_read(tx_path(txid), null);
+		if (tx?.state == 'rolled_back')
+			rollback = { ok: tx.verification?.rollbackReadBack == 'pass', restored: tx.verification?.rollbackReadBack == 'pass' };
+		else if (tx && index([ 'failed', 'intervention_required' ], tx.state) < 0)
+			rollback = rollback_transaction(txid, `benchmark-failed:${error}`);
+		else if (tx)
+			rollback = { ok: false, restored: false, error: tx.result?.error ?? 'transaction-terminal-without-verified-rollback' };
+	}
 	/* A Rill-owned session which never reached the mutation boundary may give
 	 * the reservation back. After mutation, every path gets one durable
 	 * terminal state: exact restore retires without feedback; uncertain live
@@ -2169,7 +2906,9 @@ function benchmark_fail_session(sp, sid, error) {
 	if (sess.rillDecision) {
 		let journal = json_read(rill_execution_path(sess.rillDecision.decisionId), null);
 		if (journal?.mutationStarted === true) {
-			let tx = sess.transactionId ? json_read(tx_path(sess.transactionId), null) : null;
+			/* Always reload: rollback_transaction() may have changed this same
+			 * txid from pending/applied to rolled_back just above. */
+			if (txid) tx = json_read(tx_path(txid), null);
 			let restored = tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass';
 			rill_execution_finalize_without_outcome(sess.rillDecision, restored ? 'retired-restored-after-failure' : 'intervention-required', `benchmark-failed-after-mutation:${error}`, { rollback: restored ? 'exact' : 'failed' });
 		} else {
@@ -2177,10 +2916,32 @@ function benchmark_fail_session(sp, sid, error) {
 		}
 	}
 	if (benchmark_session_active(sess)) {
-		sess.state = 'failed'; sess.result = { validated: false, error: error };
+		sess.state = rollback && !rollback.ok ? 'intervention_required' : 'failed';
+		sess.result = {
+			validated: false, error: error,
+			rollback: rollback == null ? 'not-needed' : (rollback.ok ? 'restored' : 'failed'),
+			rollbackResult: rollback == null ? null : rollback
+		};
 		json_write(sp, sess);
 	}
 	release_benchmark_lock(sess.benchmarkLock?.domain, sid);
+}
+
+/* A spawned endpoint worker carries the Core pid and installs a parent-death
+ * signal, so it cannot outlive the daemon that started it.  When the Core
+ * restarts within the same boot, the previous worker is already gone and the
+ * new Core owns no worker, yet the persisted session still holds the global
+ * experiment lock and pins the autonomy task at waiting_endpoint.  Close every
+ * active session left by a previous Core instance so the next cycle can run.
+ * The transaction loop above has already rolled back any same-boot candidate
+ * mutation, so benchmark_fail_session only records the terminal state and
+ * releases the lock. */
+function reconcile_orphaned_benchmark_sessions() {
+	for (let p in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session = json_read(p, null);
+		if (!benchmark_session_active(session)) continue;
+		benchmark_fail_session(p, session.sessionId, 'core-restart-orphaned-benchmark');
+	}
 }
 
 function benchmark_context_frozen(session) {
@@ -2221,16 +2982,24 @@ function measurement_methodology(e) {
 		reverse: (m.reverse ?? ep.reverse) ? true : false,
 		parallel: max(1, +((m.parallel ?? ep.parallel) ?? 1)),
 		duration: +((m.duration ?? e?.resultDuration) ?? 0),
+		maxAggregateBitrateBps: max(0, +(m.maxAggregateBitrateBps ?? 0)),
+		streamBitrateBps: max(0, +(m.streamBitrateBps ?? 0)),
 		protocol: m.protocol ?? 'iperf3-tcp',
 		tool: (m.tool ?? ep.tool) ?? 'iperf3',
-		toolVersion: m.toolVersion ?? null
+		toolVersion: m.toolVersion ?? null,
+		latencyProbe: m.latencyProbe ?? null,
+		latencySamples: max(0, +((m.latencySamples) ?? 0)),
+		requestedLatencySamples: max(0, +((m.requestedLatencySamples) ?? 0)),
+		latencyIntervalMs: max(0, +((m.latencyIntervalMs) ?? 0)),
+		latencyWarmupDiscardMs: max(0, +((m.latencyWarmupDiscardMs) ?? 0))
 	};
 }
 
 function methodology_key(m) {
-	return sprintf('m:%s|%s|%s|%d|%d|%s|%s|%s',
+	return sprintf('m:%s|%s|%s|%d|%d|%d|%d|%s|%s|%s|%s|%d|%d|%d',
 		m.host ?? '', m.port ?? '', m.reverse ? 'R' : 'F', m.parallel, m.duration,
-		m.protocol ?? '', m.tool ?? '', m.toolVersion ?? '');
+		m.maxAggregateBitrateBps, m.streamBitrateBps, m.protocol ?? '', m.tool ?? '', m.toolVersion ?? '', m.latencyProbe ?? '',
+		m.requestedLatencySamples, m.latencyIntervalMs, m.latencyWarmupDiscardMs);
 }
 
 function methodology_matches(a, b) {
@@ -2245,12 +3014,31 @@ function methodology_matches(a, b) {
 
 function companion_evidence_valid(e, session, phase) {
 	if (!e || e.contract != 'pm-companion/v2' || e.role != session.companion?.requiredRole || e.ok != true || !(+e.bitsPerSecond > 0)) return {ok:false,error:'invalid-companion-evidence'};
+	let method=measurement_methodology(e), budget=e.trafficBudget ?? {};
+	let expected_payload_bytes=int(method.maxAggregateBitrateBps*method.duration/8);
+	if (method.duration < 1 || method.duration > 60 || method.parallel > 16 || method.maxAggregateBitrateBps < 1000000 ||
+		method.maxAggregateBitrateBps > MAX_COMPANION_AGGREGATE_BITRATE_BPS || method.streamBitrateBps <= 0 ||
+		method.streamBitrateBps*method.parallel > method.maxAggregateBitrateBps+method.parallel ||
+		+e.bitsPerSecond > method.maxAggregateBitrateBps*1.10 ||
+		+budget.maxAggregateBitrateBps != method.maxAggregateBitrateBps ||
+		+budget.streamBitrateBps != method.streamBitrateBps || +budget.maxPayloadBytes != expected_payload_bytes)
+		return {ok:false,error:'invalid-companion-traffic-budget'};
 	if (e.sessionId != session.sessionId || e.phase != phase || e.actionId != session.actionId || e.pathId != session.evaluationPath)
 		return {ok:false,error:'companion-context-mismatch'};
 	if (+e.topologyGeneration != +session.topologyGeneration || e.routeIdentity != session.routeIdentity || e.capabilityHash != session.capabilityHash)
 		return {ok:false,error:'companion-context-drift'};
 	if ((session.goal == 'latency' || session.goal == 'balanced') && (!(+e.latencyMedianMs > 0) || !(+e.latencyP95Ms > 0)))
 		return {ok:false,error:session.goal == 'latency' ? 'latency-median-p95-evidence-required' : 'balanced-latency-median-p95-evidence-required'};
+	/* Caliber v2 is a fixed product methodology, not a lower bound: the
+	 * during-iperf ICMP probe with 50 requests at 200 ms and a 2000 ms
+	 * warm-up discard.  A missing or unknown probe and any other
+	 * request/interval pair fail closed instead of bypassing the gate. */
+	if (method.latencyProbe != 'icmp-echo-during-iperf')
+		return {ok:false,error:'loaded-latency-caliber-mismatch'};
+	if (method.requestedLatencySamples != 50 || method.latencyIntervalMs != 200)
+		return {ok:false,error:'loaded-latency-caliber-mismatch'};
+	if (method.latencySamples < 30 || method.latencyWarmupDiscardMs < 2000)
+		return {ok:false,error:'insufficient-loaded-latency-samples'};
 	return {ok:true};
 }
 
@@ -2268,6 +3056,56 @@ function benchmark_session_response(session) {
 	let response = {};
 	for (let key in keys(session))
 		if (key != 'nftSnapshot') response[key] = session[key];
+	/* Older schema-v2 sessions did not persist creation timestamps. Recover a
+	 * comparable display order without rewriting user state: same-boot IDs
+	 * encode their monotonic creation time; across boots use the journal mtime. */
+	if (!(+response.createdEpochMs > 0)) {
+		let parts = split(`${session.sessionId ?? ''}`, '-');
+		let encoded_ms = parts[length(parts) - 1] ?? '';
+		let created_monotonic = match(encoded_ms, /^\d+$/) ? int(encoded_ms) : null;
+		let current_boot = length(parts) > 2 && parts[1] == substr(boot_id(), 0, 8);
+		let stat = fs.stat(benchmark_path(session.sessionId));
+		if (current_boot && created_monotonic != null)
+			response.createdEpochMs = epoch_ms() - monotonic_ms() + created_monotonic;
+		else if (stat?.mtime != null)
+			response.createdEpochMs = int(stat.mtime) * 1000;
+		if (!(+response.createdMonotonicMs > 0) && created_monotonic != null)
+			response.createdMonotonicMs = created_monotonic;
+	}
+	/* Terminal sessions historically lacked updatedEpochMs.  Budget accounting
+	 * must not then fall back to creation time and start the failure cooldown
+	 * before the experiment actually ended.  The final write's mtime is the
+	 * best durable terminal timestamp; active sessions must not inherit it. */
+	if (!(+response.updatedEpochMs > 0) &&
+		(index(BENCHMARK_TERMINAL_STATES, response.state) >= 0 || response.state == 'intervention_required')) {
+		let terminal_stat=fs.stat(benchmark_path(session.sessionId));
+		if (terminal_stat?.mtime != null)
+			response.updatedEpochMs=int(terminal_stat.mtime)*1000;
+	}
+	return response;
+}
+
+/* The benchmark list is polled by the expert page and can accumulate dozens
+ * of sessions with complete iperf JSON and telemetry snapshots.  Returning
+ * every raw evidence blob made `benchmark_status {}` exceed the ubus timeout
+ * once the state directory reached ~6 MB.  List rows stay bounded; the UI
+ * fetches the selected session by id for full evidence.
+ * NOTE: ucode does not hoist function declarations; this must stay before
+ * benchmark_response(). */
+function benchmark_session_list_response(session) {
+	let response = benchmark_session_response(session);
+	if (type(response) != 'object') return response;
+	/* Idempotent projection: benchmark_status_list() strips evidence before
+	 * benchmark_response() sees it.  On that second pass the raw fields are
+	 * already absent, so preserve the flags computed by the first pass. */
+	response.controlEvidenceAvailable = type(session.controlEvidence) == 'object' || session.controlEvidenceAvailable === true;
+	response.candidateEvidenceAvailable = type(session.candidateEvidence) == 'object' || session.candidateEvidenceAvailable === true;
+	response.beforeAvailable = type(session.before) == 'object' || session.beforeAvailable === true;
+	response.afterAvailable = type(session.after) == 'object' || session.afterAvailable === true;
+	delete response.controlEvidence;
+	delete response.candidateEvidence;
+	delete response.before;
+	delete response.after;
 	return response;
 }
 
@@ -2279,7 +3117,7 @@ function benchmark_response(result) {
 		if (key == 'session') value = benchmark_session_response(value);
 		else if (key == 'sessions') {
 			let sessions = [];
-			for (let session in value ?? []) push(sessions, benchmark_session_response(session));
+			for (let session in value ?? []) push(sessions, benchmark_session_list_response(session));
 			value = sessions;
 		}
 		response[key] = value;
@@ -2287,18 +3125,75 @@ function benchmark_response(result) {
 	return response;
 }
 
+function benchmark_status_list(limit) {
+	let all=benchmark_list();
+	let requested=int(limit ?? 20);
+	if (!(requested > 0)) requested=20;
+	requested=min(50,max(1,requested));
+	let selected=[], chosen={};
+	/* Never hide a running experiment behind newer terminal rows. */
+	for (let s in all) {
+		if (index(['awaiting_control','candidate_applied'],s.state)<0) continue;
+		push(selected,s); chosen[s.sessionId]=true;
+	}
+	for (let s in all) {
+		if (length(selected)>=requested) break;
+		if (chosen[s.sessionId]) continue;
+		push(selected,s); chosen[s.sessionId]=true;
+	}
+	/* Strip large evidence inside the shared list builder, not only in the RPC
+	 * response wrapper: diagnostics embeds this result directly and must get
+	 * the same bounded representation as benchmark_status. */
+	let projected=[];
+	for (let s in selected) push(projected,benchmark_session_list_response(s));
+	return {ok:true,found:length(all)>0,sessions:projected,total:length(all),returned:length(selected),truncated:length(all)>length(selected)};
+}
+
 function benchmark_stop(session_id) {
 	let session=session_id ? json_read(benchmark_path(session_id),null) : null;
 	if (!session) return {ok:false,error:'benchmark-session-not-found'};
+	if (loopback_endpoint_workers[session_id]) {
+		session.endpointStopRequested=true;
+		session.endpointStopRequestedMonotonicMs=monotonic_ms();
+		delete benchmark_endpoint_leases[session_id];
+		if (!json_write(benchmark_path(session_id),session))
+			return {ok:false,error:'endpoint-stop-state-persist-failed',sessionId:session_id,state:session.state};
+		if (!loopback_endpoint_worker_stop_hook ||
+			!loopback_endpoint_worker_stop_hook(session_id, 'benchmark-stopped'))
+			return {ok:false,error:'endpoint-worker-stop-request-failed',sessionId:session_id,state:session.state};
+		return {ok:true,pending:true,error:'endpoint-worker-stop-pending',sessionId:session_id,state:session.state};
+	}
+	if (session.executionSource == 'autonomy' && benchmark_endpoint_pair_leases[`${session_id}|${session.state=='awaiting_control'?'control':'candidate'}`]) {
+		/* Paired endpoints are remote processes, not Core-spawned workers.
+		 * Revoke their rendezvous immediately and restore any applied
+		 * candidate through the same transaction path. */
+		session.endpointStopRequested=true;
+		session.endpointStopRequestedMonotonicMs=monotonic_ms();
+		for (let phase in ['control','candidate']) {
+			let key=`${session_id}|${phase}`;
+			delete benchmark_endpoint_pair_leases[key];
+			delete benchmark_endpoint_pair_attestations[key];
+			delete benchmark_endpoint_pair_server_jobs[key];
+		}
+	}
 	if (session.state == 'candidate_applied' && session.transactionId) {
 		let r=rollback_transaction(session.transactionId,'benchmark-stopped');
 		if (!r.ok) return {ok:false,error:'candidate-rollback-failed',detail:r};
 	}
-	if (session.state == 'completed' || session.state == 'failed' || session.state == 'stopped') return {ok:false,error:'benchmark-session-not-running',session:session};
+	if (session.state == 'completed' || session.state == 'failed' || session.state == 'stopped') {
+		/* A terminal session must never keep the experiment domain. Release
+		 * here too so an interrupted or already-stopped session does not block
+		 * every later benchmark until the next reboot. */
+		release_benchmark_lock(session.benchmarkLock?.domain ?? benchmark_lock_domain(), session_id);
+		return {ok:false,error:'benchmark-session-not-running',session:session};
+	}
 	if (session.rillDecision) rill_binding_release_reservation(session.rillDecision, 'benchmark-stopped-before-mutation');
-	session.state='stopped'; session.result={validated:false,error:'stopped-by-user'};
+	session.state='stopped'; session.result={validated:false,error:'stopped-by-user',rollback:session.transactionId?'restored':'not-needed'};
 	if (!json_write(benchmark_path(session_id),session)) return {ok:false,error:'benchmark-session-write-failed-after-stop',session:session};
 	release_benchmark_lock(session.benchmarkLock?.domain, session_id);
+	delete benchmark_endpoint_leases[session_id];
+	delete benchmark_endpoint_claimed_phases[`${session_id}|control`];
+	delete benchmark_endpoint_claimed_phases[`${session_id}|candidate`];
 	history('benchmark.stopped',session); return {ok:true,session:session};
 }
 
@@ -2446,7 +3341,9 @@ function rill_send(payload, outcome_attempt, mark_sent_unknown) {
 	if (op == 'outcome') {
 		request.capability = 'org.rill.preview.feedback';
 		request.request = { method: 'feedback', decisionId: payload.decisionId, selectedActionId: payload.actionId,
-			reward: payload.reward, outcomeTimeMs: monotonic_ms(), generation: payload.decisionGeneration ?? payload.modelGeneration };
+			/* Runtime persists this as outcome_time_unix_ms; monotonic time is
+			 * only for local expiry/deadline calculations. */
+			reward: payload.reward, outcomeTimeMs: epoch_ms(), generation: payload.decisionGeneration ?? payload.modelGeneration };
 		/* Preserve the durable sent-unknown journal before waiting for the reply. */
 		if (outcome_attempt && (!mark_sent_unknown || !mark_sent_unknown(outcome_attempt)))
 			return { ok: false, state: 'sent-unknown-journal-failed', connected: true, fullySent: true, responseReceived: false };
@@ -2546,7 +3443,9 @@ function rill_validate_outcome_response(request, response) {
 	return { ok: true };
 }
 
-function rill_status() {
+let rill_status_cache = null, rill_status_cache_ms = 0;
+const RILL_STATUS_CACHE_MS = 15000;
+function rill_status_uncached() {
 	let enabled = bool_cfg('runtime.enabled', true);
 	if (!enabled) return { enabled: false, mode: 'advisory', status: 'Runtime · Disabled', state: RILL_STATES.disabled, reason: 'disabled', compatibility: 'not-applicable', transport: 'unavailable', protocolVersion: RILL_RUNTIME_API_VERSION, binary: { configured: str_cfg('runtime.binary', ''), effective: null, source: 'n/a' } };
 	/* External dependency check driven by the unique binary-resolution
@@ -2585,6 +3484,18 @@ function rill_status() {
 	return { enabled: true, mode: 'advisory', authority: 'advisory-only', status: learning ? 'Runtime · Learning' : 'Runtime · Available', state: learning ? RILL_STATES.learning : RILL_STATES.available, reason: null, compatibility: 'compatible', transport: 'subprocess', rillVersion: resp.rillVersion, resolvedRillVersion: RILL_RESOLVED_VERSION, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
 }
 
+function rill_status(force_refresh) {
+	let now=monotonic_ms();
+	if (!force_refresh && rill_status_cache && now-rill_status_cache_ms<RILL_STATUS_CACHE_MS)
+		return rill_status_cache;
+	let result=rill_status_uncached();
+	/* Cache failures too: a stalled Runtime must not make every status panel
+	 * spawn another competing probe within the same bounded interval.  Start
+	 * the TTL when the probe finishes so a slow probe is not immediately stale. */
+	rill_status_cache=result; rill_status_cache_ms=monotonic_ms();
+	return result;
+}
+
 function rill_integrations_payload() {
 	/* Stable, bounded array projection of integration_state() for the Rill
 	 * wire contract.  The current Rill Stable Observe.integrations is Vec<Value> (an
@@ -2605,6 +3516,8 @@ function rill_binding_valid(binding) {
 	if (type(binding) != 'object' || binding.schemaVersion != RILL_BINDINGS_SCHEMA_VERSION) return false;
 	if (!match(binding.decisionId ?? '', /^[A-Za-z0-9._:-]{1,128}$/) || !length(binding.actionId ?? '') || !length(binding.candidateId ?? '') || !length(binding.contextKey ?? '')) return false;
 	if (!length(binding.goal ?? '') || binding.modelGeneration != RILL_MODEL_GENERATION || binding.bootId != boot_id()) return false;
+	if (index([ 'conservative', 'assisted' ], binding.selectorMode ?? '') < 0) return false;
+	if (type(binding.topologyGeneration) != 'int' || binding.topologyGeneration < 0) return false;
 	if (binding.executionAuthority != 'none' && binding.executionAuthority != 'safe-direct' && binding.executionAuthority != 'benchmark') return false;
 	if (binding.atMs == null || binding.atMs > monotonic_ms() || (monotonic_ms() - binding.atMs) > RILL_BINDINGS_TTL_MS) return false;
 	return true;
@@ -2634,6 +3547,7 @@ function rill_binding_register(payload, response) {
 		schemaVersion: RILL_BINDINGS_SCHEMA_VERSION,
 		decisionId: response.decisionId, contextKey: payload.contextKey,
 		actionId: rec.actionId, candidateId: rec.actionId, goal: payload.goal, modelGeneration: RILL_MODEL_GENERATION,
+		topologyGeneration: payload.topologyGeneration, selectorMode: payload.selectorMode ?? 'conservative',
 		businessActionId: advertised.actionId ?? rec.actionId,
 		decisionGeneration: response.stateGeneration ?? 0, featureSchemaHash: RILL_FEATURE_SCHEMA_HASH,
 		advisory: true, confidence: rec.confidence, executionAuthority: advertised.executionAuthority,
@@ -2650,6 +3564,26 @@ function rill_binding_peek(decision_id) {
 	rill_bindings_prune();
 	let binding = rill_bindings[decision_id];
 	return rill_binding_valid(binding) ? binding : null;
+}
+
+function rill_binding_context_check(decision_id, candidate_id, current_context, expected_goal) {
+	/* A decision is executable only while every identity used to build it is
+	 * still current.  Keep this common guard at both Core execution entries:
+	 * safe-direct apply and benchmark_start.  In particular, a benchmark must
+	 * not create a session/lock for a throughput decision after the goal has
+	 * changed to latency. */
+	let binding = rill_binding_peek(decision_id);
+	let mismatches = {
+		binding: !binding,
+		candidateId: !binding || binding.actionId != candidate_id,
+		goal: !binding || binding.goal != (current_context?.goal ?? expected_goal) || binding.goal != expected_goal,
+		contextKey: !binding || binding.contextKey != current_context?.contextKey,
+		topologyGeneration: !binding || binding.topologyGeneration != current_context?.topologyGeneration,
+		selectorMode: !binding || binding.selectorMode != current_context?.selectorMode
+	};
+	for (let key in keys(mismatches))
+		if (mismatches[key]) return { ok: false, error: 'exact-decision-context-mismatch', decisionId: decision_id ?? null, mismatches: mismatches };
+	return { ok: true, binding: binding };
 }
 
 rill_execution_path = function(decision_id) {
@@ -2720,6 +3654,7 @@ function rill_binding_reserve(decision_id, action_id, authority, owner_type, own
 	let frozen = {
 		schemaVersion: binding.schemaVersion, decisionId: binding.decisionId, contextKey: binding.contextKey,
 		actionId: binding.actionId, candidateId: binding.candidateId, businessActionId: binding.businessActionId ?? smart_business_action_id(binding.candidateId), goal: binding.goal, modelGeneration: binding.modelGeneration,
+		topologyGeneration: binding.topologyGeneration, selectorMode: binding.selectorMode,
 		advisory: true, confidence: binding.confidence, bootId: binding.bootId, atMs: binding.atMs,
 		executionAuthority: authority, ownerType: owner_type, ownerId: owner_id
 	};
@@ -2772,6 +3707,19 @@ rill_execution_finalize_without_outcome = function(binding, terminal_state, reas
 	let path = rill_execution_path(binding?.decisionId), journal = json_read(path, null);
 	if (!journal || journal.ownerId != binding?.ownerId || journal.ownerType != binding?.ownerType || journal.mutationStarted !== true)
 		return false;
+	if (journal.executionState == terminal_state) return true;
+	/* Recovery can roll back a transaction and then reach its benchmark session
+	 * through a second path.  Never let that later duplicate replace verified
+	 * retirement with intervention, or downgrade an uncertain outcome transport
+	 * state.  outcome-prepared is still local-only and may fail before send. */
+	if (index(RILL_EXECUTION_TERMINAL_STATES, journal.executionState) >= 0 ||
+		journal.executionState == 'outcome-pending' || journal.executionState == 'sent-unknown') {
+		runtime_history('rill.execution.terminal-transition-ignored', {
+			decisionId: binding.decisionId, currentState: journal.executionState,
+			requestedState: terminal_state, reason: reason ?? 'duplicate-terminal-finalize'
+		});
+		return false;
+	}
 	journal.executionState = terminal_state;
 	journal.terminalReason = reason ?? 'post-mutation-failure';
 	journal.terminalDetail = detail ?? null;
@@ -2790,8 +3738,28 @@ rill_execution_finalize_without_outcome = function(binding, terminal_state, reas
 rill_finalize_transaction_failure = function(tx, reason) {
 	if (!tx?.rillDecision) return false;
 	let journal = json_read(rill_execution_path(tx.rillDecision.decisionId), null);
-	if (!journal || journal.executionState != 'executing') return false;
+	if (!journal) return false;
 	let restored = tx.state == 'rolled_back' && tx.verification?.rollbackReadBack == 'pass';
+	if (journal.executionState == 'intervention-required') {
+		/* A failed first restoration can later be completed explicitly by the
+		 * operator.  Reconcile that intervention only from durable exact
+		 * read-back proof and only while no Runtime request may have reached
+		 * the peer.  Unknown outcome transport remains intervention-required. */
+		if (!restored || journal.transportState != 'not-sent' || journal.mayHaveReachedPeer === true)
+			return false;
+		journal.executionState='retired-restored-after-failure';
+		journal.reconciledFrom='intervention-required';
+		journal.reconciledReason=reason ?? 'verified-transaction-rollback';
+		journal.reconciledMonotonicMs=monotonic_ms();
+		journal.reconciledTransactionId=tx.transactionId ?? null;
+		journal.terminalDetail={...(journal.terminalDetail ?? {}),rollback:'exact',reconciled:true};
+		journal.terminalSequence=rill_terminal_sequence();
+		if (journal.terminalSequence == null || !json_write(rill_execution_path(tx.rillDecision.decisionId),journal)) return false;
+		runtime_history('rill.execution.intervention-reconciled',{decisionId:tx.rillDecision.decisionId,
+			transactionId:tx.transactionId ?? null,reason:journal.reconciledReason});
+		return true;
+	}
+	if (journal.executionState != 'executing') return false;
 	return rill_execution_finalize_without_outcome(tx.rillDecision,
 		restored ? 'retired-restored-after-failure' : 'intervention-required', reason,
 		{ rollback: restored ? 'exact' : 'failed' });
@@ -3112,9 +4080,16 @@ function route_context(wan) {
 	if (!resolved)
 		return { identity: fallback == 'unresolved' ? 'unresolved' : `netifd:${fnv1a32(fallback)}`, provider: 'netifd-fallback', resolved: false, evidence: { fallback:fallback, expectedDevices:devices, ipErrors:[v4.rc,v6.rc,rules4.rc,rules6.rc] } };
 	let c4=canonical_rows(selected4), c6=canonical_rows(selected6), cr4=canonical_rows(r4rows), cr6=canonical_rows(r6rows);
-	let raw=sprintf('wan=%s\ndevices=%s\nv4=%s\nv6=%s\nrules4=%s\nrules6=%s',wan?.interface ?? 'global',join(',',devices),join('|',c4),join('|',c6),join('|',cr4),join('|',cr6));
+	/* Hash only the live forwarding/policy evidence.  The logical WAN name and
+	 * expectedDevices are DISCOVERY metadata: during Core restart netifd's
+	 * asynchronous interface cache is briefly empty, so the same default route
+	 * is first observed as global/unfiltered and then associated with "wan".
+	 * Including those labels produced a spurious routeIdentity drift and could
+	 * roll back a healthy committed Verified Plan during the first monitor
+	 * tick.  Different WANs still have distinct route/nexthop/rule rows. */
+	let raw=sprintf('v4=%s\nv6=%s\nrules4=%s\nrules6=%s',join('|',c4),join('|',c6),join('|',cr4),join('|',cr6));
 	return {
-		identity:`route-v3:${fnv1a32(raw)}`, provider:'ip-full+rtnl-events', resolved:true,
+		identity:`route-v4:${fnv1a32(raw)}`, provider:'ip-full+rtnl-events', resolved:true,
 		evidence:{ expectedDevices:devices, ipv4Default:selected4, ipv6Default:selected6, ipv4Rules:r4rows, ipv6Rules:r6rows }
 	};
 }
@@ -3251,7 +4226,8 @@ function primary_path(path_id) {
 	 * does not exist is an error, never a silent fallback to the primary path:
 	 * recording one evaluationPath while evaluating another would pollute
 	 * every A/B attribution.  Only an absent path id may default to primary. */
-	if (path_id != null && length(`${path_id}`)) {
+	if (path_id != null) {
+		if (type(path_id)!='string' || !length(path_id)) return null;
 		let topo = topology();
 		for (let p in topo.paths ?? []) if (p.id == path_id) return p;
 		return null;
@@ -3314,6 +4290,11 @@ function system_guard() {
 	let max_load_per_cpu = max(1, int_cfg('main.max_load_per_cpu', 2));
 	let max_steal_pct = max(1, int_cfg('main.max_cpu_steal_percent', 20)) / 100;
 	let max_temp = max(60000, int_cfg('main.max_thermal_millicelsius', 90000));
+	/* Failsafe is a mandatory safety invariant, not a cosmetic status flag.
+	 * A legacy UCI value of 0 must fail closed for every new mutation that
+	 * uses the shared health guard.  Rollback/restore/stop do not take this
+	 * path and remain available to recover existing transactions. */
+	if (!bool_cfg('main.failsafe', true)) push(reasons, 'failsafe-required');
 	if (h.memAvailableKiB > 0 && h.memAvailableKiB < 16384) push(reasons, 'low-memory');
 	if (h.recentOom) push(reasons, 'recent-oom');
 	if (h.load1 > (h.cpu?.count ?? 1) * max_load_per_cpu) push(reasons, 'high-cpu-load');
@@ -3341,13 +4322,23 @@ function telemetry_snapshot() {
 		softnet: current_softnet, interfaces: dev, cpu: current_cpu, memoryKiB: memory.MemTotal ?? 0,
 		memAvailableKiB: memory.MemAvailable ?? 0 };
 	let previous_path = `${state_dir()}/telemetry/feature-baseline.json`, previous = json_read(previous_path, null);
-	let interval = null;
+	let interval = null, reuse_interval = false;
 	if (previous?.bootId == current.bootId && previous?.topologyGeneration == current.topologyGeneration) {
-		let seconds = (now - (previous.monotonicMs ?? 0)) / 1000;
-		if (seconds > 0) interval = { seconds: seconds, bytes: 0, packets: 0, drops: 0, errors: 0, interfaces: {} };
+		/* ucode integer division truncates sub-second windows to zero.  Keep
+		 * fractional seconds so a fast retry remains a real idle/measurement
+		 * interval.  A truly zero-elapsed duplicate sample must not erase the
+		 * previous usable baseline before autonomy evaluates it: reuse that
+		 * measured interval while retaining current counter values for the
+		 * next positive-window delta. */
+		let elapsed_ms = now - (previous.monotonicMs ?? 0);
+		let seconds = elapsed_ms / 1000.0;
+		if (elapsed_ms == 0 && previous.interval?.seconds > 0 && previous.interval?.interfaces) {
+			interval = previous.interval;
+			reuse_interval = true;
+		} else if (seconds > 0) interval = { seconds: seconds, bytes: 0, packets: 0, drops: 0, errors: 0, interfaces: {} };
 		for (let name in keys(dev)) {
 			let before = previous.interfaces?.[name], after = dev[name];
-			if (!interval || !before) continue;
+			if (!interval || reuse_interval || !before) continue;
 			let row = {
 				bytes: max(0, after.rxBytes - (before.rxBytes ?? 0)) + max(0, after.txBytes - (before.txBytes ?? 0)),
 				packets: max(0, after.rxPackets - (before.rxPackets ?? 0)) + max(0, after.txPackets - (before.txPackets ?? 0)),
@@ -3492,6 +4483,10 @@ function benchmark_netdev(path_id) {
 	return null;
 }
 
+function benchmark_provider_failure_key(plan) {
+	return plan?.resource ?? null;
+}
+
 function benchmark_provider_plan(action_id, path_id) {
 	let ref = benchmark_netdev(path_id);
 	if (action_id == 'network.backlog') {
@@ -3531,11 +4526,9 @@ function benchmark_provider_plan(action_id, path_id) {
 	}
 	if (action_id == 'nic.coalescing') {
 		if (!ref || !command_exists('ethtool')) return { ok:false, error:'provider-unavailable:coalescing-target' };
-		let r = run([ 'ethtool', '-c', ref.runtimeName ]);
-		if (r.rc != 0) return { ok:false, error:'provider-unavailable:coalescing' };
-		let m = match(r.out, /rx-usecs:\s*([0-9]+)/);
-		if (!m) return { ok:false, error:'provider-unavailable:rx-usecs' };
-		let before=m[1], v=(+before)==0 ? 16 : min(256, (+before)*2);
+		let probe = ethtool_coalescing_probe(ref);
+		if (!probe.ok) return probe;
+		let before=probe.before, v=(+before)==0 ? 16 : min(256, (+before)*2);
 		if (`${v}` == before) v = (+before) == 16 ? 32 : 16;
 		return { ok:true, kind:'coalescing', resource:`netdev:${ref.stableId}:coalescing`, targetRef:ref, before:before, candidate:`${v}` };
 	}
@@ -3581,13 +4574,15 @@ function benchmark_provider_plan(action_id, path_id) {
 	return { ok:false, error:'provider-unavailable:unknown-action' };
 }
 
-/* The catalog probes a provider plan for 13 action ids on every forwarding path
- * (ethtool / tc / sysctl / /proc reads), which costs ~200 ms.  It is a pure
- * observation of topology plus live provider availability, and every caller
- * only reads it, so reuse it inside a short window the same way the nft
- * snapshot and the integration fingerprint are reused.  refresh() drops it on
- * every interface/network/firewall/rtnl event, so a provider that appears or
- * disappears still shows up through the event that caused it. */
+function benchmark_provider_plan_with_failure_guard(action_id, path_id) {
+	let plan=benchmark_provider_plan(action_id,path_id);
+	if (!plan.ok) return plan;
+	let key=benchmark_provider_failure_key(plan), failed=key ? benchmark_provider_apply_failures[key] : null;
+	if (failed) return { ok:false, error:'provider-unavailable:apply-rejected-for-runtime',
+		resource:key, lastFailure:failed.error ?? 'apply-failed', retryAfterCoreRestart:true };
+	return plan;
+}
+
 let benchmark_catalog_cache = null, benchmark_catalog_cache_ms = 0;
 const BENCHMARK_CATALOG_TTL_MS = 10000;
 
@@ -3596,6 +4591,22 @@ function benchmark_catalog_invalidate() {
 	benchmark_catalog_cache_ms = 0;
 }
 
+function benchmark_provider_record_apply_failure(plan, error, output) {
+	let key=benchmark_provider_failure_key(plan);
+	if (!key) return false;
+	benchmark_provider_apply_failures[key]={atMonotonicMs:monotonic_ms(),error:error ?? 'apply-failed',
+		output:substr(trimstr(output ?? ''),0,512),actionId:plan.actionId ?? null};
+	benchmark_catalog_invalidate();
+	return true;
+}
+
+/* The catalog probes a provider plan for 13 action ids on every forwarding path
+ * (ethtool / tc / sysctl / /proc reads), which costs ~200 ms.  It is a pure
+ * observation of topology plus live provider availability, and every caller
+ * only reads it, so reuse it inside a short window the same way the nft
+ * snapshot and the integration fingerprint are reused.  refresh() drops it on
+ * every interface/network/firewall/rtnl event, so a provider that appears or
+ * disappears still shows up through the event that caused it. */
 function benchmark_catalog() {
 	let catalog_now = monotonic_ms();
 	if (benchmark_catalog_cache != null && (catalog_now - benchmark_catalog_cache_ms) < BENCHMARK_CATALOG_TTL_MS)
@@ -3608,14 +4619,14 @@ function benchmark_catalog() {
 	for (let id in ids) {
 		let semantics=benchmark_semantics(id), paths=semantics=='local' ? ['path:local-endpoint'] : forwarding, usable=[], provider_rows=[], blockers=[];
 		for (let path_id in paths) {
-			let path=primary_path(path_id), c=compatibility(id,null,path_id), plan=c.allowed ? benchmark_provider_plan(id,path_id) : {ok:false,error:'compatibility-blocked'};
+			let path=primary_path(path_id), c=compatibility(id,null,path_id), plan=c.allowed ? benchmark_provider_plan_with_failure_guard(id,path_id) : {ok:false,error:'compatibility-blocked'};
 			if (c.allowed && plan.ok && path) { push(usable,path_id); push(provider_rows,{pathId:path_id,kind:plan.kind,resource:plan.resource}); }
 			else push(blockers,{pathId:path_id,error:plan.error ?? 'compatibility-blocked',compatibility:c});
 		}
 		/* Keep provider-level refusals visible even when no route is currently
 		 * usable, so qdisc/SFE absence is a capability decision, not a hidden gap. */
 		if (!length(paths)) {
-			let path_id=semantics=='local'?'path:local-endpoint':'path:lan-to-wan', c=compatibility(id,null,path_id), plan=c.allowed?benchmark_provider_plan(id,path_id):{ok:false,error:'compatibility-blocked'};
+			let path_id=semantics=='local'?'path:local-endpoint':'path:lan-to-wan', c=compatibility(id,null,path_id), plan=c.allowed?benchmark_provider_plan_with_failure_guard(id,path_id):{ok:false,error:'compatibility-blocked'};
 			push(blockers,{pathId:path_id,error:plan.error ?? 'route-unresolved',compatibility:c});
 		}
 		push(out,{id:id,applyScope:length(provider_rows) && match(provider_rows[0].resource ?? '',/^netdev:/)?'device':'system',risk:'benchmark',oneVariableDefault:true,evaluationSemantics:semantics,evaluationPaths:usable,requiresExplicitEndpoints:true,requiredClientRole:semantics=='local'?'router-local-client':'lan-client',status:length(usable)?'endpoint-required':'blocked',providers:provider_rows,blockers:blockers,integrationState:integ});
@@ -3635,8 +4646,1061 @@ function benchmark_action_contract(action_id, path_id, plan) {
 	};
 }
 
+function benchmark_endpoint_capability(semantics, path_id) {
+	/* The optional endpoint package is the only local autonomous measurement
+	 * provider. Its root-owned worker accepts only a session ID; destination,
+	 * port, rate and duration are fixed inside the package. */
+	if (semantics == 'local' && path_id == 'path:local-endpoint') {
+		let worker='/usr/sbin/performance-manager-loopback-endpoint';
+		let helper='/usr/libexec/performance-manager-loopback/pm_companion_agent.py';
+		let worker_stat=fs.stat(worker), helper_stat=fs.stat(helper);
+		let ready=worker_stat?.uid == 0 && helper_stat?.uid == 0 &&
+			file_executable(worker) && file_executable('/usr/bin/python3') &&
+			file_executable('/usr/bin/iperf3') &&
+			(file_executable('/usr/bin/ping') || file_executable('/bin/ping'));
+		if (ready) return {ok:true,state:'available',kind:'loopback',semantics:semantics,pathId:path_id,host:'127.0.0.1',port:55231};
+		return {ok:false,state:'unavailable',reason:'loopback-endpoint-package-or-tools-missing',semantics:semantics,pathId:path_id};
+	}
+	if (semantics == 'forwarding' && path_id == 'path:lan-to-wan') {
+		let lan=[], wan=[];
+		for (let path in fs.glob(`${persist_dir()}/endpoint-pairs/*.json`) ?? []) {
+			let row=json_read(path,null);
+			if (!row || row.schemaVersion!=1 || row.status!='active' || row.pathId!=path_id ||
+				!match(row.endpointId ?? '',/^[a-f0-9]{64}$/)) continue;
+			if (row.role=='lan-client') push(lan,row);
+			else if (row.role=='wan-server' && type(row.address)=='string' &&
+				match(row.address,/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/) &&
+				type(row.port)=='int' && row.port>=1 && row.port<=65535) push(wan,row);
+		}
+		if (length(lan)==1 && length(wan)==1 && file_executable('/usr/bin/openssl'))
+			return {ok:true,state:'available',kind:'paired-forwarding',semantics:semantics,pathId:path_id,
+				lanPairId:lan[0].pairId,wanPairId:wan[0].pairId,targetHost:wan[0].address,targetPort:wan[0].port};
+		return {ok:false,state:'waiting_endpoint',reason:length(lan)==0?'active-lan-client-pair-required':
+			(length(lan)>1?'multiple-lan-client-pairs-require-revocation':
+			(length(wan)==0?'active-wan-server-pair-required':
+			(length(wan)>1?'multiple-wan-server-pairs-require-revocation':'paired-endpoint-crypto-unavailable'))),
+			semantics:semantics,pathId:path_id,lanPairCount:length(lan),wanPairCount:length(wan)};
+	}
+	return { ok:false, state:'unavailable', reason:'trusted-benchmark-endpoint-not-installed-or-paired', semantics:semantics, pathId:path_id };
+}
+
+function benchmark_endpoint_pair_dir() {
+	return `${persist_dir()}/endpoint-pairs`;
+}
+
+function benchmark_endpoint_core_key_path() {
+	return `${persist_dir()}/endpoint-core-signing.key`;
+}
+
+/* ucode binds function declarations against names already initialized when
+ * the caller is defined.  Keep these low-level helpers ahead of every crypto
+ * caller; syntax-only checks do not catch a later-declared function. */
+function benchmark_endpoint_pair_temp(prefix, contents) {
+	let nonce=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	if (!match(nonce,/^[0-9a-f-]{36}$/)) return null;
+	let dir=`/tmp/performance-manager-pair-${prefix}-${nonce}`;
+	if (run(['mkdir','-m','700',dir]).rc!=0) return null;
+	let path=`${dir}/data`;
+	if (fs.writefile(path,contents ?? '')==null) { run(['rm','-rf',dir]); return null; }
+	if (run(['chmod','600',path]).rc!=0) { run(['rm','-rf',dir]); return null; }
+	return path;
+}
+
+function benchmark_endpoint_pair_temp_cleanup(path) {
+	if (type(path)!='string') return;
+	let m=match(path,/^(\/tmp\/performance-manager-pair-[A-Za-z0-9_.-]+)\/data[.A-Za-z0-9_-]*$/);
+	if (m) run(['rm','-rf',m[1]]);
+}
+
+function benchmark_endpoint_pair_sha256(path) {
+	let result=run(['sha256sum',path]);
+	let m=match(result.out ?? '',/^([a-fA-F0-9]{64})\s/);
+	return result.rc==0 && m ? lc(m[1]) : null;
+}
+
+function benchmark_endpoint_pair_decode(value, prefix) {
+	if (type(value)!='string' || !length(value) || length(value)>2048 || !match(value,/^[A-Za-z0-9+/_=-]+$/)) return null;
+	let input=benchmark_endpoint_pair_temp(`${prefix}-b64`,value);
+	if (!input) return null;
+	let output=`${input}.bin`;
+	let result=run(['openssl','base64','-d','-A','-in',input,'-out',output]);
+	if (result.rc!=0 || !fs.stat(output)) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
+	if (run(['chmod','600',output]).rc!=0) { benchmark_endpoint_pair_temp_cleanup(input); return null; }
+	return output;
+}
+
+function benchmark_endpoint_core_key_ensure() {
+	let path=benchmark_endpoint_core_key_path(), stat=fs.stat(path);
+	if (stat?.uid==0 && file_read(path)!=null) return true;
+	if (stat) return false;
+	ensure_dir(persist_dir());
+	let tmp=benchmark_endpoint_pair_temp('core-key','');
+	if (!tmp) return false;
+	let generated=run(['openssl','genpkey','-algorithm','ED25519','-out',tmp]);
+	if (generated.rc!=0 || !fs.stat(tmp) || run(['chmod','600',tmp]).rc!=0 || run(['mv',tmp,path]).rc!=0) {
+		benchmark_endpoint_pair_temp_cleanup(tmp); return false;
+	}
+	return fs.stat(path)?.uid==0;
+}
+
+function benchmark_endpoint_core_public_der() {
+	if (!benchmark_endpoint_core_key_ensure()) return null;
+	let key=benchmark_endpoint_core_key_path(), output=`${key}.public.der`;
+	if (run(['openssl','pkey','-in',key,'-pubout','-outform','DER','-out',output]).rc!=0 || !fs.stat(output)) return null;
+	let result=run(['openssl','base64','-A','-in',output]);
+	run(['rm','-f',output]);
+	return result.rc==0 ? trimstr(result.out ?? '') : null;
+}
+
+function benchmark_endpoint_core_fingerprint() {
+	let der=benchmark_endpoint_pair_decode(benchmark_endpoint_core_public_der(),'core-public');
+	if (!der) return null;
+	let fingerprint=benchmark_endpoint_pair_sha256(der);
+	benchmark_endpoint_pair_temp_cleanup(der);
+	return fingerprint;
+}
+
+function benchmark_endpoint_core_sign(domain, payload) {
+	if (!benchmark_endpoint_core_key_ensure() || type(payload)!='object' || !match(domain,/^pm-[a-z0-9-]{1,64}\/v1$/)) return null;
+	let message=benchmark_endpoint_pair_temp('core-message',`${domain}\n${json_compact(payload)}`), signature=`${message}.sig`;
+	if (!message || run(['openssl','pkeyutl','-sign','-inkey',benchmark_endpoint_core_key_path(),'-rawin','-in',message,'-out',signature]).rc!=0) {
+		benchmark_endpoint_pair_temp_cleanup(message); benchmark_endpoint_pair_temp_cleanup(signature); return null;
+	}
+	let encoded=run(['openssl','base64','-A','-in',signature]);
+	benchmark_endpoint_pair_temp_cleanup(message); benchmark_endpoint_pair_temp_cleanup(signature);
+	return encoded.rc==0 ? trimstr(encoded.out ?? '') : null;
+}
+
+function benchmark_endpoint_pair_path(pair_id) {
+	if (type(pair_id)!='string' || !match(pair_id,/^[0-9a-f-]{36}$/)) return null;
+	return `${benchmark_endpoint_pair_dir()}/${pair_id}.json`;
+}
+
+function benchmark_endpoint_pair_ipv4(value) {
+	if (type(value)!='string' || !match(value,/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/)) return null;
+	let parts=split(value,'.'), normalized=[];
+	for (let part in parts) {
+		let octet=int(part);
+		if (octet<0 || octet>255) return null;
+		push(normalized,`${octet}`);
+	}
+	return join('.',normalized);
+}
+
+function benchmark_endpoint_pair_crypto_ready() {
+	if (!file_executable('/usr/bin/openssl')) return false;
+	let result=run(['openssl','list','-public-key-algorithms']);
+	return result.rc==0 && match(result.out ?? '',/ED25519/i) != null;
+}
+
+function benchmark_endpoint_pair_hash_text(value, prefix) {
+	let path=benchmark_endpoint_pair_temp(prefix,value);
+	if (!path) return null;
+	let digest=benchmark_endpoint_pair_sha256(path);
+	benchmark_endpoint_pair_temp_cleanup(path);
+	return digest;
+}
+
+function benchmark_endpoint_pair_verify_proof(pair, proof) {
+	if (!benchmark_endpoint_pair_crypto_ready() || type(proof)!='string' || length(proof)>4096) return null;
+	let fields=split(proof,':');
+	if (length(fields)!=3 || fields[0]!='PMEP1') return null;
+	let der=benchmark_endpoint_pair_decode(fields[1],'public'), sig=benchmark_endpoint_pair_decode(fields[2],'signature');
+	if (!der || !sig) { benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); return null; }
+	if (fs.stat(der)?.size!=44 || fs.stat(sig)?.size!=64) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); return null;
+	}
+	let pem=`${der}.pem`, message=`${der}.message`;
+	let convert=run(['openssl','pkey','-pubin','-inform','DER','-in',der,'-out',pem]);
+	if (convert.rc!=0 || !fs.stat(pem)) { benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); return null; }
+	run(['chmod','600',pem]);
+	let inspect=run(['openssl','pkey','-pubin','-in',pem,'-text_pub']);
+	if (inspect.rc!=0 || !match(inspect.out ?? '',/ED25519/)) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); return null;
+	}
+	let ticket_hash=pair.ticketHash;
+	let signed=`PM paired endpoint proof v1\n${pair.pairId}\n${ticket_hash}\n${pair.role}\n${pair.pathId}\n${pair.address ?? ''}\n${pair.port ?? 0}\n`;
+	if (fs.writefile(message,signed)==null) { benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message); return null; }
+	if (run(['chmod','600',message]).rc!=0) { benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message); return null; }
+	let verified=run(['openssl','pkeyutl','-verify','-pubin','-inkey',pem,'-rawin','-in',message,'-sigfile',sig]);
+	let fingerprint=benchmark_endpoint_pair_sha256(der);
+	benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message);
+	return verified.rc==0 && fingerprint ? fingerprint : null;
+}
+
+function benchmark_endpoint_pair_begin(args) {
+	let role=args?.role, path_id=args?.pathId, address=null, port=0;
+	if (index(['lan-client','wan-server'],role)<0 || path_id!='path:lan-to-wan')
+		return {ok:false,error:'endpoint-pair-role-or-path-invalid'};
+	if (role=='wan-server') {
+		address=benchmark_endpoint_pair_ipv4(args?.address);
+		port=args?.port;
+		if (!address || type(port)!='int' || port<1 || port>65535) return {ok:false,error:'endpoint-pair-wan-target-invalid'};
+	} else if (args?.address!=null || (args?.port!=null && args.port!=0)) return {ok:false,error:'endpoint-pair-role-target-mismatch'};
+	if (!benchmark_endpoint_pair_crypto_ready()) return {ok:false,error:'endpoint-pair-openssl-unavailable'};
+	let active_pending=0, record_count=0, now=int(time());
+	let pending_statuses=['awaiting_enrollment','awaiting_user_confirmation'];
+	for (let path in fs.glob(`${benchmark_endpoint_pair_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (index(pending_statuses,row?.status)>=0 && row.expiresEpoch<=now) { fs.unlink(path); continue; }
+		record_count++;
+		if (index(pending_statuses,row?.status)>=0 && row.expiresEpoch>now) active_pending++;
+	}
+	if (active_pending>=16) return {ok:false,error:'endpoint-pair-pending-limit'};
+	if (record_count>=128) return {ok:false,error:'endpoint-pair-record-limit'};
+	let uuid=trimstr(read('/proc/sys/kernel/random/uuid') ?? ''), ticket=trimstr(run(['openssl','rand','-hex','32']).out ?? '');
+	if (!match(uuid,/^[0-9a-f-]{36}$/) || !match(ticket,/^[0-9a-f]{64}$/))
+		return {ok:false,error:'endpoint-pair-randomness-unavailable'};
+	let ticket_hash=benchmark_endpoint_pair_hash_text(ticket,'ticket');
+	if (!ticket_hash) return {ok:false,error:'endpoint-pair-ticket-hash-failed'};
+	let record={schemaVersion:1,pairId:uuid,role:role,pathId:path_id,address:address,port:port,status:'awaiting_enrollment',revision:1,
+		ticketHash:ticket_hash,createdEpoch:int(time()),expiresEpoch:int(time())+300};
+	if (!json_write(`${benchmark_endpoint_pair_dir()}/${uuid}.json`,record)) return {ok:false,error:'endpoint-pair-persist-failed'};
+	history('benchmark.endpoint-pair-begun',{pairId:uuid,role:role,pathId:path_id,expiresEpoch:record.expiresEpoch});
+	return {ok:true,pairId:uuid,ticket:`${uuid}.${ticket}`,role:role,pathId:path_id,address:address,port:port,expiresEpoch:record.expiresEpoch};
+}
+
+function benchmark_endpoint_pair_enroll(args) {
+	let pair_id=args?.pairId, path=benchmark_endpoint_pair_path(pair_id), record=path ? json_read(path,null) : null;
+	let ticket=args?.ticket;
+	if (!record || record.status!='awaiting_enrollment' || record.expiresEpoch<=int(time())) return {ok:false,error:'endpoint-pair-ticket-expired-or-unknown'};
+	if (type(ticket)!='string' || !match(ticket,/^[0-9a-f]{64}$/) || benchmark_endpoint_pair_hash_text(ticket,'ticket-check')!=record.ticketHash)
+		return {ok:false,error:'endpoint-pair-ticket-invalid'};
+	let fingerprint=benchmark_endpoint_pair_verify_proof(record,args?.proof);
+	if (!fingerprint) return {ok:false,error:'endpoint-pair-proof-invalid'};
+	let fields=split(args.proof,':');
+	if (length(fields[1])>1024) return {ok:false,error:'endpoint-pair-public-key-invalid'};
+	record.status='awaiting_user_confirmation'; record.endpointId=fingerprint; record.publicKeyDerB64=fields[1];
+	record.enrolledEpoch=int(time()); record.revision++;
+	if (!json_write(path,record)) return {ok:false,error:'endpoint-pair-persist-failed'};
+	history('benchmark.endpoint-pair-enrolled',{pairId:pair_id,role:record.role,endpointId:fingerprint});
+	return {ok:true,pairId:pair_id,role:record.role,pathId:record.pathId,endpointId:fingerprint,status:record.status};
+}
+
+function benchmark_endpoint_pair_status() {
+	let pairs=[];
+	for (let path in fs.glob(`${benchmark_endpoint_pair_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (!row || row.schemaVersion!=1 || !match(row.pairId ?? '',/^[0-9a-f-]{36}$/)) continue;
+		let expired=index(['awaiting_enrollment','awaiting_user_confirmation'],row.status)>=0 && row.expiresEpoch<=int(time());
+		push(pairs,{pairId:row.pairId,role:row.role,pathId:row.pathId,address:row.address ?? null,port:row.port ?? null,
+			status:expired?'expired':row.status,revision:row.revision,endpointId:row.endpointId ?? null,expiresEpoch:row.expiresEpoch ?? null});
+	}
+	sort(pairs,function(a,b) { return (b.createdEpoch ?? 0) - (a.createdEpoch ?? 0); });
+	return {ok:true,cryptoAvailable:benchmark_endpoint_pair_crypto_ready(),pairs:pairs};
+}
+
+function benchmark_endpoint_pair_confirm(args) {
+	let path=benchmark_endpoint_pair_path(args?.pairId), record=path ? json_read(path,null) : null;
+	if (!record || record.status!='awaiting_user_confirmation' || record.expiresEpoch<=int(time()) || args?.expectedEndpointId!=record.endpointId)
+		return {ok:false,error:'endpoint-pair-confirmation-identity-mismatch'};
+	record.status='active'; record.confirmedEpoch=int(time()); record.revision++;
+	if (!json_write(path,record)) return {ok:false,error:'endpoint-pair-persist-failed'};
+	history('benchmark.endpoint-pair-confirmed',{pairId:record.pairId,role:record.role,endpointId:record.endpointId});
+	return {ok:true,pairId:record.pairId,role:record.role,pathId:record.pathId,endpointId:record.endpointId,status:record.status};
+}
+
+function benchmark_endpoint_pair_revoke(args) {
+	let path=benchmark_endpoint_pair_path(args?.pairId), record=path ? json_read(path,null) : null;
+	if (!record || index(['awaiting_enrollment','awaiting_user_confirmation','active'],record.status)<0)
+		return {ok:false,error:'endpoint-pair-not-revocable'};
+	record.status='revoked'; record.revokedEpoch=int(time()); record.revision++;
+	if (!json_write(path,record)) return {ok:false,error:'endpoint-pair-persist-failed'};
+	history('benchmark.endpoint-pair-revoked',{pairId:record.pairId,role:record.role,endpointId:record.endpointId ?? null});
+	return {ok:true,pairId:record.pairId,status:record.status,revision:record.revision};
+}
+
+function benchmark_endpoint_pair_verify_signature(pair, domain, payload, signature_b64) {
+	if (!pair || pair.status!='active' || !benchmark_endpoint_pair_crypto_ready() ||
+		type(payload)!='object' || type(signature_b64)!='string' || length(signature_b64)>256) return false;
+	let der=benchmark_endpoint_pair_decode(pair.publicKeyDerB64,'verify-public'),
+		sig=benchmark_endpoint_pair_decode(signature_b64,'verify-signature');
+	if (!der || !sig) { benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); return false; }
+	if (fs.stat(der)?.size!=44 || fs.stat(sig)?.size!=64) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); return false;
+	}
+	let pem=`${der}.pem`, message=`${der}.message`;
+	let convert=run(['openssl','pkey','-pubin','-inform','DER','-in',der,'-out',pem]);
+	if (convert.rc!=0 || !fs.stat(pem) || run(['chmod','600',pem]).rc!=0) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); return false;
+	}
+	let inspect=run(['openssl','pkey','-pubin','-in',pem,'-text_pub']);
+	let fingerprint=benchmark_endpoint_pair_sha256(der);
+	if (inspect.rc!=0 || !match(inspect.out ?? '',/ED25519/) || fingerprint!=pair.endpointId) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); return false;
+	}
+	let wire=`${domain}\n${json_compact(json_canonical(payload))}`;
+	if (length(wire)>131072 || fs.writefile(message,wire)==null || run(['chmod','600',message]).rc!=0) {
+		benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message); return false;
+	}
+	let verified=run(['openssl','pkeyutl','-verify','-pubin','-inkey',pem,'-rawin','-in',message,'-sigfile',sig]);
+	benchmark_endpoint_pair_temp_cleanup(der); benchmark_endpoint_pair_temp_cleanup(sig); benchmark_endpoint_pair_temp_cleanup(pem); benchmark_endpoint_pair_temp_cleanup(message);
+	return verified.rc==0;
+}
+
+function benchmark_endpoint_pair_challenge(args, authenticated_internal) {
+	let pair_id=args?.pairId, path=benchmark_endpoint_pair_path(pair_id), pair=path ? json_read(path,null) : null;
+	if (!pair || pair.status!='active' || index(['lan-client','wan-server'],pair.role)<0 || pair.pathId!='path:lan-to-wan')
+		return {ok:false,error:'active-paired-endpoint-required'};
+	if (authenticated_internal!==true)
+		return {ok:false,error:'signed-agent-transport-required'};
+	let now=monotonic_ms(), challenge=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	if (!match(challenge,/^[0-9a-f-]{36}$/)) return {ok:false,error:'endpoint-pair-randomness-unavailable'};
+	for (let key in keys(benchmark_endpoint_pair_challenges))
+		if (benchmark_endpoint_pair_challenges[key]?.expiresMonotonicMs<=now) delete benchmark_endpoint_pair_challenges[key];
+	if (length(keys(benchmark_endpoint_pair_challenges))>=64) return {ok:false,error:'endpoint-pair-challenge-capacity'};
+	benchmark_endpoint_pair_challenges[challenge]={pairId:pair_id,endpointId:pair.endpointId,expiresMonotonicMs:now+30000};
+	return {ok:true,challenge:challenge,expiresMonotonicMs:now+30000};
+}
+
+function benchmark_endpoint_pair_claim(args, authenticated_internal) {
+	let pair_id=args?.pairId, session_id=args?.sessionId, phase=args?.phase, challenge=args?.challenge;
+	let pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
+	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now) return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
+	delete benchmark_endpoint_pair_challenges[challenge];
+	let pair_path=benchmark_endpoint_pair_path(pair_id), pair=pair_path ? json_read(pair_path,null) : null;
+	if (!pair || pair.status!='active' || pair.endpointId!=pending.endpointId || pair.role!='lan-client') return {ok:false,error:'active-lan-client-pair-required'};
+	if (type(session_id)!='string' || !match(session_id,/^[A-Za-z0-9_.:-]{8,128}$/) || index(['control','candidate'],phase)<0)
+		return {ok:false,error:'invalid-paired-endpoint-claim'};
+	/* The relay has already verified a fresh agent signature and the exact
+	 * active role/challenge.  Direct ubus callers still need the separate
+	 * request signature; LuCI never publishes this method as a grant. */
+	if (authenticated_internal!==true) {
+		let payload={pairId:pair_id,challenge:challenge,sessionId:session_id,phase:phase};
+		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-request/v1',payload,args?.signature))
+			return {ok:false,error:'endpoint-pair-request-signature-invalid'};
+	}
+	let wan_pair=null, wan_pair_count=0;
+	for (let path in fs.glob(`${benchmark_endpoint_pair_dir()}/*.json`) ?? []) {
+		let peer=json_read(path,null);
+		if (peer?.status=='active' && peer.role=='wan-server' && peer.pathId=='path:lan-to-wan' &&
+			benchmark_endpoint_pair_ipv4(peer.address)==peer.address && type(peer.port)=='int' && peer.port>=1 && peer.port<=65535) {
+			wan_pair=peer; wan_pair_count++;
+		}
+	}
+	if (wan_pair_count!=1) return {ok:false,error:wan_pair_count==0?'active-wan-server-pair-required':'multiple-wan-server-pairs-require-explicit-selection'};
+	let session=json_read(benchmark_path(session_id),null), task=autonomy_task_read_hook ? autonomy_task_read_hook() : null, auth=authorization_record();
+	let expected_state=phase=='control'?'awaiting_control':'candidate_applied', expected_stage=phase=='control'?'baseline':'candidate_measure';
+	if (!session || session.executionSource!='autonomy' || session.userInitiated===true ||
+		session.evaluationSemantics!='forwarding' || session.evaluationPath!='path:lan-to-wan' ||
+		session.endpointStopRequested===true || session.state!=expected_state || session.autonomyTaskId==null ||
+		session.companion?.requiredRole!='lan-client' || session.authorization?.grantId==null || session.authorization?.revision==null ||
+		!session.rillDecision?.decisionId)
+		return {ok:false,error:'paired-endpoint-session-not-eligible'};
+	if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session_id ||
+		task.authorizationGrantId!=session.authorization.grantId || task.authorizationRevision!=session.authorization.revision ||
+		task.status!='waiting_endpoint' || task.stage!=expected_stage)
+		return {ok:false,error:'paired-endpoint-task-binding-mismatch'};
+	if (!authorization_allows_benchmark(auth,session))
+		return {ok:false,error:'paired-endpoint-authorization-mismatch'};
+	let phase_key=`${session_id}|${phase}`;
+	for (let id in keys(benchmark_endpoint_pair_leases))
+		if (benchmark_endpoint_pair_leases[id]?.expiresMonotonicMs<=now) delete benchmark_endpoint_pair_leases[id];
+	if (length(keys(benchmark_endpoint_pair_leases))>=64 || benchmark_endpoint_pair_leases[phase_key])
+		return {ok:false,error:'paired-endpoint-lease-already-active-or-capacity'};
+	let lease_id=trimstr(read('/proc/sys/kernel/random/uuid') ?? ''), nonce=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	if (!match(lease_id,/^[0-9a-f-]{36}$/) || !match(nonce,/^[0-9a-f-]{36}$/)) return {ok:false,error:'endpoint-pair-randomness-unavailable'};
+	let lease={protocol:'pm-paired-session-lease/v1',leaseId:lease_id,pairId:pair_id,endpointId:pair.endpointId,role:pair.role,
+		wanServerPairId:wan_pair.pairId,wanServerEndpointId:wan_pair.endpointId,targetHost:wan_pair.address,targetPort:wan_pair.port,
+		sessionId:session_id,taskId:session.autonomyTaskId,grantId:auth.grantId,grantRevision:auth.revision,phase:phase,nonce:nonce,
+		issuedMonotonicMs:now,expiresMonotonicMs:now+60000,lastLanSeenMonotonicMs:now,lastWanSeenMonotonicMs:null,
+		pollCount:1,pathId:session.evaluationPath,actionId:session.actionId,
+		decisionId:session.rillDecision.decisionId,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,
+		capabilityHash:session.capabilityHash,goal:session.goal,workloadClass:session.workloadClass,
+		budget:{durationSeconds:30,maxAggregateBitrateBps:10000000,parallel:2}};
+	benchmark_endpoint_pair_leases[phase_key]={...lease};
+	history('benchmark.paired-endpoint-lease-issued',{sessionId:session_id,taskId:session.autonomyTaskId,pairId:pair_id,phase:phase,expiresMonotonicMs:lease.expiresMonotonicMs});
+	return {ok:true,lease:lease};
+}
+
+function benchmark_endpoint_pair_evidence_normalize(raw) {
+	if (type(raw)!='object' || type(raw.endpoint)!='object' || type(raw.methodology)!='object' || type(raw.trafficBudget)!='object') return null;
+	let e=raw, endpoint=e.endpoint, method=e.methodology, budget=e.trafficBudget;
+	if (type(e.bitsPerSecond)!='int' && type(e.bitsPerSecond)!='double' && type(e.bitsPerSecond)!='number' &&
+		!(type(e.bitsPerSecond)=='string' && match(e.bitsPerSecond,/^[0-9]+(\.[0-9]+)?$/))) return null;
+	return {
+		contract:e.contract,role:e.role,ok:e.ok===true,bitsPerSecond:sprintf('%.0f',+e.bitsPerSecond),
+		sessionId:e.sessionId,phase:e.phase,actionId:e.actionId,pathId:e.pathId,topologyGeneration:int(e.topologyGeneration),
+		routeIdentity:e.routeIdentity,capabilityHash:e.capabilityHash,
+		endpoint:{host:endpoint.host,port:int(endpoint.port),reverse:endpoint.reverse===true,parallel:int(endpoint.parallel),tool:endpoint.tool},
+		methodology:{host:method.host,port:int(method.port),reverse:method.reverse===true,parallel:int(method.parallel),duration:int(method.duration),
+			maxAggregateBitrateBps:int(method.maxAggregateBitrateBps),streamBitrateBps:int(method.streamBitrateBps),protocol:method.protocol,
+			tool:method.tool,toolVersion:method.toolVersion,latencyProbe:method.latencyProbe,latencySamples:int(method.latencySamples),
+			requestedLatencySamples:int(method.requestedLatencySamples ?? 0),
+			latencyIntervalMs:int(method.latencyIntervalMs),
+			latencyWarmupDiscardMs:int(method.latencyWarmupDiscardMs ?? 0)},
+		trafficBudget:{maxAggregateBitrateBps:int(budget.maxAggregateBitrateBps),streamBitrateBps:int(budget.streamBitrateBps),maxPayloadBytes:int(budget.maxPayloadBytes)},
+		latencyMedianMs:sprintf('%.3f',+e.latencyMedianMs),latencyP95Ms:sprintf('%.3f',+e.latencyP95Ms)
+	};
+}
+
+function benchmark_endpoint_pair_fail_bound_session(session_id, lease, reason) {
+	let path=benchmark_path(session_id), session=json_read(path,null);
+	if (!session || session.sessionId!=session_id || session.executionSource!='autonomy' ||
+		session.autonomyTaskId!=lease.taskId || session.rillDecision?.decisionId!=lease.decisionId) return false;
+	benchmark_fail_session(path,session_id,reason);
+	if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
+	return true;
+}
+
+function benchmark_endpoint_pair_sweep_waiting_candidates(now, failed) {
+	/* The control lease is consumed when evidence is submitted, while the
+	 * candidate lease is created by the next authenticated agent poll.  A
+	 * killed LAN process in that gap otherwise has no lease row and would
+	 * retain the applied tuning until the general confirm timeout.  Track the
+	 * durable candidate session itself until a candidate lease appears. */
+	let waiting=0;
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session=json_read(path,null);
+		if (!session || session.state!='candidate_applied' || session.executionSource!='autonomy' ||
+			session.evaluationSemantics!='forwarding' || !session.transactionId ||
+			benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]) continue;
+		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+		if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session.sessionId ||
+			task.status!='waiting_endpoint' || task.stage!='candidate_measure') continue;
+		waiting++;
+		let since=session.candidateAppliedMonotonicMs;
+		if (since == null || now-since<=PAIRED_LAN_SILENCE_TIMEOUT_MS) continue;
+		let synthetic={sessionId:session.sessionId,taskId:session.autonomyTaskId,
+			decisionId:session.rillDecision?.decisionId ?? null,phase:'candidate-gap'};
+		if (benchmark_endpoint_pair_fail_bound_session(session.sessionId,synthetic,'paired-lan-endpoint-disconnected'))
+			push(failed,{sessionId:session.sessionId,phase:'candidate-gap',reason:'paired-lan-endpoint-disconnected'});
+	}
+	return waiting;
+}
+
+function benchmark_endpoint_pair_waiting_candidate_count() {
+	let count=0;
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session=json_read(path,null);
+		if (!session || session.state!='candidate_applied' || session.executionSource!='autonomy' ||
+			session.evaluationSemantics!='forwarding' || !session.transactionId ||
+			benchmark_endpoint_pair_leases[`${session.sessionId}|candidate`]) continue;
+		/* Keep the timer alive across the tiny control-submit window where
+		 * the session is already candidate_applied but task reconciliation
+		 * has not yet changed baseline -> candidate_measure.  Failure itself
+		 * still requires the exact task binding in the sweep above. */
+		count++;
+	}
+	return count;
+}
+
+function benchmark_endpoint_pair_disconnect_sweep() {
+	let now=monotonic_ms(), failed=[];
+	let waiting=benchmark_endpoint_pair_sweep_waiting_candidates(now,failed);
+	for (let key in keys(benchmark_endpoint_pair_leases)) {
+		let lease=benchmark_endpoint_pair_leases[key];
+		if (!lease) { delete benchmark_endpoint_pair_leases[key]; continue; }
+		let attestation=benchmark_endpoint_pair_attestations[key];
+		/* Once both evidence signatures are present submission is synchronous.
+		 * A LAN signature waiting for WAN attestation must not be killed merely
+		 * because the LAN process stops polling during that handoff. */
+		if (attestation?.lanSignature) {
+			if (!attestation.wanSignature && now-(attestation.lanSignedMonotonicMs ?? attestation.createdMonotonicMs ?? now)>PAIRED_WAN_ATTESTATION_TIMEOUT_MS) {
+				if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,'paired-wan-attestation-timeout')) {
+					push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:'paired-wan-attestation-timeout'});
+				}
+				delete benchmark_endpoint_pair_leases[key];
+				delete benchmark_endpoint_pair_attestations[key];
+				delete benchmark_endpoint_pair_server_jobs[key];
+			}
+			continue;
+		}
+		let lan_last=lease.lastLanSeenMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+		let server=benchmark_endpoint_pair_server_jobs[key];
+		let wan_last=lease.lastWanSeenMonotonicMs ?? server?.readyMonotonicMs ?? server?.dispatchedMonotonicMs ??
+			server?.createdMonotonicMs ?? lease.issuedMonotonicMs ?? 0;
+		let wan_stale=server && index([ 'pending', 'ready', 'measuring', 'dispatched' ], server.status) >= 0 &&
+			now-wan_last>PAIRED_WAN_SILENCE_TIMEOUT_MS;
+		let lan_stale=now-lan_last>PAIRED_LAN_SILENCE_TIMEOUT_MS;
+		if (wan_stale || lan_stale) {
+			/* When both disappear during the same window, report the WAN path
+			 * only after its longer threshold has also elapsed; otherwise LAN
+			 * remains the first actionable disconnected endpoint. */
+			let reason=wan_stale?'paired-wan-endpoint-disconnected':'paired-lan-endpoint-disconnected';
+			history('benchmark.paired-endpoint-silence',{sessionId:lease.sessionId,phase:lease.phase,
+				reason:reason,lanSilenceMs:now-lan_last,wanSilenceMs:now-wan_last,
+				serverStatus:server?.status ?? null,leaseId:lease.leaseId});
+			if (benchmark_endpoint_pair_fail_bound_session(lease.sessionId,lease,reason)) {
+				push(failed,{sessionId:lease.sessionId,phase:lease.phase,reason:reason,
+					lanSilenceMs:now-lan_last,wanSilenceMs:now-wan_last,serverStatus:server?.status ?? null});
+			}
+			delete benchmark_endpoint_pair_leases[key];
+			delete benchmark_endpoint_pair_attestations[key];
+			delete benchmark_endpoint_pair_server_jobs[key];
+		}
+	}
+	return {checked:length(keys(benchmark_endpoint_pair_leases)),waitingCandidates:benchmark_endpoint_pair_waiting_candidate_count(),
+		discoveredCandidates:waiting,failed:failed};
+}
+
+benchmark_endpoint_pair_disconnect_tick = function() {
+	benchmark_endpoint_pair_disconnect_timer=null;
+	let result=benchmark_endpoint_pair_disconnect_sweep();
+	if (length(keys(benchmark_endpoint_pair_leases)) || result.waitingCandidates>0)
+		benchmark_endpoint_pair_disconnect_timer=uloop.timer(5000,function(){benchmark_endpoint_pair_disconnect_tick();});
+	return result;
+};
+
+benchmark_endpoint_pair_schedule_disconnect_monitor = function() {
+	if (benchmark_endpoint_pair_disconnect_timer) return;
+	benchmark_endpoint_pair_disconnect_timer=uloop.timer(5000,function(){benchmark_endpoint_pair_disconnect_tick();});
+};
+
+function benchmark_endpoint_pair_submit(args) {
+	let phase=args?.phase, session_id=args?.sessionId, pair_id=args?.pairId, lease_id=args?.leaseId,
+		phase_key=`${session_id}|${phase}`, lease=benchmark_endpoint_pair_leases[phase_key], now=monotonic_ms();
+	if (!lease || lease.leaseId!=lease_id || lease.pairId!=pair_id || lease.expiresMonotonicMs<=now)
+		return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+	delete benchmark_endpoint_pair_leases[phase_key];
+	let pair_path=benchmark_endpoint_pair_path(pair_id), pair=pair_path ? json_read(pair_path,null) : null,
+		session=json_read(benchmark_path(session_id),null), task=autonomy_task_read_hook ? autonomy_task_read_hook() : null, auth=authorization_record();
+	let wan_path=benchmark_endpoint_pair_path(lease.wanServerPairId), wan=json_read(wan_path,null);
+	if (!pair || pair.status!='active' || pair.endpointId!=lease.endpointId || pair.role!='lan-client' ||
+		!wan || wan.status!='active' || wan.role!='wan-server' || wan.pathId!=lease.pathId ||
+		wan.endpointId!=lease.wanServerEndpointId || wan.address!=lease.targetHost || wan.port!=lease.targetPort ||
+		!session || session.endpointStopRequested===true || session.executionSource!='autonomy' || session.autonomyTaskId!=lease.taskId ||
+		session.state!=(phase=='control'?'awaiting_control':'candidate_applied') ||
+		session.evaluationSemantics!='forwarding' || session.evaluationPath!=lease.pathId || session.actionId!=lease.actionId ||
+		session.topologyGeneration!=lease.topologyGeneration || session.routeIdentity!=lease.routeIdentity ||
+		session.capabilityHash!=lease.capabilityHash || session.goal!=lease.goal ||
+		stable_list_hash('workload',session.workloadClass)!=stable_list_hash('workload',lease.workloadClass) ||
+		session.rillDecision?.decisionId!=lease.decisionId || session.authorization?.grantId!=lease.grantId ||
+		session.authorization?.revision!=lease.grantRevision ||
+		!task || task.taskId!=lease.taskId || task.benchmarkSessionId!=session_id || task.status!='waiting_endpoint' ||
+		task.stage!=(phase=='control'?'baseline':'candidate_measure') ||
+		!authorization_allows_benchmark(auth,session))
+	{
+		benchmark_endpoint_pair_fail_bound_session(session_id,lease,'paired-endpoint-submit-binding-changed');
+		return {ok:false,error:'paired-endpoint-submit-binding-changed'};
+	}
+	let evidence=benchmark_endpoint_pair_evidence_normalize(args?.evidence);
+	if (!evidence || evidence.sessionId!=session_id || evidence.phase!=phase || evidence.actionId!=lease.actionId ||
+		evidence.pathId!=lease.pathId || evidence.topologyGeneration!=lease.topologyGeneration ||
+		evidence.routeIdentity!=lease.routeIdentity || evidence.capabilityHash!=lease.capabilityHash ||
+		evidence.endpoint?.host!=lease.targetHost || evidence.endpoint?.port!=lease.targetPort ||
+		evidence.methodology?.host!=lease.targetHost || evidence.methodology?.port!=lease.targetPort)
+	{
+		benchmark_endpoint_pair_fail_bound_session(session_id,lease,'paired-endpoint-evidence-context-mismatch');
+		return {ok:false,error:'paired-endpoint-evidence-context-mismatch'};
+	}
+	let payload={leaseId:lease.leaseId,pairId:lease.pairId,endpointId:lease.endpointId,sessionId:lease.sessionId,taskId:lease.taskId,
+		grantId:lease.grantId,grantRevision:lease.grantRevision,phase:lease.phase,nonce:lease.nonce,decisionId:lease.decisionId,pathId:lease.pathId,
+		wanServerPairId:lease.wanServerPairId,wanServerEndpointId:lease.wanServerEndpointId,targetHost:lease.targetHost,targetPort:lease.targetPort,
+		actionId:lease.actionId,topologyGeneration:lease.topologyGeneration,routeIdentity:lease.routeIdentity,
+		capabilityHash:lease.capabilityHash,evidence:evidence};
+	if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',payload,args?.signature) ||
+		!benchmark_endpoint_pair_verify_signature(wan,'pm-paired-evidence/v1',payload,args?.wanSignature)) {
+		benchmark_endpoint_pair_fail_bound_session(session_id,lease,'paired-endpoint-evidence-signature-invalid');
+		return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+	}
+	let valid=companion_evidence_valid(evidence,session,phase);
+	if (!valid.ok) {
+		benchmark_endpoint_pair_fail_bound_session(session_id,lease,valid.error);
+		return valid;
+	}
+	let result=benchmark_start_forward({phase:phase,sessionId:session_id,evidence:evidence},null,true);
+	if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
+	return result;
+}
+
+
+/* -------------------------------------------------------------------------
+ * Companion relay transport
+ *
+ * Endpoints initiate every request.  The CGI boundary forwards only this
+ * operation and Core authenticates each signed message against the pinned
+ * Ed25519 identity.  Poll responses never grant router management access and
+ * a lease remains bound to the existing session/task/grant checks.
+ *
+ * Wire message: a JSON object with op/pairId/challenge and operation fields,
+ * plus `signature`.  The signature covers pm-paired-agent/v1 + compact JSON of
+ * the same object with the final signature member removed.
+ * ---------------------------------------------------------------------- */
+function benchmark_endpoint_pair_agent_pair(pair_id, role) {
+	let path=benchmark_endpoint_pair_path(pair_id), pair=path?json_read(path,null):null;
+	if (!pair || pair.status!='active' || pair.role!=role || pair.pathId!='path:lan-to-wan' ||
+		!pair.publicKeyDerB64) return null;
+	return pair;
+}
+
+function benchmark_endpoint_pair_agent_verify(pair, body) {
+	if (!pair || type(body)!='object') return false;
+	let signature=body.signature;
+	if (type(signature)!='string') return false;
+	delete body.signature;
+	return benchmark_endpoint_pair_verify_signature(pair,'pm-paired-agent/v1',body,signature);
+}
+
+function benchmark_endpoint_pair_agent_lease(lease_id, pair) {
+	if (type(lease_id)!='string' || length(lease_id)>128 || !pair) return null;
+	for (let key in keys(benchmark_endpoint_pair_leases)) {
+		let lease=benchmark_endpoint_pair_leases[key];
+		let owner=pair.role=='wan-server'?lease?.wanServerPairId:lease?.pairId;
+		if (lease?.leaseId==lease_id && owner==pair.pairId && lease.expiresMonotonicMs>monotonic_ms()) return lease;
+	}
+	return null;
+}
+
+function benchmark_endpoint_pair_agent_session(session_id) {
+	let session=session_id?json_read(benchmark_path(session_id),null):null;
+	if (!session || session.executionSource!='autonomy' || session.userInitiated===true ||
+		session.evaluationSemantics!='forwarding' || session.evaluationPath!='path:lan-to-wan' ||
+		!session.autonomyTaskId || session.endpointStopRequested===true) return null;
+	let task=autonomy_task_read_hook?autonomy_task_read_hook():null;
+	if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session_id ||
+		task.status!='waiting_endpoint') return null;
+	let phase=session.state=='awaiting_control'?'control':(session.state=='candidate_applied'?'candidate':null);
+	if (!phase || task.stage!=(phase=='control'?'baseline':'candidate_measure')) return null;
+	return {session:session,task:task,phase:phase};
+}
+
+function benchmark_endpoint_pair_agent_find_job() {
+	/* Polls happen every few seconds per endpoint.  Read only the task's
+	 * current session instead of deserializing the bounded-but-growing
+	 * benchmark history on every request. */
+	let task=autonomy_task_read_hook?autonomy_task_read_hook():null;
+	if (!task?.benchmarkSessionId) return null;
+	return benchmark_endpoint_pair_agent_session(task.benchmarkSessionId);
+}
+
+function benchmark_endpoint_pair_agent_claim(pair, body) {
+	let job=benchmark_endpoint_pair_agent_find_job();
+	if (!job) return {ok:true,wait:'no-active-phase'};
+	let phase_key=`${job.session.sessionId}|${job.phase}`;
+	let existing=benchmark_endpoint_pair_leases[phase_key];
+	if (existing && existing.expiresMonotonicMs>monotonic_ms()) {
+		/* A repeated poll after a lost response must be able to resume the
+		 * same bounded phase.  Only the owning LAN pair may retrieve it. */
+		if (existing.pairId!=pair.pairId) return {ok:true,wait:'phase-lease-held'};
+		let server=benchmark_endpoint_pair_server_jobs[phase_key];
+		return {ok:true,lease:existing,serverStatus:server?.status ?? 'waiting'};
+	}
+	if (existing) {
+		delete benchmark_endpoint_pair_leases[phase_key];
+		delete benchmark_endpoint_pair_server_jobs[phase_key];
+	}
+	let challenge=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	benchmark_endpoint_pair_challenges[challenge]={pairId:pair.pairId,endpointId:pair.endpointId,expiresMonotonicMs:monotonic_ms()+30000};
+	let claimed=benchmark_endpoint_pair_claim({pairId:pair.pairId,sessionId:job.session.sessionId,
+		phase:job.phase,challenge:challenge,signature:null},true);
+	if (!claimed.ok) return claimed;
+	benchmark_endpoint_pair_server_jobs[phase_key]={status:'pending',leaseId:claimed.lease.leaseId,
+		createdMonotonicMs:monotonic_ms(),sessionId:job.session.sessionId,phase:job.phase};
+	return {ok:true,lease:claimed.lease,serverStatus:'pending'};
+}
+
+function benchmark_endpoint_pair_agent_payload(lease, evidence) {
+	let normalized=benchmark_endpoint_pair_evidence_normalize(evidence);
+	if (!normalized) return {ok:false,error:'paired-endpoint-evidence-invalid'};
+	let payload={leaseId:lease.leaseId,pairId:lease.pairId,endpointId:lease.endpointId,sessionId:lease.sessionId,
+		taskId:lease.taskId,grantId:lease.grantId,grantRevision:int(lease.grantRevision),phase:lease.phase,nonce:lease.nonce,
+		decisionId:lease.decisionId,pathId:lease.pathId,wanServerPairId:lease.wanServerPairId,
+		wanServerEndpointId:lease.wanServerEndpointId,targetHost:lease.targetHost,targetPort:int(lease.targetPort),
+		actionId:lease.actionId,topologyGeneration:int(lease.topologyGeneration),routeIdentity:lease.routeIdentity,
+		capabilityHash:lease.capabilityHash,evidence:normalized};
+	return {ok:true,payload:payload,normalized:normalized};
+}
+
+function benchmark_endpoint_pair_agent_dispatch(body) {
+	let op=body?.op, pair_id=body?.pairId;
+	/* challenge is common to both roles; subsequent operations are named by
+	 * role.  The role itself is part of the signed challenge message. */
+	let role=op=='challenge' ? body?.role :
+		(index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client');
+	if (index(['lan-client','wan-server'],role)<0) return {ok:false,error:'invalid-agent-role'};
+	let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
+	if (!pair) return {ok:false,error:'active-role-pair-required'};
+	if (op=='challenge') {
+		if (!benchmark_endpoint_pair_agent_verify(pair,body))
+			return {ok:false,error:'endpoint-agent-signature-invalid'};
+		return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
+	}
+	let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
+	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
+		return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
+	/* Verify before consuming the one-use challenge. */
+	if (!benchmark_endpoint_pair_agent_verify(pair,body))
+		return {ok:false,error:'endpoint-agent-signature-invalid'};
+	delete benchmark_endpoint_pair_challenges[challenge];
+
+	if (op=='lan-poll') {
+		let reply=benchmark_endpoint_pair_agent_claim(pair,body);
+		let claimed=reply?.lease;
+		if (claimed) {
+			let key=`${claimed.sessionId}|${claimed.phase}`, live=benchmark_endpoint_pair_leases[key];
+			if (live && live.leaseId==claimed.leaseId) live.lastLanSeenMonotonicMs=now;
+			benchmark_endpoint_pair_schedule_disconnect_monitor();
+		}
+		return reply;
+	}
+	if (op=='lan-server-status' || op=='lan-server-arm') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
+		let key=`${lease.sessionId}|${lease.phase}`, server=benchmark_endpoint_pair_server_jobs[key];
+		if (op=='lan-server-arm') {
+			/* Consume a ready listener exactly once.  A failed measurement
+			 * must wait for a fresh WAN process instead of reusing a
+			 * one-shot iperf server that has already exited. */
+			if (server?.status!='ready') return {ok:true,armed:false,serverStatus:server?.status ?? 'waiting'};
+			server.status='measuring'; server.armedMonotonicMs=now;
+			return {ok:true,armed:true,serverStatus:'measuring'};
+		}
+		return {ok:true,serverStatus:server?.status ?? 'waiting'};
+	}
+	if (op=='lan-measurement-failed') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
+		let key=`${lease.sessionId}|${lease.phase}`;
+		delete benchmark_endpoint_pair_leases[key];
+		delete benchmark_endpoint_pair_attestations[key];
+		if (benchmark_endpoint_pair_server_jobs[key]) benchmark_endpoint_pair_server_jobs[key].status='failed';
+		return {ok:true,accepted:true};
+	}
+	if (op=='lan-evidence') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+		lease.lastLanSeenMonotonicMs=now;
+		let key=`${lease.sessionId}|${lease.phase}`;
+		if (benchmark_endpoint_pair_attestations[key]) return {ok:false,error:'paired-endpoint-evidence-already-submitted'};
+		let prepared=benchmark_endpoint_pair_agent_payload(lease,body.evidence);
+		if (!prepared.ok) return prepared;
+		benchmark_endpoint_pair_attestations[key]={lease:lease,payload:prepared.payload,evidence:body.evidence,
+			lanSignature:null,wanSignature:null,createdMonotonicMs:now};
+		return {ok:true,payload:prepared.payload};
+	}
+	if (op=='lan-signature') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		if (lease) lease.lastLanSeenMonotonicMs=now;
+		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+		if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
+		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+		pending.lanSignature=body.signatureForEvidence;
+		pending.lanSignedMonotonicMs=now;
+		/* The WAN still has to fetch the canonical payload and return its
+		 * signature after a potentially slow measurement RPC.  Do not expire
+		 * the lease at the original 60s rendezvous deadline during this handoff. */
+		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
+		return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
+	}
+	if (op=='wan-poll') {
+		for (let key in keys(benchmark_endpoint_pair_leases)) {
+			let live=benchmark_endpoint_pair_leases[key];
+			if (live && live.wanServerPairId==pair_id) live.lastWanSeenMonotonicMs=now;
+		}
+		let selected=null;
+		/* LAN evidence/signature has priority over starting another server
+		 * leg.  Otherwise a slow first iperf result can cause a duplicate
+		 * measurement instead of completing the existing attestation. */
+		for (let key in keys(benchmark_endpoint_pair_attestations)) {
+			let pending=benchmark_endpoint_pair_attestations[key];
+			if (pending && pending.lanSignature && !pending.wanSignature &&
+				pending.lease.wanServerPairId==pair_id && pending.lease.expiresMonotonicMs>now)
+				return {ok:true,attest:{leaseId:pending.lease.leaseId,payload:pending.payload}};
+		}
+		for (let key in keys(benchmark_endpoint_pair_server_jobs)) {
+			let job=benchmark_endpoint_pair_server_jobs[key], lease=benchmark_endpoint_pair_leases[key];
+			/* A failed LAN rendezvous consumes its lease.  Such a job must not
+			 * block a newer valid job for the same WAN pair. */
+			if (!lease || lease.expiresMonotonicMs<=now) {
+				delete benchmark_endpoint_pair_server_jobs[key];
+				continue;
+			}
+			if (lease.wanServerPairId!=pair_id) continue;
+			/* Only re-offer a job whose dispatch response may have been lost,
+			 * or one that never reached ready/measuring.  A live one-shot iperf
+			 * process may still be measuring or returning a large result;
+			 * re-dispatching ready/measuring jobs starts a SECOND server and
+			 * can race the LAN evidence and consume the attestation window. */
+			if (job && (job.status=='pending' || job.status=='failed' ||
+				(job.status=='dispatched' && now-(job.dispatchedMonotonicMs ?? 0)>10000))) {
+				selected={key:key,job:job,lease:lease}; break;
+			}
+		}
+		if (selected) {
+			selected.job.status='dispatched'; selected.job.dispatchedMonotonicMs=now;
+			let lease=selected.lease;
+			return {ok:true,server:{leaseId:lease.leaseId,sessionId:lease.sessionId,phase:lease.phase,
+				host:lease.targetHost,port:lease.targetPort,durationSeconds:lease.budget.durationSeconds,
+				maxAggregateBitrateBps:lease.budget.maxAggregateBitrateBps}};
+		}
+		return {ok:true,wait:'no-active-wan-job'};
+	}
+	if (op=='wan-ready') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		let job=key?benchmark_endpoint_pair_server_jobs[key]:null;
+		if (!job || job.leaseId!=lease?.leaseId) return {ok:false,error:'wan-server-job-not-found'};
+		job.status='ready'; job.readyMonotonicMs=now;
+		/* The initial 60s lease covers rendezvous.  Once the WAN listener is
+		 * live, allow the bounded measurement and dual-signature submission
+		 * to finish without expiring between phases. */
+		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+180000);
+		return {ok:true,accepted:true,expiresMonotonicMs:lease.expiresMonotonicMs};
+	}
+	if (op=='wan-signature') {
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+		if (!lease || !pending || !pending.lanSignature || type(body.signatureForEvidence)!='string')
+			return {ok:false,error:'wan-evidence-intent-not-found'};
+		let wan=json_read(benchmark_endpoint_pair_path(pair_id),null);
+		if (!benchmark_endpoint_pair_verify_signature(wan,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+		let result=benchmark_endpoint_pair_submit({pairId:lease.pairId,sessionId:lease.sessionId,phase:lease.phase,
+			leaseId:lease.leaseId,evidence:pending.evidence,signature:pending.lanSignature,
+			wanSignature:body.signatureForEvidence});
+		delete benchmark_endpoint_pair_attestations[key];
+		delete benchmark_endpoint_pair_server_jobs[key];
+		return {ok:result.ok===true,result:result};
+	}
+	return {ok:false,error:'unknown-paired-agent-operation'};
+}
+
+function benchmark_endpoint_pair_agent(args) {
+	let raw=args?.body;
+	if (type(raw)!='string' || !length(raw) || length(raw)>262144) return {ok:false,error:'invalid-agent-body'};
+	let body=null;
+	try { body=json(raw); } catch (e) { return {ok:false,error:'invalid-agent-json'}; }
+	if (!body || type(body)!='object') return {ok:false,error:'invalid-agent-message'};
+	return benchmark_endpoint_pair_agent_dispatch(body);
+}
+
+function benchmark_endpoint_claim(args) {
+	let session_id=args?.sessionId, phase=args?.phase;
+	if (type(session_id)!='string' || !match(session_id,/^[A-Za-z0-9_.:-]{8,128}$/) ||
+		index(['control','candidate'],phase)<0) return {ok:false,error:'invalid-endpoint-claim'};
+	let session=json_read(benchmark_path(session_id),null);
+	if (!session || session.executionSource!='autonomy' || session.userInitiated===true ||
+		session.evaluationSemantics!='local' || session.evaluationPath!='path:local-endpoint' ||
+		session.endpointStopRequested===true || !session.autonomyTaskId || !session.authorization?.grantId || !session.authorization?.revision)
+		return {ok:false,error:'endpoint-claim-session-not-eligible'};
+	let expected_state=phase=='control'?'awaiting_control':'candidate_applied';
+	if (session.state!=expected_state) return {ok:false,error:'endpoint-claim-phase-state-mismatch',state:session.state};
+	let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null, auth=authorization_record(), now=monotonic_ms();
+	let expected_stage=phase=='control'?'baseline':'candidate_measure';
+	if (!task || task.taskId!=session.autonomyTaskId || task.benchmarkSessionId!=session_id ||
+		task.authorizationGrantId!=session.authorization.grantId ||
+		task.authorizationRevision!=session.authorization.revision || task.status!='waiting_endpoint' || task.stage!=expected_stage)
+		return {ok:false,error:'endpoint-claim-task-binding-mismatch'};
+	if (!authorization_allows_benchmark(auth,session))
+		return {ok:false,error:'endpoint-claim-authorization-mismatch'};
+	let phase_key=`${session_id}|${phase}`;
+	if (benchmark_endpoint_claimed_phases[phase_key] || benchmark_endpoint_leases[session_id])
+		return {ok:false,error:'endpoint-claim-already-issued'};
+	benchmark_endpoint_lease_counter++;
+	let nonce=trimstr(read('/proc/sys/kernel/random/uuid') ?? '');
+	if (!match(nonce,/^[0-9a-f-]{36}$/)) return {ok:false,error:'endpoint-claim-random-nonce-unavailable'};
+	let binding={sessionId:session_id,taskId:task.taskId,phase:phase,grantId:auth.grantId,
+		grantRevision:auth.revision,instanceId:core_instance_identity,counter:benchmark_endpoint_lease_counter,
+		nonce:nonce,claimedMonotonicMs:now,expiresMonotonicMs:now+60000};
+	let lease_id=sha256_json(binding);
+	if (!lease_id) return {ok:false,error:'endpoint-claim-lease-id-failed'};
+	binding.leaseId=lease_id;
+	benchmark_endpoint_claimed_phases[phase_key]=true;
+	benchmark_endpoint_leases[session_id]=binding;
+	history('benchmark.endpoint-claimed',{sessionId:session_id,taskId:task.taskId,phase:phase,grantId:auth.grantId,expiresMonotonicMs:binding.expiresMonotonicMs});
+	return {ok:true,leaseId:lease_id,sessionId:session_id,phase:phase,expiresMonotonicMs:binding.expiresMonotonicMs};
+}
+
+function benchmark_endpoint_submit(args) {
+	let session_id=args?.sessionId, phase=args?.phase, lease_id=args?.leaseId;
+	let lease=benchmark_endpoint_leases[session_id], now=monotonic_ms();
+	if (!lease || lease.leaseId!=lease_id || lease.phase!=phase || lease.instanceId!=core_instance_identity ||
+		lease.expiresMonotonicMs<=now) return {ok:false,error:'endpoint-submit-lease-invalid-or-expired'};
+	/* Consume before any evidence validation or provider write: retries and a
+	 * second RPC cannot replay an approved phase capability. */
+	delete benchmark_endpoint_leases[session_id];
+	let session=json_read(benchmark_path(session_id),null), task=autonomy_task_read_hook ? autonomy_task_read_hook() : null, auth=authorization_record();
+	if (!session || session.endpointStopRequested===true || session.autonomyTaskId!=lease.taskId || session.executionSource!='autonomy' ||
+		session.state!=(phase=='control'?'awaiting_control':'candidate_applied') ||
+		!task || task.taskId!=lease.taskId || task.benchmarkSessionId!=session_id ||
+		task.authorizationGrantId!=lease.grantId || task.authorizationRevision!=lease.grantRevision ||
+		task.status!='waiting_endpoint' || task.stage!=(phase=='control'?'baseline':'candidate_measure') ||
+		!authorization_allows_benchmark(auth,session))
+		return {ok:false,error:'endpoint-submit-binding-changed'};
+	if (type(args?.evidence)!='object' || args.evidence.sessionId!=session_id || args.evidence.phase!=phase)
+		return {ok:false,error:'endpoint-submit-evidence-binding-mismatch'};
+	history('benchmark.endpoint-evidence-submitted',{sessionId:session_id,taskId:lease.taskId,phase:phase,grantId:lease.grantId});
+	let result=benchmark_start_forward({phase:phase,sessionId:session_id,evidence:args.evidence},null,true);
+	if (result?.ok) delete benchmark_endpoint_claimed_phases[`${session_id}|${phase}`];
+	if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
+	return result;
+}
+
+/* The uloop.process resource exposes pid() as a method on the ucode build in
+ * OpenWrt 25.12 and as a numeric property on older builds.  Reading the
+ * property without calling it stored a function; int(function) was invalid,
+ * so stop never signalled the child and the watchdog skipped every session. */
+function loopback_process_pid(process) {
+	if (!process) return 0;
+	try {
+		if (type(process.pid)=='function') return int(process.pid());
+		return int(process.pid ?? 0);
+	} catch (e) { return 0; }
+}
+
+function loopback_worker_pid(entry) {
+	let pid=loopback_process_pid(entry?.process);
+	if (pid <= 1) pid=int(entry?.pid ?? 0);
+	return pid;
+}
+
+function benchmark_endpoint_worker_status() {
+	let workers=[];
+	for (let session_id in keys(loopback_endpoint_workers)) {
+		let entry=loopback_endpoint_workers[session_id];
+		push(workers,{sessionId:session_id,pid:loopback_worker_pid(entry),stopping:entry.stopping===true});
+	}
+	return {ok:true,workers:workers};
+}
+
+function benchmark_endpoint_cleanup() {
+	let stopped=[];
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session=json_read(path,null);
+		if (!session || session.executionSource!='autonomy' || session.evaluationSemantics!='local' ||
+			index(['awaiting_control','candidate_applied'],session.state)<0) continue;
+		let result=benchmark_stop(session.sessionId);
+		push(stopped,{sessionId:session.sessionId,ok:result.ok===true,pending:result.pending===true,error:result.error ?? null});
+		if (!result.ok) return {ok:false,error:'loopback-session-cleanup-failed',stopped:stopped};
+	}
+	return {ok:true,stopped:stopped,workers:benchmark_endpoint_worker_status().workers};
+}
+
+function loopback_endpoint_worker_stop(session_id, reason) {
+	let worker=loopback_endpoint_workers[session_id];
+	if (!worker) return false;
+	if (worker.stopping===true) return true;
+	let pid=loopback_worker_pid(worker);
+	if (pid > 1) {
+		let killed=run([ 'kill', '-TERM', `${pid}` ]);
+		if (killed.rc!=0) return false;
+	}
+	worker.stopping=true; worker.stopReason=reason ?? 'cancelled';
+	return true;
+}
+loopback_endpoint_worker_stop_hook=loopback_endpoint_worker_stop;
+
+function loopback_endpoint_worker_exited(session_id, code) {
+	/* The uloop child-exit callback and the /proc liveness watchdog can race
+	 * for the same death.  Only the first observer owns cleanup. */
+	let entry=loopback_endpoint_workers[session_id];
+	if (!entry) return;
+	let stop_requested=entry.stopping===true;
+	delete loopback_endpoint_workers[session_id];
+	let current=json_read(benchmark_path(session_id),null);
+	/* Do not trust `code` alone: the shipped uloop process callback reports 0
+	 * for a child killed by a signal (verified on OpenWrt 25.12: SIGKILL was
+	 * delivered as code 0).  A worker leaving while the session is still in an
+	 * active phase is therefore always an interrupted experiment, even when
+	 * the reported code is 0.  Normal completion has already moved the session
+	 * to a terminal state by the time the worker exits. */
+	if (current && index(['awaiting_control','candidate_applied'],current.state)>=0) {
+		let stopped=benchmark_stop(session_id);
+		if (stopped.ok) {
+			let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+			if (task?.taskId==current.autonomyTaskId) {
+				if (task.status=='stopping' && autonomy_task_finalize_endpoint_stop_hook)
+					autonomy_task_finalize_endpoint_stop_hook(session_id);
+				else if (index(['paused','cancelled'],task.status)<0 && autonomy_session_sync_hook)
+					autonomy_session_sync_hook(session_id);
+			}
+		} else {
+			current.state='intervention_required';
+			current.result={validated:false,error:'endpoint-worker-exit-rollback-failed',rollback:'failed',detail:stopped.error ?? 'unknown'};
+			current.endpointStopRequested=true;
+			json_write(benchmark_path(session_id),current);
+			history('benchmark.endpoint-stop-intervention-required',{sessionId:session_id,error:stopped.error ?? 'unknown'});
+			let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+			if (task?.taskId==current.autonomyTaskId && autonomy_task_save_hook) {
+				task.status='intervention_required'; task.stage='restore_and_verify';
+				task.summary='The local test worker stopped, but rollback could not be verified. The tuning lock remains held.';
+				task.blockers=[{code:'benchmark_rollback_intervention_required'}];
+				autonomy_task_save_hook(task);
+			}
+		}
+	}
+}
+
+let loopback_worker_watchdog_timer=null;
+function schedule_loopback_worker_watchdog() {
+	if (loopback_worker_watchdog_timer) return;
+	loopback_worker_watchdog_timer=uloop.timer(2000,function() {
+		loopback_worker_watchdog_timer=null;
+		let still_running=false;
+		for (let session_id in keys(loopback_endpoint_workers)) {
+			let entry=loopback_endpoint_workers[session_id];
+			if (!entry) continue;
+			let pid=loopback_worker_pid(entry);
+			/* A pending spawn has no PID yet; the deferred start timer owns it. */
+			if (pid <= 1) { still_running=true; continue; }
+			let cmdline=fs.readfile(`/proc/${pid}/cmdline`) ?? '';
+			/* Empty cmdline also covers a zombie awaiting reap.  Requiring the
+			 * exact session id prevents PID reuse from hiding a dead worker. */
+			if (!length(cmdline) || index(cmdline,session_id)<0) {
+				history('benchmark.endpoint-worker-watchdog',{sessionId:session_id,pid:pid});
+				loopback_endpoint_worker_exited(session_id,-999);
+			} else still_running=true;
+		}
+		if (still_running) schedule_loopback_worker_watchdog();
+	});
+}
+
+function loopback_endpoint_worker_spawn(session_id, entry) {
+	let process=uloop.process('/usr/sbin/performance-manager-loopback-endpoint',
+		[ session_id, core_instance_identity, `${run_pid()}` ], null, function(code) {
+			loopback_endpoint_worker_exited(session_id,code);
+		});
+	if (!process) {
+		if (loopback_endpoint_workers[session_id] === entry) delete loopback_endpoint_workers[session_id];
+		benchmark_stop(session_id);
+		let task=autonomy_task_read_hook ? autonomy_task_read_hook() : null;
+		if (task?.benchmarkSessionId==session_id && task.status!='stopping' && autonomy_task_save_hook) {
+			task.status='blocked'; task.stage='plan_exploration';
+			task.blockers=[{code:'loopback_endpoint_worker_start_failed',reason:'loopback-worker-spawn-failed'}];
+			task.summary='The local measurement worker could not start; no benchmark mutation was retained.';
+			autonomy_task_save_hook(task);
+		}
+		return;
+	}
+	entry.process=process; entry.pid=loopback_process_pid(process); entry.pending=false;
+	schedule_loopback_worker_watchdog();
+}
+
+function loopback_endpoint_worker_start(session_id) {
+	if (loopback_endpoint_workers[session_id]) return {ok:true,alreadyRunning:true};
+	if (!match(session_id ?? '', /^[A-Za-z0-9_.:-]{8,128}$/) || !core_instance_identity)
+		return {ok:false,error:'invalid-loopback-worker-binding'};
+	/* Spawn only after this handler returns to the uloop event loop.  Starting
+	 * the worker inline let its first guard RPC (status) race the single-threaded
+	 * Core while autonomy inspection was still running; on a slow/emulated host
+	 * that guard exhausted its bounded retries, the worker aborted, and a valid
+	 * session was stopped with no candidate mutation.  The registry entry stays
+	 * pending so stop requests are honoured before the process exists. */
+	let entry={process:null,pid:0,stopping:false,pending:true};
+	loopback_endpoint_workers[session_id]=entry;
+	uloop.timer(50,function() {
+		if (loopback_endpoint_workers[session_id] !== entry) return;
+		if (entry.stopping===true) {
+			delete loopback_endpoint_workers[session_id];
+			benchmark_stop(session_id);
+			if (autonomy_session_sync_hook) autonomy_session_sync_hook(session_id);
+			return;
+		}
+		let session=json_read(benchmark_path(session_id),null);
+		if (!session || index(['awaiting_control','candidate_applied'],session.state)<0 || session.endpointStopRequested===true) {
+			delete loopback_endpoint_workers[session_id];
+			return;
+		}
+		loopback_endpoint_worker_spawn(session_id,entry);
+	});
+	return {ok:true,pending:true};
+}
+
 function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision) {
-	let plan=benchmark_provider_plan(action_id, path_id);
+	let plan=benchmark_provider_plan_with_failure_guard(action_id, path_id);
 	if (!plan.ok) return plan;
 	let action=benchmark_action_contract(action_id, path_id, plan);
 	let tx=tx_new(action, rill_decision ? 'benchmark-rill' : 'manual', rill_decision); tx.result={ benchmarkSessionId:session_id };
@@ -3678,35 +5742,45 @@ function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision
 		/* Provider application may have partially changed a multi-value target
 		 * (for example per-CPU governors, or a UCI delta before firewall reload).
 		 * Always attempt exact snapshot restoration before releasing the lock. */
-		let rr=benchmark_provider_apply(plan, restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan, restore_value);
+		benchmark_provider_record_apply_failure(plan,'apply-failed',ap.out ?? '');
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification={readBack:'apply-failed',healthRegression:'not-evaluated',rollbackReadBack:restored?'pass':'fail',commitConfirm:'not_armed'};
-		tx.state=restored?'rolled_back':'failed'; tx.result={error:'apply-failed',output:ap.out,rollback:restored?'restored':'failed',benchmarkSessionId:session_id};
+		tx.state=restored?'rolled_back':'failed'; tx.result={error:'apply-failed',output:ap.out,rollback:restored?(rr.alreadyAtSnapshot?'already-at-snapshot':'restored'):'failed',rollbackOutput:rr.out ?? '',benchmarkSessionId:session_id};
 		tx_save(tx); if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-provider-apply-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'apply-failed',rollback:restored?'restored':'failed',transaction:tx};
 	}
 	tx.state='applied'; tx.applied={ benchmark:plan, candidate:plan.candidate, benchmarkSessionId:session_id };
 	if (!tx_save(tx)) {
-		let rr=benchmark_provider_apply(plan,restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan,restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification.rollbackReadBack=restored?'pass':'fail'; tx.state=restored?'rolled_back':'failed'; tx.result={error:'transaction-journal-write-failed-after-apply',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx);
 		if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-post-apply-journal-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'transaction-journal-write-failed-after-apply',rollback:restored?'restored':'failed',transaction:tx};
 	}
 	let matches=benchmark_provider_matches(plan, candidate_value);
 	let hcmp=compare_health(before_health, baseline_health(path_id));
 	if (!matches || !hcmp.pass) {
-		let rr=benchmark_provider_apply(plan, restore_value);
-		let restored=rr.rc == 0 && benchmark_provider_matches(plan, restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan);
+		let restored=rr.rc == 0;
 		tx.verification={readBack:matches?'pass':'fail',healthRegression:hcmp.pass?'none':hcmp.failures,rollbackReadBack:restored?'pass':'fail',commitConfirm:'not_required'};
 		tx.state=restored?'rolled_back':'failed'; tx.result={error:'verification-failed',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx); if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-verification-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId);
 		return {ok:false,error:'verification-failed',transaction:tx};
 	}
 	tx.state='verified'; tx.verification={readBack:'pass',healthRegression:'none',commitConfirm:'pending'}; tx.result={benchmarkSessionId:session_id};
 	if (!tx_save(tx)) {
-		let rr=benchmark_provider_apply(plan,restore_value), restored=rr.rc == 0 && benchmark_provider_matches(plan,restore_value);
+		let rr=benchmark_provider_restore_snapshot(plan), restored=rr.rc == 0;
 		tx.verification.rollbackReadBack=restored?'pass':'fail'; tx.state=restored?'rolled_back':'failed'; tx.result={error:'transaction-journal-write-failed-after-verify',rollback:restored?'restored':'failed',benchmarkSessionId:session_id}; tx_save(tx);
 		if (rill_decision) rill_execution_finalize_without_outcome(rill_decision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'benchmark-post-verify-journal-failed', { rollback: restored ? 'exact' : 'failed' }); release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'transaction-journal-write-failed-after-verify',rollback:restored?'restored':'failed'};
 	}
 	let armed=arm_commit_confirm(tx, max(15,int_cfg('benchmark.candidate_timeout_seconds',120))*1000);
 	if (!armed.ok) { rollback_transaction(tx.transactionId,'benchmark-arm-failed'); return {ok:false,error:armed.error}; }
 	return { ok:true, transaction:tx, plan:plan };
+}
+
+let core_payload_fingerprint_cache = null;
+function core_payload_fingerprint() {
+	if (core_payload_fingerprint_cache) return core_payload_fingerprint_cache;
+	let result=run([ 'sha256sum', '/usr/sbin/performance-manager.uc' ]);
+	let m=result.rc==0?match(result.out ?? '',/^([a-fA-F0-9]{64})\s/):null;
+	core_payload_fingerprint_cache=m?lc(m[1]):null;
+	return core_payload_fingerprint_cache;
 }
 
 function benchmark_context(path_id, masked_keys) {
@@ -3724,6 +5798,7 @@ function benchmark_context(path_id, masked_keys) {
 		capabilityHash:capability_hash(caps), topologyGeneration:topology_generation,
 		routeIdentity:path?.routeIdentity ?? 'unresolved', routeProvider:path?.routeProvider ?? null,
 		integrationState:integration_state(), integrationFingerprint:integration_fingerprint(masked_keys, fastpath ? null : nft),
+		corePayloadSha256:core_payload_fingerprint(),
 		nftSnapshot:nft,
 		workloadClass:path?.workloadClass ?? [ 'plain_forwarding' ], goal:goal()
 	};
@@ -3737,7 +5812,7 @@ function rill_action_descriptor(action_id) {
 			return { exists: true, kind: 'safe-direct', authority: 'advisory-only', executionAuthority: 'safe-direct', executionPath: 'apply', action: action };
 	for (let action in benchmark_catalog()) if (action.status != 'blocked') {
 		for (let path_id in action.evaluationPaths ?? []) {
-			let plan = benchmark_provider_plan(action.id, path_id);
+			let plan = benchmark_provider_plan_with_failure_guard(action.id, path_id);
 			if (!plan.ok) continue;
 			let candidate = benchmark_action_contract(action.id, path_id, plan);
 			if (smart_candidate_identity(candidate) == action_id)
@@ -3755,12 +5830,35 @@ function rill_available_actions(mode) {
 	/* Conservative ranking is deliberately scoped before the Runtime call:
 	 * benchmark-only actions cannot win a conservative decision by accident. */
 	if (mode == 'conservative') return out;
+	/* Smart Autopilot names one exact action/target pair.  Ranking anything
+	 * outside that grant produces a decision the controller must reject as
+	 * incompatible, leaving the task waiting forever; keep the advisory set
+	 * scoped to what the current grant can actually authorize.  The Core still
+	 * re-checks the full authorization before any side effect. */
+	let autopilot_grant = null;
+	{
+		let row = authorization_record();
+		if (row?.status == 'active' && row.bootId == boot_id() && row.mode == 'smart_autopilot' &&
+			(row.expiresMonotonicMs ?? 0) > monotonic_ms()) autopilot_grant = row;
+	}
 	for (let b in benchmark_catalog()) {
 		if (b.status == 'blocked') continue;
 		for (let path_id in b.evaluationPaths ?? []) {
-			let plan = benchmark_provider_plan(b.id, path_id);
+			/* Advice must stay executable: never let Rill rank a benchmark action
+			 * whose semantic path has no trusted endpoint. Otherwise autonomy is
+			 * steered to an untestable forwarding action and stalls on the
+			 * endpoint capability gate even though local actions are available. */
+			let endpoint = benchmark_endpoint_capability(b.evaluationSemantics, path_id);
+			if (!endpoint.ok) continue;
+			let plan = benchmark_provider_plan_with_failure_guard(b.id, path_id);
 			if (!plan.ok) continue;
 			let candidate = benchmark_action_contract(b.id, path_id, plan);
+			/* Autopilot grants name the provider resource (or its stable target
+			 * ref), which is exactly what benchmark_start checks.  The contract's
+			 * applyTarget is a scope label ('system:kernel'), not that resource. */
+			let grant_target = plan.targetRef?.stableId ?? plan.resource;
+			if (autopilot_grant && (index(autopilot_grant.actionIds ?? [], candidate.id) < 0 ||
+				index(autopilot_grant.targetRefs ?? [], grant_target) < 0)) continue;
 			push(out, { id: smart_candidate_identity(candidate), actionId: candidate.id, applyScope: candidate.applyScope, applyTarget: candidate.applyTarget, evaluationPaths: candidate.evaluationPaths, risk: candidate.risk, authority: 'advisory-only', executionAuthority: 'benchmark', executionPath: 'benchmark_start', mutation: true, actionFamily: smart_action_family(candidate.id), available: true });
 		}
 	}
@@ -3777,6 +5875,7 @@ function rill_advisory_get() {
 	if (!rill_advisory) return null;
 	let a = rill_advisory;
 	if (monotonic_ms() > a.expiresMonotonicMs) { rill_advisory = null; return null; }
+	if ((a.selectorMode ?? null) != active_selector_mode()) { rill_advisory = null; return null; }
 	let topo = topology();
 	if ((a.topologyGeneration ?? null) != topology_generation) { rill_advisory = null; return null; }
 	let scope_paths = [];
@@ -3931,8 +6030,9 @@ function apply_ring(action, options) {
 	return { ok: true, transaction: tx };
 }
 
-function smart_selector_context() {
-	let caps = capabilities(), topo = topology(), integ = integration_fingerprint([], nft_snapshot()), actions = rill_available_actions(active_selector_mode()), scope_paths = [];
+function smart_selector_context_for_mode(mode) {
+	mode = mode == 'assisted' || mode == 'conservative' ? mode : active_selector_mode();
+	let caps = capabilities(), topo = topology(), integ = integration_fingerprint([], nft_snapshot()), actions = rill_available_actions(mode), scope_paths = [];
 	for (let action in actions) for (let path_id in action.evaluationPaths ?? []) push_unique(scope_paths, path_id);
 	let scope = rill_context_scope(length(scope_paths) ? scope_paths : topo.paths);
 	if (scope.ok === false) return { ok: false, error: scope.error };
@@ -3940,9 +6040,13 @@ function smart_selector_context() {
 		profile: cfg('main.profile', 'recommended'), pathId: scope.pathId, workloadClass: workload_for_paths(scope_paths), integrationState: integration_state(),
 		contextKey: rill_context_key_build(cfg('main.profile','recommended'), capability_hash(caps), topology_generation,
 			scope.pathId, scope.routeIdentity, workload_for_paths(scope_paths), integ, goal()),
-		goal: goal(), pathScope: scope, topologyGeneration: topology_generation, routeIdentity: scope.routeIdentity,
+		goal: goal(), selectorMode: mode, pathScope: scope, topologyGeneration: topology_generation, routeIdentity: scope.routeIdentity,
 		integrationFingerprint: integ
 	};
+}
+
+function smart_selector_context() {
+	return smart_selector_context_for_mode(active_selector_mode());
 }
 
 function apply_action(msg) {
@@ -3954,11 +6058,11 @@ function apply_action(msg) {
 		if (!a) return { ok: false, error: 'no-legal-candidate' };
 		let source = msg?.executionSource ?? 'manual', frozen = null, tx = null;
 		if (source == 'rill-advisory') {
-			let bound = rill_binding_peek(msg?.decisionId), current = smart_selector_context();
+			let current = smart_selector_context();
 			if (current.ok === false) return { ok: false, error: current.error };
 			let candidate_id = smart_candidate_identity(a);
-			if (!bound || bound.actionId != candidate_id || bound.goal != current.goal || bound.contextKey != current.contextKey)
-				return { ok: false, error: 'exact-decision-context-mismatch' };
+			let exact = rill_binding_context_check(msg?.decisionId, candidate_id, current, current.goal);
+			if (!exact.ok) return { ok: false, error: exact.error, contextMismatches: exact.mismatches };
 			tx = tx_new(a, source, null);
 			frozen = rill_binding_reserve(msg?.decisionId, candidate_id, 'safe-direct', 'transaction', tx.transactionId);
 			if (!frozen) return { ok: false, error: 'rill-decision-already-reserved' };
@@ -4019,12 +6123,14 @@ function replay_policies(reason) {
 	return results;
 }
 
-function benchmark_start(msg) {
+function benchmark_start(msg, autonomy_task, endpoint_submission) {
 	if (!bool_cfg('benchmark.require_explicit_start', true)) return { ok:false, error:'invalid-config-explicit-start-disabled' };
 	let phase=msg?.phase ?? 'begin';
 	if (phase != 'begin') {
 		let sid=msg?.sessionId, session=sid ? json_read(benchmark_path(sid),null) : null;
 		if (!session) return {ok:false,error:'benchmark-session-not-found'};
+		if (session.executionSource=='autonomy' && endpoint_submission!==true)
+			return {ok:false,error:'autonomous-endpoint-lease-required'};
 		/* Every phase re-verifies the FULL frozen context, not only capability
 		 * and topology: integration runtime/config fingerprint and workload
 		 * class are part of the A/B attribution and must not drift. */
@@ -4036,17 +6142,50 @@ function benchmark_start(msg) {
 		 * and nothing else (unrelated flowtable/rule changes fail closed). */
 		let nft_drift=false, nft_cmp=null;
 		if (index(benchmark_masked_keys(session.actionId) ?? [], 'fastpath-expected-delta') >= 0) {
-			nft_cmp=nft_comparable(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null);
+			/* Control runs before the treatment is applied, so require exact
+			 * equality with the frozen baseline. Candidate runs after apply and
+			 * must contain exactly the expected PM flowtable/flow-rule delta. */
+			nft_cmp = phase == 'control'
+				? nft_unchanged(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
+				: phase == 'candidate'
+					? nft_comparable(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
+					: { comparable: false, reason: 'invalid-benchmark-phase' };
 			nft_drift=!nft_cmp.comparable;
 		}
-		if (nowctx.capabilityHash != session.capabilityHash || nowctx.topologyGeneration != session.topologyGeneration || nowctx.routeIdentity != session.routeIdentity || nowctx.integrationFingerprint != session.integrationFingerprint || nft_drift || workload_drift || goal_drift) {
+		let context_drift = {
+			capabilityHash: nowctx.capabilityHash != session.capabilityHash,
+			topologyGeneration: nowctx.topologyGeneration != session.topologyGeneration,
+			routeIdentity: nowctx.routeIdentity != session.routeIdentity,
+			integrationFingerprint: nowctx.integrationFingerprint != session.integrationFingerprint,
+			nft: nft_drift, workloadClass: workload_drift, goal: goal_drift,
+			expected: {
+				capabilityHash: session.capabilityHash, topologyGeneration: session.topologyGeneration,
+				routeIdentity: session.routeIdentity, integrationFingerprint: session.integrationFingerprint,
+				workloadClass: session.workloadClass, goal: session.goal
+			},
+			actual: {
+				capabilityHash: nowctx.capabilityHash, topologyGeneration: nowctx.topologyGeneration,
+				routeIdentity: nowctx.routeIdentity, integrationFingerprint: nowctx.integrationFingerprint,
+				workloadClass: nowctx.workloadClass, goal: nowctx.goal
+			}
+		};
+		if (context_drift.capabilityHash || context_drift.topologyGeneration || context_drift.routeIdentity || context_drift.integrationFingerprint || nft_drift || workload_drift || goal_drift) {
 			if (session.transactionId) rollback_transaction(session.transactionId,'benchmark-context-drift');
 			benchmark_fail_session(benchmark_path(sid), sid, 'benchmark-context-drift');
 			release_benchmark_lock(session.benchmarkLock?.domain, session.sessionId);
-			session.state='failed'; session.result={validated:false,error:'benchmark-context-drift',nftDelta:nft_cmp}; json_write(benchmark_path(sid),session); return {ok:false,error:'benchmark-context-drift',session:session,nftDelta:nft_cmp};
+			session.state='failed'; session.result={validated:false,error:'benchmark-context-drift',nftDelta:nft_cmp,contextDrift:context_drift}; json_write(benchmark_path(sid),session); return {ok:false,error:'benchmark-context-drift',session:session,nftDelta:nft_cmp,contextDrift:context_drift};
 		}
 			if (phase == 'control') {
 			if (session.state != 'awaiting_control') return {ok:false,error:'benchmark-not-awaiting-control'};
+			/* The control leg is passive, but this transition applies the
+			 * candidate. Recheck the exact grant revision immediately before
+			 * mutation so pause/revoke or a replacement grant cannot race it. */
+			let grant = authorization_record();
+			if (!authorization_allows_benchmark(grant,session)) {
+				let aborted = session.authorization?.grantId && authorization_abort_hook
+					? authorization_abort_hook(session.authorization.grantId, 'authorization-changed-before-candidate') : [];
+				return {ok:false,error:'authorization-changed-before-candidate',authorization:authorization_status(),abortedExperiments:aborted};
+			}
 			let valid=companion_evidence_valid(msg?.evidence,session,'control'); if (!valid.ok) return valid;
 				session.controlEvidence=msg.evidence; session.controlCpuEnd=cpu_stat();
 				session.controlTelemetry=telemetry_snapshot();
@@ -4060,6 +6199,9 @@ function benchmark_start(msg) {
 				let applied=benchmark_apply_candidate(session.actionId,session.evaluationPath,session.sessionId,session.rillDecision);
 			if (!applied.ok) { benchmark_fail_session(benchmark_path(sid),sid,applied.error); return {ok:false,error:applied.error,session:session,detail:applied}; }
 			session.transactionId=applied.transaction.transactionId; session.state='candidate_applied'; session.candidateDeadlineMonotonicMs=applied.transaction.deadlineMonotonicMs;
+			session.candidateAppliedMonotonicMs=monotonic_ms();
+			if (session.evaluationSemantics=='forwarding' && session.executionSource=='autonomy')
+				benchmark_endpoint_pair_schedule_disconnect_monitor();
 			if (!json_write(benchmark_path(sid),session)) {
 				let rr=rollback_transaction(session.transactionId,'benchmark-session-write-failed');
 				release_benchmark_lock(session.benchmarkLock?.domain, sid);
@@ -4126,18 +6268,39 @@ function benchmark_start(msg) {
 	if (index(['controlled_ab','passive_before_after','health_only'],measurement)<0) return {ok:false,error:'invalid-measurement-class'};
 	let semantics=action == 'observe' ? 'forwarding' : benchmark_semantics(action);
 	let expected_path=semantics == 'local' ? 'path:local-endpoint' : 'path:lan-to-wan';
-	let path_id=msg?.pathId ?? expected_path, selected_path=primary_path(path_id), ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
+	let path_id=msg?.pathId ?? expected_path;
+	if (path_id != null && type(path_id)!='string')
+		return {ok:false,error:'invalid-evaluation-path'};
+	let selected_path=primary_path(path_id);
+	/* Every measurement class persists and attributes its evaluation path.
+	 * Resolve it through the authoritative topology before building context,
+	 * even for health_only/passive runs which do not enter the A/B gate. */
+	if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};
+	/* Observe is a non-mutating health/passive snapshot, not a candidate
+	 * experiment: the expert UI intentionally lets the operator inspect either
+	 * topology path.  Concrete actions must still match their own semantics. */
+	if (action != 'observe' &&
+		((semantics == 'local' && path_id != 'path:local-endpoint') ||
+		(semantics == 'forwarding' && path_id == 'path:local-endpoint')))
+		return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
+	let ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
 	if (measurement == 'controlled_ab') {
 		if (action == 'observe') return {ok:false,error:'controlled-ab-requires-action'};
+		let grant = authorization_record();
+		if (!authorization_allows('temporary_experiments', null))
+			return {ok:false,error:'temporary-experiment-authorization-required'};
 		/* Goal must be measurable with the current methodology; otherwise the
 		 * experiment fails-closed instead of degrading to throughput. */
 		let cur_goal = goal(), goal_meas = goal_measurable(cur_goal);
 		if (goal_meas == null) return {ok:false,error:'goal-unsupported-for-controlled-ab',goal:cur_goal,required:{methodology:goal_meas}};
-		if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};
-		if ((semantics == 'local' && path_id != 'path:local-endpoint') || (semantics == 'forwarding' && path_id == 'path:local-endpoint')) return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
 		if (!bool_cfg('benchmark.one_variable',true)) return {ok:false,error:'one-variable-contract-disabled'};
 		let comp=compatibility(action,null,path_id); if (!comp.allowed) return {ok:false,error:'compatibility-blocked',compatibility:comp};
-		let plan=benchmark_provider_plan(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
+		let plan=benchmark_provider_plan_with_failure_guard(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
+		let authorization_target=plan.targetRef?.stableId ?? plan.resource;
+		let authorization_probe={authorization:{grantId:grant?.grantId,revision:grant?.revision},actionId:action,
+			evaluationSemantics:semantics,authorizationTargetRef:authorization_target};
+		if (!authorization_allows_benchmark(grant,authorization_probe))
+			return {ok:false,error:grant?.mode=='smart_autopilot'?'autopilot-experiment-scope-mismatch':'temporary-experiment-authorization-required',actionId:action,targetRef:authorization_target};
 		/* Blocker B: fastpath A/B attribution requires the live nft ruleset so
 		 * the candidate delta can be verified against the EXACT expected
 		 * flowtable/flow-rule toggle.  Without nft the experiment fails closed
@@ -4159,7 +6322,44 @@ function benchmark_start(msg) {
 		let lock_domain=benchmark_lock_domain(action, plan, path_id);
 		let execution_source=msg?.executionSource ?? 'manual', frozen_decision=null;
 		if (execution_source == 'benchmark-rill') {
+			/* Verify the exact still-current Rill decision before reserving it or
+			 * creating a benchmark lock/session. Goal, candidate, selector context
+			 * and topology are bound at observe time; a stale advisory must not
+			 * turn into a newly attributed experiment after UCI/context changes. */
+			let current_context = smart_selector_context();
+			if (current_context.ok === false)
+				return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
+			let exact = rill_binding_context_check(msg?.decisionId, candidate_id, current_context, cur_goal);
+			if (!exact.ok)
+				return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg?.decisionId ?? null,
+					contextMismatches:exact.mismatches,
+					bound:{actionId:exact.binding?.actionId ?? null,goal:exact.binding?.goal ?? null,
+						contextKey:exact.binding?.contextKey ?? null,topologyGeneration:exact.binding?.topologyGeneration ?? null},
+					current:{actionId:candidate_id,goal:cur_goal,contextKey:current_context.contextKey,
+						topologyGeneration:current_context.topologyGeneration}};
 			frozen_decision=rill_binding_reserve(msg?.decisionId,candidate_id,'benchmark','benchmark',id);
+			if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
+		} else if (execution_source == 'autonomy') {
+			if (!autonomy_task || autonomy_task.taskId == null || autonomy_task.authorizationRevision != grant.revision ||
+				autonomy_task.authorizationGrantId != grant.grantId || !msg?.decisionId)
+				return {ok:false,error:'invalid-autonomy-benchmark-owner'};
+			let endpoint=benchmark_endpoint_capability(semantics,path_id);
+			if (endpoint?.ok !== true || (semantics == 'local' && endpoint.kind != 'loopback') ||
+				(semantics == 'forwarding' && endpoint.kind != 'paired-forwarding'))
+				return {ok:false,error:'trusted-benchmark-endpoint-required',endpoint:endpoint};
+			/* Autonomous experiments require the same exact, live Runtime decision
+			 * as an explicitly initiated Rill benchmark. Observe is scoped to the
+			 * Assisted action set because that is where benchmark-only candidates
+			 * are advertised; deriving the context again catches goal, topology,
+			 * route, integration and selector drift before reserving anything. */
+			let current_context = smart_selector_context_for_mode('assisted');
+			if (current_context.ok === false)
+				return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
+			let exact = rill_binding_context_check(msg.decisionId, candidate_id, current_context, cur_goal);
+			if (!exact.ok || exact.binding?.executionAuthority != 'benchmark')
+				return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg.decisionId,
+					contextMismatches:exact.mismatches ?? {binding:true,executionAuthority:exact.binding?.executionAuthority != 'benchmark'}};
+			frozen_decision=rill_binding_reserve(msg.decisionId,candidate_id,'benchmark','benchmark',id);
 			if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
 		} else if (execution_source != 'manual' || msg?.decisionId != null) {
 			return {ok:false,error:'invalid-execution-source'};
@@ -4169,7 +6369,7 @@ function benchmark_start(msg) {
 			if (frozen_decision) rill_binding_release_reservation(frozen_decision,'benchmark-lock-conflict-before-mutation');
 			return {ok:false,error:'benchmark-domain-lock-conflict',conflict:lock.conflict,domain:lock_domain};
 		}
-		let session={schemaVersion:2,sessionId:id,state:'awaiting_control',userInitiated:true,actionId:action,candidateId:candidate_id,executionSource:execution_source,rillDecision:frozen_decision,applyTarget:plan.targetRef?.stableId ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),goal:cur_goal,benchmarkLock:{domain:lock_domain,sessionId:id},createdMonotonicMs:monotonic_ms(),controlCpuStart:cpu_stat(),controlCpuEnd:null,candidateCpuStart:null,candidateCpuEnd:null,measurementClass:'controlled_ab',variableCount:1,transactionId:null,controlEvidence:null,candidateEvidence:null,result:null,companion:{contract:'pm-companion/v2',requiredRole:semantics=='local'?'router-local-client':'lan-client',phases:['control','candidate'],methodology:null,metadata:{sessionId:id,actionId:action,pathId:path_id,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,capabilityHash:ctx.capabilityHash,goal:cur_goal}}};
+		let session={schemaVersion:2,sessionId:id,state:'awaiting_control',userInitiated:execution_source != 'autonomy',autonomyTaskId:execution_source == 'autonomy' ? autonomy_task.taskId : null,actionId:action,candidateId:candidate_id,executionSource:execution_source,rillDecision:frozen_decision,authorization:{grantId:grant.grantId,revision:grant.revision},evaluationSemantics:semantics,authorizationTargetRef:authorization_target,applyTarget:plan.targetRef?.stableId ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,corePayloadSha256:ctx.corePayloadSha256,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),goal:cur_goal,benchmarkLock:{domain:lock_domain,sessionId:id},createdEpochMs:epoch_ms(),createdMonotonicMs:monotonic_ms(),controlCpuStart:cpu_stat(),controlCpuEnd:null,candidateCpuStart:null,candidateCpuEnd:null,measurementClass:'controlled_ab',variableCount:1,transactionId:null,controlEvidence:null,candidateEvidence:null,result:null,companion:{contract:'pm-companion/v2',requiredRole:semantics=='local'?'router-local-client':'lan-client',phases:['control','candidate'],methodology:null,metadata:{sessionId:id,actionId:action,pathId:path_id,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,capabilityHash:ctx.capabilityHash,goal:cur_goal}}};
 		ensure_dir(`${state_dir()}/benchmarks`);
 		if (!json_write(benchmark_path(id),session)) {
 			release_benchmark_lock(lock_domain,id);
@@ -4180,11 +6380,48 @@ function benchmark_start(msg) {
 		return {ok:true,stage:'control',session:session,companion:session.companion};
 	}
 	let snap=telemetry_snapshot();
-	let session={schemaVersion:2,sessionId:id,state:'completed',userInitiated:true,actionId:action,executionSource:'manual',rillDecision:null,applyTarget:msg?.target ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),measurementClass:measurement,variableCount:0,before:snap,after:snap,result:{validated:false,changedSystemState:false,note:measurement=='health_only'?'Health snapshot captured; this is not a performance validation.':'Passive observation captured; no A/B intervention occurred.'}};
+	let session={schemaVersion:2,sessionId:id,state:'completed',userInitiated:true,actionId:action,executionSource:'manual',rillDecision:null,applyTarget:msg?.target ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,corePayloadSha256:ctx.corePayloadSha256,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),measurementClass:measurement,variableCount:0,createdEpochMs:epoch_ms(),createdMonotonicMs:monotonic_ms(),before:snap,after:snap,result:{validated:false,changedSystemState:false,note:measurement=='health_only'?'Health snapshot captured; this is not a performance validation.':'Passive observation captured; no A/B intervention occurred.'}};
 	ensure_dir(`${state_dir()}/benchmarks`);
 	if (!json_write(benchmark_path(id),session)) return {ok:false,error:'benchmark-session-write-failed'};
 	history('benchmark.observed',session); return {ok:true,session:session};
 }
+
+benchmark_start_forward = benchmark_start;
+
+function authorization_abort_uncommitted(grant_id, reason) {
+	let aborted = [];
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let session = json_read(path, null);
+		if (!session || session.authorization?.grantId != grant_id ||
+			index([ 'awaiting_control', 'candidate_applied' ], session.state) < 0) continue;
+		if (loopback_endpoint_workers[session.sessionId]) {
+			let requested=benchmark_stop(session.sessionId);
+			push(aborted,{sessionId:session.sessionId,state:requested?.pending?'stop-pending':'stop-request-failed',rollback:'deferred-until-worker-exit',error:requested?.error ?? null});
+			continue;
+		}
+		let rollback = { ok: true, restored: true, state: 'no-candidate-mutation' };
+		if (session.state == 'candidate_applied' && session.transactionId)
+			rollback = rollback_transaction(session.transactionId, reason);
+		session.state = rollback.ok ? 'cancelled' : 'intervention_required';
+		session.result = {
+			validated: false, changedSystemState: session.state == 'intervention_required',
+			error: reason, rollback: rollback.ok ? 'restored' : 'failed', rollbackResult: rollback
+		};
+		session.authorizationEndedMonotonicMs = monotonic_ms();
+		if (!json_write(path, session)) {
+			session.state = 'intervention_required';
+			session.result = { validated: false, error: 'authorization-state-persist-failed', rollback: rollback.ok ? 'restored' : 'failed' };
+			json_write(path, session);
+		}
+		release_benchmark_lock(session.benchmarkLock?.domain, session.sessionId);
+		history('benchmark.authorization-abort', { sessionId: session.sessionId, state: session.state, rollback: rollback.ok ? 'restored' : 'failed', reason: reason });
+		if (session.autonomyTaskId && autonomy_session_sync_hook) autonomy_session_sync_hook(session.sessionId);
+		push(aborted, { sessionId: session.sessionId, state: session.state, rollback: rollback.ok ? 'restored' : 'failed' });
+	}
+	return aborted;
+}
+
+authorization_abort_hook = authorization_abort_uncommitted;
 
 function rill_observe(mode) {
 	/* Observe is a decision-registration call on the adapter's ledger.  It is
@@ -4242,6 +6479,18 @@ function smart_eligible_action(action, mode, context) {
 	return { ok: true, action: action, ref: ref };
 }
 
+function smart_deterministic_safe_action(action) {
+	/* Only this provider-backed, evidence-specific repair is deterministic
+	 * enough to use when Rill has no ready advisory. General optimization
+	 * candidates must wait for validated learning or remain NO_OP. */
+	return action?.id == 'nic.ring.floor' && action.risk == 'safe' &&
+		action.requiresBenchmark !== true && action.reason ==
+		'Hyper-V hv_netvsc ring is below the conservative 1024 floor while hardware maximum supports it.' &&
+		(action.params?.rxFloor == 1024 || action.params?.txFloor == 1024) &&
+		action.persistenceClass == 'pm_policy_replay' &&
+		action.commitPolicy == 'policy_replay_on_accept';
+}
+
 function select_smart_action(mode, candidates, context, runtime_status) {
 	/* One selector is shared by Conservative and Assisted.  Mode can narrow
 	 * the legal set, never widen it; Rill can only rank a Core-approved set. */
@@ -4254,9 +6503,10 @@ function select_smart_action(mode, candidates, context, runtime_status) {
 		else if (action.id != 'pm.noop') push(blocked, { actionId: action.id, reason: check.reason, cooldownUntil: check.cooldownUntil ?? null });
 	}
 	let fallback = null;
-	for (let action in legal) if (action.id != 'pm.noop') { fallback = action; break; }
+	for (let action in legal)
+		if (smart_deterministic_safe_action(action) && smart_eligible_action(action, mode, context).ok) { fallback = action; break; }
 	let result = { source: 'core-fallback', mode: mode, selectedActionId: fallback?.id ?? 'pm.noop', selectedCandidateId: fallback ? smart_candidate_identity(fallback) : null, decisionId: null,
-		confidence: 0, learningStage: 'cold', autoEligible: true, reason: fallback ? 'deterministic-core-fallback' : 'no-legal-action',
+		confidence: 0, learningStage: 'cold', autoEligible: true, reason: fallback ? 'deterministic-core-fallback' : 'no-deterministic-safe-action',
 		fallback: fallback?.id ?? 'pm.noop', coreRecommendation: fallback?.id ?? 'pm.noop', blockedReasons: blocked, ranking: [], goal: context.goal, contextKey: context.contextKey, context: context };
 	if (!bool_cfg('main.smart_rill_auto', true)) { result.reason = 'smart-rill-opt-out'; return result; }
 	let rill = runtime_status ?? rill_status(), advisory = rill_advisory_get();
@@ -4318,13 +6568,13 @@ function smart_selector_action(result, candidates) {
 }
 
 build_reward = function(goal_id, control, candidate, control_telemetry, candidate_telemetry, health_regressed) {
-	let c_bps = smart_num(control?.bitsPerSecond, 0), n_bps = smart_num(candidate?.bitsPerSecond, 0);
+	let c_bps = smart_evidence_num(control?.bitsPerSecond, 0), n_bps = smart_evidence_num(candidate?.bitsPerSecond, 0);
 	let components = { throughput: null, latency: null, latencyMedian: null, latencyP95: null, cpuEfficiency: null, cpuBusyInterval: { control: null, candidate: null }, cpuWindowValid: { control: false, candidate: false } };
 	if (c_bps <= 0 || n_bps <= 0 || health_regressed === true)
 		return { goal: goal_id, reward: null, components: components, measurementQuality: 'invalid', validated: false, reason: health_regressed === true ? 'health-regression' : 'missing-throughput-evidence' };
 	components.throughput = 1.0 * (n_bps - c_bps) / c_bps;
-	let c_median = smart_num(control?.latencyMedianMs, null), n_median = smart_num(candidate?.latencyMedianMs, null);
-	let c_p95 = smart_num(control?.latencyP95Ms, null), n_p95 = smart_num(candidate?.latencyP95Ms, null);
+	let c_median = smart_evidence_num(control?.latencyMedianMs, null), n_median = smart_evidence_num(candidate?.latencyMedianMs, null);
+	let c_p95 = smart_evidence_num(control?.latencyP95Ms, null), n_p95 = smart_evidence_num(candidate?.latencyP95Ms, null);
 	if (c_median != null && n_median != null && c_median > 0) components.latencyMedian = 1.0 * (c_median - n_median) / c_median;
 	if (c_p95 != null && n_p95 != null && c_p95 > 0) components.latencyP95 = 1.0 * (c_p95 - n_p95) / c_p95;
 	if (components.latencyMedian != null && components.latencyP95 != null) components.latency = 0.5 * components.latencyMedian + 0.5 * components.latencyP95;
@@ -4353,7 +6603,10 @@ function recommendations(allow_observe) {
 	 * decision. Diagnostics and periodic telemetry are read-only consumers of
 	 * the current cache and must never create an Observe/persistence storm.
 	 * Defined after rill_observe() because raw ucode does not hoist callees. */
-	allow_observe = allow_observe !== false;
+	/* This is a query surface used by LuCI and diagnostics. Registering a Rill
+	 * decision is a persistent external side effect, so only explicit control
+	 * paths such as rill_refresh() may call rill_observe(). */
+	allow_observe = allow_observe === true;
 	let acts = candidate_actions();
 	let packet = packet_steering_capability();
 	let notes = [];
@@ -4435,7 +6688,19 @@ function package_installed(name) {
 				return true;
 		return false;
 	}
-	if (command_exists('opkg')) return run([ 'opkg', 'status', name ]).rc == 0;
+	if (command_exists('opkg')) {
+		/* `opkg status <unknown>` also exits 0 with empty output on 24.10.
+		 * Require this exact package's installed stanza instead. */
+		let status=run([ 'opkg', 'status', name ]);
+		if (status.rc!=0) return false;
+		let package_seen=false;
+		for (let line in split(status.out,'\n')) {
+			let trimmed=trimstr(line);
+			if (match(trimmed,/^Package:\s*/)) package_seen=trimmed==`Package: ${name}`;
+			else if (package_seen && match(trimmed,/^Status:\s*install\s+\S+\s+installed\s*$/)) return true;
+		}
+		return false;
+	}
 	/* Package-manager metadata may be unavailable in stripped recovery images.
 	 * Do not falsely report a package as installed. */
 	return false;
@@ -4465,6 +6730,304 @@ function profile_status() {
 	let arch=trimstr(run(['uname','-m']).out), target_ok=index(p.targets ?? ['*'],'*') >= 0 || index(p.targets ?? [],arch) >= 0;
 	let healthy=target_ok && !length(missing_required) && !length(missing_commands) && !length(missing_caps) && !length(missing_conditional);
 	return {id:id,chain:p.chain,healthy:healthy,degraded:healthy && length(missing_recommended)>0,targetMatched:target_ok,architecture:arch,packageManager:command_exists('apk') ? 'apk' : (command_exists('opkg') ? 'opkg' : null),missingRequiredPackages:missing_required,missingRecommendedPackages:missing_recommended,missingConditionalPackages:missing_conditional,missingCommands:missing_commands,missingCapabilities:missing_caps,requiredPackages:p.requiredPackages,recommendedPackages:p.recommendedPackages,conditionalPackages:p.conditionalPackages,expectedCommands:p.expectedCommands,expectedCapabilities:p.expectedCapabilities,targets:p.targets};
+}
+
+const DEPENDENCY_PREPARATION_ALLOWLIST = {
+	ethtool: 'ethtool',
+	ss: 'ss',
+	nstat: 'nstat',
+	conntrack: 'conntrack',
+	iperf3: 'iperf3'
+};
+const DEPENDENCY_OPERATION_RETENTION = 32;
+const DEPENDENCY_MIN_FREE_KIB=16384;
+
+function dependency_operation_dir() {
+	return `${persist_dir()}/dependency-operations`;
+}
+
+function dependency_operation_path(request_id) {
+	return `${dependency_operation_dir()}/${safe_name(request_id)}.json`;
+}
+
+function dependency_operation_save(row) {
+	ensure_dir(dependency_operation_dir());
+	if (!json_write(dependency_operation_path(row.requestId), row)) return false;
+	let rows=[];
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let old=json_read(path,null);
+		if (old?.requestId && old.status!='running') push(rows,{path:path,at:old.finishedMonotonicMs ?? old.createdMonotonicMs ?? 0});
+	}
+	sort(rows,function(a,b){return b.at-a.at;});
+	for (let i=DEPENDENCY_OPERATION_RETENTION;i<length(rows);i++) fs.unlink(rows[i].path);
+	return true;
+}
+
+function dependency_status() {
+	let rows=[];
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (row?.requestId) push(rows,row);
+	}
+	sort(rows,function(a,b){return (b.createdMonotonicMs??0)-(a.createdMonotonicMs??0);});
+	let running=null;
+	for (let row in rows) if (row.status=='running') { running=row; break; }
+	return {ok:true,operations:slice(rows,0,12),running:running,
+		allowlist:keys(DEPENDENCY_PREPARATION_ALLOWLIST)};
+}
+
+function dependency_disk_check() {
+	let result=run([ 'df', '-Pk', '/' ]), lines=split(trimstr(result.out),'\n'), fields=length(lines)>1?filter(split(trimstr(lines[1]),/\s+/),length):[];
+	let available_text=length(fields)>=4?fields[3]:null, available=smart_evidence_num(available_text,null);
+	if (result.rc!=0 || available==null || !match(available_text ?? '',/^[0-9]+$/))
+		return {ok:false,error:'dependency-disk-check-unavailable',rc:result.rc,output:substr(trimstr(result.err || result.out),0,1000)};
+	if (available < DEPENDENCY_MIN_FREE_KIB)
+		return {ok:false,error:'dependency-insufficient-disk-space',availableKiB:available,requiredKiB:DEPENDENCY_MIN_FREE_KIB};
+	return {ok:true,availableKiB:available,requiredKiB:DEPENDENCY_MIN_FREE_KIB};
+}
+
+function dependency_trust_check(package_manager) {
+	let repositories=[], keys=[], signature=false;
+	if (package_manager=='opkg') {
+		let configs=[ '/etc/opkg.conf' ];
+		for (let path in fs.glob('/etc/opkg/*.conf') ?? []) push(configs,path);
+		for (let path in configs) {
+			for (let line in split(read(path,65536) ?? '','\n')) {
+				let trimmed=trimstr(line);
+				if (match(trimmed,/^#/)) continue;
+				if (match(trimmed,/^option\s+check_signature\b/)) signature=true;
+				if (match(trimmed,/^src\//)) push(repositories,trimmed);
+			}
+		}
+		for (let path in fs.glob('/etc/opkg/keys/*') ?? []) if (file_exists(path)) push(keys,path);
+	} else {
+		let files=['/etc/apk/repositories'];
+		for (let path in fs.glob('/etc/apk/repositories.d/*.list') ?? []) push(files,path);
+		for (let path in files) {
+			for (let line in split(read(path,65536) ?? '','\n'))
+				if (length(trimstr(line)) && !match(trimstr(line),/^#/)) push(repositories,trimstr(line));
+		}
+		for (let path in fs.glob('/etc/apk/keys/*') ?? []) if (file_exists(path)) push(keys,path);
+		signature=true; /* APK verifies repository signatures by default. */
+	}
+	if (!signature || !length(repositories) || !length(keys))
+		return {ok:false,error:'dependency-feed-trust-unavailable',signature:signature,repositoryCount:length(repositories),keyCount:length(keys)};
+	return {ok:true,signature:signature,repositoryCount:length(repositories),keyCount:length(keys)};
+}
+
+function dependency_preflight_checks(package_manager) {
+	let disk=dependency_disk_check();
+	if (!disk.ok) return disk;
+	let trust=dependency_trust_check(package_manager);
+	if (!trust.ok) return trust;
+	return {ok:true,disk:disk,trust:trust};
+}
+
+function dependency_preflight_plan_safe(output, rc) {
+	let text=`${output ?? ''}`;
+	if (rc!=0) return {ok:false,error:'dependency-preflight-failed',reason:'solver-nonzero',rc:rc};
+	for (let line in split(text,'\n')) {
+		let normalized=replace(trimstr(line),/^\([0-9]+\/[0-9]+\)\s+/,'');
+		let lower_line=lc(normalized);
+		for (let pattern in [ 'Removing', 'Purging', 'Upgrading', 'Downgrading', 'Replacing' ])
+			if (substr(lower_line,0,length(pattern)+1)==`${lc(pattern)} `) return {ok:false,error:'dependency-unsafe-package-plan',reason:pattern};
+	}
+	let lower=lc(text);
+	for (let pattern in [ 'unable to select packages', 'no such package', 'uninstallable', 'conflict', 'unable to lock database', 'could not lock' ])
+		if (index(lower,pattern)>=0) return {ok:false,error:'dependency-preflight-failed',reason:pattern};
+	return {ok:true};
+}
+
+function dependency_spawn_phase(path,row,argv,phase) {
+	let request_id=row.requestId, safe=safe_name(request_id);
+	let output_path=`${state_dir()}/dependency-${safe}.log`, done_path=`${state_dir()}/dependency-${safe}.done`;
+	let pid_path=`${state_dir()}/dependency-${safe}.pid`;
+	fs.unlink(output_path);fs.unlink(done_path);
+	row.phase=phase; row.outputPath=output_path; row.status='running'; row.error=null;
+	if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+	let shell_command=`(echo $$ >${shell_quote(pid_path)}; ${join(' ',map(argv,shell_quote))} >${shell_quote(output_path)} 2>&1; echo $? >${shell_quote(done_path)}) </dev/null >/dev/null 2>&1 &`;
+	let spawn=run_shell(shell_command);
+	if (!spawn.spawned || spawn.rc!=0) return {ok:false,error:'dependency-worker-spawn-failed'};
+	return {ok:true};
+}
+
+function dependency_finish_operation(path,row,status,ok,error,extra) {
+	if (row.status!='running') return false;
+	row.status=status; row.ok=ok===true; row.error=error??null;
+	for (let key in extra ?? {}) row[key]=extra[key];
+	row.finishedMonotonicMs=monotonic_ms();
+	dependency_operation_save(row);
+	fs.unlink(`${state_dir()}/dependency-${safe_name(row.requestId)}.done`);
+	if (row.outputPath) fs.unlink(row.outputPath);
+	release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
+	history('dependency.prepare',{requestId:row.requestId,grantId:row.authorizationGrantId??null,
+		packages:row.packages??[],ok:row.ok,phase:row.phase??null,exitCode:row.exitCode??null,
+		preflightExitCode:row.preflightExitCode??null,missing:row.missing??[],error:row.error});
+	if (autonomy_authorization_hook) autonomy_authorization_hook('dependencies-changed');
+	return true;
+}
+
+function dependency_begin_install(path,row) {
+	if (!authorization_allows('dependency_install')) {
+		dependency_finish_operation(path,row,'cancelled',false,'dependency-install-authorization-revoked');
+		return;
+	}
+	let disk=dependency_disk_check();
+	if (!disk.ok) {
+		dependency_finish_operation(path,row,'failed',false,disk.error,{preflightChecks:{...(row.preflightChecks??{}),finalDisk:disk}});
+		return;
+	}
+	let argv=row.packageManager=='apk'
+		? [ 'timeout','-k','5','240','apk','add','--no-interactive' ]
+		: [ 'timeout','-k','5','240','opkg','install' ];
+	for (let name in row.packages ?? []) push(argv,name);
+	let spawn=dependency_spawn_phase(path,row,argv,'install');
+	if (!spawn.ok) dependency_finish_operation(path,row,'failed',false,spawn.error);
+}
+
+function dependency_poll_operations() {
+	dependency_poll_timer=null;
+	let pending=false;
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (!row || row.status!='running') continue;
+		let done_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.done`;
+		if (!file_exists(done_path)) { pending=true; continue; }
+		let rc_text=trimstr(read(done_path,64) ?? ''), rc=match(rc_text,/^[0-9]+$/) ? +rc_text : null;
+		let output=substr(trimstr(read(row.outputPath ?? '',8192) ?? ''),0,8192);
+		if (row.phase=='preflight') {
+			let plan=dependency_preflight_plan_safe(output,rc);
+			row.preflightExitCode=rc; row.preflightOutput=output;
+			row.preflightChecks={...(row.preflightChecks??{}),solver:plan};
+			fs.unlink(done_path);
+			if (!plan.ok) {
+				dependency_finish_operation(path,row,'failed',false,plan.error,{exitCode:rc,output:output});
+				continue;
+			}
+			dependency_begin_install(path,row);
+			pending=true;
+			continue;
+		}
+		row.exitCode=rc; row.output=output;
+		installed_fields_invalidate();
+		row.verified=[];row.missing=[];
+		for (let name in row.packages ?? []) {
+			let command=DEPENDENCY_PREPARATION_ALLOWLIST[name];
+			let package_ok=package_installed(name), command_ok=command_exists(command);
+			push(row.verified,{package:name,command:command,packageInstalled:package_ok,commandAvailable:command_ok});
+			if (!package_ok || !command_ok) push(row.missing,name);
+		}
+		let ok=rc==0 && !length(row.missing);
+		let status=ok?'completed':(rc==0?'uncertain':'failed');
+		let error=ok?null:(rc==0?(length(row.missing)?'dependency-read-back-incomplete':'package-manager-exit-uncertain'):'package-manager-exit-nonzero');
+		dependency_finish_operation(path,row,status,ok,error);
+	}
+	if (pending) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
+}
+
+let dependency_recovery_done_boot = null;
+function dependency_recover_interrupted() {
+	let current_boot=boot_id();
+	if (dependency_recovery_done_boot==current_boot) return;
+	dependency_recovery_done_boot=current_boot;
+	for (let path in fs.glob(`${dependency_operation_dir()}/*.json`) ?? []) {
+		let row=json_read(path,null);
+		if (!row || row.status!='running') continue;
+		let done_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.done`;
+		if (file_exists(done_path)) { dependency_poll_operations(); continue; }
+		let pid_path=`${state_dir()}/dependency-${safe_name(row.requestId)}.pid`;
+		let pid=trimstr(read(pid_path,32) ?? '');
+		let alive=row.createdBootId==boot_id() && match(pid,/^[0-9]+$/) && run_shell(`kill -0 ${pid} 2>/dev/null`).rc==0;
+		if (alive) { if (!dependency_poll_timer) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations); continue; }
+		row.status='uncertain';row.ok=false;row.error=row.createdBootId==boot_id()?'package-worker-exit-without-completion':'package-operation-interrupted-by-boot';
+		row.finishedMonotonicMs=monotonic_ms();row.recoveredBootId=current_boot;
+		row.recoveryRequiresStatusReadback=true;
+		json_write(path,row);
+		release_benchmark_lock('benchmark:global',`dependency:${row.requestId}`);
+	}
+}
+
+function dependency_prepare(msg) {
+	let request_id=msg?.requestId;
+	if (!request_id_valid(request_id)) return {ok:false,error:'invalid-idempotency-key'};
+	if (!authorization_allows('dependency_install'))
+		return {ok:false,error:'dependency-install-authorization-required'};
+	if (!bool_cfg('main.failsafe', true))
+		return {ok:false,error:'failsafe-required'};
+	let prior=json_read(dependency_operation_path(request_id),null);
+	if (prior) {
+		if (prior.status=='running') return {ok:true,accepted:true,idempotent:true,operation:prior};
+		/* Deferred means no package command was ever started. Reusing the same
+		 * autonomy request ID after a competing A/B finishes must be able to
+		 * retry safely. Terminal install outcomes remain idempotent records. */
+		if (prior.status!='deferred')
+			return {ok:prior.ok===true,idempotent:true,operation:prior,error:prior.error??null};
+		fs.unlink(dependency_operation_path(request_id));
+	}
+	let requested=msg?.packages ?? [];
+	if (type(requested)!='array' || length(requested)>8)
+		return {ok:false,error:'invalid-dependency-package-selection'};
+	if (!length(requested)) {
+		let profile=profile_status();
+		for (let name in profile.missingRecommendedPackages ?? [])
+			if (DEPENDENCY_PREPARATION_ALLOWLIST[name]) push(requested,name);
+	}
+	let selected=[];
+	for (let name in requested) {
+		if (type(name)!='string' || !DEPENDENCY_PREPARATION_ALLOWLIST[name])
+			return {ok:false,error:'dependency-package-not-preauthorized-or-not-automatic',package:name??null};
+		if (index(selected,name)<0) push(selected,name);
+	}
+	let packages=[];
+	for (let name in selected) if (!package_installed(name)) push(packages,name);
+	let auth=authorization_status(), now=monotonic_ms();
+	let row={schemaVersion:1,requestId:request_id,status:'running',ok:false,createdBootId:boot_id(),
+		createdMonotonicMs:now,finishedMonotonicMs:null,authorizationGrantId:auth.grantId??null,
+		authorizationRevision:auth.revision??0,packages:packages,packageManager:command_exists('apk')?'apk':(command_exists('opkg')?'opkg':null),
+		exitCode:null,output:null,verified:[],missing:[],error:null};
+	if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+	if (!length(packages)) {
+		row.status='completed';row.ok=true;row.finishedMonotonicMs=monotonic_ms();row.error=null;
+		for (let name in requested) {
+			let command=DEPENDENCY_PREPARATION_ALLOWLIST[name], available=command_exists(command);
+			push(row.verified,{package:name,alreadyPresent:true,command:command,commandAvailable:available});
+			if (!available) push(row.missing,name);
+		}
+		if (length(row.missing)) {
+			row.ok=false; row.status='uncertain'; row.error='dependency-read-back-incomplete';
+		}
+		if (!dependency_operation_save(row)) return {ok:false,error:'dependency-operation-persist-failed'};
+		return {ok:row.ok,idempotent:false,operation:row,error:row.error};
+	}
+	if (!row.packageManager) {
+		row.status='failed';row.error='package-manager-unavailable';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);return {ok:false,error:row.error,operation:row};
+	}
+	let lock_domain='benchmark:global';
+	let lock=acquire_benchmark_lock(lock_domain,`dependency:${request_id}`);
+	if (!lock.ok) {
+		row.status='deferred';row.error='benchmark-domain-lock-conflict';row.finishedMonotonicMs=monotonic_ms();
+		dependency_operation_save(row);return {ok:false,error:row.error,operation:row,detail:lock.conflict??null};
+	}
+	let path=dependency_operation_path(request_id);
+	let checks=dependency_preflight_checks(row.packageManager);
+	if (!checks.ok) {
+		row.phase='preflight'; row.preflightChecks=checks;
+		dependency_finish_operation(dependency_operation_path(request_id),row,'failed',false,checks.error);
+		return {ok:false,error:checks.error,detail:checks,operation:row};
+	}
+	row.preflightChecks=checks;
+	let argv=row.packageManager=='apk'
+		? [ 'timeout','-k','5','120','apk','add','--simulate','--no-interactive' ]
+		: [ 'timeout','-k','5','120','opkg','--noaction','install' ];
+	for (let name in packages) push(argv,name);
+	let spawn=dependency_spawn_phase(path,row,argv,'preflight');
+	if (!spawn.ok) {
+		dependency_finish_operation(dependency_operation_path(request_id),row,'failed',false,spawn.error);
+		return {ok:false,error:spawn.error,operation:row};
+	}
+	if (!dependency_poll_timer) dependency_poll_timer=uloop.timer(2000,dependency_poll_operations);
+	return {ok:true,accepted:true,idempotent:false,operation:row};
 }
 
 function clock_hhmm() {
@@ -4509,40 +7072,14 @@ function assisted_low_traffic(current, runtime) {
 }
 
 function assisted_auto_tick(current) {
-	if (cfg('main.automation', 'conservative') != 'assisted' || !bool_cfg('main.assisted_auto', false))
-		return { enabled: false, state: 'disabled' };
-	if (!in_maintenance_window())
-		return { enabled: true, state: 'outside-maintenance-window' };
-	let guard = system_guard();
-	if (!guard.pass) return { enabled: true, state: 'health-guard', guard: guard };
-	let actions = candidate_actions();
-	if (!length(actions)) return { enabled: true, state: 'no-safe-candidate' };
-	/* Assisted Auto and Conservative share the same Smart Selector.  The
-	 * selector can narrow the safe allowlist, but never expand it to benchmark
-	 * or unknown actuators. */
-	let context = smart_selector_context();
-	if (context.ok === false) {
-		runtime_history('assisted.context-unavailable', { error: context.error });
-		return { enabled: true, state: 'context-unavailable', error: context.error };
-	}
-	let selection = select_smart_action('assisted', actions, context);
-	let action = smart_selector_action(selection, actions);
-	if (!action || action.id == 'pm.noop') {
-		runtime_history('assisted.noop', { selection: selection });
-		return { enabled: true, state: action ? 'noop' : 'candidate-not-safe', selection: selection };
-	}
-	/* Select the Action first, then gate on the traffic of THAT action's own
-	 * target/path.  Gating on the primary WAN while modifying another path's
-	 * ring would let a high-traffic experiment run under a quiet primary. */
-	let target_ref = resolve_target(action.applyTarget);
-	let traffic = assisted_low_traffic(current, target_ref?.runtimeName ?? null);
-	if (!traffic.pass) {
-		runtime_history('assisted.skip', { reason: 'traffic-gate', traffic: traffic });
-		return { enabled: true, state: 'traffic-gate', traffic: traffic };
-	}
-	let result = selection.source == 'rill' && selection.decisionId ? apply_action({ actionId: action.id, target: action.applyTarget, executionSource: 'rill-advisory', decisionId: selection.decisionId }) : apply_ring(action);
-	history('assisted.action', { actionId: action.id, target: action.applyTarget, ok: result.ok, traffic: traffic, selection: selection });
-	return { enabled: true, state: result.ok ? 'applied' : 'failed', actionId: action.id, selection: selection, result: result };
+	/* Legacy assisted_auto is migration input, never a grant. The single
+	 * authorization record is the authority for all autonomous side effects. */
+	if (!authorization_allows('policy_auto_apply', 'smart_autopilot') ||
+		!authorization_allows('temporary_experiments', 'smart_autopilot'))
+		return { enabled: false, state: 'awaiting-explicit-authorization' };
+	/* The controller owns future smart-mode scheduling. Do not let this legacy
+	 * second tick race the authorized safe-direct path. */
+	return { enabled: false, state: 'superseded-by-autonomy-controller' };
 }
 
 function benchmark_active() {
@@ -4554,7 +7091,7 @@ function benchmark_active() {
 	return benchmark_session_active(session);
 }
 
-function conservative_auto_tick() {
+function conservative_auto_tick(current) {
 	/* Conservative is the DEFAULT automation mode (planning v0.3.2 Phase 6 /
 	 * MANIFEST defaultProfile.automation=conservative): it is a real safe
 	 * optimizer that auto-applies ONLY the v0.1 safe allowlist through the full
@@ -4563,10 +7100,11 @@ function conservative_auto_tick() {
 	 * health verification -> commit -> rollback) inside apply_ring().  It never
 	 * auto-applies benchmark/unsafe/unknown actions, and it never seizes
 	 * preexisting values. */
-	if (cfg('main.automation', 'conservative') != 'conservative')
-		return { enabled: false, state: 'disabled' };
-	if (!bool_cfg('main.conservative_auto', true))
-		return { enabled: true, state: 'opt-out' };
+	if (!authorization_allows('policy_auto_apply', 'smart_autopilot') ||
+		!authorization_allows('temporary_experiments', 'smart_autopilot'))
+		return { enabled: false, state: 'awaiting-explicit-authorization' };
+	if (!current) return { enabled: true, state: 'telemetry-snapshot-unavailable' };
+	if (!in_maintenance_window()) return { enabled: true, state: 'outside-maintenance-window' };
 	let guard = system_guard();
 	if (!guard.pass) return { enabled: true, state: 'health-guard', guard: guard };
 	/* Never race an active benchmark experiment (holds the global tuning
@@ -4594,10 +7132,15 @@ function conservative_auto_tick() {
 		runtime_history('conservative.noop', { selection: selection });
 		return { enabled: true, state: action ? 'noop' : 'candidate-not-safe', selection: selection };
 	}
+	let target_ref = resolve_target(action.applyTarget);
+	let traffic = assisted_low_traffic(current, target_ref?.runtimeName ?? null);
+	if (!traffic.pass) return { enabled: true, state: 'traffic-gate', traffic: traffic };
+	if (!authorization_allows('policy_auto_apply', 'smart_autopilot', action.id, action.applyTarget))
+		return { enabled: false, state: 'authorization-scope-mismatch', actionId: action.id, target: action.applyTarget };
 	json_write(`${state_dir()}/conservative-last-attempt.json`, { bootId: boot_id(), monotonicMs: monotonic_ms(), actionId: action.id, decisionId: selection.decisionId, source: selection.source });
 	let result = selection.source == 'rill' && selection.decisionId ? apply_action({ actionId: action.id, target: action.applyTarget, executionSource: 'rill-advisory', decisionId: selection.decisionId }) : apply_ring(action);
 	history('conservative.action', { actionId: action.id, target: action.applyTarget, ok: result.ok, state: result.ok ? 'applied' : 'failed', selection: selection, result: result });
-	return { enabled: true, state: result.ok ? 'applied' : 'failed', actionId: action.id, selection: selection, result: result };
+	return { enabled: true, state: result.ok ? 'applied' : 'failed', actionId: action.id, selection: selection, traffic: traffic, result: result };
 }
 
 function analysis_report(allow_observe) {
@@ -4638,7 +7181,7 @@ function conservative_disposition() {
 		 * backup + bounded apply + verification + rollback).  `conservative` is
 		 * the default mode and drives conservative_auto_tick(); `manual` never
 		 * auto-applies; `assisted` is double opt-in + additionally gated. */
-		autoAppliesSafeAllowlistOnly: automation == 'conservative' && bool_cfg('main.conservative_auto', true),
+		autoAppliesSafeAllowlistOnly: authorization_allows('policy_auto_apply', 'smart_autopilot'),
 		/* Assisted Auto is double opt-in and additionally gated by maintenance
 		 * window, health guard and target-specific low traffic. */
 		assistedAutoEnabled: automation == 'assisted' && bool_cfg('main.assisted_auto', false),
@@ -4662,12 +7205,12 @@ function status() {
 	let guard = system_guard();
 	let profile = profile_status();
 	return {
-		version: VERSION, running: true, automation: cfg('main.automation', 'conservative'), goal: cfg('main.goal', 'balanced'),
-		telemetry: bool_cfg('main.telemetry', true), history: bool_cfg('main.history', true), failsafe: bool_cfg('main.failsafe', true),
+		version: VERSION, running: true, automation: cfg('main.automation', 'smart_approval'), goal: cfg('main.goal', 'balanced'),
+		coreInstanceId: core_instance_identity, telemetry: bool_cfg('main.telemetry', true), history: bool_cfg('main.history', true), failsafe: bool_cfg('main.failsafe', true),
 		topologyGeneration: topology_generation, bootId: boot_id(),
 		profile: profile, healthGuard: guard, rill: rill_status(), nativePacketSteering: packet_steering_capability(), platform: platform_info(),
-		automationDisposition: conservative_disposition(),
-		assistedAuto: { enabled: cfg('main.automation','conservative') == 'assisted' && bool_cfg('main.assisted_auto', false), maintenanceWindow: [ cfg('main.maintenance_start','03:00'), cfg('main.maintenance_end','05:00') ] }
+		automationDisposition: conservative_disposition(), authorization: authorization_status(),
+		assistedAuto: { enabled: authorization_allows('policy_auto_apply', 'smart_autopilot'), maintenanceWindow: [ cfg('main.maintenance_start','03:00'), cfg('main.maintenance_end','05:00') ] }
 	};
 }
 
@@ -4712,7 +7255,11 @@ function diagnostics() {
 	return {
 		status: status(), capabilities: capabilities(), topology: topology(), targets: target_refs(), paths: topology().paths,
 		integrations: integration_state(), recommendations: recommendations(false), transactions: transaction_list(), locks: lock_list(),
-		benchmarks: benchmark_list(), history: read_lines(`${persist_dir()}/history.jsonl`, 100), telemetry: telemetry_snapshot(), resources: resource_usage(), profile: profile_status(), analysis: analysis_report(false)
+		/* Diagnostics must stay a bounded observability surface: sessions are
+		 * projected through the same response shaper as benchmark_status so the
+		 * frozen nftSnapshot/health evidence cannot grow the ubus reply past the
+		 * transport limit and take the whole Core down. */
+		benchmarks: benchmark_status_list(50), history: read_lines(`${persist_dir()}/history.jsonl`, 100), telemetry: telemetry_snapshot(), resources: resource_usage(), profile: profile_status(), analysis: analysis_report(false)
 	};
 }
 
@@ -4738,8 +7285,1439 @@ function refresh(reason) {
 	let replay=changed || reason == 'boot' ? replay_policies(replay_reason) : [];
 	if (changed) rill_invalidate_runtime_decisions(reason ?? 'topology-change');
 	runtime_history('topology.refresh',{reason:reason ?? 'manual',changed:changed,topologySignature:signature,topologyGeneration:topology_generation,replay:replay});
+	if (autonomy_refresh_hook) autonomy_refresh_hook(reason ?? 'manual');
 	return {ok:true,changed:changed,topologyGeneration:topology_generation,replay:replay,rillAdvisoryInvalidated:changed};
 }
+
+const AUTONOMY_TASK_SCHEMA_VERSION = 1;
+const VERIFIED_PLAN_SCHEMA_VERSION = 1;
+const VERIFIED_PLAN_STATES = [ 'awaiting_approval', 'approved', 'rejected', 'applied', 'restored', 'expired', 'invalidated', 'failed' ];
+/* Promotion evidence is a bounded group, not one favorable A/B.  Four recent
+ * consecutive valid attempts are required; the first is warm-up and the
+ * remaining three must all clear the existing per-attempt safety gates. */
+const VERIFIED_PLAN_EVIDENCE_ATTEMPTS = 4;
+const VERIFIED_PLAN_EVIDENCE_WARMUP = 1;
+const VERIFIED_PLAN_EVIDENCE_EVALUATED = 3;
+const VERIFIED_PLAN_MIN_REWARD = 0.03;
+const VERIFIED_PLAN_MAX_REWARD_CV = 0.50;
+
+function verified_plans_dir() {
+	return `${persist_dir()}/plans`;
+}
+
+function verified_plan_path(plan_id) {
+	if (type(plan_id) != 'string' || !match(plan_id, /^plan-[a-f0-9]{64}$/)) return null;
+	return `${verified_plans_dir()}/${plan_id}.json`;
+}
+
+function verified_plan_digest(plan) {
+	return type(plan?.content) == 'object' ? sha256_json(plan.content) : null;
+}
+
+function verified_plan_read(plan_id) {
+	let path = verified_plan_path(plan_id), row = path ? json_read(path, null) : null;
+	if (type(row) != 'object' || row.schemaVersion != VERIFIED_PLAN_SCHEMA_VERSION || row.planId != plan_id ||
+		type(row.revision) != 'int' || row.revision < 1 || index(VERIFIED_PLAN_STATES, row.status) < 0 ||
+		type(row.content) != 'object' || type(row.contentDigest) != 'string' ||
+		row.contentDigest != verified_plan_digest(row) || row.planId != `plan-${row.contentDigest}`)
+		return null;
+	return row;
+}
+
+function verified_plan_save(row) {
+	if (type(row) != 'object' || type(row.content) != 'object') return false;
+	let digest = verified_plan_digest(row);
+	if (!digest) return false;
+	row.contentDigest = digest;
+	row.planId = `plan-${digest}`;
+	row.updatedMonotonicMs = monotonic_ms();
+	ensure_dir(verified_plans_dir());
+	return json_write(`${verified_plans_dir()}/${row.planId}.json`, row);
+}
+
+function verified_plan_context_mismatches(content) {
+	let now=benchmark_context(content.evaluationPath,benchmark_masked_keys(content.actionId)), expected=content.context;
+	return {
+		capabilityHash: now.capabilityHash==expected.capabilityHash ? null : {expected:expected.capabilityHash,actual:now.capabilityHash},
+		topologyGeneration: topology_generation==expected.topologyGeneration ? null : {expected:expected.topologyGeneration,actual:topology_generation},
+		routeIdentity: now.routeIdentity==expected.routeIdentity ? null : {expected:expected.routeIdentity,actual:now.routeIdentity},
+		integrationFingerprint: now.integrationFingerprint==expected.integrationFingerprint ? null : {expected:expected.integrationFingerprint,actual:now.integrationFingerprint},
+		corePayloadSha256: now.corePayloadSha256==expected.corePayloadSha256 ? null : {expected:expected.corePayloadSha256,actual:now.corePayloadSha256},
+		goal: now.goal==expected.goal ? null : {expected:expected.goal,actual:now.goal},
+		workloadHash: stable_list_hash('workload',now.workloadClass)==expected.workloadHash ? null :
+			{expected:expected.workloadHash,actual:stable_list_hash('workload',now.workloadClass),workloadClass:now.workloadClass}
+	};
+}
+
+function verified_plan_environment_ok(content) {
+	if (type(content) != 'object' || type(content.context) != 'object') return { ok:false, reason:'plan-context-missing' };
+	let now = benchmark_context(content.evaluationPath, benchmark_masked_keys(content.actionId));
+	let expected = content.context;
+	if (now.capabilityHash != expected.capabilityHash || topology_generation != expected.topologyGeneration ||
+		now.routeIdentity != expected.routeIdentity || now.integrationFingerprint != expected.integrationFingerprint ||
+		now.corePayloadSha256 != expected.corePayloadSha256 || now.corePayloadSha256 == null ||
+		now.goal != expected.goal || stable_list_hash('workload', now.workloadClass) != expected.workloadHash)
+		return { ok:false, reason:'plan-environment-drift', mismatches:verified_plan_context_mismatches(content) };
+	let live=benchmark_provider_plan_with_failure_guard(content.actionId,content.evaluationPath), frozen=content.provider;
+	if (!live.ok || live.kind!=frozen?.kind || live.resource!=frozen?.resource || `${live.before}`!=`${frozen.before}` || `${live.candidate}`!=`${frozen.candidate}`)
+		return {ok:false,reason:'plan-provider-state-drift',actual:live.ok?{kind:live.kind,resource:live.resource,before:live.before,candidate:live.candidate}:{error:live.error}};
+	return { ok:true };
+}
+
+function verified_plan_evidence_number(value) {
+	return smart_num(value, null);
+}
+
+function verified_plan_median(values) {
+	if (!length(values)) return null;
+	let sorted=slice(values,0);
+	sort(sorted,function(a,b){return a-b;});
+	let middle=int(length(sorted)/2);
+	return length(sorted)%2 ? sorted[middle] : (sorted[middle-1]+sorted[middle])/2;
+}
+
+function verified_plan_evidence_group(anchor, expected_session_ids) {
+	/* The group is deliberately selected from consecutive attempts for the
+	 * exact same candidate.  Callers cannot omit an unfavorable prior run and
+	 * then ask the aggregator to cherry-pick the remaining sessions. */
+	let wanted=anchor?.candidateId ?? anchor?.authorizationTargetRef ?? null;
+	let selected=[];
+	if (type(expected_session_ids)=='array') {
+		if (length(expected_session_ids)!=VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+			return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'session-count'};
+		for (let sid in expected_session_ids) {
+			if (type(sid)!='string' || !match(sid,/^bench-[A-Za-z0-9_.-]{8,100}$/))
+				return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'session-id'};
+			let row=json_read(benchmark_path(sid),null);
+			if (!row) return {ok:false,error:'verified-plan-evidence-session-missing',sessionId:sid};
+			push(selected,row);
+		}
+	} else {
+		let matching=[];
+		for (let row in benchmark_list()) {
+			let identity=row.candidateId ?? row.authorizationTargetRef ?? null;
+			/* Select the latest consecutive attempts for this exact candidate.
+			 * Other candidates have separate evidence histories; unfavorable
+			 * runs of THIS candidate are never filtered out. */
+			if (row.measurementClass=='controlled_ab' && row.actionId==anchor?.actionId &&
+				row.evaluationPath==anchor?.evaluationPath && identity==wanted && row.goal==anchor?.goal)
+				push(matching,row);
+		}
+		sort(matching,function(a,b){
+			let ae=smart_num(benchmark_session_response(a).createdEpochMs,0);
+			let be=smart_num(benchmark_session_response(b).createdEpochMs,0);
+			if (ae!=be) return ae-be;
+			return smart_num(a.createdMonotonicMs,0)-smart_num(b.createdMonotonicMs,0);
+		});
+		if (length(matching)<VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+			return {ok:false,error:'verified-plan-insufficient-repeated-evidence',gates:{
+				requiredAttempts:VERIFIED_PLAN_EVIDENCE_ATTEMPTS,availableAttempts:length(matching),
+				warmupAttempts:VERIFIED_PLAN_EVIDENCE_WARMUP,evaluatedAttempts:VERIFIED_PLAN_EVIDENCE_EVALUATED}};
+		selected=slice(matching,length(matching)-VERIFIED_PLAN_EVIDENCE_ATTEMPTS);
+	}
+	if (length(selected)!=VERIFIED_PLAN_EVIDENCE_ATTEMPTS)
+		return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'selection-count'};
+	if (anchor?.sessionId) {
+		let anchor_included=false;
+		for (let row in selected) if (row.sessionId==anchor.sessionId) anchor_included=true;
+		if (!anchor_included) return {ok:false,error:'verified-plan-anchor-not-in-recent-evidence-group'};
+	}
+	let ids=[], attempts=[], rewards=[], throughput_deltas=[], p95_ratios=[], provider_signature=null;
+	for (let session in selected) {
+		let sid=session.sessionId;
+		if (index(ids,sid)>=0) return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'duplicate-session'};
+		push(ids,sid);
+		let identity=session.candidateId ?? session.authorizationTargetRef ?? null;
+		if (session.actionId!=anchor?.actionId || session.evaluationPath!=anchor?.evaluationPath ||
+			identity!=wanted || session.goal!=anchor?.goal || session.measurementClass!='controlled_ab' ||
+			session.corePayloadSha256!=anchor?.corePayloadSha256 || session.corePayloadSha256==null ||
+			session.capabilityHash!=anchor?.capabilityHash || session.topologyGeneration!=anchor?.topologyGeneration ||
+			session.routeIdentity!=anchor?.routeIdentity || session.integrationFingerprint!=anchor?.integrationFingerprint ||
+			stable_list_hash('workload',session.workloadClass ?? [])!=stable_list_hash('workload',anchor?.workloadClass ?? []) ||
+			!methodology_matches(anchor.companion?.methodology ?? anchor.companion,session.companion?.methodology ?? session.companion))
+			return {ok:false,error:'verified-plan-evidence-context-mismatch',sessionId:sid};
+		let reward=verified_plan_evidence_number(session.result?.reward);
+		let c0=verified_plan_evidence_number(session.result?.controlBitsPerSecond);
+		let c1=verified_plan_evidence_number(session.result?.candidateBitsPerSecond);
+		let l0=verified_plan_evidence_number(session.controlEvidence?.latencyP95Ms);
+		let l1=verified_plan_evidence_number(session.candidateEvidence?.latencyP95Ms);
+		let cm=measurement_methodology(session.controlEvidence), nm=measurement_methodology(session.candidateEvidence);
+		/* Measurement caliber v2: sampling only.  The 1.10x p95 gate is
+		 * unchanged; the exact 50 x 200 ms fixed methodology and >=30
+		 * post-warm-up samples are required on both legs, so a missing or
+		 * unknown probe and any other request/interval pair cannot promote. */
+		let loaded_latency=cm.latencyProbe=='icmp-echo-during-iperf' && nm.latencyProbe=='icmp-echo-during-iperf' &&
+			cm.requestedLatencySamples==50 && nm.requestedLatencySamples==50 &&
+			cm.latencyIntervalMs==200 && nm.latencyIntervalMs==200 &&
+			cm.latencySamples>=30 && nm.latencySamples>=30 && cm.duration>=8 && nm.duration>=8 &&
+			cm.latencyWarmupDiscardMs>=2000 && nm.latencyWarmupDiscardMs>=2000;
+		let tx=json_read(tx_path(session.transactionId),null);
+		let provider=tx?.before?.benchmark;
+		let current_provider_signature=provider?sha256_json({kind:provider.kind,resource:provider.resource,path:provider.path??null,key:provider.key??null,service:provider.service??null,targetRef:provider.targetRef??null,before:provider.before,candidate:provider.candidate}):null;
+		if (!provider_signature) provider_signature=current_provider_signature;
+		if (!provider || current_provider_signature!=provider_signature)
+			return {ok:false,error:'verified-plan-evidence-provider-mismatch',sessionId:sid};
+		if (session.state!='completed' || session.result?.validated!==true || session.result?.health?.pass!==true ||
+			session.result?.rolledBack!==true || session.result?.oneVariable!==true || session.measurementClass!='controlled_ab' ||
+			reward==null || c0==null || c1==null || c0<=0 || c1<=0 || l0==null || l1==null || l0<=0 || l1>l0*1.10 || !loaded_latency ||
+			!tx || tx.state!='rolled_back' || tx.verification?.rollbackReadBack!='pass')
+			return {ok:false,error:'verified-plan-evidence-attempt-invalid',sessionId:sid,gates:{
+				completed:session.state=='completed',validated:session.result?.validated===true,
+				healthPass:session.result?.health?.pass===true,rolledBack:session.result?.rolledBack===true,
+				oneVariable:session.result?.oneVariable===true,p95LatencyWithinTenPercent:l0!=null&&l1!=null&&l0>=0&&l1<=l0*1.10,
+				loadedLatencyMethodology:loaded_latency,
+				rollbackReadBack:tx?.verification?.rollbackReadBack=='pass'}};
+		let throughput_delta=(c1-c0)/c0;
+		push(attempts,{sessionId:sid,transactionId:session.transactionId,reward:reward,
+			controlBitsPerSecond:c0,candidateBitsPerSecond:c1,throughputImprovement:throughput_delta,
+			controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,rollbackReadBack:'pass',
+			warmup:length(attempts)<VERIFIED_PLAN_EVIDENCE_WARMUP});
+	}
+	let evaluated=slice(attempts,VERIFIED_PLAN_EVIDENCE_WARMUP);
+	for (let row in evaluated) {
+		push(rewards,row.reward);push(throughput_deltas,row.throughputImprovement);push(p95_ratios,row.candidateLatencyP95Ms/row.controlLatencyP95Ms);
+	}
+	let mean=0;for (let value in rewards) mean+=value;mean/=length(rewards);
+	let median=verified_plan_median(rewards), throughput_median=verified_plan_median(throughput_deltas);
+	let variance=0;for (let value in rewards) variance+=(value-mean)**2;variance/=length(rewards);
+	let worst_p95=0;for (let value in p95_ratios) if (value>worst_p95) worst_p95=value;
+	let gates={
+		requiredAttempts:VERIFIED_PLAN_EVIDENCE_ATTEMPTS,evaluatedAttempts:length(evaluated),
+		minimumMeanReward:VERIFIED_PLAN_MIN_REWARD,meanReward:mean,medianReward:median,
+		maximumRewardVariance:mean>0?(mean*VERIFIED_PLAN_MAX_REWARD_CV)**2:null,rewardVariance:variance,
+		medianThroughputImproved:throughput_median!=null&&throughput_median>0,
+		noSevereThroughputRegression:true,p95LatencyWithinTenPercent:worst_p95<=1.10,
+		allRollbackReadBackPass:true};
+	for (let row in evaluated) {
+		if (row.throughputImprovement < -0.02) gates.noSevereThroughputRegression=false;
+	}
+	gates.eachEvaluatedRewardAtLeastMinimum=true;
+	for (let row in evaluated) if (row.reward<VERIFIED_PLAN_MIN_REWARD) gates.eachEvaluatedRewardAtLeastMinimum=false;
+	gates.rewardStable=mean>0&&variance<=(mean*VERIFIED_PLAN_MAX_REWARD_CV)**2;
+	gates.promotion=mean>=VERIFIED_PLAN_MIN_REWARD&&median>=VERIFIED_PLAN_MIN_REWARD&&
+		gates.rewardStable&&gates.medianThroughputImproved&&gates.noSevereThroughputRegression&&
+		gates.p95LatencyWithinTenPercent&&gates.eachEvaluatedRewardAtLeastMinimum;
+	let evidence={schemaVersion:1,selection:'recent-consecutive-same-candidate',sessionIds:ids,
+		warmupSessionIds:slice(ids,0,VERIFIED_PLAN_EVIDENCE_WARMUP),
+		evaluatedSessionIds:slice(ids,VERIFIED_PLAN_EVIDENCE_WARMUP),
+		attempts:attempts,rewardMean:mean,rewardMedian:median,rewardVariance:variance,
+		throughputMedianImprovement:throughput_median,worstP95Ratio:worst_p95,gates:gates};
+	return {ok:gates.promotion===true,error:gates.promotion?'verified-plan-evidence-group-qualified':'verified-plan-repeated-evidence-gates-failed',
+		evidence:evidence,gates:gates};
+}
+
+function verified_plan_create(msg) {
+	let sid=msg?.sessionId;
+	if (type(sid) != 'string' || !match(sid,/^bench-[A-Za-z0-9_.-]{8,100}$/)) return {ok:false,error:'invalid-benchmark-session-id'};
+	let session=json_read(benchmark_path(sid),null);
+	if (!session || session.state != 'completed' || session.result?.validated !== true || session.result?.health?.pass !== true)
+		return {ok:false,error:'benchmark-evidence-not-eligible'};
+	/* Reconcile re-entry must be idempotent before any environment comparison:
+	 * once an Autopilot plan is applied the live provider value *is* the plan's
+	 * candidate, so a second environment check would report drift and mark a
+	 * perfectly healthy task blocked.  Apply still revalidates the environment
+	 * at verified_plan_apply time, so returning the existing plan here cannot
+	 * bypass the drift gate. */
+	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
+		let prior=json_read(p,null);
+		if (prior?.content?.evidence?.benchmarkSessionId == sid && index(['awaiting_approval','approved','applied','restored'],prior.status)>=0)
+			return {ok:true,idempotent:true,plan:prior};
+	}
+	let repeated=verified_plan_evidence_group(session);
+	if (!repeated.ok)
+		return {ok:false,error:repeated.error,gates:repeated.gates ?? null,evidence:repeated.evidence ?? null};
+	let reward=repeated.evidence.rewardMean, c0=smart_evidence_num(session.result.controlBitsPerSecond, null), c1=smart_evidence_num(session.result.candidateBitsPerSecond, null);
+	let l0=smart_evidence_num(session.controlEvidence?.latencyP95Ms, -1), l1=smart_evidence_num(session.candidateEvidence?.latencyP95Ms, -1);
+	let tx=json_read(tx_path(session.transactionId),null), provider=tx?.before?.benchmark;
+	if (!tx || tx.state != 'rolled_back' || tx.verification?.rollbackReadBack != 'pass' ||
+		(provider?.before == null && provider?.kind != 'uci-firewall') || provider?.candidate == null)
+		return {ok:false,error:'benchmark-restore-proof-missing'};
+	let env=verified_plan_environment_ok({actionId:session.actionId,evaluationPath:session.evaluationPath,provider:provider,context:{
+		capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,
+		integrationFingerprint:session.integrationFingerprint,corePayloadSha256:session.corePayloadSha256,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)
+	}});
+	if (!env.ok) return {ok:false,error:env.reason,detail:env.actual ?? null};
+	let auth=authorization_status(), now=monotonic_ms(), content={
+		schemaVersion:1,actionId:session.actionId,targetRef:provider.targetRef?.stableId ?? provider.resource,
+		provider:{kind:provider.kind,resource:provider.resource,path:provider.path ?? null,key:provider.key ?? null,service:provider.service ?? null,targetRef:provider.targetRef ?? null,rows:provider.rows ?? null,before:provider.before,candidate:provider.candidate},
+		evaluationPath:session.evaluationPath,context:{capabilityHash:session.capabilityHash,topologyGeneration:session.topologyGeneration,routeIdentity:session.routeIdentity,integrationFingerprint:session.integrationFingerprint,corePayloadSha256:session.corePayloadSha256,goal:session.goal,workloadHash:stable_list_hash('workload',session.workloadClass)},
+		evidence:{benchmarkSessionId:sid,transactionId:session.transactionId,measurementClass:session.measurementClass,reward:reward,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,healthPass:true,rollbackReadBack:'pass',repeated:repeated.evidence},
+		authorization:{grantId:session.authorization?.grantId ?? null,revision:session.authorization?.revision ?? 0},
+		generatedBootId:boot_id(),generatedMonotonicMs:now,expiresMonotonicMs:now+1800000,runtimeLeaseSeconds:1800,risk:'caution',rollback:'restore exact captured provider value if current value remains PM-owned',
+		impact:{actionId:session.actionId,target:provider.targetRef?.stableId ?? provider.resource,pathId:session.evaluationPath}
+	};
+	let current_grant=authorization_record(), authorization_probe={authorization:session.authorization,
+		actionId:content.actionId,evaluationSemantics:session.evaluationSemantics ?? benchmark_semantics(session.actionId),
+		authorizationTargetRef:content.targetRef};
+	if (!current_grant || current_grant.status!='active' || current_grant.grantId!=session.authorization?.grantId ||
+		current_grant.revision!=session.authorization?.revision ||
+		!authorization_allows_benchmark(current_grant,authorization_probe))
+		return {ok:false,error:'authorization-changed-before-plan-creation'};
+	let row={schemaVersion:VERIFIED_PLAN_SCHEMA_VERSION,revision:1,status:'awaiting_approval',content:content,contentDigest:null,createdBootId:boot_id(),createdMonotonicMs:now,updatedMonotonicMs:now,requestHistory:[],approval:null,transactionId:null,result:null};
+	if (!verified_plan_save(row)) return {ok:false,error:'verified-plan-persist-failed'};
+	history('verified-plan.created',{planId:row.planId,actionId:content.actionId,evidenceSessionId:sid});
+	return {ok:true,idempotent:false,plan:row};
+}
+
+function verified_plan_restore_retryable(row) {
+	let txid=row?.transactionId ?? row?.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	return !!tx && tx.result?.verifiedPlanId==row.planId && tx.bootId==boot_id() &&
+		(tx.state=='committed' || (tx.state=='failed' && tx.verification?.rollbackReadBack=='fail' && !!tx.before?.benchmark));
+}
+
+function verified_plan_transaction_already_restored(row) {
+	if (index([ 'applied', 'failed' ], row?.status)<0 || row.appliedBootId!=boot_id()) return false;
+	let txid=row.transactionId ?? row.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	return !!tx && tx.result?.verifiedPlanId==row.planId && tx.state=='rolled_back' &&
+		tx.verification?.rollbackReadBack=='pass';
+}
+
+function verified_plan_status_projection(row) {
+	let valid=row.contentDigest==verified_plan_digest(row) && row.planId==`plan-${row.contentDigest}`;
+	let projection={planId:row.planId ?? null,revision:row.revision ?? 0,status:valid?row.status:'invalidated',
+		contentDigest:row.contentDigest ?? null,actionId:row.content.actionId ?? null,targetRef:row.content.targetRef ?? null,
+		evidence:row.content.evidence ?? null,expiresMonotonicMs:row.content.expiresMonotonicMs ?? null,
+		transactionId:row.transactionId ?? null,reason:valid?null:'plan-content-digest-mismatch',
+		evaluationPath:row.content.evaluationPath ?? null,provider:row.content.provider ?? null,
+		risk:row.content.risk ?? null,rollback:row.content.rollback ?? null,impact:row.content.impact ?? null,
+		approval:row.approval ?? null,result:row.result ?? null,generatedBootId:row.content.generatedBootId ?? null,
+		appliedBootId:row.appliedBootId ?? null,appliedMonotonicMs:row.appliedMonotonicMs ?? null,
+		leaseExpiresMonotonicMs:row.leaseExpiresMonotonicMs ?? null};
+	if (valid && verified_plan_transaction_already_restored(row)) {
+		projection.status='restored';
+		projection.reason='transaction-rollback-verified';
+		projection.restoreRetryable=false;
+	} else if (valid && row.status=='applied' && (row.appliedBootId!=boot_id() || monotonic_ms()>=row.leaseExpiresMonotonicMs)) {
+		projection.status=row.appliedBootId!=boot_id()?'expired':'restoring';
+		projection.reason=row.appliedBootId!=boot_id()?'lease-ended-on-reboot':'runtime-lease-expired';
+	} else if (valid && row.status=='failed') {
+		projection.restoreRetryable=verified_plan_restore_retryable(row);
+	} else if (valid && index(['awaiting_approval','approved'],row.status)>=0) {
+		if (row.content.generatedBootId!=boot_id() || monotonic_ms()>=row.content.expiresMonotonicMs) {
+			projection.status='expired'; projection.reason='plan-expired-or-rebooted';
+		} else {
+			let auth=authorization_status();
+			let expected_grant=row.status=='approved' ? row.approval?.grantId : row.content.authorization?.grantId;
+			let expected_revision=row.status=='approved' ? row.approval?.authorizationRevision : row.content.authorization?.revision;
+			if (auth.status=='expired') {
+				projection.status='expired'; projection.reason='authorization-expired';
+			} else if (auth.status!='active' || auth.revision != expected_revision || auth.grantId != expected_grant) {
+				projection.status='invalidated';
+				projection.reason=row.status=='approved'?'authorization-changed-after-approval':'authorization-changed-since-evidence';
+			} else {
+				let env=verified_plan_environment_ok(row.content);
+				if (!env.ok) { projection.status='invalidated'; projection.reason=env.reason; }
+			}
+		}
+	}
+	return projection;
+}
+
+function verified_plan_status(msg) {
+	let rows=[];
+	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
+		let row=json_read(p,null);
+		if (!row || type(row.content)!='object') continue;
+		push(rows,verified_plan_status_projection(row));
+	}
+	sort(rows,function(a,b){return (b.expiresMonotonicMs??0)-(a.expiresMonotonicMs??0);});
+	if (length(rows)>20) rows=slice(rows,0,20);
+	let id=msg?.planId;
+	if (id) for (let row in rows) if (row.planId==id) return {found:true,plan:row};
+	return {plans:rows};
+}
+
+function verified_plan_change(msg, operation) {
+	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
+	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
+	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
+	let expected=int(msg?.expectedRevision??-1);
+	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
+	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
+	if (row.content.generatedBootId!=boot_id()||monotonic_ms()>=row.content.expiresMonotonicMs) return {ok:false,error:'verified-plan-expired'};
+	if (row.status!='awaiting_approval') return {ok:false,error:'invalid-verified-plan-transition',state:row.status};
+	let env=verified_plan_environment_ok(row.content);
+	if (!env.ok) { row.status='invalidated';row.result={reason:env.reason};row.revision++;verified_plan_save(row);return {ok:false,error:env.reason}; }
+	let auth=authorization_status();
+	if (auth.status!='active' || auth.grantId!=row.content.authorization.grantId || auth.revision!=row.content.authorization.revision)
+		return {ok:false,error:'authorization-changed-since-evidence'};
+	if (operation=='approve') {
+		row.status='approved';row.approval={approvedMonotonicMs:monotonic_ms(),grantId:auth.grantId,authorizationRevision:auth.revision,requestId:request};
+	} else if (operation=='reject') {
+		row.status='rejected';row.result={reason:'user-rejected',requestId:request};
+	} else return {ok:false,error:'invalid-verified-plan-operation'};
+	row.revision++;row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;
+	if (!verified_plan_save(row)) return {ok:false,error:'verified-plan-persist-failed'};
+	history(`verified-plan.${operation}`,{planId:row.planId,contentDigest:row.contentDigest,authorizationRevision:auth.revision});
+	return {ok:true,idempotent:false,plan:row};
+}
+
+function verified_plan_autopilot_authorized(content, auth) {
+	auth=auth ?? authorization_status();
+	let action=content?.actionId,target=content?.targetRef;
+	return auth.status=='active' && auth.mode=='smart_autopilot' &&
+		auth.grantId==content?.authorization?.grantId && auth.revision==content?.authorization?.revision &&
+		authorization_allows('temporary_experiments','smart_autopilot',action,target) &&
+		authorization_allows('policy_auto_apply','smart_autopilot',action,target);
+}
+
+function verified_plan_topology_warmup() {
+	/* netifd evidence is loaded asynchronously after Core starts.  During that
+	 * short window route filtering and workload classification can legitimately
+	 * differ from the frozen plan even though the live network did not change.
+	 * Do not roll back on that transient; wait for provider evidence.  The grace
+	 * is bounded and does not delay lease expiry, authorization, transaction or
+	 * provider-ownership checks in the monitor. */
+	if (interface_dump_cache != null && device_dump_cache != null) return null;
+	let age=monotonic_ms()-PM_CORE_STARTED_MONOTONIC_MS;
+	if (age>=VERIFIED_PLAN_TOPOLOGY_GRACE_MS) return null;
+	return {reason:'topology-provider-warmup',elapsedMs:age,graceMs:VERIFIED_PLAN_TOPOLOGY_GRACE_MS,
+		interfacesReady:interface_dump_cache != null,devicesReady:device_dump_cache != null};
+}
+
+function verified_plan_context_matches(content) {
+	let mismatches=verified_plan_context_mismatches(content);
+	for (let key in keys(mismatches)) if (mismatches[key]!=null) return false;
+	return true;
+}
+
+function verified_plan_finish_apply(row, tx, error, rollback) {
+	row.status='failed';
+	row.result={error:error,rollback:rollback?.ok?'restored':(rollback?.error??'failed'),transactionId:tx?.transactionId??null};
+	row.revision++;
+	verified_plan_save(row);
+	return {ok:false,error:error,rollback:rollback,plan:row};
+}
+
+function schedule_verified_plan_monitor() {
+	if (verified_plan_monitor_timer) return;
+	verified_plan_monitor_timer=verified_plan_timer(1000,function(){verified_plan_monitor_tick();});
+}
+
+function verified_plan_apply(msg) {
+	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
+	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
+	if (index(row.requestHistory??[],request)>=0) return row.lastRequestId==request?{ok:true,idempotent:true,plan:row}:{ok:false,error:'stale-idempotency-key'};
+	let expected=int(msg?.expectedRevision??-1);
+	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
+	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
+	if (row.status!='approved') return {ok:false,error:'verified-plan-not-approved',state:row.status};
+	if (row.content.generatedBootId!=boot_id()||monotonic_ms()>=row.content.expiresMonotonicMs) return {ok:false,error:'verified-plan-expired'};
+	let auth=authorization_status();
+	if (auth.status!='active'||auth.grantId!=row.approval?.grantId||auth.revision!=row.approval?.authorizationRevision||auth.revision!=row.content.authorization.revision)
+		return {ok:false,error:'authorization-changed-after-approval'};
+	if (auth.mode=='smart_approval') {
+		if (!authorization_allows('temporary_experiments')) return {ok:false,error:'temporary-experiment-authorization-required'};
+	} else if (auth.mode=='smart_autopilot') {
+		if (!verified_plan_autopilot_authorized(row.content,auth)) return {ok:false,error:'autopilot-plan-scope-mismatch'};
+	} else return {ok:false,error:'verified-plan-application-mode-not-qualified'};
+	if (!verified_plan_context_matches(row.content)) { row.status='invalidated';row.result={reason:'plan-environment-drift'};row.revision++;verified_plan_save(row);return {ok:false,error:'plan-environment-drift'}; }
+	let frozen=row.content.provider, live=benchmark_provider_plan_with_failure_guard(row.content.actionId,row.content.evaluationPath);
+	let normalized=live.ok?{kind:live.kind,resource:live.resource,path:live.path??null,key:live.key??null,service:live.service??null,targetRef:live.targetRef??null,rows:live.rows??null,before:live.before,candidate:live.candidate}:null;
+	if (!live.ok||sha256_json(normalized)!=sha256_json(frozen)) { row.status='invalidated';row.result={reason:'plan-provider-state-drift'};row.revision++;verified_plan_save(row);return {ok:false,error:'plan-provider-state-drift'}; }
+	let guard=system_guard();
+	if (!guard.pass) return {ok:false,error:'health-guard-blocked',guard:guard};
+	let session=json_read(benchmark_path(row.content.evidence.benchmarkSessionId),null);
+	if (!session||session.state!='completed'||session.result?.validated!==true||session.result?.reward==null)
+		return {ok:false,error:'verified-plan-evidence-no-longer-valid'};
+	let repeated=verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds);
+	if (!repeated.ok || sha256_json(repeated.evidence)!=sha256_json(row.content.evidence.repeated))
+		return {ok:false,error:'verified-plan-repeated-evidence-changed',detail:repeated.error??'digest-mismatch',gates:repeated.gates??null};
+	let action=benchmark_action_contract(row.content.actionId,row.content.evaluationPath,live);
+	action.risk='caution';action.requiresBenchmark=false;action.commitPolicy='verified_policy_lease';action.requiresCommitConfirm=false;
+	let tx=tx_new(action,'verified-plan',null);tx.result={verifiedPlanId:row.planId,contentDigest:row.contentDigest};
+	if (!tx_save(tx)) return {ok:false,error:'transaction-journal-write-failed'};
+	let lock=acquire_locks(action.requiredLocks,tx.transactionId);
+	if (!lock.ok) { tx.state='failed';tx.result={error:'lock-conflict',detail:lock,verifiedPlanId:row.planId};tx_save(tx);return {ok:false,error:'lock-conflict',detail:lock}; }
+	tx.state='locked';if(!tx_save(tx)){release_locks(tx.requiredLocks,tx.transactionId);return {ok:false,error:'transaction-journal-write-failed'};}
+	let before_health=baseline_health(row.content.evaluationPath);
+	tx.before={benchmark:live,health:before_health};tx.state='snapshotted';
+	if(!tx_save(tx)){release_locks(tx.requiredLocks,tx.transactionId);return {ok:false,error:'transaction-journal-write-failed'};}
+	tx.state='pending';if(!tx_save(tx)){release_locks(tx.requiredLocks,tx.transactionId);return {ok:false,error:'pending-marker-write-failed'};}
+	let apply_value=live.kind=='governor'?'candidate':live.candidate, restore_value=live.kind=='governor'?'before':live.before;
+	let applied=benchmark_provider_apply(live,apply_value);
+	if(applied.rc!=0){let rr=benchmark_provider_apply(live,restore_value),restored=rr.rc==0&&benchmark_provider_matches(live,restore_value);tx.state=restored?'rolled_back':'failed';tx.verification.rollbackReadBack=restored?'pass':'fail';tx.result={error:'provider-apply-failed',rollback:restored?'restored':'failed',output:applied.out??'',verifiedPlanId:row.planId};tx_save(tx);release_locks(tx.requiredLocks,tx.transactionId);return verified_plan_finish_apply(row,tx,'provider-apply-failed',{ok:restored,error:restored?null:'provider-rollback-failed'});}
+	tx.state='applied';tx.applied={benchmark:live,candidate:live.candidate,verifiedPlanId:row.planId};
+	if(!tx_save(tx)){let rr=benchmark_provider_apply(live,restore_value),restored=rr.rc==0&&benchmark_provider_matches(live,restore_value);tx.state=restored?'rolled_back':'failed';tx.verification.rollbackReadBack=restored?'pass':'fail';tx.result={error:'transaction-journal-write-failed-after-apply',rollback:restored?'restored':'failed'};tx_save(tx);release_locks(tx.requiredLocks,tx.transactionId);return verified_plan_finish_apply(row,tx,'transaction-journal-write-failed-after-apply',{ok:restored,error:restored?null:'provider-rollback-failed'});}
+	let readback=benchmark_provider_matches(live,apply_value),health=compare_health(before_health,baseline_health(row.content.evaluationPath));
+	if(!readback||!health.pass){let rr=benchmark_provider_apply(live,restore_value),restored=rr.rc==0&&benchmark_provider_matches(live,restore_value);tx.state=restored?'rolled_back':'failed';tx.verification={readBack:readback?'pass':'fail',healthRegression:health.failures,rollbackReadBack:restored?'pass':'fail'};tx.result={error:'verified-plan-post-apply-check-failed',rollback:restored?'restored':'failed',health:health};tx_save(tx);release_locks(tx.requiredLocks,tx.transactionId);return verified_plan_finish_apply(row,tx,'verified-plan-post-apply-check-failed',{ok:restored,error:restored?null:'provider-rollback-failed'});}
+	tx.state='verified';tx.verification={readBack:'pass',healthRegression:'none',commitConfirm:'pending'};
+	if(!tx_save(tx)){let rr=benchmark_provider_apply(live,restore_value),restored=rr.rc==0&&benchmark_provider_matches(live,restore_value);tx.state=restored?'rolled_back':'failed';tx.verification.rollbackReadBack=restored?'pass':'fail';tx.result={error:'verified-plan-verify-journal-failed',rollback:restored?'restored':'failed'};tx_save(tx);release_locks(tx.requiredLocks,tx.transactionId);return verified_plan_finish_apply(row,tx,'verified-plan-verify-journal-failed',{ok:restored,error:restored?null:'provider-rollback-failed'});}
+	let armed=arm_commit_confirm(tx,60000);
+	if(!armed.ok){let rr=rollback_transaction(tx.transactionId,'verified-plan-arm-failed');return verified_plan_finish_apply(row,tx,'verified-plan-arm-failed',rr);}
+	let committed=confirm_transaction(tx.transactionId);
+	if(!committed.ok){let rr=committed.rollback??rollback_transaction(tx.transactionId,'verified-plan-commit-failed');return verified_plan_finish_apply(row,tx,'verified-plan-commit-failed',rr);}
+	row.status='applied';row.transactionId=tx.transactionId;row.appliedBootId=boot_id();row.appliedMonotonicMs=monotonic_ms();row.leaseExpiresMonotonicMs=row.appliedMonotonicMs+row.content.runtimeLeaseSeconds*1000;
+	row.result={readBack:'pass',health:'pass',runtimeLeaseSeconds:row.content.runtimeLeaseSeconds};row.revision++;row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;
+	if(!verified_plan_save(row)){let rr=rollback_transaction(tx.transactionId,'verified-plan-state-write-failed');return {ok:false,error:'verified-plan-state-write-failed',rollback:rr};}
+	history('verified-plan.applied',{planId:row.planId,transactionId:tx.transactionId,contentDigest:row.contentDigest});
+	schedule_verified_plan_monitor();
+	return {ok:true,idempotent:false,plan:row,transaction:committed.transaction};
+}
+
+function verified_plan_restore(msg) {
+	let id=msg?.planId,row=verified_plan_read(id),request=msg?.requestId;
+	if (!row) return {ok:false,error:'verified-plan-not-found-or-content-invalid'};
+	if (!request_id_valid(request)) return {ok:false,error:'invalid-idempotency-key'};
+	if (index(row.requestHistory??[],request)>=0) {
+		if (row.lastRequestId!=request) return {ok:false,error:'stale-idempotency-key'};
+		if (row.lastRequestOk===false || row.status!='restored' || row.result?.rollback!='verified')
+			return {ok:false,idempotent:true,error:'verified-plan-restore-previously-failed-or-unverified',plan:row};
+		return {ok:true,idempotent:true,plan:row};
+	}
+	let expected=int(msg?.expectedRevision??-1);
+	if (expected!=row.revision) return {ok:false,error:'stale-verified-plan-revision',expectedRevision:expected,currentRevision:row.revision};
+	if (msg?.contentDigest!=row.contentDigest) return {ok:false,error:'verified-plan-content-digest-mismatch'};
+	if (row.status!='applied'&&row.status!='failed') return {ok:false,error:'verified-plan-not-active',state:row.status};
+	if (row.appliedBootId!=boot_id()) {row.status='expired';row.result={reason:'lease-ended-on-reboot'};row.revision++;verified_plan_save(row);return {ok:false,error:'verified-plan-lease-ended-on-reboot'};}
+	if (verified_plan_transaction_already_restored(row))
+		return {ok:true,idempotent:true,alreadyRestored:true,plan:verified_plan_status_projection(row)};
+	let txid=row.transactionId ?? row.result?.transactionId;
+	let tx=txid ? json_read(tx_path(txid),null) : null;
+	if (!verified_plan_restore_retryable(row))
+		return {ok:false,error:'verified-plan-transaction-not-restorable'};
+	let restored=rollback_transaction(tx.transactionId,'verified-plan-user-restore');
+	row.status=restored.ok?'restored':'failed';row.result={reason:'user-requested-restore',rollback:restored.ok?'verified':(restored.error??'failed'),transactionId:tx.transactionId};
+	if (!row.transactionId) row.transactionId=tx.transactionId;
+	row.revision++;
+	row.requestHistory??=[];push(row.requestHistory,request);while(length(row.requestHistory)>32)shift(row.requestHistory);row.lastRequestId=request;row.lastRequestOk=restored.ok===true;
+	if(!verified_plan_save(row))return {ok:false,error:'verified-plan-persist-failed',rollback:restored};
+	history(restored.ok?'verified-plan.restored':'verified-plan.restore-failed',{planId:row.planId,transactionId:tx.transactionId,rollback:restored.error??'verified'});
+	let response_plan={...row,restoreRetryable:verified_plan_restore_retryable(row)};
+	let restore_error=restored.error ?? restored.transaction?.result?.error ?? 'verified-plan-restore-failed';
+	return {ok:restored.ok===true,error:restored.ok?null:restore_error,
+		plan:response_plan,rollback:restored};
+}
+
+verified_plan_monitor_tick = function() {
+	verified_plan_monitor_timer=null;
+	let active=false, results=[];
+	for (let p in fs.glob(`${verified_plans_dir()}/*.json`) ?? []) {
+		let row=json_read(p,null);
+		if (!row||row.status!='applied'||row.contentDigest!=verified_plan_digest(row)||row.planId!=`plan-${row.contentDigest}`) continue;
+		if (row.appliedBootId!=boot_id()) {row.status='expired';row.result={reason:'lease-ended-on-reboot'};row.revision++;verified_plan_save(row);continue;}
+		let tx=json_read(tx_path(row.transactionId),null), reason=null;
+		if (!tx||tx.state!='committed') reason='verified-plan-transaction-state-lost';
+		else if (monotonic_ms()>=row.leaseExpiresMonotonicMs) reason='verified-plan-runtime-lease-expired';
+		else {
+			let auth=authorization_status();
+			if(auth.status!='active'||auth.grantId!=row.approval?.grantId||auth.revision!=row.approval?.authorizationRevision) reason='authorization-changed-after-plan-apply';
+			else {
+				let warmup=verified_plan_topology_warmup();
+				if (warmup != null) {
+					push(results,{planId:row.planId,status:row.status,deferred:warmup.reason,warmup:warmup});
+				} else if(!verified_plan_context_matches(row.content)) reason='plan-environment-drift-after-apply';
+				else if(!benchmark_provider_matches(tx.before.benchmark,tx.before.benchmark.kind=='governor'?'candidate':tx.before.benchmark.candidate)) {
+					row.status='invalidated';row.result={reason:'external-provider-change-preserved'};row.revision++;verified_plan_save(row);push(results,{planId:row.planId,status:row.status});continue;
+				}
+				else {let health=compare_health(tx.before.health,baseline_health(row.content.evaluationPath));if(!health.pass)reason='health-regression';}
+			}
+		}
+		if(reason){
+			let rollback={ok:false,error:'transaction-unavailable'};
+			if(tx?.state=='committed') rollback=rollback_transaction(tx.transactionId,reason);
+			row.status=rollback.ok?'restored':'failed';row.result={reason:reason,rollback:rollback.ok?'verified':(rollback.error??'failed')};row.revision++;verified_plan_save(row);history(rollback.ok?'verified-plan.auto-restored':'verified-plan.restore-failed',{planId:row.planId,reason:reason,rollback:rollback.error??'verified'});push(results,{planId:row.planId,status:row.status,reason:reason});
+		} else active=true;
+	}
+	if(active) verified_plan_monitor_timer=uloop.timer(30000,function(){verified_plan_monitor_tick();});
+	return {active:active,results:results};
+};
+
+/* `no_op` is a stable observation, not a permanent completion. Workload,
+ * provider, or capability changes can create a candidate without changing
+ * topology or authorization, so the worker must be allowed to re-evaluate it. */
+const AUTONOMY_TERMINAL_STATES = [ 'completed', 'cancelled' ];
+/* The canonical terminal-state set is declared with the Core constants above;
+ * the retry path must never re-adopt one as a recoverable orphan. */
+
+function autonomy_task_path() {
+	return `${persist_dir()}/autonomy/current.json`;
+}
+
+function autonomy_task_read() {
+	let row=json_read(autonomy_task_path(),null);
+	if (type(row) != 'object' || row.schemaVersion != AUTONOMY_TASK_SCHEMA_VERSION ||
+		type(row.revision) != 'int' || type(row.taskId) != 'string' ||
+		index([ 'queued', 'analyzing', 'waiting_permission', 'waiting_endpoint', 'waiting_budget', 'waiting_low_traffic', 'waiting_telemetry', 'blocked', 'stopping', 'paused', 'cancelled', 'completed', 'no_op', 'plan_ready', 'intervention_required' ], row.status) < 0 ||
+		type(row.topologySignature) != 'string' || type(row.authorizationRevision) != 'int' ||
+		type(row.createdBootId) != 'string' || type(row.createdMonotonicMs) != 'int' ||
+		type(row.updatedMonotonicMs) != 'int' || type(row.blockers) != 'array')
+		return null;
+	return row;
+}
+autonomy_task_read_hook=autonomy_task_read;
+
+function autonomy_task_save(row) {
+	row.revision=(row.revision ?? 0)+1; row.updatedBootId=boot_id(); row.updatedMonotonicMs=monotonic_ms();
+	if (!json_write(autonomy_task_path(),row)) return false;
+	return true;
+}
+autonomy_task_save_hook=autonomy_task_save;
+
+function autonomy_task_finalize_pending_endpoint_stop(session_id) {
+	let task=autonomy_task_read(), session=json_read(benchmark_path(session_id),null);
+	let operation=task?.pendingStopOperation;
+	if (!task || task.status!='stopping' || task.benchmarkSessionId!=session_id ||
+		index(['pause','cancel','defer'],operation)<0 || !session || session.state!='stopped' ||
+		index(['restored','not-needed'],session.result?.rollback)<0) return {ok:false,error:'endpoint-stop-finalization-not-verified'};
+	let defer_reason=task.pendingStopReason ?? 'autonomy-experiment-outside-maintenance-window';
+	task.benchmarkSessionHistory ??=[];
+	if (index(task.benchmarkSessionHistory,session_id)<0) push(task.benchmarkSessionHistory,session_id);
+	while (length(task.benchmarkSessionHistory)>16) shift(task.benchmarkSessionHistory);
+	task.status=operation=='pause'?'paused':(operation=='defer'?'waiting_low_traffic':'cancelled'); task.stage='plan_exploration';
+	task.benchmarkSessionId=null; task.benchmarkTransactionId=null;
+	delete task.pendingStopOperation; delete task.pendingStopRequestId; delete task.pendingStopReason;
+	task.blockers=operation=='defer'?[{code:defer_reason,reason:defer_reason}]:[];
+	task.summary=operation=='pause'
+		? 'The local test stopped and its temporary changes were restored. The task is paused.'
+		: operation=='defer'
+			? 'The maintenance window ended; the test stopped and its temporary changes were restored. The task is deferred until an eligible window.'
+			: 'The local test stopped and its temporary changes were restored. The task is cancelled.';
+	return autonomy_task_save(task)?{ok:true,task:task}:{ok:false,error:'autonomy-task-persist-failed'};
+}
+autonomy_task_finalize_endpoint_stop_hook=autonomy_task_finalize_pending_endpoint_stop;
+
+/* Launch-time budget checks alone do not bound an experiment that is already
+ * running when the configured maintenance window ends.  This guard is only for
+ * Core-owned autonomous sessions: an expert's explicit manual benchmark is not
+ * silently cancelled by the scheduler.  Live traffic utilisation is deliberately
+ * not re-sampled here because the benchmark's own iperf traffic would look like
+ * external congestion; the pre-launch gate remains the traffic authority. */
+let autonomy_experiment_guard_timer=null;
+function autonomy_active_experiment_guard_tick() {
+	let result={ok:true,checked:0,stopped:[],pending:[]};
+	let task=autonomy_task_read();
+	if (!task?.benchmarkSessionId || index(['stopping','intervention_required'],task.status)>=0) return result;
+	let session=json_read(benchmark_path(task.benchmarkSessionId),null);
+	if (!session || !benchmark_session_active(session)) return result;
+	if (session.executionSource != 'autonomy') return {ok:true,skipped:'manual-session',sessionId:session.sessionId};
+	if (session.autonomyTaskId != task.taskId)
+		return {ok:false,error:'autonomy-session-binding-mismatch',sessionId:session.sessionId,taskId:task.taskId};
+	result.checked=1;
+	if (in_maintenance_window()) return result;
+	let reason='autonomy-experiment-outside-maintenance-window';
+	let pending=!!loopback_endpoint_workers[session.sessionId];
+	if (pending) {
+		task.status='stopping'; task.stage='restore_and_verify';
+		task.summary='The maintenance window ended. Stopping the autonomous test and verifying restoration before deferring it.';
+		task.blockers=[{code:'benchmark_restore_pending',reason:reason}];
+		task.pendingStopOperation='defer'; task.pendingStopReason=reason;
+		if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	}
+	let stopped=benchmark_stop(session.sessionId);
+	if (!stopped?.ok) {
+		task=autonomy_task_read() ?? task;
+		task.status='intervention_required'; task.stage='restore_and_verify';
+		task.summary='The maintenance window ended, but the active test could not be stopped and restored safely. Operator intervention is required.';
+		task.blockers=[{code:'autonomy_experiment_guard_stop_failed',reason:reason,detail:stopped?.error ?? 'unknown'}];
+		autonomy_task_save(task);
+		result.ok=false; result.error=stopped?.error ?? 'autonomy-stop-failed';
+		push(result.stopped,{sessionId:session.sessionId,ok:false,error:result.error});
+		return result;
+	}
+	if (stopped.pending===true || pending) {
+		push(result.pending,{sessionId:session.sessionId,operation:'defer'});
+		return result;
+	}
+	let current=autonomy_task_read() ?? task;
+	let latest=json_read(benchmark_path(session.sessionId),null);
+	if (latest?.state != 'stopped' || index(['restored','not-needed'],latest.result?.rollback) < 0) {
+		current.status='intervention_required'; current.stage='restore_and_verify';
+		current.summary='The maintenance-window stop did not produce a verified terminal rollback state. Operator intervention is required.';
+		current.blockers=[{code:'autonomy_experiment_guard_restore_unverified',reason:reason}];
+		autonomy_task_save(current);
+		result.ok=false; result.error='autonomy-stop-restore-unverified';
+		return result;
+	}
+	current.benchmarkSessionHistory ??=[];
+	if (index(current.benchmarkSessionHistory,session.sessionId)<0) push(current.benchmarkSessionHistory,session.sessionId);
+	while (length(current.benchmarkSessionHistory)>16) shift(current.benchmarkSessionHistory);
+	current.status='waiting_low_traffic'; current.stage='plan_exploration';
+	current.benchmarkSessionId=null; current.benchmarkTransactionId=null;
+	current.blockers=[{code:reason,reason:reason}];
+	current.summary='The maintenance window ended; the test stopped and its temporary changes were restored. The task is deferred until an eligible window.';
+	delete current.pendingStopOperation; delete current.pendingStopRequestId; delete current.pendingStopReason;
+	if (!autonomy_task_save(current)) return {ok:false,error:'autonomy-task-persist-failed'};
+	push(result.stopped,{sessionId:session.sessionId,ok:true,rollback:latest.result.rollback});
+	return result;
+}
+
+function schedule_autonomy_experiment_guard() {
+	if (autonomy_experiment_guard_timer) return;
+	autonomy_experiment_guard_timer=uloop.timer(15000,function() {
+		autonomy_experiment_guard_timer=null;
+		autonomy_active_experiment_guard_tick();
+		schedule_autonomy_experiment_guard();
+	});
+}
+
+function autonomy_task_session_history(row, session_id) {
+	row.benchmarkSessionHistory ??=[];
+	if (session_id && index(row.benchmarkSessionHistory,session_id)<0) push(row.benchmarkSessionHistory,session_id);
+	while (length(row.benchmarkSessionHistory)>16) shift(row.benchmarkSessionHistory);
+}
+
+function autonomy_task_plan_history(row, plan_id) {
+	row.verifiedPlanHistory ??=[];
+	if (plan_id && index(row.verifiedPlanHistory,plan_id)<0) push(row.verifiedPlanHistory,plan_id);
+	while (length(row.verifiedPlanHistory)>16) shift(row.verifiedPlanHistory);
+}
+
+function autonomy_reconcile_plan_link(task, force_retry) {
+	if (!task?.verifiedPlanId) return {linked:false,task:task};
+	let projection=verified_plan_status({planId:task.verifiedPlanId})?.plan ?? null;
+	let plan_status=projection?.status ?? 'invalidated';
+	let live=index(['awaiting_approval','approved','applied','restoring'],plan_status)>=0;
+	if (live && !force_retry) {
+		let stage=plan_status=='awaiting_approval'?'plan_ready':(plan_status=='approved'?'apply':'monitor');
+		let summary=plan_status=='awaiting_approval'
+			? 'A Verified Plan is awaiting explicit user approval; the task will not launch another experiment.'
+			: plan_status=='approved'
+				? 'A Verified Plan is approved and awaits guarded application; the task will not launch another experiment.'
+				: plan_status=='applied' ? 'A Verified Plan is applied under its bounded lease and health monitor.'
+					: 'A Verified Plan is restoring under its transaction lease.';
+		let changed=task.status!='plan_ready' || task.stage!=stage || task.verifiedPlanStatus!=plan_status ||
+			task.verifiedPlanRevision!=(projection?.revision ?? 0) || task.summary!=summary || length(task.blockers ?? [])>0;
+		task.status='plan_ready'; task.stage=stage; task.verifiedPlanStatus=plan_status;
+		task.verifiedPlanRevision=projection?.revision ?? 0; task.summary=summary; task.blockers=[];
+		if (changed && !autonomy_task_save(task)) return {linked:true,error:'autonomy-task-persist-failed',task:task};
+		return {linked:true,live:true,task:task};
+	}
+	/* A user retry may supersede a still-live review plan, but it retains the
+	 * old plan id in bounded history. Periodic discovery never takes this path. */
+	autonomy_task_plan_history(task,task.verifiedPlanId);
+	if (task.benchmarkSessionId) autonomy_task_session_history(task,task.benchmarkSessionId);
+	task.verifiedPlanId=null; task.planContentDigest=null; task.verifiedPlanStatus=null; task.verifiedPlanRevision=null;
+	task.benchmarkSessionId=null; task.benchmarkTransactionId=null;
+	return {linked:false,terminal:!live,task:task};
+}
+
+function autonomy_execute_autopilot_plan(plan) {
+	if (!plan || !verified_plan_autopilot_authorized(plan.content,authorization_status()))
+		return {ok:false,error:'autopilot-plan-scope-mismatch',plan:plan};
+	if (plan.status=='awaiting_approval') {
+		let approval_request=`${plan.planId}.autopilot-approve`;
+		let approved=verified_plan_change({planId:plan.planId,contentDigest:plan.contentDigest,
+			expectedRevision:plan.revision,requestId:approval_request},'approve');
+		if (!approved.ok) return approved;
+		plan=approved.plan;
+	}
+	if (plan.status=='approved') {
+		if (!verified_plan_autopilot_authorized(plan.content,authorization_status()))
+			return {ok:false,error:'authorization-changed-after-approval',plan:plan};
+		let apply_request=`${plan.planId}.autopilot-apply`;
+		return verified_plan_apply({planId:plan.planId,contentDigest:plan.contentDigest,
+			expectedRevision:plan.revision,requestId:apply_request});
+	}
+	if (plan.status=='applied' || plan.status=='restoring') return {ok:true,idempotent:true,plan:plan};
+	return {ok:false,error:'autopilot-plan-state-not-applicable',state:plan.status,plan:plan};
+}
+
+function autonomy_reconcile_benchmark_task(session_id) {
+	let session=session_id ? json_read(benchmark_path(session_id),null) : null;
+	if (!session?.autonomyTaskId) return {ok:true,found:false};
+	let task=autonomy_task_read();
+	if (!task || task.taskId != session.autonomyTaskId) return {ok:false,error:'autonomy-task-session-owner-mismatch'};
+	if (task.benchmarkSessionId != session.sessionId) {
+		/* rollback_transaction() schedules this sync on the uloop queue.  A
+		 * maintenance-window stop or another explicit stop may already have
+		 * retired the link before that callback runs.  A terminal session is
+		 * then harmless history, not authority to re-adopt the task and
+		 * overwrite its defer/paused/cancelled state.  An active session with
+		 * a missing/different link remains a real ownership conflict. */
+		if (index(BENCHMARK_TERMINAL_STATES,session.state)>=0)
+			return {ok:true,detached:true,unchanged:true,task:task,sessionId:session_id};
+		return {ok:false,error:'autonomy-task-session-binding-mismatch'};
+	}
+	if (session.executionSource != 'autonomy' || session.userInitiated === true ||
+		session.authorization?.grantId != task.authorizationGrantId || session.authorization?.revision != task.authorizationRevision) {
+		task.status='intervention_required'; task.stage='restore_and_verify'; task.summary='The benchmark session no longer matches its task authorization binding.';
+		task.blockers=[{code:'autonomy_session_binding_mismatch'}]; autonomy_task_save(task);
+		return {ok:false,error:'autonomy-session-binding-mismatch',task:task};
+	}
+	task.benchmarkSessionId=session.sessionId; task.benchmarkTransactionId=session.transactionId ?? null;
+	task.candidateActionId=session.actionId; task.candidatePathId=session.evaluationPath;
+	if (session.state == 'awaiting_control') {
+		task.status='waiting_endpoint'; task.stage='baseline'; task.summary='A trusted endpoint must provide comparable control evidence before the candidate can be measured.';
+		task.blockers=[{code:'trusted_test_endpoint_required',sessionId:session.sessionId,phase:'control'}];
+	} else if (session.state == 'candidate_applied') {
+		task.status='waiting_endpoint'; task.stage='candidate_measure'; task.summary='The candidate is applied under a rollback transaction; comparable endpoint evidence is required to finish and restore it.';
+		task.blockers=[{code:'candidate_evidence_required',sessionId:session.sessionId,phase:'candidate'}];
+	} else if (session.state == 'completed') {
+		task.stage='evaluate_evidence'; task.benchmarkTransactionId=session.transactionId ?? null;
+		if (session.result?.validated === true) {
+			let created=verified_plan_create({sessionId:session.sessionId});
+			if (!created.ok && created.error=='verified-plan-insufficient-repeated-evidence') {
+				/* Collection is intentionally multi-run.  Retire this session
+				 * from the task link and allow the next scheduled, budgeted
+				 * experiment for the same candidate; this is not a negative
+				 * promotion verdict and must not fabricate a plan. */
+				autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
+				task.benchmarkTransactionId=null; task.stage='plan_exploration';
+				task.status='waiting_endpoint';
+				task.summary='Repeated evidence collection continues: one valid A/B is recorded, and more consecutive same-candidate runs are required before a plan can be reviewed.';
+				task.blockers=[{code:'verified_plan_more_evidence_required',
+					reason:created.error,attempts:created.gates?.availableAttempts??1,
+					maxPerDay:created.gates?.requiredAttempts??VERIFIED_PLAN_EVIDENCE_ATTEMPTS}];
+			} else if (!created.ok) {
+				task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
+				task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
+			} else if (created.plan?.status == 'restored') {
+				/* This evidence already produced a plan that ran its full
+				 * apply/restore lifecycle.  Reconciling it again must not restart
+				 * the experiment or overwrite the final plan record. */
+				task.status='completed'; task.stage='plan_ready';
+				task.verifiedPlanId=created.plan.planId ?? null;
+				task.planContentDigest=created.plan.contentDigest ?? null;
+				task.verifiedPlanStatus='restored'; task.verifiedPlanRevision=created.plan.revision ?? 1;
+				task.summary='The Verified Plan for this evidence already completed its apply and restore lifecycle; no further policy action was taken.';
+				task.blockers=[];
+			} else {
+				task.status='plan_ready'; task.stage='plan_ready'; task.verifiedPlanId=created.plan?.planId ?? null;
+				task.planContentDigest=created.plan?.contentDigest ?? null;
+				task.verifiedPlanStatus=created.plan?.status ?? 'awaiting_approval'; task.verifiedPlanRevision=created.plan?.revision ?? 1;
+				task.summary='Positive evidence was restored and verified. A Verified Plan is ready for explicit review; no policy was applied.';
+				task.blockers=[];
+				let auth=authorization_status();
+				if (auth.mode=='smart_autopilot') {
+					let executed=autonomy_execute_autopilot_plan(created.plan);
+					if (!executed.ok) {
+						let rollback_failed=executed.rollback && executed.rollback.ok===false;
+						task.status=rollback_failed?'intervention_required':(executed.error=='authorization-changed-since-evidence'||executed.error=='authorization-changed-after-approval'?'waiting_permission':'blocked');
+						task.stage=rollback_failed?'restore_and_verify':(executed.plan?.status=='approved'?'apply':'plan_ready');
+						task.verifiedPlanStatus=executed.plan?.status ?? created.plan?.status ?? 'awaiting_approval';
+						task.verifiedPlanRevision=executed.plan?.revision ?? created.plan?.revision ?? 1;
+						task.summary=rollback_failed?'The Autopilot plan could not verify restoration; operator intervention is required.':'The verified plan did not pass the current Autopilot authorization or apply checks.';
+						task.blockers=[{code:rollback_failed?'verified_plan_restore_intervention_required':'autopilot_plan_not_applied',reason:executed.error ?? 'unknown'}];
+					} else {
+						task.verifiedPlanStatus=executed.plan?.status ?? executed.plan?.plan?.status ?? 'applied';
+						task.verifiedPlanRevision=executed.plan?.revision ?? executed.plan?.plan?.revision ?? task.verifiedPlanRevision;
+						task.stage=task.verifiedPlanStatus=='approved'?'apply':'monitor';
+						task.summary='Positive evidence passed the matched Autopilot grant and Verified Plan checks; the bounded policy lease is under health monitoring.';
+					}
+				}
+			}
+		} else {
+			task.status='blocked'; task.summary='Benchmark evidence did not demonstrate a validated positive result; no Verified Plan was created.';
+			task.blockers=[{code:'benchmark_evidence_not_positive'}];
+		}
+	} else if (session.state == 'intervention_required' || session.result?.rollback == 'failed') {
+		task.status='intervention_required'; task.stage='restore_and_verify'; task.summary='The benchmark rollback requires operator intervention.';
+		task.blockers=[{code:'benchmark_rollback_intervention_required'}];
+	} else if (index(['cancelled','stopped','failed'],session.state)>=0) {
+		autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
+		let auth=authorization_status();
+		task.status=auth.grantId != task.authorizationGrantId || auth.revision != task.authorizationRevision ? 'waiting_permission' : 'blocked';
+		task.stage='plan_exploration'; task.summary=task.status=='waiting_permission' ? 'The experiment authorization changed; a new explicit grant is required before retry.' : 'The controlled benchmark ended without eligible evidence.';
+		task.blockers=[{code:task.status=='waiting_permission'?'temporary_experiment_permission_required':'benchmark_ended_without_positive_evidence'}];
+	} else return {ok:true,found:true,unchanged:true,task:task};
+	if (task.status == autonomy_task_read()?.status && task.stage == autonomy_task_read()?.stage &&
+		task.benchmarkSessionId == autonomy_task_read()?.benchmarkSessionId &&
+		task.verifiedPlanId == autonomy_task_read()?.verifiedPlanId &&
+		sha256_json(task.blockers ?? []) == sha256_json(autonomy_task_read()?.blockers ?? []))
+		return {ok:true,found:true,unchanged:true,task:task};
+	if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	return {ok:true,found:true,task:task};
+}
+autonomy_session_sync_hook=autonomy_reconcile_benchmark_task;
+autonomy_transaction_rollback_sync_hook=autonomy_reconcile_benchmark_task;
+
+function autonomy_evaluation_path(candidate, wanted) {
+	let paths = candidate?.evaluationPaths;
+	if (type(paths) != 'array' || type(wanted) != 'string' || !length(wanted)) return null;
+	for (let item in paths) {
+		if (type(item) == 'string' && item == wanted) return item;
+		if (type(item) == 'object') {
+			if (type(item.id) == 'string' && item.id == wanted) return item.id;
+			if (type(item.pathId) == 'string' && item.pathId == wanted) return item.pathId;
+		}
+	}
+	return null;
+}
+
+function autonomy_budget_wait_state(budget) {
+	if (budget?.reason=='autonomy-experiment-daily-budget-exhausted' ||
+		budget?.reason=='autonomy-experiment-failure-cooldown') return 'waiting_budget';
+	if (budget?.reason=='autonomy-experiment-outside-maintenance-window' ||
+		budget?.reason=='autonomy-experiment-path-busy') return 'waiting_low_traffic';
+	return 'waiting_telemetry';
+}
+
+function autonomy_experiment_budget_snapshot() {
+	/* One retry can inspect several actions on several paths.  Parse and
+	 * normalize the session journal ONCE for that inspection; reparsing every
+	 * full evidence blob per candidate blocked the single Core event loop for
+	 * tens of seconds on a device with ~105 sessions. */
+	let now=epoch_ms(), day=int(now/86400000), attempts=0, latest_terminal_epoch=0, consecutive_failures=0;
+	let path_attempts={};
+	let sessions=filter(benchmark_list(),function(row){return row.executionSource=='autonomy';});
+	/* benchmark_list() is ordered by opaque session ID, not wall time.  A
+	 * success must break the failure streak only when it is actually newer. */
+	sort(sessions,function(a,b){
+		let ae=smart_num(a.createdEpochMs,0),be=smart_num(b.createdEpochMs,0);
+		if (ae!=be) return be-ae;
+		return smart_num(b.createdMonotonicMs,0)-smart_num(a.createdMonotonicMs,0);
+	});
+	let rows=[];
+	for (let row in sessions) {
+		let response=benchmark_session_response(row);
+		push(rows,response);
+		let created=smart_num(response.createdEpochMs,0);
+		if (created>0 && int(created/86400000)==day) {
+			attempts++;
+			let path_id=row.evaluationPath ?? '';
+			path_attempts[path_id]=(path_attempts[path_id] ?? 0)+1;
+		}
+		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
+		let terminal=smart_num(response.updatedEpochMs,created);
+		if (terminal>latest_terminal_epoch) latest_terminal_epoch=terminal;
+	}
+	for (let row in rows) {
+		if (index(['completed','failed','cancelled','stopped','intervention_required'],row.state)<0) continue;
+		if (row.state=='completed' && row.result?.validated===true && row.result?.reward>=VERIFIED_PLAN_MIN_REWARD) break;
+		consecutive_failures++;
+	}
+	return { now:now, day:day, attempts:attempts, pathAttempts:path_attempts,
+		latestTerminalEpoch:latest_terminal_epoch, consecutiveFailures:consecutive_failures };
+}
+
+function autonomy_experiment_budget_status(path_id, current_snapshot, history_snapshot) {
+	let history=history_snapshot ?? autonomy_experiment_budget_snapshot();
+	let now=history.now, day=history.day, max_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_day',12));
+	let attempts=history.attempts, path_attempts=history.pathAttempts[path_id] ?? 0;
+	let consecutive_failures=history.consecutiveFailures, latest_terminal_epoch=history.latestTerminalEpoch;
+	let failure_cooldown=consecutive_failures>=3 ? min(21600,max(900,int_cfg('main.action_cooldown_base_seconds',600))*2**min(4,consecutive_failures-2)) : 0;
+	let cooldown_until=latest_terminal_epoch+failure_cooldown*1000;
+	let max_path_per_day=max(1,int_cfg('benchmark.autonomy_max_experiments_per_path_day',6));
+	if (attempts>=max_per_day)
+		return {ok:false,reason:'autonomy-experiment-daily-budget-exhausted',attempts:attempts,maxPerDay:max_per_day,day:day,pathAttempts:path_attempts,pathId:path_id};
+	if (path_attempts>=max_path_per_day)
+		return {ok:false,reason:'autonomy-experiment-path-daily-budget-exhausted',attempts:path_attempts,maxPerDay:max_path_per_day,deviceAttempts:attempts,deviceMaxPerDay:max_per_day,day:day,pathId:path_id};
+	if (failure_cooldown>0 && latest_terminal_epoch<=0)
+		return {ok:false,reason:'autonomy-experiment-cooldown-time-unavailable',attempts:attempts,consecutiveFailures:consecutive_failures};
+	if (cooldown_until>now)
+		return {ok:false,reason:'autonomy-experiment-failure-cooldown',attempts:attempts,consecutiveFailures:consecutive_failures,retryAfterSeconds:int((cooldown_until-now+999)/1000)};
+	if (!in_maintenance_window())
+		return {ok:false,reason:'autonomy-experiment-outside-maintenance-window',maintenanceWindow:[cfg('main.maintenance_start','03:00'),cfg('main.maintenance_end','05:00')]};
+	let current=current_snapshot ?? telemetry_snapshot(), target=null;
+	if (path_id=='path:local-endpoint') {
+		/* Local experiments are not WAN topology paths.  Use the aggregate
+		 * netdev interval and fail closed until a real previous counter
+		 * baseline exists rather than looking for a nonexistent path ID. */
+		target={available:smart_num(current?.intervalSeconds,0)>0,source:'aggregate-netdev-interval',
+			intervalSeconds:current?.intervalSeconds??null,trafficUtilization:current?.trafficUtilization,
+			ppsPressure:current?.ppsPressure,dropErrorPressure:current?.dropErrorPressure};
+	} else {
+		for (let path in current?.pathFeatures ?? {}) if (path==path_id) target=current.pathFeatures[path];
+	}
+	if (!target || target.available!==true)
+		return {ok:false,reason:'autonomy-experiment-traffic-unavailable',pathId:path_id};
+	let utilization=smart_num(target.trafficUtilization,null), pps=smart_num(target.ppsPressure,null), drops=smart_num(target.dropErrorPressure,null);
+	let max_util=smart_float_cfg('benchmark.autonomy_max_traffic_utilization',0.20);
+	if (utilization==null || pps==null || drops==null)
+		return {ok:false,reason:'autonomy-experiment-traffic-measurement-unavailable',pathId:path_id};
+	if (utilization>max_util || pps>0.5 || drops>0.1)
+		return {ok:false,reason:'autonomy-experiment-path-busy',pathId:path_id,trafficUtilization:utilization,ppsPressure:pps,dropErrorPressure:drops,maxTrafficUtilization:max_util};
+	return {ok:true,attempts:attempts,pathAttempts:path_attempts,maxPerDay:max_per_day,maxPathPerDay:max_path_per_day,consecutiveFailures:consecutive_failures,traffic:target};
+}
+
+function autonomy_start_benchmark(task, candidate, decision_id) {
+	if (!candidate || task.benchmarkSessionId) return task;
+	let action=candidate.id, semantics=benchmark_semantics(action), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
+	let path_id=autonomy_evaluation_path(candidate, wanted);
+	if (!path_id) {
+		task.status='waiting_endpoint'; task.stage='plan_exploration'; task.blockers=[{code:'compatible_benchmark_path_unavailable',actionId:action}];
+		task.summary='No compatible evaluation path is available for this benchmark candidate.'; return task;
+	}
+	let endpoint=benchmark_endpoint_capability(semantics,path_id);
+	if (endpoint?.ok !== true || (semantics == 'local' && endpoint.kind != 'loopback') ||
+		(semantics == 'forwarding' && endpoint.kind != 'paired-forwarding')) {
+		task.status='waiting_endpoint'; task.stage='plan_exploration';
+		let reason=endpoint?.reason ?? endpoint?.state ?? 'unavailable';
+		task.blockers=[{code:semantics=='local'?'loopback_endpoint_unavailable':'paired_forwarding_endpoint_required',semantics:semantics,pathId:path_id,reason:reason}];
+		task.summary=semantics=='local'
+			? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
+			: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
+		return task;
+	}
+	/* Check the budget only after a usable endpoint is known to exist.  A
+	 * missing runner is the actionable primary blocker and must not be
+	 * masked by an unrelated maintenance/traffic deferral. */
+	let budget=autonomy_experiment_budget_status(path_id);
+	if (!budget.ok) {
+		task.status=autonomy_budget_wait_state(budget); task.stage='plan_exploration';
+		task.blockers=[{code:budget.reason,pathId:path_id,reason:budget.reason,
+			attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null}];
+		task.summary='Autonomous experiments are deferred by the configured budget, maintenance window, failure cooldown or live traffic gate. No experiment was started.';
+		return task;
+	}
+	/* Recover the session if the process stopped after writing the session file
+	 * but before persisting its task link. */
+	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
+		let prior=json_read(path,null);
+		if (prior?.autonomyTaskId == task.taskId && prior.executionSource == 'autonomy' &&
+			index(BENCHMARK_TERMINAL_STATES, prior.state) < 0) {
+			task.benchmarkSessionId=prior.sessionId;
+			/* Persist the recovered link before reconcile: the hook reads the
+			 * task back from disk and rejects an active-session mismatch. */
+			if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+			let recovered=autonomy_reconcile_benchmark_task(prior.sessionId);
+			if (!recovered?.ok) return recovered;
+			return recovered.task ?? autonomy_task_read() ?? task;
+		}
+	}
+	let started=benchmark_start({phase:'begin',actionId:action,pathId:path_id,measurementClass:'controlled_ab',executionSource:'autonomy',decisionId:decision_id},task);
+	if (!started?.ok || !started.session?.sessionId) {
+		task.status='blocked'; task.stage='plan_exploration'; task.blockers=[{code:'controlled_benchmark_start_blocked',reason:started?.error ?? 'unknown'}];
+		task.summary='The controlled benchmark could not start under the current safety and provider checks.'; return task;
+	}
+	task.benchmarkSessionId=started.session.sessionId; task.candidateActionId=action; task.candidatePathId=path_id;
+	/* Make the new link durable before invoking the reconcile hook.  It reads
+	 * autonomy_task_path() rather than this in-memory object; saving only after
+	 * reconcile made it reject its own just-created active session and left the
+	 * persisted task at plan_exploration, where paired agents cannot claim it. */
+	if (!autonomy_task_save(task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	let reconciliation=autonomy_reconcile_benchmark_task(started.session.sessionId);
+	if (!reconciliation?.ok) return reconciliation;
+	let reconciled=reconciliation.task ?? autonomy_task_read() ?? task;
+	if (semantics=='local') {
+		let worker=loopback_endpoint_worker_start(started.session.sessionId);
+		if (!worker.ok) {
+			benchmark_stop(started.session.sessionId);
+			reconciled.status='blocked'; reconciled.stage='plan_exploration';
+			reconciled.blockers=[{code:'loopback_endpoint_worker_start_failed',reason:worker.error}];
+			reconciled.summary='The local measurement worker could not start; no benchmark mutation was retained.';
+			autonomy_task_save(reconciled);
+		}
+	} else {
+		/* Paired LAN/WAN endpoints poll Core.  There is deliberately no SSH
+		 * push, arbitrary command channel or router-side remote shell. */
+		reconciled.summary='Waiting for the paired LAN client and WAN server to claim the bounded measurement phases.';
+		autonomy_task_save(reconciled);
+	}
+	return reconciled;
+}
+
+function autonomy_inspect(reason, force) {
+	let previous=autonomy_task_read(), auth=authorization_status(), topo=topology();
+	let deferred_retry_ms=null;
+	let signature=topology_signature(topo), auth_revision=auth.revision ?? 0;
+	let auth_signature=stable_list_hash('authorization-v1',[
+		auth.mode ?? '',auth.status ?? '',join(',',auth.scopes ?? []),join(',',auth.actionIds ?? []),
+		join(',',auth.targetRefs ?? []),auth.expiresMonotonicMs ?? ''
+	]);
+	if (previous && !force && previous.status == 'paused') return previous;
+	if (previous && previous.status == 'stopping') return previous;
+	/* A protection failure requires an explicit retry/recovery action.  Periodic
+	 * discovery must never downgrade this state to an ordinary blocker. */
+	if (previous && !force && previous.status == 'intervention_required') return previous;
+	if (previous?.verifiedPlanId) {
+		let plan_link=autonomy_reconcile_plan_link(previous,force && reason=='user-retry');
+		if (plan_link.error) return {ok:false,error:plan_link.error};
+		if (plan_link.linked) return plan_link.task;
+		previous=plan_link.task;
+	}
+	if (previous?.benchmarkSessionId) {
+		let linked=json_read(benchmark_path(previous.benchmarkSessionId),null);
+		if (force && linked && index(BENCHMARK_TERMINAL_STATES,linked.state)>=0) {
+			autonomy_task_session_history(previous,linked.sessionId); previous.benchmarkSessionId=null;
+			previous.benchmarkTransactionId=null; previous.verifiedPlanId=null; previous.planContentDigest=null;
+		} else {
+			let reconciled=autonomy_reconcile_benchmark_task(previous.benchmarkSessionId);
+			if (reconciled?.task && reconciled.task.benchmarkSessionId) return reconciled.task;
+			previous=autonomy_task_read() ?? previous;
+		}
+	}
+	if (previous && !force && previous.topologySignature == signature && previous.authorizationRevision == auth_revision && previous.authorizationSignature == auth_signature &&
+		index(AUTONOMY_TERMINAL_STATES, previous.status) >= 0) return previous;
+
+	let dependency_preparation=null;
+	if (authorization_allows('dependency_install')) {
+		let dependency_profile=profile_status(), wanted=[];
+		for (let name in dependency_profile.missingRecommendedPackages ?? [])
+			if (DEPENDENCY_PREPARATION_ALLOWLIST[name]) push(wanted,name);
+		if (length(wanted)) {
+			let attempt=force && reason=='user-retry' ? `retry-${previous?.revision ?? 0}` : 'initial';
+			let prepared=dependency_prepare({requestId:`autonomy-dependencies-${fnv1a32(`${boot_id()}|${signature}|${attempt}`)}`,packages:wanted});
+			dependency_preparation=prepared;
+			runtime_history('autonomy.dependency-preparation',{requestId:prepared.operation?.requestId??null,
+				ok:prepared.ok===true,accepted:prepared.accepted===true,error:prepared.error??null,packages:wanted});
+			installed_fields_invalidate();
+		}
+	}
+	let analysis=analysis_report(false), targets=target_refs(), candidates=candidate_actions();
+	/* Benchmark providers can be valid at service/path scope without a tunable
+	 * physical NIC target (for example firewall flow offload).  Do not suppress
+	 * those real exploration opportunities merely because this host exposes no
+	 * device-scoped tuning target.  recommendations(false) is read-only: it
+	 * discovers provider candidates without invoking Rill Observe or applying
+	 * anything. */
+	let benchmark_candidates=filter(analysis.recommendations?.benchmarkActions ?? [],function(candidate) {
+		return candidate.requiresExplicitEndpoints === true &&
+			length(candidate.evaluationPaths ?? []) > 0 && length(candidate.providers ?? []) > 0 &&
+			length(candidate.blockers ?? []) == 0;
+	});
+	let blockers=[], status='waiting_endpoint', stage='prepare_environment', summary='Read-only environment analysis is ready.', launch_candidate=null, launch_decision_id=null;
+	if (dependency_preparation?.accepted === true && dependency_preparation?.operation?.status=='running') {
+		status='preparing_environment';stage='prepare_environment';
+		summary='Authorized diagnostic package preparation is running. No experiment or policy change starts until package-manager completion and command read-back pass.';
+		push(blockers,{code:'dependency_preparation_running',requestId:dependency_preparation.operation.requestId,packages:dependency_preparation.operation.packages??[]});
+	} else if (dependency_preparation && dependency_preparation.ok!==true && dependency_preparation.operation?.status!=='completed') {
+		status='blocked';stage='prepare_environment';
+		summary='Authorized dependency preparation did not verify successfully. Review the package operation before retrying; no automatic retry storm will be started.';
+		push(blockers,{code:dependency_preparation.error??'dependency-preparation-failed',requestId:dependency_preparation.operation?.requestId??null,
+			packages:dependency_preparation.operation?.packages??[],exitCode:dependency_preparation.operation?.exitCode??null});
+	} else if (!analysis.guard?.pass) {
+		status='blocked'; stage='analyze'; summary='Health checks block further optimization work.';
+		push(blockers,{code:'health_guard_blocked',count:length(analysis.guard?.reasons ?? [])});
+	} else if (!(analysis.profile?.targetMatched ?? false) ||
+		length(analysis.profile?.missingRequiredPackages ?? []) > 0 ||
+		length(analysis.profile?.missingCapabilities ?? []) > 0) {
+		status='blocked'; stage='prepare_environment';
+		let missing_packages=analysis.profile?.missingRequiredPackages ?? [];
+		let missing_capabilities=analysis.profile?.missingCapabilities ?? [];
+		if (length(missing_packages)) {
+			summary='Required Performance Manager components are missing.';
+			push(blockers,{code:'required_components_missing',packages:missing_packages});
+		} else {
+			summary='Some profile capabilities are unavailable.';
+			push(blockers,{code:'profile_capabilities_missing',capabilities:missing_capabilities});
+		}
+	} else if (!length(targets) && !length(benchmark_candidates)) {
+		status='waiting_endpoint'; stage='discover'; summary='No supported network target is available for a safe optimization test.';
+		push(blockers,{code:'supported_target_unavailable'});
+	} else if (!length(candidates) && !length(benchmark_candidates)) {
+		let missing_commands=analysis.profile?.missingCommands ?? [];
+		let missing_optional=analysis.profile?.missingRecommendedPackages ?? [];
+		let missing_conditional=analysis.profile?.missingConditionalPackages ?? [];
+		if (length(missing_commands) || length(missing_optional) || length(missing_conditional)) {
+			status='blocked'; stage='prepare_environment'; summary='Optional tools or conditional components needed for further testing are unavailable.';
+			if (length(missing_commands) || length(missing_optional))
+				push(blockers,{code:'recommended_tools_missing',commands:missing_commands,packages:missing_optional});
+			if (length(missing_conditional))
+				push(blockers,{code:'conditional_components_missing',packages:missing_conditional});
+		} else {
+			status='no_op'; stage='analyze'; summary='No supported candidate currently needs testing.';
+		}
+	} else {
+		let experimental = filter(candidates, function(candidate) { return candidate.requiresBenchmark === true; });
+		for (let candidate in benchmark_candidates) push(experimental,candidate);
+		/* active_network_tests is only meaningful for a forwarding experiment
+		 * that could actually run: it requires a paired LAN endpoint.  Asking
+		 * for the broader permission merely because a forwarding candidate is
+		 * enumerated sent a single-NIC host into a permission wait it could
+		 * never satisfy, while its ready local loopback experiment stayed
+		 * blocked.  Without a paired endpoint the endpoint gate below reports
+		 * waiting_endpoint instead.  Side-effect safety is unchanged:
+		 * authorization_allows_benchmark() still refuses every forwarding
+		 * session that lacks active_network_tests at start and reconcile. */
+		let needs_active_network = false;
+		for (let candidate in experimental) {
+			if (benchmark_semantics(candidate.id) != 'forwarding') continue;
+			let forwarding_path = autonomy_evaluation_path(candidate,'path:lan-to-wan');
+			if (forwarding_path && benchmark_endpoint_capability('forwarding',forwarding_path)?.ok === true)
+				needs_active_network = true;
+		}
+		if (!length(experimental)) {
+			/* Direct safe candidates are not experiments and do not need a test
+			 * endpoint. They still cannot be called approved or applied until M5
+			 * provides a content-bound Verified Policy lifecycle. */
+			status='blocked'; stage='plan_ready'; summary='A safe candidate exists, but a verified policy plan is not ready to approve or apply.';
+			push(blockers,{code:'verified_policy_plan_not_ready'});
+		} else if (!authorization_allows('temporary_experiments')) {
+		status='waiting_permission'; stage='plan_exploration'; summary='An explicit temporary experiment grant is required before any candidate test.';
+		push(blockers,{code:'temporary_experiment_permission_required'});
+		} else if (needs_active_network && !authorization_allows('active_network_tests')) {
+		status='waiting_permission'; stage='plan_exploration'; summary='Active network testing needs its separate explicit permission.';
+		push(blockers,{code:'active_network_test_permission_required'});
+		} else {
+		status='waiting_endpoint'; stage='plan_exploration'; summary='A trusted test endpoint is needed before a comparable experiment can run.';
+		/* Gate Observe on a path-appropriate endpoint capability so a waiting
+		 * task cannot fill Rill's pending-decision ledger. */
+		let endpoint_candidates=[], endpoint_failures=[];
+		for (let candidate in experimental) {
+			let semantics=benchmark_semantics(candidate.id), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
+			let candidate_path=autonomy_evaluation_path(candidate,wanted);
+			if (!candidate_path) continue;
+			let endpoint=benchmark_endpoint_capability(semantics,candidate_path);
+			if (endpoint?.ok === true && ((semantics == 'local' && endpoint.kind == 'loopback') ||
+				(semantics == 'forwarding' && endpoint.kind == 'paired-forwarding')))
+				push(endpoint_candidates,{candidate:candidate,pathId:candidate_path,semantics:semantics});
+			else push(endpoint_failures,{semantics:semantics,pathId:candidate_path,reason:endpoint?.reason ?? endpoint?.state ?? 'unavailable'});
+		}
+		if (!length(endpoint_candidates)) {
+			let local_missing=false, forwarding_missing=false;
+			for (let failure in endpoint_failures) {
+				if (failure.semantics == 'local') {
+					local_missing=true;
+					push(blockers,{code:'loopback_endpoint_unavailable',pathId:failure.pathId,reason:failure.reason});
+				} else {
+					forwarding_missing=true;
+					push(blockers,{code:'paired_forwarding_endpoint_required',pathId:failure.pathId,reason:failure.reason});
+				}
+			}
+			push(blockers,{code:'trusted_test_endpoint_required'});
+			summary=local_missing && forwarding_missing
+				? 'Local experiments need the optional loopback measurement package and forwarding experiments need a paired LAN endpoint. No experiment has started.'
+				: local_missing
+					? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
+					: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
+		} else {
+		/* Budgets and live-traffic gates are side-effect-free, but they must be
+		 * checked BEFORE Rill Observe: a deferred experiment must not consume
+		 * an advisory/decision or create pending ledger state. */
+		let budget_snapshot=telemetry_snapshot(), budget_history=autonomy_experiment_budget_snapshot(), budget_ready=[], budget_blockers=[];
+		for (let entry in endpoint_candidates) {
+			let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history);
+			if (budget.ok) { push(budget_ready,entry); continue; }
+			push(budget_blockers,{code:budget.reason,pathId:entry.pathId,reason:budget.reason,
+				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null});
+		}
+		let budget_deferred=length(budget_ready)==0;
+		if (budget_deferred) {
+			let seen_budget={};
+			for (let item in budget_blockers) {
+				let key=`${item.code}|${item.pathId??''}`;
+				if (seen_budget[key]) continue;
+				seen_budget[key]=true; push(blockers,item);
+			}
+			let first_budget=budget_blockers[0];
+			if (first_budget) status=autonomy_budget_wait_state(first_budget);
+			stage='plan_exploration';
+			summary='An autonomous experiment is deferred by its daily budget, failure cooldown, maintenance window or measured traffic. No experiment was started.';
+			let retry=0;
+			for (let item in blockers) if (item.retryAfterSeconds) retry=max(retry,int(item.retryAfterSeconds)*1000);
+			if (retry) deferred_retry_ms=min(21600000,max(30000,retry));
+		} else {
+			/* A busy forwarding path must not block an eligible local path. */
+			endpoint_candidates=budget_ready;
+		}
+		/* Do not launch the first provider that happens to be enumerated. Ask
+		 * the Runtime for an advisory over the complete Assisted set and map its
+		 * exact candidate identity back to the currently compatible provider.
+		 * Cold/unavailable Runtime, NO_OP, throttling, and an incompatible pick
+		 * all remain wait states with no benchmark session or lock. */
+		let observed=budget_deferred?null:rill_observe('assisted'), decision=observed?.recommendation?.actionId;
+		if (!budget_deferred) {
+			if (!observed?.ok) {
+				push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
+				summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
+				/* A throttled/outage Observe is transient.  Without a bounded retry
+				 * the unchanged task was not re-probed until the 30-minute periodic
+				 * tick, so the UI stayed "waiting endpoint" long after the Runtime
+				 * recovered.  Schedule an independent deferred re-check. */
+				deferred_retry_ms=observed?.state=='throttled'
+					? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
+			} else if (decision == 'pm.noop') {
+				status='no_op'; stage='analyze'; blockers=[];
+				summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
+			} else {
+				for (let entry in endpoint_candidates) {
+					let candidate=entry.candidate,candidate_path=entry.pathId;
+					let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
+					if (!plan?.ok) continue;
+					let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
+					let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
+					if (identity == decision && binding?.actionId == identity && binding?.executionAuthority == 'benchmark') {
+						launch_candidate=candidate; launch_decision_id=observed.decisionId; break;
+					}
+				}
+				if (!launch_candidate) {
+					push(blockers,{code:'rill_recommendation_not_compatible',actionId:decision});
+					summary='The Runtime recommendation does not match a currently compatible autonomous benchmark candidate.';
+				}
+			}
+		}
+		}
+		}
+	}
+
+	let now=monotonic_ms(), task_id=previous?.taskId;
+	if (!task_id || index(AUTONOMY_TERMINAL_STATES,previous?.status) >= 0 || previous.topologySignature != signature)
+		task_id=`task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}`;
+	let row={
+		schemaVersion:AUTONOMY_TASK_SCHEMA_VERSION,taskId:task_id,
+		revision:(previous?.revision ?? 0)+1,status:status,stage:stage,trigger:reason ?? 'periodic',
+		createdBootId:previous?.taskId == task_id ? previous.createdBootId : boot_id(),
+		createdMonotonicMs:previous?.taskId == task_id ? previous.createdMonotonicMs : now,
+		updatedBootId:boot_id(),updatedMonotonicMs:now,topologyGeneration:topology_generation,
+		topologySignature:signature,authorizationRevision:auth_revision,
+		authorizationSignature:auth_signature,authorizationStatus:auth.status ?? 'not-granted',
+		authorizationGrantId:auth.grantId ?? null,summary:summary,blockers:blockers,
+		discovery:{targetCount:length(targets),pathCount:length(topo.paths ?? []),candidateCount:length(candidates)+length(benchmark_candidates),confidence:analysis.confidence ?? 'unknown'},
+		requestHistory:previous?.requestHistory ?? [],lastRequestId:previous?.lastRequestId ?? null
+	};
+	/* Waiting/blocked tasks must be re-probed on the bounded worker cadence so
+	 * newly available tools, targets, routes, or endpoints can unblock them.
+	 * Keep the durable revision stable when that re-probe finds no material
+	 * change, avoiding needless flash writes and false progress notifications. */
+	if (previous && previous.taskId == row.taskId && previous.status == row.status && previous.stage == row.stage &&
+		previous.topologySignature == row.topologySignature && previous.authorizationRevision == row.authorizationRevision &&
+		previous.authorizationSignature == row.authorizationSignature && previous.summary == row.summary &&
+		sha256_json(previous.blockers ?? []) == sha256_json(row.blockers) &&
+		sha256_json(previous.discovery ?? {}) == sha256_json(row.discovery)) {
+		if (deferred_retry_ms) { if (autonomy_deferred_schedule_hook) autonomy_deferred_schedule_hook(deferred_retry_ms); }
+		else autonomy_deferred_attempts=0;
+		return previous;
+	}
+	if (!json_write(autonomy_task_path(),row)) return {ok:false,error:'autonomy-task-persist-failed'};
+	if (launch_candidate) {
+		row=autonomy_start_benchmark(row,launch_candidate,launch_decision_id);
+		if (!json_write(autonomy_task_path(),row)) return {ok:false,error:'autonomy-task-persist-failed'};
+	}
+	if (deferred_retry_ms) { if (autonomy_deferred_schedule_hook) autonomy_deferred_schedule_hook(deferred_retry_ms); }
+	else autonomy_deferred_attempts=0;
+	return row;
+}
+
+function autonomy_task_response() {
+	let task=autonomy_task_read();
+	return {found:task != null,task:task,authorization:authorization_status()};
+}
+
+function autonomy_task_control(msg) {
+	let operation=msg?.operation,task=autonomy_task_read(),request_id=msg?.requestId;
+	if (!task) return {ok:false,error:'autonomy-task-not-found'};
+	if (!request_id_valid(request_id)) return {ok:false,error:'invalid-idempotency-key'};
+	if (index(task.requestHistory ?? [],request_id) >= 0)
+		return task.lastRequestId == request_id ? {ok:true,idempotent:true,task:task} : {ok:false,error:'stale-idempotency-key'};
+	if (msg?.taskId != task.taskId) return {ok:false,error:'autonomy-task-stale-id',currentTaskId:task.taskId};
+	let expected=int(msg?.expectedRevision ?? -1);
+	if (expected != task.revision) return {ok:false,error:'stale-autonomy-task-revision',expectedRevision:expected,currentRevision:task.revision};
+	if ((operation == 'pause' || operation == 'cancel') && task.benchmarkSessionId) {
+		let linked=json_read(benchmark_path(task.benchmarkSessionId),null);
+		if (linked && index(['awaiting_control','candidate_applied'],linked.state)>=0) {
+			let stopped=benchmark_stop(linked.sessionId);
+			if (!stopped?.ok) {
+				task.status='intervention_required'; task.stage='restore_and_verify';
+				task.summary='The linked benchmark could not be stopped and restored safely.';
+				task.blockers=[{code:'autonomy_benchmark_stop_failed'}];
+				task.revision++; task.updatedBootId=boot_id(); task.updatedMonotonicMs=monotonic_ms();
+				json_write(autonomy_task_path(),task);
+				return {ok:false,error:'autonomy-benchmark-stop-failed',detail:stopped,task:task};
+			}
+			if (stopped.pending===true) {
+				task.status='stopping'; task.stage='restore_and_verify';
+				task.pendingStopOperation=operation; task.pendingStopRequestId=request_id;
+				task.summary='Stopping the local test and verifying restoration before completing this request.';
+				task.blockers=[{code:'benchmark_restore_pending'}];
+				task.requestHistory ??=[]; push(task.requestHistory,request_id);
+				while(length(task.requestHistory)>32) shift(task.requestHistory);
+				task.lastRequestId=request_id;
+				task.revision++; task.updatedBootId=boot_id(); task.updatedMonotonicMs=monotonic_ms();
+				if (!json_write(autonomy_task_path(),task)) return {ok:false,error:'autonomy-task-persist-failed'};
+				return {ok:true,idempotent:false,pending:true,task:task};
+			}
+			autonomy_task_session_history(task,linked.sessionId); task.benchmarkSessionId=null; task.benchmarkTransactionId=null;
+		}
+	}
+	if (operation == 'retry') {
+		let retried=autonomy_inspect('user-retry',true);
+		if (retried?.ok == false) return retried;
+		retried.requestHistory ??= [];
+		push(retried.requestHistory,request_id); while (length(retried.requestHistory)>32) shift(retried.requestHistory);
+		retried.lastRequestId=request_id;
+		if (!json_write(autonomy_task_path(),retried)) return {ok:false,error:'autonomy-task-persist-failed'};
+		return {ok:true,idempotent:false,task:retried};
+	}
+	if (operation == 'pause' && index(AUTONOMY_TERMINAL_STATES,task.status) < 0) task.status='paused';
+	else if (operation == 'resume' && task.status == 'paused') {
+		let resumed=autonomy_inspect('user-resume',true);
+		if (resumed?.ok == false) return resumed;
+		resumed.requestHistory ??= [];
+		push(resumed.requestHistory,request_id); while (length(resumed.requestHistory)>32) shift(resumed.requestHistory);
+		resumed.lastRequestId=request_id;
+		if (!json_write(autonomy_task_path(),resumed)) return {ok:false,error:'autonomy-task-persist-failed'};
+		return {ok:true,idempotent:false,task:resumed};
+	}
+	else if (operation == 'cancel' && index(AUTONOMY_TERMINAL_STATES,task.status) < 0) task.status='cancelled';
+	else return {ok:false,error:'invalid-autonomy-task-transition'};
+	task.revision++; task.updatedBootId=boot_id(); task.updatedMonotonicMs=monotonic_ms();
+	task.requestHistory ??= []; push(task.requestHistory,request_id); while (length(task.requestHistory)>32) shift(task.requestHistory); task.lastRequestId=request_id;
+	if (!json_write(autonomy_task_path(),task)) return {ok:false,error:'autonomy-task-persist-failed'};
+	return {ok:true,idempotent:false,task:task};
+}
+
+function schedule_autonomy(reason) {
+	if (autonomy_debounce_timer) autonomy_debounce_timer.cancel();
+	autonomy_debounce_timer=uloop.timer(1500,function() {
+		autonomy_debounce_timer=null;
+		autonomy_inspect(reason ?? 'event',false);
+	});
+}
+
+function autonomy_worker_tick(reason) {
+	let task = autonomy_inspect(reason ?? 'periodic', false);
+	/* Legacy safe-direct execution remains behind the same explicit Autopilot
+	 * grant and transaction chain, but runs on its own low-frequency worker.
+	 * The telemetry sampler never chooses or applies a policy. */
+	let policy = conservative_auto_tick(telemetry_snapshot());
+	return { task: task, policy: policy };
+}
+
+function autonomy_startup_readiness_recheck() {
+	let task=autonomy_task_read(), required_components_missing=false;
+	if (!task) return {ok:true,skipped:true,pending:true};
+	if (task.status!='blocked') return {ok:true,skipped:true};
+	for (let blocker in task.blockers ?? [])
+		if (blocker?.code=='required_components_missing') { required_components_missing=true; break; }
+	if (!required_components_missing) return {ok:true,skipped:true};
+	/* Package post-install can start Core before the package manager commits the
+	 * installed database. Re-read readiness without changing task identity;
+	 * authorization and endpoint gates still run normally. */
+	installed_fields_invalidate();
+	let inspected=autonomy_inspect('startup-readiness-recheck',false);
+	let updated=autonomy_task_read(), still_blocked=false;
+	for (let blocker in updated?.blockers ?? [])
+		if (blocker?.code=='required_components_missing') { still_blocked=true; break; }
+	inspected.pending=!!updated && updated.status=='blocked' && still_blocked;
+	return inspected;
+}
+
+function schedule_autonomy_startup_readiness_retry(delay_ms) {
+	if (autonomy_startup_readiness_timer || autonomy_startup_readiness_attempts>=AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS) return;
+	autonomy_startup_readiness_timer=uloop.timer(delay_ms ?? AUTONOMY_STARTUP_READINESS_INTERVAL_MS,function() {
+		autonomy_startup_readiness_timer=null;
+		autonomy_startup_readiness_attempts++;
+		let result=autonomy_startup_readiness_recheck();
+		if ((result?.pending || result?.ok==false) && autonomy_startup_readiness_attempts<AUTONOMY_STARTUP_READINESS_MAX_ATTEMPTS)
+			schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS);
+	});
+}
+
+function schedule_autonomy_deferred_retry(delay_ms) {
+	/* Keep the retry bounded: a permanently unavailable Runtime must not keep
+	 * the daemon waking every 30-60 s forever.  The regular autonomy cadence
+	 * and explicit user retry remain available after the cap. */
+	if (autonomy_deferred_timer || autonomy_deferred_attempts>=AUTONOMY_DEFERRED_MAX_ATTEMPTS) return;
+	autonomy_deferred_attempts++;
+	autonomy_deferred_timer=uloop.timer(max(30000,int(delay_ms ?? 60000)),function() {
+		autonomy_deferred_timer=null;
+		autonomy_worker_tick('deferred-rill-retry');
+	});
+}
+autonomy_deferred_schedule_hook=schedule_autonomy_deferred_retry;
+
+function schedule_autonomy_worker() {
+	let autonomy_interval=max(900,int_cfg('main.autonomy_interval',1800))*1000;
+	autonomy_timer=uloop.timer(autonomy_interval,function() {
+		autonomy_worker_tick('periodic');
+		this.set(autonomy_interval);
+	});
+	/* The initial boot inspection may run before package manager state settles.
+	 * Retry readiness at a low rate, stopping on recovery or after two minutes. */
+	if (!autonomy_startup_readiness_timer) {
+		autonomy_startup_readiness_attempts=0;
+		schedule_autonomy_startup_readiness_retry(AUTONOMY_STARTUP_READINESS_INTERVAL_MS);
+	}
+}
+
+autonomy_refresh_hook=schedule_autonomy;
+autonomy_authorization_hook=schedule_autonomy;
 
 function rill_refresh_advisory() {
 	rill_invalidate_runtime_decisions('explicit-refresh');
@@ -4748,6 +8726,7 @@ function rill_refresh_advisory() {
 }
 
 function schedule_event(reason) {
+	invalidate_topology_provider_cache();
 	if (event_timer) event_timer.cancel();
 	event_timer = uloop.timer(750, function() {
 		refresh(reason);
@@ -4761,8 +8740,6 @@ function schedule_telemetry() {
 	telemetry_timer = uloop.timer(interval, function() {
 		let snap = telemetry_snapshot();
 		json_write(`${state_dir()}/telemetry/latest.json`, snap);
-		assisted_auto_tick(snap);
-		conservative_auto_tick();
 		this.set(interval);
 	});
 	let deep_interval = max(300, int_cfg('main.deep_interval', 600)) * 1000;
@@ -4811,8 +8788,15 @@ function recover_rill_executions() {
 			else rill_runtime_counters.rillOutcomeRecoveredAfterBoot++;
 			json_write(path,row); recovered++; continue;
 		}
-		if (row.executionState == 'reserved' && row.createdBootId != boot_id()) {
-			row.executionState='retired-abandoned'; row.retiredReason='boot-recovery-no-auto-actuation';
+		if (row.executionState == 'reserved') {
+			/* A fresh Core process has no live owner for an in-memory task,
+			 * even when the OpenWrt boot id is unchanged.  reserved means
+			 * mutationStarted=false, so no device change can be in flight and
+			 * the decision must not block every later retry forever. */
+			row.executionState='retired-abandoned';
+			row.retiredReason=row.createdBootId == boot_id() ?
+				'core-restart-unstarted-reservation-abandoned' : 'boot-recovery-no-auto-actuation';
+			row.recoveredBootId=boot_id();
 			json_write(path,row); retired++;
 		} else if (row.executionState == 'executing' && row.createdBootId != boot_id()) {
 			row.executionState='intervention-required'; row.retiredReason='boot-recovery-mutation-state-uncertain';
@@ -4847,6 +8831,8 @@ ensure_dir(`${state_dir()}/benchmarks`);
 ensure_dir(`${state_dir()}/telemetry`);
 ensure_dir(`${state_dir()}/diagnostics`);
 ensure_dir(`${persist_dir()}/rill-executions`);
+ensure_dir(`${persist_dir()}/autonomy`);
+ensure_dir(verified_plans_dir());
 let dir_issue = runtime_dir_diagnosis();
 if (dir_issue) {
 	warn(sprintf('performance-manager: state-dir-not-writable: euid %s cannot write %s; %s; publishing a ubus object also requires uid 0\n',
@@ -4854,16 +8840,32 @@ if (dir_issue) {
 	exit(1);
 }
 uloop.init();
+core_instance_identity=sprintf('%s-%d-%d',boot_id(),epoch_ms(),run_pid());
 recover_pending();
+reconcile_orphaned_benchmark_sessions();
+dependency_recover_interrupted();
 recover_rill_executions();
 let obj = conn.publish(UBUS_NAME, {
 	status: { args: rpc_args(), call: function(req, msg) { reply(req, status()); } },
+	verified_plan_status: { args: rpc_args({ planId: 'string' }), call: function(req) { reply(req, verified_plan_status(req.args ?? {})); } },
+	verified_plan_create: { args: rpc_args({ sessionId: 'string' }), call: function(req) { reply(req, verified_plan_create(req.args ?? {})); } },
+	verified_plan_approve: { args: rpc_args({ planId: 'string', contentDigest: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, verified_plan_change(req.args ?? {}, 'approve')); } },
+	verified_plan_reject: { args: rpc_args({ planId: 'string', contentDigest: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, verified_plan_change(req.args ?? {}, 'reject')); } },
+	verified_plan_apply: { args: rpc_args({ planId: 'string', contentDigest: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, verified_plan_apply(req.args ?? {})); } },
+	verified_plan_restore: { args: rpc_args({ planId: 'string', contentDigest: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, verified_plan_restore(req.args ?? {})); } },
+	autonomy_task: { args: rpc_args(), call: function(req) { reply(req, autonomy_task_response()); } },
+	autonomy_control: { args: rpc_args({ operation: 'string', taskId: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, autonomy_task_control(req.args ?? {})); } },
+	dependency_status: { args: rpc_args(), call: function(req) { reply(req, dependency_status()); } },
+	dependency_prepare: { args: rpc_args({ packages: [], requestId: 'string' }), call: function(req) { reply(req, dependency_prepare(req.args ?? {})); } },
+	authorization_status: { args: rpc_args(), call: function(req) { reply(req, authorization_status()); } },
+	authorization_grant: { args: rpc_args({ mode: 'string', scopes: [], actionIds: [], targetRefs: [], durationSeconds: 0, expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, authorization_grant(req.args ?? {})); } },
+	authorization_change: { args: rpc_args({ operation: 'string', expectedRevision: 0, requestId: 'string' }), call: function(req) { reply(req, authorization_change(req.args ?? {})); } },
 	capabilities: { args: rpc_args(), call: function(req, msg) { reply(req, capabilities()); } },
 	topology: { args: rpc_args(), call: function(req, msg) { reply(req, topology()); } },
 	targets: { args: rpc_args(), call: function(req, msg) { reply(req, { topologyGeneration: topology_generation, targets: target_refs() }); } },
 	paths: { args: rpc_args(), call: function(req, msg) { reply(req, { topologyGeneration: topology_generation, paths: topology().paths }); } },
 	analyze: { args: rpc_args(), call: function(req, msg) { reply(req, analysis_report()); } },
-	recommendations: { args: rpc_args(), call: function(req, msg) { reply(req, recommendations()); } },
+	recommendations: { args: rpc_args(), call: function(req, msg) { reply(req, recommendations(false)); } },
 	transactions: { args: rpc_args(), call: function(req, msg) { reply(req, { transactions: transaction_list() }); } },
 	locks: { args: rpc_args(), call: function(req, msg) { reply(req, { locks: lock_list() }); } },
 	/* Current ucode exposes validated method payloads as req.args (the handler
@@ -4893,21 +8895,34 @@ let obj = conn.publish(UBUS_NAME, {
 	apply: { args: rpc_args({ actionId: 'string', target: 'string', executionSource: 'string', decisionId: 'string' }), call: function(req) { reply(req, apply_action(req.args ?? {})); } },
 	confirm: { args: rpc_args({ transactionId: 'string' }), call: function(req) { reply(req, confirm_transaction(req.args?.transactionId)); } },
 	rollback: { args: rpc_args({ transactionId: 'string' }), call: function(req) { reply(req, rollback_transaction(req.args?.transactionId, 'manual')); } },
-	benchmark_start: { args: rpc_args({ phase: 'string', actionId: 'string', pathId: 'string', measurementClass: 'string', executionSource: 'string', decisionId: 'string', sessionId: 'string', evidence: {}, target: 'string' }), call: function(req) { reply(req, benchmark_response(benchmark_start(req.args ?? {}))); } },
-	benchmark_status: { args: rpc_args({ sessionId: 'string' }), call: function(req) {
+	benchmark_start: { args: rpc_args({ phase: 'string', actionId: 'string', pathId: 'string', measurementClass: 'string', executionSource: 'string', decisionId: 'string', sessionId: 'string', evidence: {}, target: 'string' }), call: function(req) { let args=req.args ?? {}, result=benchmark_start(args); if (args.sessionId) autonomy_reconcile_benchmark_task(args.sessionId); reply(req, benchmark_response(result)); } },
+	benchmark_endpoint_claim: { args: rpc_args({ sessionId: 'string', phase: 'string' }), call: function(req) { reply(req, benchmark_endpoint_claim(req.args ?? {})); } },
+	benchmark_endpoint_submit: { args: rpc_args({ sessionId: 'string', phase: 'string', leaseId: 'string', evidence: {} }), call: function(req) { let result=benchmark_endpoint_submit(req.args ?? {}); reply(req, benchmark_response(result)); } },
+	benchmark_endpoint_pair_status: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_pair_status()); } },
+	benchmark_endpoint_pair_begin: { args: rpc_args({ role: 'string', pathId: 'string', address: 'string', port: 0 }), call: function(req) { reply(req, benchmark_endpoint_pair_begin(req.args ?? {})); } },
+	benchmark_endpoint_pair_enroll: { args: rpc_args({ pairId: 'string', ticket: 'string', proof: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_enroll(req.args ?? {})); } },
+	benchmark_endpoint_pair_confirm: { args: rpc_args({ pairId: 'string', expectedEndpointId: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_confirm(req.args ?? {})); } },
+	benchmark_endpoint_pair_revoke: { args: rpc_args({ pairId: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_revoke(req.args ?? {})); } },
+	benchmark_endpoint_pair_challenge: { args: rpc_args({ pairId: 'string' }), call: function(req) { reply(req, {ok:false,error:'signed-agent-transport-required'}); } },
+	benchmark_endpoint_pair_claim: { args: rpc_args({ pairId: 'string', sessionId: 'string', phase: 'string', challenge: 'string', signature: 'string' }), call: function(req) { reply(req, benchmark_endpoint_pair_claim(req.args ?? {})); } },
+	benchmark_endpoint_pair_submit: { args: rpc_args({ pairId: 'string', sessionId: 'string', phase: 'string', leaseId: 'string', evidence: {}, signature: 'string', wanSignature: 'string' }), call: function(req) { let result=benchmark_endpoint_pair_submit(req.args ?? {}); reply(req, benchmark_response(result)); } },
+	benchmark_endpoint_pair_agent: { args: { body: 'string' }, call: function(req) { reply(req, benchmark_endpoint_pair_agent(req.args ?? {})); } },
+	benchmark_endpoint_cleanup: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_cleanup()); } },
+	benchmark_endpoint_workers: { args: rpc_args(), call: function(req) { reply(req, benchmark_endpoint_worker_status()); } },
+	benchmark_status: { args: rpc_args({ sessionId: 'string', limit: 0 }), call: function(req) {
 		let msg=req.args ?? {};
 		if (msg?.sessionId) {
 			let s = json_read(benchmark_path(msg.sessionId), null);
 			reply(req, s ? { found: true, session: benchmark_session_response(s) } : { found: false });
-		} else reply(req, { found: length(benchmark_list()) > 0, sessions: benchmark_response({ sessions: benchmark_list() }).sessions });
+		} else reply(req, benchmark_response(benchmark_status_list(msg.limit)));
 	} },
-	benchmark_stop: { args: rpc_args({ sessionId: 'string' }), call: function(req) { reply(req, benchmark_stop(req.args?.sessionId)); } },
-	rill_status: { args: rpc_args(), call: function(req, msg) { reply(req, rill_status()); } },
+	benchmark_stop: { args: rpc_args({ sessionId: 'string' }), call: function(req) { let sid=req.args?.sessionId, result=benchmark_stop(sid); autonomy_reconcile_benchmark_task(sid); reply(req, result); } },
+	rill_status: { args: rpc_args({ refresh: 0 }), call: function(req, msg) { reply(req, rill_status((req.args ?? {}).refresh === 1)); } },
 	rill_refresh: { args: rpc_args(), call: function(req, msg) { reply(req, rill_refresh_advisory()); } },
 	/* Lightweight observability surface: callers that only need bounded
 	 * process/Rill counters must not pay for the full synchronous topology,
 	 * profile, benchmark and analysis recomputation in diagnostics(). */
-	resources: { args: rpc_args(), call: function(req, msg) { reply(req, { resources: resource_usage() }); } },
+	resources: { args: rpc_args(), call: function(req, msg) { reply(req, { resources: resource_usage(), coreInstanceId: core_instance_identity, running: true }); } },
 	diagnostics: { args: rpc_args(), call: function(req, msg) { reply(req, diagnostics()); } },
 	cleanup: { args: rpc_args({ reason: 'string' }), call: function(req) { reply(req, cleanup_owned(req.args?.reason ?? 'package-remove')); } },
 	refresh: { args: rpc_args({ reason: 'string' }), call: function(req) { reply(req, refresh(req.args?.reason ?? 'manual')); } }
@@ -4935,5 +8950,8 @@ let route_listener = rtnl.listener(function(msg) { schedule_event('rtnl-route-or
 if (route_listener) push(listeners, route_listener);
 
 schedule_telemetry();
+schedule_autonomy_worker();
+schedule_autonomy_experiment_guard();
+schedule_verified_plan_monitor();
 uloop.timer(1500, function() { refresh('boot'); });
 uloop.run();

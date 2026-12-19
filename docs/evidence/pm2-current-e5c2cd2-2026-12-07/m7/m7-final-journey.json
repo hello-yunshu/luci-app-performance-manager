@@ -1,0 +1,48 @@
+{
+  "capturedAt": "2026-12-07T12:49:29+0800",
+  "planId": "plan-02f0ab28cfa1d8bd49d83c761a97ac4e2e00f1b3efff9f445a3bf8b3a8c1f622",
+  "browser": "chromium headless",
+  "steps": {
+    "reviewVisible": true,
+    "awaitingVisible": true,
+    "stateBefore": [
+      "awaiting_approval",
+      1
+    ],
+    "approveButtons": 1,
+    "appliedState": [
+      "applied",
+      3
+    ],
+    "appliedTransaction": "tx-097be446-21125700-2",
+    "appliedVisible": true,
+    "rollbackButtonsAfterApply": 1,
+    "historyAfterApplyText": 35,
+    "restoreButtons": 1,
+    "restoredState": [
+      "restored",
+      4
+    ],
+    "restoredTransaction": "tx-097be446-21125700-2",
+    "restoredVisible": true,
+    "goalBefore": "balanced",
+    "saveButtons": 1,
+    "goalAfterSave": "throughput",
+    "goalRestored": "balanced",
+    "historyRows": 35,
+    "historySample": true,
+    "historyEmptyNote": false,
+    "historyAdvancedCount": 1,
+    "historyJsonEvents": 100,
+    "locks": {
+      "locks": []
+    }
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "verdict": "PASS"
+}

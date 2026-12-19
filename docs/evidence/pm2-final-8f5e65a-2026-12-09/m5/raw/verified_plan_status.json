@@ -1,0 +1,26 @@
+{
+	"found": true,
+	"plan": {
+		"planId": "plan-b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06",
+		"revision": 4,
+		"status": "restored",
+		"contentDigest": "b64b1958efa751de6cd78113710c1d00551d0938712e5c72f9c8ebe607d3ed06",
+		"actionId": "network.buffers",
+		"targetRef": "sysctl:net.core.rmem_max",
+		"evidence": {
+			"benchmarkSessionId": "bench-f8869cac-87707150",
+			"transactionId": "tx-f8869cac-87760800-2",
+			"measurementClass": "controlled_ab",
+			"reward": 0.11218210539918,
+			"controlBitsPerSecond": 10058263.878195999,
+			"candidateBitsPerSecond": 10060665.445354,
+			"controlLatencyP95Ms": 0.54300000000000004,
+			"candidateLatencyP95Ms": 0.48699999999999999,
+			"healthPass": true,
+			"rollbackReadBack": "pass"
+		},
+		"expiresMonotonicMs": 89609170,
+		"transactionId": "tx-f8869cac-87838720-3",
+		"reason": null
+	}
+}

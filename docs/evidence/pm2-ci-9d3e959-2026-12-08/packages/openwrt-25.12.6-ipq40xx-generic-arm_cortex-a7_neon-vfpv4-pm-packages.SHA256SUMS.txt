@@ -1,0 +1,4 @@
+d0c7305f1fd875073bd7c15bfe860efadb6c3cc5a84f6d1eaa6091a0a25ccc00  pm-packages/luci-app-performance-manager-all-1.1.2-r38.apk
+8aa6252651308e59ae41cf68da78c2e57b8b26dff75b2380ef3e6587a3eb85ac  pm-packages/performance-manager-1.1.2-r38.apk
+9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23  pm-packages/rill-runtime-manager-1.0.0-r4.apk
+25504c989c45e49591214c08a1feb886bb85e8d4b7a1aa66931ce16b85df6d06  pm-packages/rill-runtime-v25.12.6-arm_cortex-a7_neon-vfpv4.apk

@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "contract": "pm-ci-package-artifacts/v1",
+  "sourceFingerprint": {
+    "commitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+    "sourceTreeSha": "12e6025e459777db176c4d232c2e025227cccabd",
+    "runHeadCommitSha": "1f3a3997479e36afdf6c629c9405646916e25a88",
+    "runHeadTreeSha": "1d860ff5c1a82f832d00d4b56076058af2d38576",
+    "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636"
+  },
+  "workflow": {
+    "name": "Build OpenWrt (remote SDK)",
+    "runId": 50381289166,
+    "runAttempt": 1,
+    "event": "push",
+    "headCommitSha": "1f3a3997479e36afdf6c629c9405646916e25a88",
+    "sourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+    "conclusion": "success"
+  },
+  "note": "Current-source matrix for source dfbf6cb (run head 1f3a399, run 50381289166): the endpoint is PKGARCH:=all, so all six IPKs are byte-identical and all six APKs are byte-identical. All 12 target packages-and-evidence artifacts were downloaded and verified: 12 pm-packages SHA256SUMS re-hashed OK, 12 build-metadata/apk-verification reports bind to HEAD 1f3a399 / run 50381289166 attempt 1 with corrected fingerprint 4a8f7af2..., and 829 source-derived payload sourceSha256 records match source commit dfbf6cb (remaining records are generated translation/lmo outputs and the external rill-runtime binary). The checked-in docs/apk-verification.json is from this current run. Historical runs 50336484477 (d378378) and 50356257974 (855fbff, snapshot child of d378378) are evidence for source d378378 only; run 50369490927 (77a42b5, snapshot child of 613b48f) is evidence for source 613b48f only. None of those historical runs cover current source dfbf6cb.",
+  "artifacts": [
+    {
+      "artifact": "openwrt-24.10.8-armsr-armv8-aarch64_generic-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "armsr",
+      "subtarget": "armv8",
+      "packageArch": "aarch64_generic",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "bcm27xx",
+      "subtarget": "bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "bcm27xx",
+      "subtarget": "bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "ipq40xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-24.10.8-x86-64-x86_64-pm-packages",
+      "openwrtRelease": "24.10.8",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "filename": "performance-manager-loopback-endpoint_1.1.2-r17_all.ipk",
+      "sha256": "496ddb14a614fb8124da195fb6902f8e96e63dd5aca849e746a278b9493fe9fd",
+      "sizeBytes": 17942,
+      "packageManager": "ipk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-armsr-armv8-aarch64_generic-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "armsr",
+      "subtarget": "armv8",
+      "packageArch": "aarch64_generic",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "bcm27xx",
+      "subtarget": "bcm2711",
+      "packageArch": "aarch64_cortex-a72",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "bcm27xx",
+      "subtarget": "bcm2712",
+      "packageArch": "aarch64_cortex-a76",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "ipq40xx",
+      "subtarget": "generic",
+      "packageArch": "arm_cortex-a7_neon-vfpv4",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "mediatek",
+      "subtarget": "filogic",
+      "packageArch": "aarch64_cortex-a53",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    },
+    {
+      "artifact": "openwrt-25.12.6-x86-64-x86_64-pm-packages",
+      "openwrtRelease": "25.12.6",
+      "target": "x86",
+      "subtarget": "64",
+      "packageArch": "x86_64",
+      "filename": "performance-manager-loopback-endpoint-1.1.2-r17.apk",
+      "sha256": "c37092150ab747bc2ee1024945478ab0045692511679f5e269d57ae57884d127",
+      "sizeBytes": 17661,
+      "packageManager": "apk",
+      "endpointPkgver": "1.1.2-r17"
+    }
+  ],
+  "verifiedRuns": [
+    {
+      "workflowRunId": 50336484477,
+      "event": "push",
+      "headCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "conclusion": "success",
+      "note": "historical build for source d378378; endpoint IPK/APK bytes recorded in artifacts",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
+    },
+    {
+      "workflowRunId": 50356257974,
+      "event": "push",
+      "headCommitSha": "855fbff3184acedaf359d192627f141abadd8b3f",
+      "conclusion": "success",
+      "note": "historical snapshot run (HEAD 855fbff is a snapshot child of d378378); endpoint IPK/APK SHA256 reproduced byte-identically",
+      "sourceCommitSha": "d3783789cd51025b09024d1b36c3f5f97a559a1e",
+      "historical": true
+    },
+    {
+      "workflowRunId": 50369490927,
+      "event": "push",
+      "headCommitSha": "77a42b539908f173b6158b97655ac2be5c9078b5",
+      "sourceCommitSha": "613b48f3e412d1fa02cc1a9c33085640baa2f60e",
+      "conclusion": "success",
+      "note": "historical run for source 613b48f (HEAD 77a42b5 is a snapshot child of 613b48f); all 12 target artifacts were verified locally at that time; endpoint bytes identical to d378378",
+      "historical": true
+    },
+    {
+      "workflowRunId": 50381289166,
+      "event": "push",
+      "headCommitSha": "1f3a3997479e36afdf6c629c9405646916e25a88",
+      "sourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+      "conclusion": "success",
+      "worktreeFingerprintSha256": "4a8f7af20ddf6812a431757b1bb79aae45785e89dead888b4d9f4123c60c8636",
+      "note": "current-source run; all 12 target artifacts verified locally (12 pm-packages SHA256SUMS valid; 12 build-metadata/apk-verification reports PASS and bind to run 50381289166/1 on HEAD 1f3a399; 829 source-derived payload sourceSha256 records match source commit dfbf6cb; report Core hash 01f8f1e2... matches source)",
+      "historical": false
+    }
+  ],
+  "scope": "current-source",
+  "currentSourceCommitSha": "dfbf6cbe7f1122563f3c38f3b02eff256a326e20",
+  "currentSourceEvidence": true,
+  "currentAuditedSourceCommitSha": "b39aa8b2ad012beefe8993f9d0e0317dfcadca36",
+  "sourceDeltaSinceBuild": "non-package workflow/test metadata only (.github/workflows/real-luci-ui.yml, .github/workflows/build-openwrt.yml, tests/test_local_validation.py); package payload input hashes unchanged"
+}

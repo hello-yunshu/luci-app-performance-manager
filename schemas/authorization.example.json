@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "grantId": "grant-91a23f00-1",
+  "mode": "smart_approval",
+  "scopes": ["temporary_experiments", "active_network_tests"],
+  "actionIds": [],
+  "targetRefs": [],
+  "status": "active",
+  "bootId": "example-boot-id",
+  "grantedMonotonicMs": 120000,
+  "expiresMonotonicMs": 3600120000,
+  "constraints": {"durationSeconds": 3600, "source": "luci-explicit-user-grant"},
+  "lastRequestId": "example-request-identifier-0001",
+  "requestHistory": ["example-request-identifier-0001"]
+}

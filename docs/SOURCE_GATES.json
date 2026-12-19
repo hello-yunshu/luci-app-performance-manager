@@ -103,9 +103,9 @@
     "10": {
       "name": "Assisted Auto",
       "status": "pass",
-      "checks": 6,
+      "checks": 5,
       "failed": [],
-      "evidence": "structural: opt-in + traffic-gate wiring present",
+      "evidence": "structural: versioned explicit authorization gates all autonomous paths; OpenWrt authorization behavior is exercised by scripts/authorization_runtime_test.py",
       "verificationLayer": "structural-source"
     },
     "11": {
@@ -122,6 +122,30 @@
       "checks": 3,
       "failed": [],
       "evidence": "structural: companion envelope + ingest wiring present",
+      "verificationLayer": "structural-source"
+    },
+    "13": {
+      "name": "Autonomy Controller",
+      "status": "pass",
+      "checks": 6,
+      "failed": [],
+      "evidence": "structural only: durable task/control wiring; runtime behavior needs OpenWrt package acceptance",
+      "verificationLayer": "structural-source"
+    },
+    "14": {
+      "name": "Pinned Rill SDK staging",
+      "status": "pass",
+      "checks": 3,
+      "failed": [],
+      "evidence": "structural wiring; current pinned commit staging is exercised by scripts/audit_rill_sdk_staging.py against the external repository",
+      "verificationLayer": "structural-source"
+    },
+    "15": {
+      "name": "Release / Version / Schema Consistency",
+      "status": "pass",
+      "checks": 1,
+      "failed": [],
+      "evidence": "PASS: source, Core schemas, package releases, README, changelog, release checklist, and LuCI footer metadata agree",
       "verificationLayer": "structural-source"
     }
   },

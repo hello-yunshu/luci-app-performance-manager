@@ -1,0 +1,102 @@
+{
+ "schemaVersion": 1,
+ "commit": "bb26ab86cde346de1b825099c94c9fca0c892d35",
+ "productCoreCommit": "af966d9d95374ee778937e16884e2be63c6c8d70",
+ "uiGateRunId": 48411719439,
+ "result": "PASS (CI matrix) + PARTIAL (manual real-package journey)",
+ "ci": {
+  "en": {
+   "visual": [
+    2460,
+    2460,
+    0
+   ],
+   "benchmarkResult": [
+    492,
+    492,
+    0
+   ],
+   "overviewBreakpoint": [
+    36,
+    36,
+    0
+   ]
+  },
+  "zh_cn": {
+   "visual": [
+    2460,
+    2460,
+    0
+   ],
+   "benchmarkResult": [
+    492,
+    492,
+    0
+   ],
+   "overviewBreakpoint": [
+    36,
+    36,
+    0
+   ]
+  }
+ },
+ "browserJourney": {
+  "target": "pm32 official af966d9 AIO through SSH tunnel",
+  "overview": "rendered",
+  "authorization": "active -> revoke clicked -> approval clicked",
+  "history": "31 transaction details, no restorable plan in current state",
+  "settings": "goal throughput -> latency -> throughput round-trip saved and reloaded",
+  "benchmark": "action selector and start control present",
+  "deepLinks": [
+   "capabilities PASS",
+   "rill PASS",
+   "advanced PASS: loaded within 60s, disclosure loaded 1867-byte JSON",
+   "legacy /advanced,/capabilities,/rill aliases PASS",
+   "legacy /benchmark remained loading after 5s on one pass; needs longer readiness retest"
+  ],
+  "narrow320": "document scrollWidth 320 on recheck; first journey measurement 472 was before async completion and not reproduced",
+  "console": [
+   "one uci/get Access denied during unauthenticated login bootstrap; no 5xx"
+  ],
+  "advanced": {
+   "loaded": true,
+   "text": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nAdvanced\n\nView diagnostic data and resource use.\n\nRuntime and profile\nService\nRunning\nSystem profile\nNeeds attention\nHealth guard\nPassed\nAutomation mode\nSmart Approval\nTechnical details\nResource usage\nCore memory\n7168 KiB\nStored history\n379988 B\nActive Rill operations\n0\nTechnical details\nDiagnostic records\nDetailed diagnostics\n\u4e91\u4e91\u8212\u00a0\u00b7\u00a0Performance Manager\u00a0\u00b7\u00a0v1.1.2-r38\nProject\u00a0\u00b7\u00a0GitHub\u00a0\u00b7\u00a0@\u4e91\u4e91\u8212",
+   "diagnosticsLoaded": true,
+   "preBytes": 1867,
+   "aliases": {
+    "advanced": {
+     "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/advanced",
+     "loading": false,
+     "chars": 524
+    },
+    "benchmark": {
+     "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/benchmark",
+     "loading": true,
+     "chars": 138
+    },
+    "capabilities": {
+     "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/capabilities",
+     "loading": false,
+     "chars": 1256
+    },
+    "rill": {
+     "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/rill",
+     "loading": false,
+     "chars": 743
+    }
+   },
+   "logs": [
+    "CONSOLE Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "PAGEERROR RPC call to uci/get failed with error -32002: Access denied\n  at ClassConstructor.handleCallReply (http://127.0.0.1:18080/luci-static/resources/rpc.js?v=26.288.56989~75a306d-1796848360:11:3)"
+   ]
+  },
+  "diagnostics": "real Advanced disclosure loaded capabilities/topology/recommendations/transactions/locks without calling oversized diagnostics RPC"
+ },
+ "notCovered": [
+  "full plan review/approve/apply/restore through browser (plan lifecycle exercised via RPC; prior e5 journey had browser plan controls)",
+  "keyboard complete task journey and screen-reader announcements",
+  "human review of all 2460x2 screenshots",
+  "Aurora manually installed on pm32; Aurora covered by CI real packages",
+  "LAN/WAN browser pairing completion"
+ ]
+}

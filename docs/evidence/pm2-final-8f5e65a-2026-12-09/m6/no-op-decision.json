@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+  "device": "pm32 OpenWrt 25.12.6 x86_64, final AIO",
+  "scenario": "smart_autopilot grant bound to network.busy_poll/sysctl:net.core.busy_poll",
+  "task": {
+    "taskId": "task-00000000-86150430",
+    "revision": 2,
+    "status": "waiting_endpoint",
+    "stage": "plan_exploration",
+    "topologyGeneration": 1,
+    "benchmarkSessionId": null,
+    "candidateActionId": null,
+    "summary": "The Runtime selected NO_OP; no experiment was started.",
+    "blockers": [{"code": "rill_selected_noop"}]
+  },
+  "sideEffects": {
+    "benchmarkSessionCreated": false,
+    "transactionCreated": false,
+    "systemValueChanged": false,
+    "busyPoll": 0
+  },
+  "interpretation": "Rill is advisory and the Core correctly honored a NO_OP decision without creating a benchmark session, applying a value, or creating a transaction. Authorization was revoked afterwards and locks stayed empty.",
+  "raw": ["raw/task.json", "raw/auth.json", "raw/rill.json", "raw/status.json"]
+}

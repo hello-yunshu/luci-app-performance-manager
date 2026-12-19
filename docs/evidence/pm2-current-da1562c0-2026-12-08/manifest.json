@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-08T02:10:00+0800",
+  "source": {
+    "head": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+    "worktreeDirty": false,
+    "worktreeFingerprintSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dirtyBuildFingerprint": "da1562c0d992601e8f37fffbc5a0cd1157adcafe14dbcc87511f9644b0ffecb9",
+    "note": "Packages were built from the dirty worktree whose content is byte-identical to commit e66dfe9 (the commit adds only these source/test/doc/evidence files). The dirty fingerprint da1562c0 names the build and evidence directories; the committed tree is clean at e66dfe9."
+  },
+  "packages": {
+    "buildRoot": "/home/ubuntu/pm-build/out/da1562c0/SHA256SUMS",
+    "luci-app-performance-manager-all": "31fab76ca6b25e02d4a5ddc2a6d07e1d8354d80e462090c7c5a6cccb06671e7b",
+    "performance-manager": "c180ab98f6c36a03cb5c2eb7b0261f5ef31b77ad2cec548c6d288160c0ec5ded",
+    "performance-manager-loopback-endpoint": "91010d33b206592bce8856914c8d94bc020dcf4738364b57cd55cb79ec294af4",
+    "luci-app-performance-manager": "eb46516d9f24271e4ee62ee441877933388f3df0e54a36e68465550c978de6b1",
+    "performance-manager-rill": "495b37a995b2def477492cdc6b8608c858d50cf0c99445a6f461e5c5040a4309",
+    "rill-runtime": "896f876cf6e157570c2c5dbb1688594d27afec5c53735eb17bc2b691c6c105d3",
+    "rill-runtime-manager": "3c756e14dc5c10730c73e0d9e5f7377d5ee0684db4a04d9f04f24ef9e747633e"
+  },
+  "environment": {
+    "host": "Ubuntu 192.168.3.223 (ssh alias windows-ubuntu)",
+    "guest": "OpenWrt 25.12.6 x86_64",
+    "vm": "pm32 (QEMU TCG, 2 vCPU, SSH hostfwd 12244)",
+    "install": "apk del luci-app-performance-manager-all performance-manager-loopback-endpoint; apk add --allow-untrusted <aio.apk> <endpoint.apk>",
+    "installedCoreSha256": "41cba772c095b618d6f5a15c42efaf3da92710536685ce7fbb5d512cb77ecd63",
+    "service": "running"
+  },
+  "tests": {
+    "hostSuite": "327 tests OK (python3 -m unittest discover -s tests, venv with jsonschema+pyyaml)",
+    "workerSuite": "tests.test_loopback_endpoint_worker OK",
+    "autonomySuite": "tests.test_autonomy_authorization OK",
+    "hostChecks": "checks/host-checks.log: release consistency PASS, 5 VERSION recipes PASS, 82 syntax checks PASS, action refs PASS",
+    "authorizationLifecycle": "m1m2/summary.json: pause -> resume -> revoke -> regrant PASS; no workers/locks after revoke; rmem unchanged"
+  },
+  "verifiedFixes": [
+    {
+      "problem": "The loopback worker was spawned inline inside the autonomy ubus handler and its first guard read was the full status RPC. On this emulated host status took ~12 s and authorization/task reads ~3.3 s, so the bounded guard retries exhausted while the single-threaded Core was still busy, aborting valid sessions with ubus-status-timeout / ubus-autonomy_task-timeout.",
+      "change": [
+        "package/performance-manager/files/usr/sbin/performance-manager.uc: loopback_endpoint_worker_start now registers a pending entry and defers uloop.process to a 50 ms timer; stop requests during the pending window finish through benchmark_stop + autonomy_session_sync_hook.",
+        "package/performance-manager/files/usr/sbin/performance-manager.uc: resources RPC now also returns coreInstanceId and running, and boot_id is cached for the process lifetime.",
+        "package/performance-manager-loopback-endpoint/...: identity uses resources; autonomy_task/authorization_status remain phase-boundary guards with timeout=10; claim timeout=60; submit timeout=75; RUN_TIMEOUT_SECONDS=240; the 0.5 s measurement poll uses a light binding check (benchmark_status + parent pid)."
+      ],
+      "evidence": [
+        "history.jsonl: benchmark-097be446-66619810 claimed control, submitted control evidence, applied tx-097be446-66693229-1, claimed candidate, submitted candidate evidence, rolled back, completed.",
+        "logread.txt: earlier sessions 62842320/63335040/64034480/64396220/65830229 show the timeout failures these changes remove; session 66619810 has no worker failure line."
+      ]
+    },
+    {
+      "problem": "After an Autopilot plan was applied, the next reconcile compared the live provider value (now the plan candidate) with the frozen measurement provider and marked a healthy task blocked with plan-provider-state-drift. Re-creating a plan for the same evidence after restore also compared the environment before reaching the idempotent existing-plan lookup.",
+      "change": [
+        "package/performance-manager/files/usr/sbin/performance-manager.uc (verified_plan_create): the existing-plan scan runs before verified_plan_environment_ok and includes restored; repeated create for the same benchmark session returns the existing plan.",
+        "package/performance-manager/files/usr/sbin/performance-manager.uc (autonomy_reconcile_benchmark_task): a restored plan is reported as completed with the plan identity instead of being recreated or re-applied."
+      ],
+      "evidence": [
+        "On the final build da1562c0, ubus verified_plan_create {\"sessionId\":\"bench-097be446-66619810\"} returned ok=true idempotent=true with plan-67b6c1f0\u2026 status=restored revision=4.",
+        "history.jsonl shows the pre-fix behaviour that motivated the change: verified-plan.applied at 66794750 followed by the task reporting plan-provider-state-drift on the immediately preceding core build."
+      ]
+    }
+  ],
+  "scope": {
+    "measurement": "loopback path:local-endpoint; NOT LAN-to-WAN; QEMU TCG; endpoint cap 10 Mbps",
+    "hardware": "virtual runtime only; no physical NIC, driver, offload or real WAN coverage",
+    "ui": "M7 browser evidence remains bound to the e5c2cd2 package; no new browser run in this set"
+  },
+  "limitations": [
+    "The successful measurement \u2192 apply \u2192 rollback \u2192 feedback loop ran on the previous core package; the final build differs only in Verified Plan idempotency/reconcile handling and was used to verify the idempotent create and the restored-plan readback.",
+    "Rill selected NO_OP on the final build after the accepted outcome (modelGeneration advanced), so no second positive cycle was forced; forcing one would have required clearing learned state.",
+    "The OpenWrt guest is QEMU TCG; timings are not representative of physical hardware.",
+    "The CI 12-target matrix archived in docs/evidence/pm2-ci-9d3e959-2026-12-08 is bound to the 9d3e959 content and is historical relative to this source fingerprint; a final matrix rebuild is still required."
+  ],
+  "managerQualification": {
+    "measurementManagerApkSha256": "3c756e14dc5c10730c73e0d9e5f7377d5ee0684db4a04d9f04f24ef9e747633e",
+    "authoritativeManagerApkSha256": "9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23",
+    "authoritativeCommit": "6a0ba13ec8e8f216aa75510b16bbc59397b24401",
+    "authoritativeScriptSha256": "ca90b014fc0ce76fb447da39618ff027630748720f319f11d89de30736c19e90",
+    "measurementScriptSha256": "5166490d55ca8ffc82767df4738d012e411d35af9c24f4a5bf6fc37f814c3e88",
+    "note": "The M4/M6 measurements ran with a locally built manager package (3c756e14) that is not the artifact of the pinned commit 6a0ba13; it contained unreleased apk-list parsing changes. The manager is a package-lifecycle helper and is not on the measurement write path. After measurement the device was switched to the CI-pinned manager 9bba100f built from 6a0ba13; rill-runtime-manager status (version 1.5.6-r8, compatible, feed-not-configured) and the Core rill_status handshake (Runtime available, protocol 3) both pass with it. See pm2-final-e66dfe9-2026-12-08/manager-qualification/."
+  }
+}

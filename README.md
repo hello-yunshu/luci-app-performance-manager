@@ -27,7 +27,7 @@
 - **Phase-7 Benchmark 编排**：irqbalance、backlog/budget、buffers、busy poll、tx queue、coalescing、CC、qdisc、SFO/HFO/SFE、CPU governor；只有存在精确可逆契约时才执行 provider
 - **受控 A/B 真值**：持久 control evidence → 单变量事务 candidate → candidate evidence → 验证后回滚 → 结果持久化 → 可选 Rill outcome；缺失 / 无效 evidence 永远不会变成 `validated=true`
 - **Rill Runtime v3 Smart Decision**：源码与 canonical package 由外部 Rill feed 拥有；统一 PM 包依赖共享的 `rill-runtime`，自身不含 Runtime 二进制，Core 统一执行 Conservative/Assisted selector，保留安全 allowlist、NO_OP、置信度、漂移和冷却门禁。
-- **Assisted Auto**：默认关闭，必须显式选择 + 维护窗口 + 低流量门禁 + 安全 allowlist
+- **智能托管**：默认无活动授权；必须在概览显式授予 Smart Autopilot，并通过目标/动作绑定、维护窗口、低流量门禁与安全 allowlist。旧 `assisted_auto` 仅作迁移偏好，不是授权
 - **多平台指导**：Generic x86、Hyper-V、KVM（含 Proxmox VE guest 建议）
 - **Companion Agent**：显式 LAN/WAN iperf3 端点工具，不拥有路由器修改权限
 - **LuCI Supported-first UI**：简体中文界面
@@ -42,6 +42,25 @@
 - 普通 telemetry / topology 刷新留在 tmpfs；持久历史有界
 - 被动 / 健康类 benchmark 观察保持 `validated=false`；只有真实 validated outcome 才更新 Rill 学习
 - Smart History 以 `candidateId`（business action + stable target + evaluation path）隔离；旧的无法安全映射到 target/path 的 action history 会被丢弃，不会复制到多个候选
+
+## 测量口径 v2（仅采样修正）
+
+控制/候选 `controlled_ab` 的延迟采样固定为：ICMP 50 个请求、间隔 200 ms、丢弃 iperf 启动后前 2000 ms、
+窗口内有效样本 ≥30；p95 采用最近秩。`候选 p95 / 控制 p95 ≤ 1.10` 门禁**未变**，v2 只降低采样噪声，
+不改判定标准。样本不足 30 或缺少预热字段的证据按无效处理，跨口径（v1/v2）样本不能混入同一证据组。
+`50` 与 `200 ms` 是固定产品口径（schema 用 `const` 约束，Core ingest 对其它取值报
+`loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
+24.10.8 / 25.12.6 目标上构建 IPK/APK。
+
+## 发布范围（1.1.2 源码候选）
+
+本次发布范围仅为**稳定基础版源码候选**（stable base source candidate），**non-promotable**：
+
+- PM 2.0 自主规划 **`NOT_COMPLETE`**：v2 尾延迟比值 **1.121 > 1.10**，Plan 链 **BLOCKED**；不宣称 PM 2.0 完成或 Stable；
+- `flow_offloading` 自动能力保持关闭；
+- Rill Runtime 保持 `pm.noop` 默认，不晋升自主能力；
+- 尾延迟（整形队列上沿 82–84 ms）为已知限制，`候选 p95 / 控制 p95 ≤ 1.10` 门限未改；
+- CI 构建 endpoint / Rill glue / 统一包时使用 `NO_DEPS=1` 跳过同一步的依赖闭包重建：Core 与依赖已在前序步骤单独构建，产物 payload 与依赖声明完整并由 `verify_apks.py` 校验。
 
 ## 安装
 
@@ -72,7 +91,9 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本 | `1.1.2-r1` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r112` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r52` |
+| 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.2-r17` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |
@@ -88,7 +109,7 @@ ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop u
 
 ## 使用指南
 
-### LuCI 界面（网络 → Performance Manager）
+### LuCI 界面（服务 → Performance Manager）
 
 界面默认以简体中文呈现，并跟随 OpenWrt/LuCI 的系统语言设置自动切换：在 LuCI「系统 → 语言和界面」中选择中文即显示中文，选择英文即显示英文（英文为次要语言，作为未匹配语言时的回退）。
 
@@ -211,8 +232,8 @@ make portable-macos
 | 选项 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `enabled` | boolean | 1 | 启用 Core |
-| `automation` | enum | conservative | 自动化级别 |
-| `assisted_auto` | boolean | 0 | 显式开启 Assisted Auto（二次确认） |
+| `automation` | enum | smart_approval | 自动化级别 |
+| `assisted_auto` | boolean | 0 | 旧 Assisted Auto 迁移偏好；不能替代版本化授权，也不会单独启动自动变更 |
 | `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | 维护窗口 |
 | `goal` | enum | balanced | 优化目标 |
 | `profile` | string | recommended | 能力 profile |
@@ -229,11 +250,12 @@ make portable-macos
 | 选项 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `enabled` | boolean | 1 | 启用外部 Runtime |
-| `mode` | 固定语义 | advisory | Runtime 只返回 advisory，无 Apply 权限；旧 `shadow` section 仅在升级迁移时读取一次 |
 | `binary` | string | (空) | 外部 Runtime 路径；空值使用 `/usr/bin/rill-runtime`，缺失或不兼容时集成 fail-closed / 阻塞 |
 | `max_message` | integer | 65536 | 最大消息字节 |
 | `timeout_ms` | integer | 1000 | 调用超时 |
-| `state_dir` | string | /etc/performance-manager/rill | Rill 持久状态 |
+| `state_file` | string | /etc/performance-manager/rill/runtime-state.json | Rill 持久状态文件 |
+
+`mode` 不是 UCI 配置项：Runtime 固定为 advisory-only，没有 Apply 权限；旧 `shadow` section 仅在升级迁移时读取一次。
 
 Smart Decision 默认使用 8 个已验证样本进入 `ready`，Conservative/Assisted 的最低置信度分别为 0.65/0.75；性能分布漂移阈值为 0.20，漂移恢复需要 3 个新样本，动作冷却默认 600 秒。
 
@@ -292,7 +314,7 @@ make package        # 生成发布包
 - 资源 / 写入 soak：`scripts/openwrt-resource-soak.sh`
 - 外部验证证据：`docs/EXTERNAL_VALIDATION.md`
 
-> 历史公开 `1.0.3` 的 portable-docker profile 不宣称 Hyper-V、真实路由器 A/B、firmware sysupgrade 或 24 小时 soak 覆盖；这些仍需单独的 `hardware` profile 证据。当前 `1.0.4` 及以后 Stable 只接受所有 hardware gates 为 PASS 的证据；Runtime qualification 是独立的发布门禁。
+> 历史公开 `1.0.3` 的 portable-docker profile 不宣称 Hyper-V、真实路由器 A/B、firmware sysupgrade 或 24 小时 soak 覆盖；若要宣称这些覆盖，仍需单独的 `hardware` profile 证据。自 2026-11-22 起，`v1.0.7+` 的 `portable-docker` 档位全部 gate PASS 即可授权 Stable，但必须披露 `hardwareCoverage=NOT_EVALUATED`，且不得宣称硬件 PASS；只有 `hardware` profile 可以报告硬件 PASS。当前 `hardware` profile 的 soak 证据门槛是 12h+，不是 24h；Runtime qualification 仍是独立的发布门禁。
 
 ## 文档
 

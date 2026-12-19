@@ -5,9 +5,18 @@ binary itself, independently of the command used to load it on a Linux host.
 """
 from pathlib import Path
 import os
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def runtime_command(binary: Path) -> list[str]:
+    container = os.environ.get("RILL_TEST_DOCKER_CONTAINER")
+    if container:
+        return [sys.executable, str(ROOT / "scripts/docker_runtime_executor.py"),
+                "--container", container,
+                "--installed-runtime", os.environ.get("RILL_TEST_INSTALLED_RUNTIME", "/usr/bin/rill-runtime"),
+                "--host-runtime", str(binary)]
     loader = os.environ.get("RILL_TEST_LOADER")
     libraries = os.environ.get("RILL_TEST_LIBRARY_PATH")
     if bool(loader) != bool(libraries):

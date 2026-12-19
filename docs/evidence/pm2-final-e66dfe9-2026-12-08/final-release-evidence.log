@@ -1,0 +1,538 @@
+final-release-evidence	Set up job	﻿2026-12-07T18:36:04.1694713Z Current runner version: '2.338.2'
+final-release-evidence	Set up job	2026-12-07T18:36:04.1712527Z ##[group]Runner Image Provisioner
+final-release-evidence	Set up job	2026-12-07T18:36:04.1713188Z Hosted Compute Agent
+final-release-evidence	Set up job	2026-12-07T18:36:04.1713701Z Version: 20261111.635
+final-release-evidence	Set up job	2026-12-07T18:36:04.1714203Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+final-release-evidence	Set up job	2026-12-07T18:36:04.1714717Z Build Date: 2026-11-11T01:49:01Z
+final-release-evidence	Set up job	2026-12-07T18:36:04.1715259Z Worker ID: {4ed27505-fb2d-469c-baa7-396b5c721ca5}
+final-release-evidence	Set up job	2026-12-07T18:36:04.1715761Z Region: us-west-2
+final-release-evidence	Set up job	2026-12-07T18:36:04.1716162Z Cloud: AWS
+final-release-evidence	Set up job	2026-12-07T18:36:04.1716573Z ##[endgroup]
+final-release-evidence	Set up job	2026-12-07T18:36:04.1717448Z ##[group]Operating System
+final-release-evidence	Set up job	2026-12-07T18:36:04.1717892Z Ubuntu
+final-release-evidence	Set up job	2026-12-07T18:36:04.1718625Z 26.04.1
+final-release-evidence	Set up job	2026-12-07T18:36:04.1719096Z LTS
+final-release-evidence	Set up job	2026-12-07T18:36:04.1719519Z ##[endgroup]
+final-release-evidence	Set up job	2026-12-07T18:36:04.1719901Z ##[group]Runner Image
+final-release-evidence	Set up job	2026-12-07T18:36:04.1720325Z Image: ubuntu-26.04
+final-release-evidence	Set up job	2026-12-07T18:36:04.1720722Z Version: 20261129.15.1
+final-release-evidence	Set up job	2026-12-07T18:36:04.1721476Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+final-release-evidence	Set up job	2026-12-07T18:36:04.1722743Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+final-release-evidence	Set up job	2026-12-07T18:36:04.1723659Z ##[endgroup]
+final-release-evidence	Set up job	2026-12-07T18:36:04.1724677Z ##[group]GITHUB_TOKEN Permissions
+final-release-evidence	Set up job	2026-12-07T18:36:04.1726680Z Contents: read
+final-release-evidence	Set up job	2026-12-07T18:36:04.1727090Z Metadata: read
+final-release-evidence	Set up job	2026-12-07T18:36:04.1727474Z ##[endgroup]
+final-release-evidence	Set up job	2026-12-07T18:36:04.1729418Z Secret source: Actions
+final-release-evidence	Set up job	2026-12-07T18:36:04.1730111Z Cache mode: write
+final-release-evidence	Set up job	2026-12-07T18:36:04.1730624Z Prepare workflow directory
+final-release-evidence	Set up job	2026-12-07T18:36:04.1959172Z Prepare all required actions
+final-release-evidence	Set up job	2026-12-07T18:36:04.2011031Z Getting action download info
+final-release-evidence	Set up job	2026-12-07T18:36:04.5353495Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+final-release-evidence	Set up job	2026-12-07T18:36:06.6470472Z Download action repository 'actions/download-artifact@v8' (SHA:9000827ccba6bdab643e8b6fd33ac0654aef8333)
+final-release-evidence	Set up job	2026-12-07T18:36:06.9995204Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+final-release-evidence	Set up job	2026-12-07T18:36:07.3154397Z Complete job name: final-release-evidence
+final-release-evidence	Run actions/checkout@v7	﻿2026-12-07T18:36:07.3737583Z ##[group]Run actions/checkout@v7
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3738495Z with:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3738916Z   repository: hello-yunshu/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3741109Z   token: ***
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3741392Z   ssh-strict: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3741673Z   ssh-user: git
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3741943Z   persist-credentials: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3742214Z   clean: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3742541Z   sparse-checkout-cone-mode: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3742850Z   fetch-depth: 1
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3743147Z   fetch-tags: false
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3743416Z   show-progress: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3743681Z   lfs: false
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3743953Z   submodules: false
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3744238Z   set-safe-directory: true
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3744542Z   allow-unsafe-pr-checkout: false
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:07.3744960Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5731388Z Syncing repository: hello-yunshu/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5733621Z ##[group]Getting Git version info
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5734505Z Working directory is '/home/runner/work/luci-app-performance-manager/luci-app-performance-manager'
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5735804Z [command]/usr/bin/git version
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5736188Z git version 2.56.1
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5737760Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5742834Z Temporarily overriding HOME='/home/runner/work/_temp/b0eb816a-58fe-48a9-852a-a6ab9dcb3aaa' before making global git config changes
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5743663Z Adding repository directory to the temporary git global config as a safe directory
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.5744331Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6098340Z Deleting the contents of '/home/runner/work/luci-app-performance-manager/luci-app-performance-manager'
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6100272Z ##[group]Determining repository object format
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6101776Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6102535Z ##[group]Initializing the repository
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6108640Z [command]/usr/bin/git init /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6851173Z hint: Using 'master' as the name for the initial branch. This default branch name
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6851862Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6852482Z hint: to use in all of your new repositories, which will suppress this warning,
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6852914Z hint: call:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6853170Z hint:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6853529Z hint: 	git config --global init.defaultBranch <name>
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6853932Z hint:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6854366Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6854815Z hint: 'development'. The just-created branch can be renamed via this command:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6855220Z hint:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6855532Z hint: 	git branch -m <name>
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6855796Z hint:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6856145Z hint: Disable this message with "git config set advice.defaultBranchName false"
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6878772Z Initialized empty Git repository in /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6886619Z [command]/usr/bin/git remote add origin https://github.com/hello-yunshu/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6948101Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6951038Z ##[group]Disabling automatic garbage collection
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6951944Z [command]/usr/bin/git config --local gc.auto 0
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6974403Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6974952Z ##[group]Setting up auth
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6975493Z Removing SSH command configuration
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.6979427Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:11.7002088Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.0789126Z Removing HTTP extra header
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.0794082Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.0819857Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1002281Z Removing includeIf entries pointing to credentials config files
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1002989Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1032855Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1209528Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1236705Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path /home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1258430Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1284659Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1319574Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1340158Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1340646Z ##[group]Fetching the repository
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:12.1341330Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e66dfe9970bca62e95f647faf9d5fda7cc6711dd:refs/remotes/origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1592210Z From https://github.com/hello-yunshu/luci-app-performance-manager
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1592792Z  * [new ref]         e66dfe9970bca62e95f647faf9d5fda7cc6711dd -> origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1601349Z [command]/usr/bin/git branch --list --remote origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1621938Z   origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1627111Z [command]/usr/bin/git rev-parse refs/remotes/origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1645657Z e66dfe9970bca62e95f647faf9d5fda7cc6711dd
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1647454Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1647849Z ##[group]Determining the checkout info
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1648650Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1652510Z [command]/usr/bin/git sparse-checkout disable
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1701339Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1721638Z ##[group]Checking out the ref
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.1723734Z [command]/usr/bin/git checkout --progress --force -B verify/bfc5a272-2026-12-07 refs/remotes/origin/verify/bfc5a272-2026-12-07
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.2129985Z Switched to a new branch 'verify/bfc5a272-2026-12-07'
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.2137050Z branch 'verify/bfc5a272-2026-12-07' set up to track 'origin/verify/bfc5a272-2026-12-07'.
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.2141458Z ##[endgroup]
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.2185190Z [command]/usr/bin/git log -1 --format=%H
+final-release-evidence	Run actions/checkout@v7	2026-12-07T18:36:13.2202613Z e66dfe9970bca62e95f647faf9d5fda7cc6711dd
+final-release-evidence	Download all target SDK build evidence	﻿2026-12-07T18:36:13.2393494Z ##[group]Run actions/download-artifact@v8
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2393888Z with:
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2394131Z   path: evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2394392Z   pattern: openwrt-*-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2394676Z   merge-multiple: false
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2394942Z   repository: hello-yunshu/luci-app-performance-manager
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2395288Z   run-id: 47887226626
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2395521Z   skip-decompress: false
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2395786Z   digest-mismatch: error
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.2396023Z ##[endgroup]
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7886409Z Found 42 artifact(s)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7887229Z Filtering artifacts by pattern 'openwrt-*-packages-and-evidence'
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7902174Z Preparing to download the following artifacts:
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7903124Z - openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence (ID: 16092330431, Size: 267411051, Expected Digest: sha256:f8742d50cea506350a162120cc67e4f9cbe4f797c223cf6076ebc9290bb29bd2)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7904383Z - openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence (ID: 16092316136, Size: 265737493, Expected Digest: sha256:cf332f6d0f3cd063a28112cb1d5613bbf69211b5016742462e7960ef2eae1143)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7905940Z - openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence (ID: 16091413381, Size: 224448336, Expected Digest: sha256:09ab8d3ed84e227b44aaaa30232804c9b642a223ebd47b8d7dc720380dd09a7b)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7907161Z - openwrt-25.12.6-x86-64-x86_64-packages-and-evidence (ID: 16090854671, Size: 273523043, Expected Digest: sha256:d6e662e879f051b5d8aa3e6fbe2865a37284d62fddc440f3040f845fb1f20447)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7908350Z - openwrt-25.12.6-armsr-armv8-aarch64_generic-packages-and-evidence (ID: 16090534724, Size: 266785979, Expected Digest: sha256:26d9ce5de05033fa803d51293ba93e58a7d73815674408f089f57efd3b7075b4)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7909600Z - openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence (ID: 16090278745, Size: 265411466, Expected Digest: sha256:43b64457c00457f57e7cae4d380c1a8f8e46696f21a56dd03a61477372806df1)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7910678Z - openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence (ID: 16089719579, Size: 224444359, Expected Digest: sha256:8cb64ab6fdd6d6dbc9f8cd631b57605d36372fde7723dd8ef87d3f75e6c636fd)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7912053Z - openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence (ID: 16089704160, Size: 222886683, Expected Digest: sha256:efedb8e0025e71c63672dd50879453802c4f04748b2fdfc6c3ae3a3a15c67b5c)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7913065Z - openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence (ID: 16089414914, Size: 222430560, Expected Digest: sha256:144a792cd207b3a5663541fe695ee786f649d55c2f9b8b37ff284f9da72210c2)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7914057Z - openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence (ID: 16089294115, Size: 267421303, Expected Digest: sha256:20a27827fa43b8d798a4589b6e0962ea2fed0b2fad246fa7c3cb85e521d40ac7)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7914994Z - openwrt-24.10.8-armsr-armv8-aarch64_generic-packages-and-evidence (ID: 16088964886, Size: 223898996, Expected Digest: sha256:5c17265a30902c79515262cac2a1c51a3fe9d7102cc15b255206e98d622b2616)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:13.7915949Z - openwrt-24.10.8-x86-64-x86_64-packages-and-evidence (ID: 16088954694, Size: 232795168, Expected Digest: sha256:68b9175eea8a5b53e6ae8b12451252c21177b0f8052902de9b5488c28a0d2dbd)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6667660Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-bc67375e-52ce-53fc-adc3-27c7531a9f36/artifacts/c4eeb535929d85b20454fe844b6049d2568a48b4864af4112ec61a544a816822.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6669268Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-armsr-armv8-aarch64_generic-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6681263Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-e7aab9a7-0f09-5f64-a62a-cce7237c3405/artifacts/0de78b9d23cc68f5cda34f641c2243c72ede3a7a8a480b1396d448a0434c2522.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6683455Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6839424Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-02215283-1547-533a-a2ac-06aad1ef2a2e/artifacts/1a24bf272ea4260f1bb302b7ba47fc82810861ecf122ffd01da3b60d579fa2c1.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6844199Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6894945Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-c7126ffb-4008-541b-8911-ac3d2afd4abb/artifacts/44d1da1e5b906183f7651ced4498266f2ef6f539736543663c59e3018010cae8.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6897276Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6932588Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-013df7f7-0a96-566e-a789-5b8a19c41a19/artifacts/9bbbb1d3f4b48fd5b9e425d089149675be7400975617fc8c3b58c2fbca681ca0.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.6934665Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7210844Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-be3d884e-9838-5921-b7b2-704bd4536ecb/artifacts/f7184d6448021a0d90fdd0cacd897c14a1f259226ea54e7ac07405d9fb828b80.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7212679Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-armsr-armv8-aarch64_generic-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7237657Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-78f9d732-5558-529b-b2f6-2db6b4ffe2a0/artifacts/b3c27e00e6ec8a8f803dee17e7fd2d2e29522a5903743e6bc5a36d5ad57a8af0.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7239477Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-ipq40xx-generic-arm_cortex-a7_neon-vfpv4-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7268416Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-6604cccc-0a41-5933-a37a-a22367b8fd6f/artifacts/e8f6fe525ee20a51485af70874c280315c91e000c14d42b21f64a0c620e47030.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7269921Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-x86-64-x86_64-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7325044Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-a4eb3ebb-9b0f-5f29-8835-6acc1e2541ab/artifacts/872012a48f9a6026e923a547e1e60a34f39a0a979ee99309740d6d92a8cdbd59.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7327440Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-x86-64-x86_64-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7331851Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-eb8556ad-a20c-5366-9d85-2a4b82e1e4cc/artifacts/9a710a9a15fbd79201b8254ddbcedaef7327a532b7dc715f1a9a0cd89e3269f3.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7333340Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-mediatek-filogic-aarch64_cortex-a53-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7336019Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-dea634cc-197d-50c9-9758-c232f89169fa/artifacts/532bc3584165945f46bb192c7358ffbf0ffd2e4870d5d47a419228055eb71605.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7337320Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-25.12.6-bcm27xx-bcm2712-aarch64_cortex-a76-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7562689Z Redirecting to blob download url: https://productionresultssa12.blob.core.windows.net/actions-results/8eb86e34-b4af-823b-aa2d-b6950f653af4/workflow-job-run-3ecc87ea-11d1-5e8c-b083-e4cd2ae1fc87/artifacts/82b0e9bc0f31eb6139225df2e48cabc0bd217559c6706a12d74614cf900d1861.zip
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:14.7564779Z Starting download of artifact to: /home/runner/work/luci-app-performance-manager/luci-app-performance-manager/evidence/openwrt-24.10.8-bcm27xx-bcm2711-aarch64_cortex-a72-packages-and-evidence
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:15.0787528Z (node:2356) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:15.0789226Z (Use `node --trace-deprecation ...` to show where the warning was created)
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.6317336Z SHA256 digest of downloaded artifact is 144a792cd207b3a5663541fe695ee786f649d55c2f9b8b37ff284f9da72210c2
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.6318414Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.7157259Z SHA256 digest of downloaded artifact is 09ab8d3ed84e227b44aaaa30232804c9b642a223ebd47b8d7dc720380dd09a7b
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.7158747Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.7720565Z SHA256 digest of downloaded artifact is 5c17265a30902c79515262cac2a1c51a3fe9d7102cc15b255206e98d622b2616
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:25.7739132Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:26.7324627Z SHA256 digest of downloaded artifact is 8cb64ab6fdd6d6dbc9f8cd631b57605d36372fde7723dd8ef87d3f75e6c636fd
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:26.7326159Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.1178249Z SHA256 digest of downloaded artifact is 20a27827fa43b8d798a4589b6e0962ea2fed0b2fad246fa7c3cb85e521d40ac7
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.1179563Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.5445395Z SHA256 digest of downloaded artifact is f8742d50cea506350a162120cc67e4f9cbe4f797c223cf6076ebc9290bb29bd2
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.5446422Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.7460877Z SHA256 digest of downloaded artifact is cf332f6d0f3cd063a28112cb1d5613bbf69211b5016742462e7960ef2eae1143
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.7461729Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.8112745Z SHA256 digest of downloaded artifact is 43b64457c00457f57e7cae4d380c1a8f8e46696f21a56dd03a61477372806df1
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:27.8114189Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:30.0789399Z SHA256 digest of downloaded artifact is d6e662e879f051b5d8aa3e6fbe2865a37284d62fddc440f3040f845fb1f20447
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:30.0790545Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:30.2816386Z SHA256 digest of downloaded artifact is efedb8e0025e71c63672dd50879453802c4f04748b2fdfc6c3ae3a3a15c67b5c
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:30.2817115Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.0474659Z SHA256 digest of downloaded artifact is 68b9175eea8a5b53e6ae8b12451252c21177b0f8052902de9b5488c28a0d2dbd
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.0475303Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.9217883Z SHA256 digest of downloaded artifact is 26d9ce5de05033fa803d51293ba93e58a7d73815674408f089f57efd3b7075b4
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.9219365Z Artifact download completed successfully.
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.9220041Z Total of 12 artifact(s) downloaded
+final-release-evidence	Download all target SDK build evidence	2026-12-07T18:36:38.9223664Z Download artifact has finished successfully
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	﻿2026-12-07T18:36:38.9427308Z ##[group]Run set -euo pipefail
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9428231Z ^[[36;1mset -euo pipefail^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9428599Z ^[[36;1mmkdir -p docs^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9428996Z ^[[36;1mcopy_unique_evidence() {^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9429337Z ^[[36;1m  local name="$1"^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9429703Z ^[[36;1m  local required="$2"^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9430066Z ^[[36;1m  local -a matches=()^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9430557Z ^[[36;1m  mapfile -t matches < <(find evidence -type f -name "$name" -print)^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9431028Z ^[[36;1m  if [ "${#matches[@]}" -eq 1 ]; then^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9431370Z ^[[36;1m    cp "${matches[0]}" "docs/$name"^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9431771Z ^[[36;1m    return 0^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9432210Z ^[[36;1m  fi^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9432578Z ^[[36;1m  if [ "$required" = required ] || [ "${#matches[@]}" -gt 1 ]; then^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9433101Z ^[[36;1m    echo "Expected exactly one $name, found ${#matches[@]}" >&2^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9433499Z ^[[36;1m    return 1^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9433882Z ^[[36;1m  fi^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9434261Z ^[[36;1m}^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9434634Z ^[[36;1mpython3 scripts/aggregate_build_matrix_evidence.py \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9435126Z ^[[36;1m  --input evidence --out docs --expected-commit "$GITHUB_SHA" \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9435567Z ^[[36;1m  --expected-target 24.10.8:x86_64:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9435983Z ^[[36;1m  --expected-target 24.10.8:aarch64_generic:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9436425Z ^[[36;1m  --expected-target 24.10.8:aarch64_cortex-a53:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9436865Z ^[[36;1m  --expected-target 24.10.8:aarch64_cortex-a72:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9437317Z ^[[36;1m  --expected-target 24.10.8:aarch64_cortex-a76:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9437778Z ^[[36;1m  --expected-target 24.10.8:arm_cortex-a7_neon-vfpv4:ipk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9438461Z ^[[36;1m  --expected-target 25.12.6:x86_64:apk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9439065Z ^[[36;1m  --expected-target 25.12.6:aarch64_generic:apk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9439520Z ^[[36;1m  --expected-target 25.12.6:aarch64_cortex-a53:apk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9439955Z ^[[36;1m  --expected-target 25.12.6:aarch64_cortex-a72:apk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9440522Z ^[[36;1m  --expected-target 25.12.6:aarch64_cortex-a76:apk \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9441002Z ^[[36;1m  --expected-target 25.12.6:arm_cortex-a7_neon-vfpv4:apk^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9441476Z ^[[36;1mpython3 scripts/aggregate_final_evidence.py \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9441884Z ^[[36;1m  --evidence-dir docs --scope build \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9442281Z ^[[36;1m  --expected-commit "$GITHUB_SHA" \^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9442699Z ^[[36;1m  --out docs/final-release-evidence.json^[[0m
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9465055Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:38.9465586Z ##[endgroup]
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0280739Z {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0281527Z   "verdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0282348Z   "targets": [
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0283126Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0283812Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0284535Z       "target": "armsr/armv8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0285091Z       "packageArch": "aarch64_generic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0285692Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0286216Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0286986Z       "sdkIdentity": "openwrt-sdk-24.10.8-armsr-armv8_gcc-13.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0287839Z       "sdkArchiveSha256": "5f430f5b30c9ea6dc472710356c139abf916b7ebd5de14e108e9cc204f40a2a4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0288756Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0289379Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0289952Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0290592Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0291224Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0291881Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0292745Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0293284Z       "metadataSha256": "231a4313ec0ee423117f3d65020c4cdf32819f6253bf3031555e12bbb4e3fa65",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0294200Z       "verificationSha256": "b811d0fff4ff8abd5172875bac6d60a0dfa4ec15b5c861ceedcdad1faca20e22"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0294887Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0295272Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0295720Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0296183Z       "target": "bcm27xx/bcm2711",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0296812Z       "packageArch": "aarch64_cortex-a72",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0297411Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0298212Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0299250Z       "sdkIdentity": "openwrt-sdk-24.10.8-bcm27xx-bcm2711_gcc-13.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0300468Z       "sdkArchiveSha256": "d97df62039b38cfea152de7c4c8981178dd3d078187f0cb00f95c0e86fb07ea0",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0301206Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0301999Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0303205Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0304040Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0304695Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0305410Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0306067Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0306688Z       "metadataSha256": "b8f55470c07bcd1680bc6cc1555400b21b40b664edec54fe363ba534926a10d3",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0307692Z       "verificationSha256": "f9cf139da1b87753ffc0847dadfdfe93f2323623d8db304f2361d15455bf43df"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0309076Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0309596Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0310062Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0310614Z       "target": "bcm27xx/bcm2712",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0311476Z       "packageArch": "aarch64_cortex-a76",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0312071Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0312752Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0313681Z       "sdkIdentity": "openwrt-sdk-24.10.8-bcm27xx-bcm2712_gcc-13.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0314775Z       "sdkArchiveSha256": "7b5fd1f72047c09986c1c24191971bb7caebf276406c7ea6281d62a1931593c1",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0315573Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0316173Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0316834Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0317514Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0318398Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0319018Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0319429Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0320033Z       "metadataSha256": "c836b3d9b733603a9a83bb1057626eb15ffb36b44f054f8f06131c503403fb6d",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0320885Z       "verificationSha256": "d4a3b6b51466930166e27314ee2eb92bfd9a3ccfbdd845307eab8c7596879dfb"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0321611Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0322084Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0322531Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0323027Z       "target": "ipq40xx/generic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0323658Z       "packageArch": "arm_cortex-a7_neon-vfpv4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0324217Z       "rustTarget": "armv7-unknown-linux-musleabihf",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0324962Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0325642Z       "sdkIdentity": "openwrt-sdk-24.10.8-ipq40xx-generic_gcc-13.3.0_musl_eabi.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0326652Z       "sdkArchiveSha256": "b1b6a4a0d18305431c005af5b3750bedcdc4f5578eb757c53a4ce5956337f9f2",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0327447Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0328201Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0328901Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0329726Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0330372Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0331006Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0331550Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0332213Z       "metadataSha256": "0c904d1d592e3d693af8cc140d244b6d789836427d55dbff87616a232be9e91a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0333139Z       "verificationSha256": "2f416b2896e3acd35ffafa48aff95468feeb089a2d55abc1f58e573e34b6d7f6"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0333832Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0334238Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0334633Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0335211Z       "target": "mediatek/filogic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0335909Z       "packageArch": "aarch64_cortex-a53",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0336574Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0337162Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0337909Z       "sdkIdentity": "openwrt-sdk-24.10.8-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0339436Z       "sdkArchiveSha256": "d9fd074f281823a3023e8f6a73aaac598018c898ec9ac4d1c507b596930d7482",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0340257Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0340770Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0341452Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0342169Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0342835Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0343477Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0344188Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0344879Z       "metadataSha256": "fe489617c2908eb13f883d79266c24031732c5fed3b0a27a2552f0aaea294362",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0345762Z       "verificationSha256": "0ea572a4623ba907e57de258c13c57b6567950d1f47b5e75aa513903e2076091"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0346779Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0347188Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0347603Z       "openwrtVersion": "24.10.8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0348401Z       "target": "x86/64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0348870Z       "packageArch": "x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0349376Z       "rustTarget": "x86_64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0349893Z       "packageManagerFormat": "ipk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0350570Z       "sdkIdentity": "openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0351461Z       "sdkArchiveSha256": "ac4a0405d2eea821b06f93c14ba13ffa90ad0457648903df7dde02570027ab21",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0352072Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0352576Z         "base": "0b795ce79e23b553aa184080c390f9ce92a2b6d4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0353183Z         "luci": "cac97ed67cfbcad90db49f5f3b1245c2c4cbfae5",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0353768Z         "packages": "23abaa6f3b0fdfd76b570031107e5718476ff0c8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0354385Z         "routing": "946e9ff93be935fce6c03f4c02124833c35c2f56",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0354935Z         "telephony": "92892fa285360b8981f62bf4e0a097e6449e7e33"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0355435Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0356080Z       "metadataSha256": "9375242b1c5b4341774df9a1380babb9162b9ca629e5bc62ca48d95f4ebdd548",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0356882Z       "verificationSha256": "8f81ac88a3bcaad76b71ecb50f04cf84b3742126665f1db473dd6743ff50ecbc"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0357455Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0357784Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0358374Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0358839Z       "target": "armsr/armv8",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0359281Z       "packageArch": "aarch64_generic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0359803Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0360240Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0360827Z       "sdkIdentity": "openwrt-sdk-25.12.6-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0361547Z       "sdkArchiveSha256": "cbf3343bc3d6dc6180fc84077b966c13596a79904adaadbfe68409d563b0b596",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0362130Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0362850Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0363438Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0364059Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0364682Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0365170Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0365660Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0366034Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0366536Z       "metadataSha256": "40f2d1c67ffb1349f7ff2bcfa4e38ce8a03889274e79e3a9423c7f0b23bbb88c",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0367133Z       "verificationSha256": "a4619d9302b2356a7225334255066b46b090438ad4581c95ca0df8d6116e01a2"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0367559Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0367887Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0368373Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0368773Z       "target": "bcm27xx/bcm2711",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0369162Z       "packageArch": "aarch64_cortex-a72",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0369545Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0369945Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0370394Z       "sdkIdentity": "openwrt-sdk-25.12.6-bcm27xx-bcm2711_gcc-14.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0371015Z       "sdkArchiveSha256": "d5faf36e92bc7311f138607606e8dd9fc4a6bda3fcf5277b0a5647515758df8e",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0371520Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0371860Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0372313Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0372728Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0373182Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0373736Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0374133Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0374602Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0375025Z       "metadataSha256": "ddca6a320909490f3f1225f4aa1d4b6dae54186d932f260dc004a5d152014b5e",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0375642Z       "verificationSha256": "afe1152b47af2e1db669c11297539741322d69a9d228e8346d54541083a11043"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0376123Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0376421Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0376733Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0377068Z       "target": "bcm27xx/bcm2712",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0377448Z       "packageArch": "aarch64_cortex-a76",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0377869Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0378502Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0378959Z       "sdkIdentity": "openwrt-sdk-25.12.6-bcm27xx-bcm2712_gcc-14.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0379549Z       "sdkArchiveSha256": "9edc70b7bd3714ec31512af91c0152be40f029e7ea3ef626eef26d42433bd1ce",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0380041Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0380422Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0380856Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0381267Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0381676Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0382149Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0382600Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0382970Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0383412Z       "metadataSha256": "04d4428f1bcd5a8c45202cfb07b4a3a02c3c8e2ce481ebeab05f0af221c20941",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0383975Z       "verificationSha256": "cd73da77e9af4ef9ceb42a3bcaa851b5ed45adcb9b227da09ef4f3a5f85da653"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0384509Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0384803Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0385122Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0385580Z       "target": "ipq40xx/generic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0385922Z       "packageArch": "arm_cortex-a7_neon-vfpv4",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0386379Z       "rustTarget": "armv7-unknown-linux-musleabihf",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0386790Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0387257Z       "sdkIdentity": "openwrt-sdk-25.12.6-ipq40xx-generic_gcc-14.3.0_musl_eabi.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0387862Z       "sdkArchiveSha256": "72b2a064190a46b8026e192e29b8ff357dc040850eb3309573124509acbb8a05",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0388524Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0388935Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0389383Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0389798Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0390251Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0390711Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0391116Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0391497Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0391905Z       "metadataSha256": "2b1e43afce754fd99ca8f08b87afcc6a0161d1914114dcc8e536bfa76b7cbd33",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0392527Z       "verificationSha256": "c20de687377bfcc14efffd041028d1b30aef0132fc1f044e0ed43b2aee7daa58"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0392997Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0393263Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0393599Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0393950Z       "target": "mediatek/filogic",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0394325Z       "packageArch": "aarch64_cortex-a53",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0394732Z       "rustTarget": "aarch64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0395091Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0395655Z       "sdkIdentity": "openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0396342Z       "sdkArchiveSha256": "1c04ac47bdfc361d6aab299eb520d570e368013dedcb8d29cf39dc7168ae642e",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0396832Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0397211Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0397656Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0398323Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0398747Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0399179Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0399620Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0400002Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0400428Z       "metadataSha256": "72497ac2c97d0cb70de24104a925dda4f027a9aa34eb75760c4140f0796d5569",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0401015Z       "verificationSha256": "acf08a859ffc949a0347a98d1c94143ad6ab1cfd868edeb913f4e83da55476c6"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0401505Z     },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0401781Z     {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0402109Z       "openwrtVersion": "25.12.6",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0402480Z       "target": "x86/64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0402806Z       "packageArch": "x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0403231Z       "rustTarget": "x86_64-unknown-linux-musl",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0403583Z       "packageManagerFormat": "apk",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0404037Z       "sdkIdentity": "openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0404738Z       "sdkArchiveSha256": "1864152619092e781fa36a401960c8e9ae42d6a364c44ee5f0b197ca5f3c0fcc",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0405249Z       "feedsCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0405649Z         "base_root": "64900e756efa667774214f9c6b17c113222e01f7",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0406052Z         "luci": "75a306df84a020c57a631ef5b4c02ace56d93387",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0406508Z         "packages": "093d551675b1119a06ef224d419905e8d6b2af1a",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0406959Z         "routing": "48c808034414a2112cf9d5261a20a320e8d0d170",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0407367Z         "telephony": "2618106d5846a4a542fdf5809f0d3ed228ce439b",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0407909Z         "video": "094bf58da6682f895255a35a84349a79dab4bf95"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0408467Z       },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0408856Z       "metadataSha256": "b1bd879a08a57b345449c0d2657f758e7f89bba59a4351a34e843d085a310aa0",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0409484Z       "verificationSha256": "fecb6e6098b9cffb0a5fd46694ef961c11d895ea9767b2ab4d729f86b011bf9e"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0409940Z     }
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0410244Z   ]
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.0410553Z }
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1120207Z {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1120798Z   "scope": "build",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1121198Z   "overallVerdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1121574Z   "rcVerdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1121922Z   "evidenceChainVerdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1122287Z   "apkPackagesBuildVerdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1122690Z   "apkExactVerificationVerdict": "PASS",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1123106Z   "rillArtifactProvenanceVerdict": "OUT_OF_SCOPE",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1123627Z   "rillRuntimeCompatibilityVerdict": "OUT_OF_SCOPE",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1124125Z   "rillFunctionalIntegrationVerdict": "OUT_OF_SCOPE",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1124562Z   "evidenceCommits": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1125024Z     "build-metadata.json": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1125579Z     "apk-verification.json": "e66dfe9970bca62e95f647faf9d5fda7cc6711dd"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1126013Z   },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1126338Z   "evidenceSourceFingerprints": {
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1126831Z     "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1127471Z     "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1128095Z   },
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1128430Z   "missingEvidence": [],
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1128787Z   "errors": [],
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1129109Z   "output": "docs/final-release-evidence.json"
+final-release-evidence	Aggregate final build evidence (same-commit SDK/APK chain)	2026-12-07T18:36:39.1129701Z }
+final-release-evidence	Upload final build evidence	﻿2026-12-07T18:36:39.1254895Z ##[group]Run actions/upload-artifact@v7
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1255315Z with:
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1255621Z   name: final-release-evidence-build
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1256034Z   path: docs/final-release-evidence.json
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1256412Z   if-no-files-found: error
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1256821Z   compression-level: 6
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1257171Z   overwrite: false
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1257472Z   include-hidden-files: false
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1257838Z   archive: true
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.1258416Z ##[endgroup]
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.2336783Z With the provided path, there will be 1 file uploaded
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.2340199Z Artifact name is valid!
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.2341215Z Root directory input is valid!
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.6574274Z Uploading artifact: final-release-evidence-build.zip
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:39.6612789Z Beginning upload of artifact content to blob storage
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.0381227Z Uploaded bytes 1085
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.1975868Z Finished uploading artifact content to blob storage!
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.1977348Z SHA256 digest of uploaded artifact is 1380e4eed8dcf75cc3c9ab2fa17c383dffce293b15cf8386020a6c726786e132
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.1978180Z Finalizing artifact upload
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.7595383Z Artifact final-release-evidence-build successfully finalized. Artifact ID 16092451479
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.7596658Z Artifact final-release-evidence-build has been successfully uploaded! Final size is 1085 bytes. Artifact ID is 16092451479
+final-release-evidence	Upload final build evidence	2026-12-07T18:36:40.7600468Z Artifact download URL: https://github.com/hello-yunshu/luci-app-performance-manager/actions/runs/47887226626/artifacts/16092451479
+final-release-evidence	Post Run actions/checkout@v7	﻿2026-12-07T18:36:40.7760595Z Post job cleanup.
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8404226Z [command]/usr/bin/git version
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8433987Z git version 2.56.1
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8457442Z Temporarily overriding HOME='/home/runner/work/_temp/392ddc70-d44d-4d34-ad0c-63ef533b50c7' before making global git config changes
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8460074Z Adding repository directory to the temporary git global config as a safe directory
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8461583Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/luci-app-performance-manager/luci-app-performance-manager
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8484777Z Removing SSH command configuration
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8489974Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8513147Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8702158Z Removing HTTP extra header
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8705652Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8733081Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8932745Z Removing includeIf entries pointing to credentials config files
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8937277Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8961351Z includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8964259Z includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8964989Z includeif.gitdir:/github/workspace/.git.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8965570Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8967272Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8985903Z /home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.8996221Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-0434d84c\-c439\-47bc\-8a4f\-fe2de35da4d3\.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9019195Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9048971Z /home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9051984Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/luci-app-performance-manager/luci-app-performance-manager/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-0434d84c\-c439\-47bc\-8a4f\-fe2de35da4d3\.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9075033Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9090379Z /github/runner_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9095696Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-0434d84c\-c439\-47bc\-8a4f\-fe2de35da4d3\.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9120085Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9135202Z /github/runner_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9141108Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-0434d84c\-c439\-47bc\-8a4f\-fe2de35da4d3\.config
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9163498Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+final-release-evidence	Post Run actions/checkout@v7	2026-12-07T18:36:40.9334353Z Removing credentials config '/home/runner/work/_temp/git-credentials-0434d84c-c439-47bc-8a4f-fe2de35da4d3.config'
+final-release-evidence	Complete job	﻿2026-12-07T18:36:40.9447350Z Cleaning up orphan processes

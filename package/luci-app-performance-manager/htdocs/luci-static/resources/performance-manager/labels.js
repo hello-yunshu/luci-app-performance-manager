@@ -24,7 +24,9 @@ const DASH = '—';
 const AUTOMATION = {
 	manual: _('Manual'),
 	conservative: _('Conservative'),
-	assisted: _('Assisted')
+	assisted: _('Assisted'),
+	smart_approval: _('Smart Approval'),
+	smart_autopilot: _('Smart Autopilot')
 };
 
 const GOAL = {
@@ -53,6 +55,7 @@ const RUNTIME_STATUS_OVERVIEW = {
 };
 
 const GUARD_REASON = {
+	'failsafe-required': _('Failsafe is disabled; enable it before new changes'),
 	'low-memory': _('Low available memory'),
 	'recent-oom': _('Recent out-of-memory kill'),
 	'high-cpu-load': _('High CPU load'),
@@ -407,6 +410,8 @@ const ERROR_CODE = {
 	'runtime-version-mismatch': _('The runtime version does not match'),
 	'runtime-unavailable': _('The runtime is unavailable'),
 	'runtime-bin-invalid': _('The runtime binary is invalid'),
+	'temporary-experiment-authorization-required': _('Grant temporary experiment permission before starting a controlled test'),
+	'active-network-test-authorization-required': _('Grant separate active network test permission before starting this test'),
 	'provider-unavailable': _('The provider is unavailable on this device'),
 	'compatibility-blocked': _('The compatibility check failed'),
 	'route-unresolved': _('The route could not be resolved'),
@@ -447,6 +452,7 @@ const ERROR_CODE = {
 	'benchmark-transactions-cannot-be-manually-committed':
 		_('A performance test transaction cannot be confirmed manually'),
 	'benchmark-context-drift': _('The device context changed during the performance test'),
+	'benchmark-evidence-does-not-meet-promotion-gates': _('The test did not meet the requirements for a verified plan. Review the promotion checks below.'),
 	'invalid-companion-evidence': _('The evidence from the companion test tool is not valid'),
 	'companion-context-mismatch': _('The evidence was produced for a different test context'),
 	'companion-context-drift': _('The device context changed while the evidence was collected'),
@@ -650,6 +656,20 @@ function target(value) {
 	const kind = ref.slice(0, idx), name = ref.slice(idx + 1);
 	if (kind === 'nic') return _('Network adapter');
 	if (kind === 'netdev') return _('Network interface %s').format(name);
+	if (kind === 'sysctl') {
+		const sysctlNames = {
+			'net.core.netdev_max_backlog': _('Network backlog'),
+			'net.core.netdev_budget': _('Network packet budget'),
+			'net.core.rmem_max': _('Maximum socket receive buffer'),
+			'net.core.wmem_max': _('Maximum socket send buffer'),
+			'net.core.busy_poll': _('Socket busy polling'),
+			'net.core.busy_read': _('Socket busy reading'),
+			'net.ipv4.tcp_congestion_control': _('TCP congestion control')
+		};
+		return sysctlNames[name] || _('Kernel setting %s').format(name);
+	}
+	if (kind === 'uci') return _('OpenWrt configuration %s').format(name);
+	if (kind === 'cpu') return _('CPU settings');
 	if (kind === 'service') return _('Service %s').format(name);
 	if (kind === 'system' && name === 'kernel') return _('System kernel');
 	if (kind === 'system' && name === 'cpu') return _('CPU');

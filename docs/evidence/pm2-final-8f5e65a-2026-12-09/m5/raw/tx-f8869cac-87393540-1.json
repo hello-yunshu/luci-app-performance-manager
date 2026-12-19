@@ -1,0 +1,89 @@
+{
+	"schemaVersion": 2,
+	"transactionId": "tx-f8869cac-87393540-1",
+	"state": "rolled_back",
+	"actionId": "tcp.cc",
+	"candidateId": "tcp.cc@target=c89df72b|path=867afd4b",
+	"businessActionId": "tcp.cc",
+	"executionSource": "manual",
+	"rillDecision": null,
+	"applyScope": "system",
+	"applyTarget": "system:kernel",
+	"evaluationPaths": [
+		"path:local-endpoint"
+	],
+	"owner": "performance_manager",
+	"topologyGeneration": 1,
+	"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+	"before": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.ipv4.tcp_congestion_control",
+			"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+			"before": "cubic",
+			"candidate": "bbr"
+		},
+		"health": {
+			"schemaVersion": 2,
+			"capturedMonotonicMs": 87393910,
+			"bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+			"lan": true,
+			"wan": true,
+			"dns": true,
+			"ipv4": true,
+			"ipv6": false,
+			"proxy": null,
+			"vpn": null,
+			"route": true,
+			"evaluationPath": "path:local-endpoint",
+			"memAvailableKiB": 1410108,
+			"load1": 0.73,
+			"cpu": {
+				"stealPct": 0,
+				"busyPct": 0,
+				"total": 17478316,
+				"idle": 16763413,
+				"count": 2
+			},
+			"recentOom": false,
+			"stateStorageWritable": true,
+			"persistentStorageWritable": true,
+			"thermal": {
+				"available": false,
+				"maxMilliCelsius": null,
+				"throttleCount": 0
+			}
+		}
+	},
+	"applied": {
+		"benchmark": {
+			"ok": true,
+			"kind": "sysctl",
+			"resource": "sysctl:net.ipv4.tcp_congestion_control",
+			"path": "/proc/sys/net/ipv4/tcp_congestion_control",
+			"before": "cubic",
+			"candidate": "bbr"
+		},
+		"candidate": "bbr",
+		"benchmarkSessionId": "bench-f8869cac-87343260"
+	},
+	"requiredLocks": [
+		"sysctl:net.ipv4.tcp_congestion_control"
+	],
+	"deadlineMonotonicMs": null,
+	"commitPolicy": "rollback_after_benchmark",
+	"requiresCommitConfirm": true,
+	"pendingMarker": null,
+	"verification": {
+		"readBack": "pass",
+		"healthRegression": "none",
+		"commitConfirm": "pending",
+		"rollbackReadBack": "pass"
+	},
+	"result": {
+		"reason": "benchmark-complete",
+		"benchmarkSessionId": "bench-f8869cac-87343260"
+	},
+	"updatedMonotonicMs": 87419600
+}

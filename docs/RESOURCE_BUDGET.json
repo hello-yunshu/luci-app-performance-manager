@@ -2,23 +2,23 @@
   "schemaVersion": 2,
   "areas": {
     "core": {
-      "files": 42,
-      "sourceBytes": 327717,
-      "knownStaticPayloadBytes": 324182
+      "files": 49,
+      "sourceBytes": 598322,
+      "knownStaticPayloadBytes": 593045
     },
     "luci": {
-      "files": 18,
-      "sourceBytes": 404931,
-      "knownStaticPayloadBytes": 402718
+      "files": 21,
+      "sourceBytes": 787226,
+      "knownStaticPayloadBytes": 784445
     },
     "rill": {
-      "files": 2,
-      "sourceBytes": 1830,
+      "files": 4,
+      "sourceBytes": 2397,
       "knownStaticPayloadBytes": 31
     },
     "allInOne": {
-      "files": 2,
-      "sourceBytes": 5591,
+      "files": 4,
+      "sourceBytes": 7130,
       "knownStaticPayloadBytes": 0
     }
   },
@@ -41,7 +41,15 @@
     "rillExecutionJournalMaxBytes": 2097152,
     "retiredExecutionRetentionMax": 64,
     "fastTelemetryMinimumSeconds": 30,
-    "deepTelemetryMinimumSeconds": 300
+    "deepTelemetryMinimumSeconds": 300,
+    "autonomyMaxExperimentsPerDay": 12,
+    "autonomyMaxExperimentsPerPathDay": 6,
+    "autonomyMaxTrafficUtilization": 0.2,
+    "verifiedPlanEvidenceAttempts": 4,
+    "verifiedPlanEvidenceWarmupAttempts": 1,
+    "verifiedPlanEvidenceEvaluatedAttempts": 3,
+    "verifiedPlanMinimumMeanReward": 0.03,
+    "verifiedPlanMaximumRewardCoefficientOfVariation": 0.5
   },
   "precommittedStableBudgets": {
     "minimumElapsedSeconds": 43200,

@@ -93,11 +93,13 @@ jobs:
             ci=$(resolve_run ci.yml)
             build=$(resolve_run build-openwrt.yml)
           fi
-          printf 'expected_sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
-          printf 'ci_run_id=%s\n' "$ci" >> "$GITHUB_OUTPUT"
-          printf 'build_run_id=%s\n' "$build" >> "$GITHUB_OUTPUT"
-          printf 'target_run_id=%s\n' "$target" >> "$GITHUB_OUTPUT"
-          printf 'profile=%s\n' "$profile" >> "$GITHUB_OUTPUT"
+          {
+            printf 'expected_sha=%s\n' "$sha"
+            printf 'ci_run_id=%s\n' "$ci"
+            printf 'build_run_id=%s\n' "$build"
+            printf 'target_run_id=%s\n' "$target"
+            printf 'profile=%s\n' "$profile"
+          } >> "$GITHUB_OUTPUT"
 
   aggregate:
     needs: resolve

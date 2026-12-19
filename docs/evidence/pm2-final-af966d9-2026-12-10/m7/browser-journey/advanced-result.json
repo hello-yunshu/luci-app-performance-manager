@@ -1,0 +1,32 @@
+{
+ "loaded": true,
+ "text": "Overview\nSmart optimization\nHistory and rollback\nSettings\nExpert tools\nPerformance test\nCapabilities\nRill decisions\nAdvanced\nAdvanced\n\nView diagnostic data and resource use.\n\nRuntime and profile\nService\nRunning\nSystem profile\nNeeds attention\nHealth guard\nPassed\nAutomation mode\nSmart Approval\nTechnical details\nResource usage\nCore memory\n7168 KiB\nStored history\n379988 B\nActive Rill operations\n0\nTechnical details\nDiagnostic records\nDetailed diagnostics\n云云舒 · Performance Manager · v1.1.2-r38\nProject · GitHub · @云云舒",
+ "diagnosticsLoaded": true,
+ "preBytes": 1867,
+ "aliases": {
+  "advanced": {
+   "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/advanced",
+   "loading": false,
+   "chars": 524
+  },
+  "benchmark": {
+   "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/benchmark",
+   "loading": true,
+   "chars": 138
+  },
+  "capabilities": {
+   "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/capabilities",
+   "loading": false,
+   "chars": 1256
+  },
+  "rill": {
+   "url": "http://127.0.0.1:18080/cgi-bin/luci/admin/services/performance-manager/rill",
+   "loading": false,
+   "chars": 743
+  }
+ },
+ "logs": [
+  "CONSOLE Failed to load resource: the server responded with a status of 403 (Forbidden)",
+  "PAGEERROR RPC call to uci/get failed with error -32002: Access denied\n  at ClassConstructor.handleCallReply (http://127.0.0.1:18080/luci-static/resources/rpc.js?v=26.288.56989~75a306d-1796848360:11:3)"
+ ]
+}

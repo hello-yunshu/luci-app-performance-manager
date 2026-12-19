@@ -7,7 +7,19 @@
 This is a source-only, non-promotable audit. It does not consume old runtime
 artifacts and cannot claim functional-integration or Stable-release PASS.
 
-Snapshot source commit: **ad109e894769fa7350a3190ff388a64df7bc2bf3**. A commit that only changes
+Release scope: **stable base source candidate (稳定基础版源码候选), non-promotable**.
+PM 2.0 autonomous planning is **NOT_COMPLETE**: the v2 tail-latency ratio is
+1.121 (> 1.10), so the Plan chain is BLOCKED; this is not a PM 2.0 completion or
+Stable release claim.
+
+Known limitations retained in this candidate:
+- `flow_offloading` automatic capability stays disabled;
+- the Rill Runtime keeps the `pm.noop` default (no autonomous promotion);
+- tail latency (82–84 ms near the shaping queue ceiling, warm-up boundary) is a
+  known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
+  gate is unchanged.
+
+Snapshot source commit: **b39aa8b2ad012beefe8993f9d0e0317dfcadca36**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
@@ -18,7 +30,7 @@ generated audit files is treated as a snapshot child, not a new source revision.
 - rill-static-contract: **PASS** (source)
 - resource-budget: **PASS** (source)
 
-- Executable unit/contract tests in this checked-in source-audit snapshot: **214**, status **PASS**.
+- Executable unit/contract tests in this checked-in source-audit snapshot: **405**, status **PASS**.
 - Current test counts and conclusions come from the same-SHA CI artifacts, not this historical/generated snapshot.
 - Rill static contract: **PASS**.
 - Rill release-pin structure: **PASS**.
@@ -39,6 +51,9 @@ generated audit files is treated as a snapshot child, not a new source revision.
 - Phase 10: **PASS** — Assisted Auto
 - Phase 11: **PASS** — Platforms
 - Phase 12: **PASS** — Companion
+- Phase 13: **PASS** — Autonomy Controller
+- Phase 14: **PASS** — Pinned Rill SDK staging
+- Phase 15: **PASS** — Release / Version / Schema Consistency
 
 ## External gates intentionally not evaluated
 

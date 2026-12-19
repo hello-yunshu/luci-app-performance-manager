@@ -1,0 +1,15 @@
+{
+ "sessionId": "bench-f8869cac-181909010",
+ "transactionId": "tx-f8869cac-181936700-12",
+ "poll": [
+  {
+   "t": 13.0,
+   "rmem": "212992",
+   "txState": "rolled_back",
+   "rollbackReadBack": "pass",
+   "locks": []
+  }
+ ],
+ "pidAfter": 1814,
+ "restartSeconds": 9
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://performance-manager.invalid/contracts/authorization.schema.json",
+  "title": "Performance Manager authorization grant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "revision", "grantId", "mode", "scopes", "actionIds", "targetRefs", "status", "bootId", "grantedMonotonicMs", "expiresMonotonicMs", "constraints", "lastRequestId", "requestHistory"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "grantId": {"type": "string", "minLength": 8, "maxLength": 80},
+    "mode": {"enum": ["smart_approval", "smart_autopilot"]},
+    "scopes": {"type": "array", "uniqueItems": true, "items": {"enum": ["dependency_install", "temporary_experiments", "active_network_tests", "policy_auto_apply"]}},
+    "actionIds": {"type": "array", "uniqueItems": true, "items": {"enum": ["nic.ring.floor", "network.backlog", "network.budget", "network.buffers", "network.busy_poll", "netdev.tx_queue_len", "nic.coalescing", "service.irqbalance", "tcp.cc", "fastpath.software_flow_offload", "fastpath.hardware_flow_offload", "cpu.governor"]}, "maxItems": 8},
+    "targetRefs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^(nic:(pci|vmbus|device):[A-Za-z0-9_.:-]{1,128}|sysctl:(net\\.core\\.(netdev_max_backlog|netdev_budget|rmem_max|busy_poll)|net\\.ipv4\\.tcp_congestion_control)|service:irqbalance|cpu:governor|netdev:nic:(pci|vmbus|device):[A-Za-z0-9_.:-]{1,128}:(txqueuelen|coalescing)|uci:firewall\\.@defaults\\[0\\]\\.(flow_offloading|flow_offloading_hw))$"}, "maxItems": 64},
+    "status": {"enum": ["active", "paused", "revoked"]},
+    "bootId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "grantedMonotonicMs": {"type": "integer", "minimum": 0},
+    "expiresMonotonicMs": {"type": "integer", "minimum": 1},
+    "lastChangeMonotonicMs": {"type": "integer", "minimum": 0},
+    "constraints": {"type": "object", "additionalProperties": false, "required": ["durationSeconds", "source"], "properties": {"durationSeconds": {"type": "integer", "minimum": 300, "maximum": 2592000}, "source": {"const": "luci-explicit-user-grant"}}},
+    "lastRequestId": {"type": "string", "minLength": 16, "maxLength": 128},
+    "requestHistory": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{16,128}$"}}
+  },
+  "allOf": [
+    {"if": {"properties": {"mode": {"const": "smart_approval"}}}, "then": {"not": {"properties": {"scopes": {"contains": {"const": "policy_auto_apply"}}}}}},
+    {"if": {"properties": {"mode": {"const": "smart_autopilot"}}}, "then": {"properties": {"scopes": {"allOf": [{"contains": {"const": "policy_auto_apply"}}, {"contains": {"const": "temporary_experiments"}}]}, "actionIds": {"minItems": 1}, "targetRefs": {"minItems": 1}}}},
+    {"if": {"properties": {"mode": {"const": "smart_autopilot"}, "actionIds": {"contains": {"const": "nic.ring.floor"}}}}, "then": {"properties": {"actionIds": {"maxItems": 1}}}},
+    {"if": {"properties": {"mode": {"const": "smart_autopilot"}, "actionIds": {"not": {"contains": {"const": "nic.ring.floor"}}}}}, "then": {"properties": {"actionIds": {"maxItems": 1}, "targetRefs": {"maxItems": 1}}}}
+  ]
+}

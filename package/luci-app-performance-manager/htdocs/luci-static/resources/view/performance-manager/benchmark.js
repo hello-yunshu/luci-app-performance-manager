@@ -23,15 +23,32 @@ function benchmarkField(label, control) {
 	return row;
 }
 
+function sessionOrder(session) {
+	return +((session && session.createdEpochMs) || (session && session.updatedEpochMs) ||
+		(session && session.createdMonotonicMs) || 0);
+}
+
 return view.extend({
 	handleSave: null,
 	handleSaveApply: null,
 	handleReset: null,
 
 	load: function() {
-		return pm.recommendations().catch(function(err) {
-			console.error('performance-manager: benchmark load failed', err);
-			return { _loadError: err };
+		return Promise.all([
+			pm.recommendations().catch(function(err) {
+				console.error('performance-manager: benchmark recommendations failed', err);
+				return { _loadError: err };
+			}),
+			pm.benchmarkStatus().catch(function(err) {
+				console.error('performance-manager: benchmark status failed', err);
+				return { _loadError: err };
+			})
+		]).then(function(results) {
+			const rec = results[0] || {};
+			rec._benchmarkSessions = (results[1] && results[1].sessions) || [];
+			rec._benchmarkStatusError = results[1] && results[1]._loadError;
+				rec._benchmarkStatusLoaded = !(results[1] && results[1]._loadError);
+			return rec;
 		});
 	},
 	render: function(rec) {
@@ -57,13 +74,124 @@ return view.extend({
 			E('option', { value: 'passive_before_after' }, [ _('Passive before/after') ]),
 			E('option', { value: 'health_only' }, [ _('Health only') ])
 		]);
+		if (!actions.length)
+			measurement.value = 'health_only';
 		const start = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' }, [ _('Start test') ]);
+		const refresh = E('button', { 'class': 'btn cbi-button', type: 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh test status') ]);
 		const output = E('div');
+		const sessions = (rec && rec._benchmarkSessions) || [];
+		const sessionIsActive = function(s) {
+			return !!s && [ 'awaiting_control', 'candidate_applied', 'stopping', 'restoring', 'rollback_pending', 'intervention_required' ].indexOf(s.state) >= 0;
+		};
+		let statusLoaded = !!(rec && rec._benchmarkStatusLoaded !== false && !rec._benchmarkStatusError);
+		let pendingStop = false;
+		let activeSession = sessions.find(sessionIsActive);
+		const latestSession = activeSession || sessions.slice().sort(function(a, b) {
+			return sessionOrder(b) - sessionOrder(a);
+		})[0];
+
+		function updateStartAvailability() {
+			const requiresCandidate = measurement.value === 'controlled_ab';
+			start.disabled = !statusLoaded || pendingStop || !!activeSession || (requiresCandidate && !actions.length);
+			action.disabled = !actions.length;
+			/* Status refreshes recompute disabled state after page-level read-only
+			 * locking. Reapply the server-view permission contract every time. */
+			pu.applyReadOnly(root);
+		}
+
+		function pollPendingStop(sessionId, attempts) {
+			attempts = attempts || 0;
+			if (attempts >= 20) {
+				output.appendChild(pu.note(_('The test worker has not confirmed restoration yet. Starting another test remains disabled; refresh status to check again.'), 'warning'));
+				return;
+			}
+			window.setTimeout(function() {
+				pm.benchmarkStatus(sessionId).then(function(result) {
+					const stopped = result && result.session;
+					if (stopped && !sessionIsActive(stopped)) {
+						pendingStop = false;
+						statusLoaded = true;
+						renderSession({ ok: true, session: stopped });
+						return;
+					}
+					pollPendingStop(sessionId, attempts + 1);
+				}).catch(function(error) {
+					output.appendChild(pu.note(_('The test is still stopping, but its status could not be read: %s').format(labels.errorSummary(error)), 'warning'));
+				});
+			}, 1000);
+		}
 
 		function renderSession(res) {
 			output.replaceChildren();
+			if (rec && rec._benchmarkStatusError)
+				output.appendChild(pu.note(_('Unable to refresh saved test status. The start and stop actions still use Core state.'), 'warning'));
+			if (res && !res.session && Array.isArray(res.sessions)) {
+				const active = res.sessions.find(sessionIsActive);
+				const latest = active || res.sessions.slice().sort(function(a, b) {
+					return sessionOrder(b) - sessionOrder(a);
+				})[0];
+				if (!latest) {
+					activeSession = null;
+					pendingStop = false;
+					statusLoaded = true;
+					updateStartAvailability();
+					output.appendChild(pu.note(_('No saved test session is available.'), 'info'));
+					return;
+				}
+				activeSession = active || null;
+				statusLoaded = true;
+				updateStartAvailability();
+				res = { ok: true, session: latest };
+			}
 			if (!res || !res.ok) { output.appendChild(pu.inset(_('Test blocked'), E('div', {}, [ E('p', {}, [ labels.errorSummary(res) ]), pu.jsonBox(res || {}, _('Details')) ]), 'warning')); return; }
-			const s = res.session || {};
+			/* List rows omit raw evidence to keep polling bounded.  Fetch the
+			 * selected session before rendering phase details or promotion. */
+			if (res.session && !res.session.controlEvidence && !res.session.candidateEvidence &&
+			    (res.session.controlEvidenceAvailable || res.session.candidateEvidenceAvailable)) {
+				pm.benchmarkStatus(res.session.sessionId).then(function(detail) {
+					if (detail && detail.found && detail.session) renderSession({ ok: true, session: detail.session });
+					else renderSessionDetail(res);
+				}).catch(function(error) {
+					console.error('performance-manager: benchmark session detail failed', error);
+					renderSessionDetail(res);
+				});
+				return;
+			}
+			renderSessionDetail(res);
+		}
+
+		function renderSessionDetail(res) {
+			const s = (res && res.session) || {};
+			if (res && res.pending === true && res.sessionId) {
+				pendingStop = true;
+				statusLoaded = true;
+				activeSession = activeSession || { sessionId: res.sessionId, state: res.state || 'stopping' };
+				updateStartAvailability();
+				output.replaceChildren(pu.note(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.'), 'warning'));
+				pollPendingStop(res.sessionId, 0);
+				return;
+			}
+			if (res && res.session) statusLoaded = true;
+			/* A pending stop must keep the start lock and "restoring" notice
+			 * even when a stale/terminal-looking list row arrives before the
+			 * authoritative single-session read. */
+			if (pendingStop && res && res.session) {
+				activeSession = res.session;
+				statusLoaded = true;
+				updateStartAvailability();
+				output.replaceChildren(pu.note(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.'), 'warning'));
+				return;
+			}
+			if (res && res.session && res.session.endpointStopRequested === true && sessionIsActive(res.session)) {
+				pendingStop = true;
+				activeSession = res.session;
+				updateStartAvailability();
+				output.replaceChildren(pu.note(_('The local test worker is stopping. Waiting for restoration to be verified before another test can start.'), 'warning'));
+				pollPendingStop(res.session.sessionId, 0);
+				return;
+			}
+			activeSession = sessionIsActive(s) ? s : null;
+			updateStartAvailability();
 			let stageItems;
 			if (s.measurementClass === 'controlled_ab') {
 				stageItems = [
@@ -87,11 +215,50 @@ return view.extend({
 			}
 			const stages = E('ol', { 'class': 'pm-stage-list' }, stageItems);
 			output.appendChild(stages);
+			const terminalStates = [ 'stopped', 'failed', 'cancelled', 'canceled', 'expired', 'invalidated', 'intervention_required' ];
+			if (terminalStates.indexOf(s.state) >= 0 || (s.result && s.state !== 'completed' && s.state !== 'awaiting_control' && s.state !== 'candidate_applied')) {
+				const intervention = s.state === 'intervention_required' || s.result?.rollback === 'failed';
+				const reason = s.result?.error || s.error || s.reason || s.state;
+				const details = [
+					E('p', {}, [ _('Session: %s').format(s.sessionId || '-') ]),
+					E('p', {}, [ _('State: %s').format(s.state || _('unknown')) ]),
+					E('p', {}, [ _('Restoration: %s').format(s.result?.rollback || _('not reported')) ])
+				];
+				if (s.transactionId)
+					details.push(E('p', {}, [ _('Transaction: %s').format(s.transactionId) ]));
+				output.appendChild(pu.inset(intervention
+					? _('Test stopped and restoration needs attention')
+					: _('Test stopped before a validated result'), E('div', {}, [
+						pu.note(labels.errorSummary({ error: reason }), intervention ? 'danger' : 'warning'),
+						...details
+					]), intervention ? 'danger' : 'warning'));
+			}
 			if (s.measurementClass === 'controlled_ab' && s.state === 'completed' && s.result) {
 				const validated = s.result.validated === true && s.result.rolledBack === true && s.result.health?.pass === true;
 				output.appendChild(pu.note(validated
 					? _('Test complete. The candidate was rolled back and health checks passed.')
 					: _('Test complete, but the result was not validated. Review the details below.'), validated ? 'success' : 'warning'));
+				if (validated) {
+					const prepare = E('button', { 'class': 'btn cbi-button cbi-button-action', type: 'button' }, [ _('Prepare verified plan') ]);
+					prepare.addEventListener('click', function() {
+						const restore = pu.setBusy(prepare, _('Preparing...'));
+						pm.verifiedPlanCreate(s.sessionId).then(function(result) {
+							if (!result || result.ok !== true) {
+								const failureDetails = [ pu.note(labels.errorSummary(result), 'warning') ];
+								if (result) failureDetails.push(pu.jsonBox(result, _('Promotion checks')));
+								output.appendChild(pu.inset(_('No plan was created'), E('div', {}, failureDetails), 'warning'));
+								return;
+							}
+							output.appendChild(pu.inset(_('Plan ready for review'), E('div', {}, [
+								pu.note(_('The evidence passed promotion checks. Review and approve the plan on the Smart optimization page.'), 'success'),
+								pu.jsonBox(result.plan, _('Verified plan'))
+							]), 'success'));
+						}).catch(function(error) {
+							output.appendChild(pu.note(_('Unable to prepare a verified plan: %s').format(labels.errorSummary(error)), 'danger'));
+						}).finally(restore);
+					});
+					output.appendChild(E('div', { 'class': 'pm-benchmark-plan-action' }, [ prepare ]));
+				}
 			}
 			else if (s.measurementClass === 'health_only' && s.result)
 				output.appendChild(pu.note(_('Health snapshot captured. This is not a performance result.'), 'info'));
@@ -125,9 +292,36 @@ return view.extend({
 					E('p', {}, [ phase === 'control' ? _('Run the companion test tool, then paste its JSON result.') : _('The candidate is active temporarily with automatic rollback protection. Run the same endpoint test now; the system restores the original setting before checking the result.') ]),
 					evidenceBox, E('div', {}, [ submitEvidence ]), advanced
 				])));
+				const stop = E('button', { class: 'btn cbi-button cbi-button-negative', type: 'button' }, [ _('Stop test and restore settings') ]);
+				stop.addEventListener('click', function() {
+					const restore = pu.setBusy(stop, _('Stopping...'));
+					pm.benchmarkStop(s.sessionId).then(function(result) {
+						if (!result || result.ok !== true) {
+							renderSession(result);
+							return;
+						}
+						renderSession(result);
+					}).catch(function(error) {
+						output.appendChild(pu.note(_('Unable to stop test: %s').format(labels.errorSummary(error)), 'danger'));
+					}).finally(restore);
+				});
+				output.appendChild(E('div', { class: 'pm-benchmark-stop' }, [ stop ]));
 			}
 			output.appendChild(pu.jsonBox(s, _('Benchmark session JSON')));
 		}
+
+		refresh.addEventListener('click', function() {
+			const restore = pu.setBusy(refresh, _('Refreshing...'));
+			pm.benchmarkStatus().then(function(result) {
+				statusLoaded = true;
+				pendingStop = false;
+				renderSession(result);
+			}).catch(function(error) {
+				statusLoaded = false;
+				updateStartAvailability();
+				output.appendChild(pu.note(_('Unable to refresh saved test status: %s. Starting another test remains disabled until status is available.').format(labels.errorSummary(error)), 'danger'));
+			}).finally(restore);
+		});
 
 		start.addEventListener('click', function() {
 			const restore = pu.setBusy(start, _('Starting...'));
@@ -145,17 +339,30 @@ return view.extend({
 				.finally(restore);
 		});
 
-		start.disabled = !actions.length;
+		measurement.addEventListener('change', updateStartAvailability);
+		updateStartAvailability();
 		const controls = pu.toolbar([
 			benchmarkField(_('Benchmark action'), action),
 			benchmarkField(_('Evaluation path'), pathSelect),
 			benchmarkField(_('Measurement class'), measurement),
-			start
+			start,
+			refresh
 		]);
 		controls.classList.add('pm-benchmark-toolbar');
 		root.appendChild(controls);
-		if (!actions.length) root.appendChild(pu.note(_('No benchmark action is currently available for this device.'), 'warning'));
+		if (!actions.length) root.appendChild(pu.note(_('No active benchmark candidate is available. Health snapshots and passive observation remain available.'), 'warning'));
 		root.appendChild(output);
+		if (rec && rec._benchmarkStatusError)
+			root.appendChild(pu.note(_('Saved test sessions could not be loaded. Use Refresh test status to retry.'), 'warning'));
+		else if (latestSession)
+			renderSession({ ok: true, session: latestSession });
+		else
+			renderSession({ sessions: [] });
+		if (rec && rec._benchmarkStatusError) {
+			statusLoaded = false;
+			updateStartAvailability();
+			output.appendChild(pu.note(_('Saved test sessions could not be loaded. Starting another test is disabled until status is available.'), 'danger'));
+		}
 		const content = [ pu.card(_('Test setup and progress'), root) ];
 		if (blockedActions.length)
 			content.push(pu.jsonBox(blockedActions, _('Unavailable benchmark providers and reasons')));

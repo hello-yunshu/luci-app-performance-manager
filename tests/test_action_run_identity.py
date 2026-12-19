@@ -30,6 +30,17 @@ class ActionRunIdentityTests(unittest.TestCase):
         data = self.valid(); data["workflowName"] = "CI"
         self.assertTrue(validate_run_identity(data, self.sha, self.workflow))
 
+    def test_remote_build_stages_manager_from_its_own_lock(self):
+        # The Runtime checkout is at the Runtime commit, whose tree still has
+        # the older r3 manager recipe. The build must extract the manager
+        # recipe from the separately locked manager commit and fail closed on a
+        # release mismatch.
+        workflow = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
+        self.assertIn("manager_commit=$(jq -r '.managerPackage.commit'", workflow)
+        self.assertIn('archive "$manager_commit" package/rill-runtime-manager', workflow)
+        self.assertIn("staged_manager_release", workflow)
+        self.assertIn("expected_manager_release", workflow)
+
     def test_path_repository_and_run_metadata_are_bound_for_release(self):
         data = {**self.valid(), "path": ".github/workflows/build-openwrt.yml",
                 "repository": {"full_name": "hello-yunshu/luci-app-performance-manager"},

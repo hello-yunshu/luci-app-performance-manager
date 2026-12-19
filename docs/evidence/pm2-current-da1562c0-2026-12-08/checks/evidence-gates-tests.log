@@ -1,0 +1,478 @@
+test_ci_build_workspace_directories_do_not_dirty_source_identity (tests.test_source_identity.SourceIdentityTests.test_ci_build_workspace_directories_do_not_dirty_source_identity) ... ok
+test_fingerprint_is_independent_of_git_object_id_abbreviation (tests.test_source_identity.SourceIdentityTests.test_fingerprint_is_independent_of_git_object_id_abbreviation) ... ok
+test_generated_docs_do_not_change_source_identity_but_source_edits_do (tests.test_source_identity.SourceIdentityTests.test_generated_docs_do_not_change_source_identity_but_source_edits_do) ... ok
+test_human_maintained_docs_change_source_identity (tests.test_source_identity.SourceIdentityTests.test_human_maintained_docs_change_source_identity) ... ok
+test_release_checklist_status_change_does_not_change_source_identity (tests.test_source_identity.SourceIdentityTests.test_release_checklist_status_change_does_not_change_source_identity) ... ok
+test_aggregates_distinct_native_targets_and_rejects_no_target_shortcut (tests.test_build_matrix_evidence.BuildMatrixEvidenceTests.test_aggregates_distinct_native_targets_and_rejects_no_target_shortcut) ... ok
+test_build_evidence_accepts_only_matching_commit_and_source_fingerprint (tests.test_build_matrix_evidence.BuildMatrixEvidenceTests.test_build_evidence_accepts_only_matching_commit_and_source_fingerprint) ... ok
+test_optional_endpoint_is_n_a_only_on_unselected_target_and_hash_bound_when_present (tests.test_build_matrix_evidence.BuildMatrixEvidenceTests.test_optional_endpoint_is_n_a_only_on_unselected_target_and_hash_bound_when_present) ... ok
+test_split_composition_requirement_comes_from_native_target_contract (tests.test_build_matrix_evidence.BuildMatrixEvidenceTests.test_split_composition_requirement_comes_from_native_target_contract) ... ok
+test_split_package_absence_is_explicit_contract_na (tests.test_build_matrix_evidence.BuildMatrixEvidenceTests.test_split_package_absence_is_explicit_contract_na) ... ok
+test_production_core_report_binds_current_source_identity (tests.test_b02_evidence_identity.B02EvidenceIdentityTests.test_production_core_report_binds_current_source_identity) ... ok
+test_staging_report_binds_current_source_identity (tests.test_b02_evidence_identity.B02EvidenceIdentityTests.test_staging_report_binds_current_source_identity) ... ok
+test_apk_verification_fail_fails_build_scope (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_apk_verification_fail_fails_build_scope) ... ok
+test_build_scope_isolates_rill_gates (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_build_scope_isolates_rill_gates)
+--scope build must NOT require the Rill runtime jobs' evidence. ... ok
+test_canonical_provenance_fail_fails_release (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_canonical_provenance_fail_fails_release) ... ok
+test_commit_mismatch_fails_chain (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_commit_mismatch_fails_chain)
+A single evidence file produced at a different commit must FAIL the ... ok
+test_full_scope_all_pass_same_commit (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_full_scope_all_pass_same_commit) ... ok
+test_missing_commit_sha_fails_closed (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_missing_commit_sha_fails_closed) ... ok
+test_missing_required_evidence_fails (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_missing_required_evidence_fails) ... ok
+test_missing_worktree_fingerprint_fails_closed (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_missing_worktree_fingerprint_fails_closed) ... ok
+test_rill_runtime_scope_excludes_unowned_core_roundtrip (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_rill_runtime_scope_excludes_unowned_core_roundtrip)
+Ordinary CI must not require Core evidence owned by the ... ok
+test_rill_scope_isolates_build_gates (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_rill_scope_isolates_build_gates)
+--scope rill must NOT require (or gate on) build evidence; the ... ok
+test_same_commit_different_worktree_fingerprint_fails (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_same_commit_different_worktree_fingerprint_fails) ... ok
+test_supplementary_wire_snapshot_is_not_in_same_commit_chain (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_supplementary_wire_snapshot_is_not_in_same_commit_chain)
+A historical mock-wire snapshot is transparency-only.  Fresh real ... ok
+test_top_level_pass_but_subgate_blocked_is_fail (tests.test_final_evidence_aggregation.EvidenceAggregationTest.test_top_level_pass_but_subgate_blocked_is_fail)
+A runtime file claiming functionalIntegrationVerdict=PASS while a ... ok
+test_cancelled_and_failed_runs_are_rejected (tests.test_action_run_identity.ActionRunIdentityTests.test_cancelled_and_failed_runs_are_rejected) ... ok
+test_exact_successful_run_is_accepted (tests.test_action_run_identity.ActionRunIdentityTests.test_exact_successful_run_is_accepted) ... ok
+test_path_repository_and_run_metadata_are_bound_for_release (tests.test_action_run_identity.ActionRunIdentityTests.test_path_repository_and_run_metadata_are_bound_for_release) ... ok
+test_remote_build_stages_manager_from_its_own_lock (tests.test_action_run_identity.ActionRunIdentityTests.test_remote_build_stages_manager_from_its_own_lock) ... ok
+test_wrong_sha_is_rejected (tests.test_action_run_identity.ActionRunIdentityTests.test_wrong_sha_is_rejected) ... ok
+test_wrong_workflow_is_rejected (tests.test_action_run_identity.ActionRunIdentityTests.test_wrong_workflow_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 2.345s
+
+OK
+{
+  "verdict": "PASS",
+  "targets": [
+    {
+      "openwrtVersion": "25.12.5",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "sdk-aarch64_generic",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "88374a752a8530bdf1be4566120203a316245f25ed40c2fc8be405c61c15ef2a",
+      "verificationSha256": "32518dd1736f94381699864322fb4dd1ba402319b4487e54bad29b0c6d700c1f"
+    },
+    {
+      "openwrtVersion": "25.12.5",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "sdk-x86_64",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "2d753c428a225a11834d3a909d94aa438cad9f515afcd474c167b99fc249f3b6",
+      "verificationSha256": "37deb40b4d0b4a7e9d940ec352521e980ced1dd99ba8a29e8cccb55eac213a2c"
+    }
+  ]
+}
+{
+  "verdict": "PASS",
+  "targets": [
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-armsr-armv8_test",
+      "sdkArchiveSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "feedsCommits": {},
+      "metadataSha256": "a5805f88559ba60e9e914b54be3dc08490179c8e6b3aa671e0923033cafd2382",
+      "verificationSha256": "9fb80f488458bf34f4c3055a64a0f3ab805caf77ea6c0b2917ec15e46b4969a9"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-x86-64_test",
+      "sdkArchiveSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "feedsCommits": {},
+      "metadataSha256": "ad9470b0ade5fb29b5cee8f231bcf85b37e98f2b53611b3059d570818cbbade2",
+      "verificationSha256": "96b218924618097630bc8a815b06257e62678d55728531b457b64b595c171792"
+    }
+  ]
+}
+{
+  "verdict": "PASS",
+  "targets": [
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-armsr-armv8_test",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "322b78e1b64170859e872bc23006302afc157f117f4c9f3ac839b89ce608ea83",
+      "verificationSha256": "ddd192571b2197c7eb3e131ff6fff27c8def0c7a0ad6cd886950e9962910b361"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-x86-64_test",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "6e608740dd7b7b7dd8d92dccbad7fae8d633556b5d828ee47ffc2821fa4316ca",
+      "verificationSha256": "113d5dfcf226d0798d27798772702394348b0b9cf336217aeb5215c385a9e0b4"
+    }
+  ]
+}
+{
+  "verdict": "PASS",
+  "targets": [
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "armsr/armv8",
+      "packageArch": "aarch64_generic",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-armsr-armv8_test",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "6663d609fcf99f1afce2d169ffc2142feab3bad3e0ba8f24c92fcf9ca9cddcb7",
+      "verificationSha256": "9e27af534313252f39eb3258cb2b3924c01a769cfead2289cd7d890f15db34eb"
+    },
+    {
+      "openwrtVersion": "25.12.6",
+      "target": "x86/64",
+      "packageArch": "x86_64",
+      "rustTarget": null,
+      "packageManagerFormat": "apk",
+      "sdkIdentity": "openwrt-sdk-25.12.6-x86-64_test",
+      "sdkArchiveSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "feedsCommits": {},
+      "metadataSha256": "652f04b61ddde5a81f47c62e44f05dc1bce7859f8c791e84c564514c2f34449f",
+      "verificationSha256": "c24fd83239769f5012d6253ace8a62eec1eafdf319f4ac5de80f8a653f4313b1"
+    }
+  ]
+}
+{
+  "scope": "build",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "FAIL",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "PASS",
+  "apkExactVerificationVerdict": "FAIL",
+  "rillArtifactProvenanceVerdict": "OUT_OF_SCOPE",
+  "rillRuntimeCompatibilityVerdict": "OUT_OF_SCOPE",
+  "rillFunctionalIntegrationVerdict": "OUT_OF_SCOPE",
+  "evidenceCommits": {
+    "build-metadata.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "apk-verification.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpma4zezic/final.json"
+}
+{
+  "scope": "build",
+  "overallVerdict": "PASS",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "PASS",
+  "apkExactVerificationVerdict": "PASS",
+  "rillArtifactProvenanceVerdict": "OUT_OF_SCOPE",
+  "rillRuntimeCompatibilityVerdict": "OUT_OF_SCOPE",
+  "rillFunctionalIntegrationVerdict": "OUT_OF_SCOPE",
+  "evidenceCommits": {
+    "build-metadata.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "apk-verification.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpnto_txzg/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "FAIL",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "FAIL",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpglsre_1_/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "FAIL",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "deadbeef",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [
+    "evidence produced at different commit than expected 70081cac4b87c5a333f1a2906b7c3212baa0dd9c: rill-runtime.json=deadbeef",
+    "evidence does not match expected source identity e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855: sourceTree.head missing/mismatch with evidence commit/current checkout: rill-runtime.json"
+  ],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpg9_fr5xm/final.json"
+}
+{
+  "scope": "full",
+  "overallVerdict": "PASS",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "PASS",
+  "apkExactVerificationVerdict": "PASS",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "build-metadata.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "apk-verification.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpgvx7j566/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "FAIL",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "<missing>",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [
+    "evidence file(s) carry no PM commit SHA: rill-runtime.json",
+    "evidence does not match expected source identity e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855: sourceTree.head missing/mismatch with evidence commit/current checkout: rill-runtime.json"
+  ],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmp5znxt0xx/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "BLOCKED",
+  "evidenceChainVerdict": "FAIL",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "BLOCKED",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [
+    "rill-core-integration.json"
+  ],
+  "errors": [
+    "missing required per-job evidence: rill-core-integration.json"
+  ],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpfdl1dcuy/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "FAIL",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "<missing>",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [
+    "evidence does not match expected source identity e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855: worktree fingerprint missing/mismatch: rill-runtime.json=<missing>; sourceTree.head missing/mismatch with evidence commit/current checkout: rill-runtime.json"
+  ],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmp4dr3c6po/final.json"
+}
+{
+  "scope": "rill-runtime",
+  "overallVerdict": "PASS",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpthxw05hd/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "PASS",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpbmoc8oc6/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "FAIL",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "PASS",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "0000000000000000000000000000000000000000000000000000000000000000",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [
+    "evidence does not match expected source identity e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855: worktree fingerprint missing/mismatch: rill-runtime.json=0000000000000000000000000000000000000000000000000000000000000000"
+  ],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpgd1mi_46/final.json"
+}
+{
+  "scope": "build",
+  "overallVerdict": "PASS",
+  "rcVerdict": "PASS",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "PASS",
+  "apkExactVerificationVerdict": "PASS",
+  "rillArtifactProvenanceVerdict": "OUT_OF_SCOPE",
+  "rillRuntimeCompatibilityVerdict": "OUT_OF_SCOPE",
+  "rillFunctionalIntegrationVerdict": "OUT_OF_SCOPE",
+  "evidenceCommits": {
+    "build-metadata.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "apk-verification.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "build-metadata.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "apk-verification.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmpbxuf780k/final.json"
+}
+{
+  "scope": "rill",
+  "overallVerdict": "FAIL",
+  "rcVerdict": "FAIL",
+  "evidenceChainVerdict": "PASS",
+  "apkPackagesBuildVerdict": "OUT_OF_SCOPE",
+  "apkExactVerificationVerdict": "OUT_OF_SCOPE",
+  "rillArtifactProvenanceVerdict": "PASS",
+  "rillRuntimeCompatibilityVerdict": "PASS",
+  "rillFunctionalIntegrationVerdict": "FAIL",
+  "evidenceCommits": {
+    "rill-provenance.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-runtime.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c",
+    "rill-core-integration.json": "70081cac4b87c5a333f1a2906b7c3212baa0dd9c"
+  },
+  "evidenceSourceFingerprints": {
+    "rill-provenance.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-runtime.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rill-core-integration.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "missingEvidence": [],
+  "errors": [],
+  "output": "/var/folders/ng/57pdwsd97zl6qbjwh_sqrts80000gn/T/tmph6ksnd_o/final.json"
+}

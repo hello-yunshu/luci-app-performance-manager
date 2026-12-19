@@ -1,0 +1,71 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-10T01:42:21+0800",
+ "device": "pm32 25.12.6 x86_64",
+ "scenario": "overlapping manual controlled A/B",
+ "steps": [
+  {
+   "name": "baseline",
+   "value": {
+    "auth": "revoked",
+    "revision": 112,
+    "locks": {
+     "locks": []
+    }
+   }
+  },
+  {
+   "name": "grant",
+   "value": {
+    "rc": 0,
+    "raw": "{\n\t\"ok\": true,\n\t\"idempotent\": false,\n\t\"cleanupPending\": false,\n\t\"authorization\": {\n\t\t\"schemaVersion\": 1,\n\t\t\"grantId\": \"grant-00000000-113\",\n\t\t\"revision\": 113,\n\t\t\"mode\": \"smart_approval\",\n\t\t\"status\": \"active\",\n\t\t\"scopes\": [\n\t\t\t\"temporary_experiments\"\n\t\t],\n\t\t\"grantedMonotonicMs\": 166285450,\n\t\t\"expires"
+   }
+  },
+  {
+   "name": "begin_a",
+   "value": {
+    "rc": 0,
+    "ok": true,
+    "error": null,
+    "sessionId": "bench-f8869cac-166312530"
+   }
+  },
+  {
+   "name": "begin_b",
+   "value": {
+    "rc": 0,
+    "ok": false,
+    "error": "benchmark-domain-lock-conflict",
+    "sessionId": null
+   }
+  },
+  {
+   "name": "stop_a",
+   "value": {
+    "rc": 254,
+    "raw": ""
+   }
+  },
+  {
+   "name": "environment_restored",
+   "value": {
+    "auth": "revoked",
+    "locks": {
+     "locks": []
+    }
+   }
+  }
+ ],
+ "secondBegin": {
+  "ok": false,
+  "error": "benchmark-domain-lock-conflict",
+  "rc": 0
+ },
+ "passed": true,
+ "environmentRestored": {
+  "auth": "revoked",
+  "locks": {
+   "locks": []
+  }
+ }
+}

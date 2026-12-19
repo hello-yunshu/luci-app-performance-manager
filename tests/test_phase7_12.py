@@ -49,6 +49,78 @@ class Phase712Tests(unittest.TestCase):
         candidate=body[body.index("phase == 'candidate'"):]
         self.assertLess(candidate.index("rollback_transaction(session.transactionId,'benchmark-complete')"),candidate.index('build_reward('))
         self.assertIn("validated:reward_result.validated",candidate)
+    def test_failed_provider_apply_confirms_snapshot_before_blind_rewrite(self):
+        restore=self.function('benchmark_provider_restore_snapshot')
+        self.assertIn('benchmark_provider_matches(plan, restore_value)',restore)
+        self.assertLess(restore.index('if (benchmark_provider_matches(plan, restore_value))'),
+                        restore.index('benchmark_provider_apply(plan, restore_value)'))
+        self.assertIn('r.rc != null && r.rc != 0 ? r.rc : 1', restore)
+        self.assertIn('restored ? 0 :', restore)
+        rollback=self.function('benchmark_restore_transaction')
+        self.assertIn("live-state-drift-refuses-stale-rollback",rollback)
+        self.assertIn('benchmark_provider_restore_snapshot(plan)',rollback)
+        candidate=self.function('benchmark_apply_candidate')
+        failed=candidate[candidate.index("if (ap.rc != 0)"):candidate.index("tx.state='applied'")]
+        self.assertIn('benchmark_provider_restore_snapshot(plan)',failed)
+        self.assertNotIn('benchmark_provider_apply(plan, restore_value)',failed)
+
+    def test_failed_rollback_preserves_plan_owner_and_session_metadata(self):
+        body=self.function('rollback_transaction')
+        self.assertIn("tx.result={...(tx.result ?? {}),error:r.error",body)
+        self.assertIn("tx.result = {...(tx.result ?? {}), error: 'rollback-apply-or-readback-failed'",body)
+        self.assertIn("tx.result = {...(tx.result ?? {}), reason: reason ?? 'manual'",body)
+        restore=self.function('verified_plan_restore')
+        self.assertIn("transactionId:tx.transactionId",restore)
+        self.assertIn("if (!row.transactionId) row.transactionId=tx.transactionId",restore)
+
+    def test_verified_repeat_rollback_can_reconcile_unknown_intervention(self):
+        body=self.function('rollback_transaction')
+        self.assertIn("tx.state == 'rolled_back'",body)
+        self.assertIn("tx.verification?.rollbackReadBack == 'pass'",body)
+        self.assertIn('alreadyRolledBack: true',body)
+        start=CORE.index('rill_finalize_transaction_failure = function(tx, reason)')
+        finalize=CORE[start:CORE.index('\nfunction rill_binding_retire',start)]
+        self.assertIn("journal.executionState == 'intervention-required'",finalize)
+        self.assertIn("journal.transportState != 'not-sent'",finalize)
+        self.assertIn('journal.mayHaveReachedPeer === true',finalize)
+        self.assertIn("journal.executionState='retired-restored-after-failure'",finalize)
+
+    def test_rejected_provider_is_isolated_for_remainder_of_core_runtime(self):
+        declaration=CORE.index('let benchmark_provider_apply_failures = {};')
+        guard_at=CORE.index('function benchmark_provider_plan_with_failure_guard')
+        self.assertLess(declaration,guard_at,'ucode runtime requires declaration before first executing caller')
+        guard=self.function('benchmark_provider_plan_with_failure_guard')
+        self.assertIn('benchmark_provider_apply_failures[key]',guard)
+        self.assertIn('provider-unavailable:apply-rejected-for-runtime',guard)
+        record=self.function('benchmark_provider_record_apply_failure')
+        self.assertIn('benchmark_catalog_invalidate()',record)
+        candidate=self.function('benchmark_apply_candidate')
+        self.assertIn("benchmark_provider_record_apply_failure(plan,'apply-failed'",candidate)
+
+    def test_core_restart_retires_unstarted_reservation_but_not_executing(self):
+        start=CORE.index('function recover_rill_executions()')
+        body=CORE[start:CORE.index('\nrill_outcome_schedule_hook',start)]
+        self.assertIn("if (row.executionState == 'reserved')",body)
+        self.assertIn('core-restart-unstarted-reservation-abandoned',body)
+        self.assertIn("row.executionState == 'executing' && row.createdBootId != boot_id()",body)
+        self.assertLess(body.index("if (row.executionState == 'reserved')"),
+                        body.index("row.executionState == 'executing'"))
+
+    def test_orphan_session_recovers_tx_link_and_uses_actual_rollback_result(self):
+        body=self.function('benchmark_fail_session')
+        self.assertIn("let txid = sess.transactionId ?? sess.appliedTransactionId ?? null;",body)
+        self.assertIn("candidate.result?.benchmarkSessionId ?? candidate.applied?.benchmarkSessionId",body)
+        self.assertIn("candidate.rillDecision?.decisionId == sess.rillDecision.decisionId",body)
+        self.assertIn("sess.transactionId = txid;",body)
+        self.assertIn("if (txid) tx = json_read(tx_path(txid), null);",body)
+        self.assertIn("tx?.state == 'rolled_back' && tx?.verification?.rollbackReadBack == 'pass'",body)
+        finalize=CORE[CORE.index('rill_execution_finalize_without_outcome = function'):]
+        finalize=finalize[:finalize.index('\nrill_finalize_transaction_failure')]
+        self.assertIn("index(RILL_EXECUTION_TERMINAL_STATES, journal.executionState) >= 0",finalize)
+        self.assertIn("journal.executionState == 'outcome-pending'",finalize)
+        self.assertIn("journal.executionState == 'sent-unknown'",finalize)
+        self.assertIn('rill.execution.terminal-transition-ignored',finalize)
+
     def test_passive_measurements_never_claim_validation(self):
         body=self.function('benchmark_start')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]
@@ -61,6 +133,26 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('exact-qdisc-restore-not-proven',plan)
         self.assertIn('no-generic-third-party-sfe-contract',plan)
         for action in set(actions)-{'qdisc.replace','fastpath.third_party_sfe'}: self.assertIn(action,plan)
+        self.assertIn('let probe = ethtool_coalescing_probe(ref);',plan)
+        self.assertNotIn("run([ 'ethtool', '-c', ref.runtimeName ])",plan)
+    def test_virtio_coalescing_get_is_not_treated_as_write_eligibility(self):
+        probe=self.function('ethtool_coalescing_probe')
+        self.assertIn("ref.driver == 'virtio_net'",probe)
+        self.assertIn("read(`/sys/class/net/${ref.runtimeName}/device/features`)",probe)
+        self.assertIn('virtio_feature_bit(raw, 53)',probe)
+        self.assertIn('VIRTIO_NET_F_NOTF_COAL',probe)
+        self.assertIn("'provider-unavailable:coalescing-usecs-unsupported'",probe)
+        self.assertIn("'provider-unavailable:virtio-coalescing-features'",probe)
+        self.assertNotIn("'ethtool', '-C'",probe)
+        feature=self.function('virtio_feature_bit')
+        self.assertIn('length(hex) - 1 - int(bit / 4)',feature)
+        self.assertIn('return null',feature)
+        caps=self.function('capabilities')
+        self.assertIn('experimentAllowed: coal.ok === true',caps)
+        self.assertIn("availability: coal.ok ? 'available' : (coal_unknown ? 'unknown' : 'unavailable')",caps)
+        workflow=(ROOT/'.github/workflows/ci.yml').read_text()
+        self.assertIn('tests/provider_eligibility_runtime.uc.frag',workflow)
+        self.assertIn('provider-eligibility-runtime.log',workflow)
     def test_rill_integration_is_external_and_fail_closed(self):
         # Rill is an external runtime: the Core never compiles/bundles it and
         # only drives it through a bounded capability/protocol gate.  A missing
@@ -73,15 +165,20 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn("state: RILL_STATES.incompatible",CORE)
         self.assertNotIn('cargo',(ROOT/'package/performance-manager-rill/Makefile').read_text())
         self.assertNotIn('rust',(ROOT/'package/performance-manager-rill/Makefile').read_text())
-    def test_assisted_auto_is_double_opt_in(self):
-        self.assertIn("option automation 'conservative'",CFG); self.assertIn("option assisted_auto '0'",CFG)
+    def test_legacy_assisted_tick_is_superseded_by_explicit_autopilot_authorization(self):
+        self.assertIn("option automation 'smart_approval'",CFG); self.assertIn("option assisted_auto '0'",CFG)
         body=self.function('assisted_auto_tick')
-        for token in ["!= 'assisted'","bool_cfg('main.assisted_auto', false)",'in_maintenance_window()','system_guard()',"select_smart_action('assisted', actions, context)"]:
+        for token in ["authorization_allows('policy_auto_apply', 'smart_autopilot')",
+                      "authorization_allows('temporary_experiments', 'smart_autopilot')",
+                      "state: 'superseded-by-autonomy-controller'"]:
             self.assertIn(token,body)
-        self.assertLess(body.index('let action = smart_selector_action(selection, actions)'),body.index('assisted_low_traffic(current, target_ref?.runtimeName ?? null)'))
+        self.assertNotIn('candidate_actions()',body)
+        conservative=self.function('conservative_auto_tick')
+        self.assertLess(conservative.index("authorization_allows('policy_auto_apply'"),conservative.index('candidate_actions()'))
+        self.assertLess(conservative.index('let action = smart_selector_action(selection, actions)'),conservative.index('assisted_low_traffic(current, target_ref?.runtimeName ?? null)'))
         self.assertIn('assisted_low_traffic(current, runtime)',CORE)
         self.assertIn('assisted-previous-',CORE)
-        self.assertIn('resolve_target(action.applyTarget)',body)
+        self.assertIn('resolve_target(action.applyTarget)',conservative)
     def test_topology_uses_route_evidence_and_rtnl_events(self):
         route=self.function('route_context')
         self.assertIn("'-j', '-4', 'route'",route); self.assertIn("'-j', '-4', 'rule', 'show'",route)
@@ -91,4 +188,9 @@ class Phase712Tests(unittest.TestCase):
         rec=self.function('recover_pending')
         self.assertIn("rollback_transaction(tx.transactionId, 'core-crash-recovery')",rec)
         self.assertIn('arm_tx_timer(tx)',rec)
+        # Benchmark transactions have no surviving caller/worker after a Core
+        # restart; waiting for the confirm deadline leaves the mutation live.
+        self.assertIn("tx.commitPolicy == 'rollback_after_benchmark' || tx.before?.benchmark", rec)
+        self.assertIn("rollback_transaction(tx.transactionId, 'core-restart-orphaned-benchmark')", rec)
+        self.assertLess(rec.index("core-restart-orphaned-benchmark"), rec.index("if (monotonic_ms() >= tx.deadlineMonotonicMs)"))
 if __name__=='__main__': unittest.main()

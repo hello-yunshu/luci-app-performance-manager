@@ -6,12 +6,14 @@ exact contract in `contracts/rill-runtime.json` (currently version 1.5.6 and
 the pinned qualified upstream commit recorded there).
 
 The all-in-one package contains Core, LuCI, ACL/menu, translations, integration
-glue, keep rules, notices, and the exact qualified Runtime executable. The
-`performance-manager-rill` package is the retained split integration path: it depends on
-`performance-manager` and the external `rill-runtime` package from
-`hello-yunshu/rill-openwrt-packages`. This repository does not contain or
-restore a PM-owned adapter, a legacy shadow protocol, or a second Runtime
-implementation.
+glue, keep rules and notices. It no longer contains an exact qualified Runtime
+executable: PM depends on the shared `rill-runtime` and `rill-runtime-manager`
+packages from `hello-yunshu/rill-openwrt-packages`, preserving independent
+consumers of the same Runtime. The `performance-manager-rill` package is the
+retained split integration path: it depends on `performance-manager` and the
+external `rill-runtime` package from the same feed. This repository does not
+contain or restore a PM-owned adapter, a legacy shadow protocol, or a second
+Runtime implementation.
 
 The cutover remains fail-closed. Core validates Runtime identity, protocol,
 state compatibility, candidate binding, transaction safety and outcome

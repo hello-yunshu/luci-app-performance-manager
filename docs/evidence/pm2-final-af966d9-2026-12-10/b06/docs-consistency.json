@@ -1,0 +1,22 @@
+{
+ "schemaVersion": 1,
+ "commit": "bb26ab86cde346de1b825099c94c9fca0c892d35",
+ "checks": {
+  "version": "1.1.2",
+  "contractsVersion": "1.1.2",
+  "menuRoot": true,
+  "menuTitle": "Performance Manager",
+  "zhMsgidLines": 810,
+  "readmeMentionsServices": true,
+  "releaseConsistencyCommand": "scripts/check_release_consistency.py",
+  "releaseConsistency": "PASS (rerun after updating current candidate paragraph)",
+  "uiFooterObserved": "v1.1.2-r38 in real pm32 browser journey",
+  "translationCompiled": "zh-cn lmo built into official AIO; UI Gate zh_cn PASS",
+  "passed": true
+ },
+ "notAudited": [
+  "every historical document/statement",
+  "human review of terminology across all 726 strings"
+ ],
+ "verdict": "PASS for machine-checked release/menu/version/translation consistency; not a full prose audit"
+}

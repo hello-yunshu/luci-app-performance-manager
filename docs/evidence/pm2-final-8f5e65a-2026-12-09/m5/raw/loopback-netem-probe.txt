@@ -1,0 +1,7 @@
+cubic loss=10% delay=20ms cc=cubic bps=15810720 retr=21
+bbr loss=10% delay=20ms cc=bbr bps=19960863 retr=22
+cubic loss=5% delay=20ms cc=cubic bps=19963972 retr=10
+bbr loss=5% delay=20ms cc=bbr bps=19706356 retr=11
+cubic loss=1% delay=20ms cc=cubic bps=19962052 retr=5
+bbr loss=1% delay=20ms cc=bbr bps=19959012 retr=4
+cleanup qdisc noqueue 0: root refcnt 2 bbr

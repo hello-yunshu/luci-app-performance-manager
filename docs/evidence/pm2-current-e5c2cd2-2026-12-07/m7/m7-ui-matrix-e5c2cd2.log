@@ -1,0 +1,10 @@
+phase anon
+phase desktop overview True
+phase desktop optimize True
+phase desktop history True
+phase desktop settings True
+phase keyboard
+phase narrow
+phase landscape
+phase zh
+{"verdict": "PASS", "steps": {"anonPreviewDenied": true, "anonGrant": {"_rpcError": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Access denied"}}, "_http": 200}, "anonBenchmark": {"_rpcError": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Access denied"}}, "_http": 200}, "desktop": {"overview": {"overflow": 0, "h2": ["Performance Manager"], "labels": 1, "fields": 3, "ariaStatus": 10, "headings": 6, "navVisible": false}, "optimize": {"overflow": 0, "h2": ["Smart optimization"], "labels": 0, "fields": 0, "ariaStatus": 1, "headings": 2, "navVisible": false}, "history": {"overflow": 0, "h2": ["History and rollback"], "labels": 105, "fields": 0, "ariaStatus": 0, "headings": 37, "navVisible": false}, "settings": {"overflow": 0, "h2": ["Settings"], "labels": 33, "fields": 20, "ariaStatus": 1, "headings": 4, "navVisible": false}}, "keyboardSaveFocusable": true, "keyboardSaveOutline": {"tag": "BUTTON", "name": "pm-save-settings", "outline": "solid", "width": "2px"}, "narrow": {"overview": {"overflow": 0, "h2": ["Performance Manager"], "labels": 1, "fields": 3, "ariaStatus": 10, "headings": 6, "navVisible": false}, "settings": {"overflow": 0, "h2": ["Settings"], "labels": 33, "fields": 20, "ariaStatus": 1, "headings": 4, "navVisible": false}}, "landscape": {"overview": {"overflow": 0, "h2": ["Performance Manager"], "labels": 1, "fields": 3, "ariaStatus": 10, "headings": 6, "navVisible": false}, "settings": {"overflow": 0, "h2": ["Settings"], "labels": 33, "fields": 20, "ariaStatus": 1, "headings": 4, "navVisible": false}}, "zhOverview": {"overflow": 0, "h2": ["性能管理器"], "labels": 1, "fields": 3, "ariaStatus": 10, "headings": 6, "navVisible": false}, "zhHasCjk": true, "zhSettingsSave": 1, "zhSaveLabel": "保存设置", "langRestored": "auto", "consoleErrors": 0, "failedResponses": []}, "errors": {}}

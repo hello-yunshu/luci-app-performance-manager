@@ -57,6 +57,10 @@ jobs:
         language: ${{ inputs.language == 'en' && fromJSON('["en"]') || inputs.language == 'zh_cn' && fromJSON('["zh_cn"]') || fromJSON('["en","zh_cn"]') }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Pull-request events expose a synthetic merge commit as github.sha;
+          # UI evidence must bind to the reviewed PR head commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Start a real OpenWrt and LuCI container
         run: |
           set -euo pipefail
@@ -99,10 +103,28 @@ jobs:
             echo 'OpenWrt package index refresh failed after three bounded attempts' >&2
             exit 1
           fi
-          timeout --kill-after=10s 600s docker exec pm-ui-gate opkg install \
-              bash jq curl jsonfilter usign luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
-              uhttpd rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
-              ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout openssl-util
+          installed=false
+          for attempt in 1 2 3; do
+            echo "OpenWrt opkg install attempt $attempt"
+            # The rootfs image ships an older LuCI snapshot. Installing only
+            # luci-base from the current feed mixed incompatible base/mod-*
+            # versions and left the sysauth section hidden (the client view
+            # never instantiated). Upgrade the complete LuCI application set
+            # together so the real browser gate tests one coherent release.
+            if timeout --kill-after=10s 600s docker exec pm-ui-gate opkg install \
+                bash jq curl jsonfilter usign luci luci-base luci-theme-bootstrap luci-i18n-base-zh-cn \
+                luci-mod-admin-full luci-mod-network luci-mod-status luci-mod-system \
+                uhttpd uhttpd-mod-ubus rpcd ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl \
+                ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout openssl-util; then
+              installed=true
+              break
+            fi
+            sleep 10
+          done
+          if [ "$installed" != true ]; then
+            echo 'OpenWrt dependency install failed after three bounded attempts' >&2
+            exit 1
+          fi
           docker exec pm-ui-gate sh -c '
             for command in bash jq curl ucode ubus openssl; do command -v "$command" >/dev/null; done
           '
@@ -155,8 +177,8 @@ jobs:
             return 1
           }
 
-          retry_bounded 2 180 sudo apt-get -o Acquire::Retries=2 update
-          retry_bounded 2 180 sudo apt-get install -y fontconfig fonts-noto-cjk
+          retry_bounded 3 600 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+          retry_bounded 3 900 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y fontconfig fonts-noto-cjk
           fc-list :lang=zh family | grep -qi 'Noto Sans CJK'
           retry_bounded 2 180 npm install --prefix "$RUNNER_TEMP/ui" --no-audit --no-fund playwright@1.55.0
           browser="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
@@ -201,7 +223,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: real-luci-ui-evidence-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          name: real-luci-ui-evidence-${{ matrix.language }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: real-luci-ui-evidence/
           if-no-files-found: warn
       - name: Remove disposable OpenWrt container

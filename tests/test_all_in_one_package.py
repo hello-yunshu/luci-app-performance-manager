@@ -71,7 +71,7 @@ class AllInOnePackageTests(unittest.TestCase):
 
     def test_build_evidence_preserves_runtime_sha_in_installed_payload(self):
         sys.path.insert(0, str(ROOT / "scripts"))
-        from build_evidence import payload_digest
+        from build_evidence import feeds_commits, payload_digest
 
         runtime_sha = "a" * 64
         self.assertEqual(payload_digest({"sha256": runtime_sha}), runtime_sha)
@@ -82,6 +82,23 @@ class AllInOnePackageTests(unittest.TestCase):
         self.assertEqual(payload_digest({"apkSha256": runtime_sha,
                                          "expectedPostInstallSha256": installed_sha}),
                          installed_sha)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            feed = root / "feeds" / "packages"
+            feed.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", str(feed)], check=True)
+            subprocess.run(["git", "-C", str(feed), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(feed), "config", "user.name", "Package evidence test"], check=True)
+            (feed / "marker").write_text("feed commit\n")
+            subprocess.run(["git", "-C", str(feed), "add", "marker"], check=True)
+            subprocess.run(["git", "-C", str(feed), "commit", "-qm", "feed"], check=True)
+            expected_commit = subprocess.check_output(
+                ["git", "-C", str(feed), "rev-parse", "HEAD"], text=True
+            ).strip()
+            (root / "feeds" / "packages.tmp").mkdir()
+            (root / "feeds" / "unversioned").mkdir()
+            self.assertEqual(feeds_commits(root), {"packages": expected_commit})
 
     def test_bundle_conflicts_with_every_split_owner(self):
         makefile = BUNDLE.read_text()

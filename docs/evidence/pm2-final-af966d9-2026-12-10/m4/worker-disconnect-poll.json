@@ -1,0 +1,10 @@
+[
+ {
+  "t": 19.2,
+  "txState": "rolled_back",
+  "rollbackReadBack": "pass",
+  "sessionState": "failed",
+  "rmem": "212992",
+  "locks": []
+ }
+]

@@ -1,0 +1,27 @@
+{
+ "schemaVersion": 1,
+ "commit": "b5fc43badf41e6b12f5c329e40fd7431844406c5",
+ "device": "pm32 25.12.6 x86_64 official AIO",
+ "scenario": "kill -9 Core while network.buffers candidate applied and tx awaiting_confirm",
+ "sessionId": "bench-f8869cac-169658790",
+ "transactionId": "tx-f8869cac-169707210-3",
+ "pidBefore": "21537",
+ "pidAfter": "1230",
+ "restartSeconds": 6.4,
+ "rmemApplied": "4194304",
+ "rmemFinal": "212992",
+ "rolledBackAfterSeconds": 29.4,
+ "txFinalState": "rolled_back",
+ "sessionError": "core-restart-orphaned-benchmark",
+ "locks": {
+  "locks": []
+ },
+ "authorization": "revoked",
+ "verdict": "PASS",
+ "limitation": "same boot_id; real reboot and Verified Plan committed-lease crash not covered",
+ "raw": [
+  "raw/bench-bench-f8869cac-169658790.json",
+  "raw/tx-f8869cac-169707210-3.json",
+  "raw/environment-after.txt"
+ ]
+}

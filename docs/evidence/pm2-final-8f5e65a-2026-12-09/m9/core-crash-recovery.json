@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "commit": "8f5e65a3520dabf7560fc347166057d9d3b198aa",
+  "device": "pm32 OpenWrt 25.12.6 x86_64, final AIO",
+  "faultInjection": {
+    "kind": "kill -9 of the running Core ucode process",
+    "killedPid": 27082,
+    "observedAt": "2026-12-09T03:24:21Z",
+    "activeTransactionAtKill": false,
+    "activeBenchmarkAtKill": false
+  },
+  "recovery": {
+    "supervisor": "procd respawn",
+    "restartedPid": 32076,
+    "restartObservedAfterSeconds": 7,
+    "coreInstanceId": "f8869cac-ce78-4586-87c5-5c6214320f68-1796757878450-32076",
+    "ubus": "returned after the restart (one transient timeout during startup)",
+    "authorizationStatusAfter": "revoked (revision 94)",
+    "historyBytesAfter": 268853,
+    "locksAfter": [],
+    "busyPollAfter": 0,
+    "rmemMaxAfter": 212992
+  },
+  "limitations": [
+    "This is an idle-state Core crash: no candidate value was applied when the process was killed.",
+    "An applied-state crash during candidate_applied was not executed; the M4 run already verified Core-owned rollback (tx-f8869cac-85385140-1 -> rolled_back) and readback busy_poll=0.",
+    "The pm33 prerm failure injection is recorded separately in device/install-lifecycle.json."
+  ],
+  "raw": ["../m4/autonomy-validated-no-gain.json", "../device/install-lifecycle.json"]
+}

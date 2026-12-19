@@ -13,6 +13,7 @@ CORE = ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc
 BUNDLE = ROOT / "package/luci-app-performance-manager-all/Makefile"
 ACL = ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json"
 RILL_VIEW = ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js"
+COMPONENTS_VIEW = ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js"
 RILL_CONTRACT = ROOT / "contracts/rill-runtime.json"
 BUILD_WORKFLOW = ROOT / ".github/workflows/build-openwrt.yml"
 UI_WORKFLOW = ROOT / ".github/workflows/real-luci-ui.yml"
@@ -46,18 +47,19 @@ class RuntimeCompatibilityManifestTests(unittest.TestCase):
         self.assertEqual(acl["write"]["ubus"]["rill-runtime-manager"], ["refresh", "install", "repair", "update"])
 
     def test_pm_update_button_uses_pm_specific_runtime_manager_flag(self):
-        view = RILL_VIEW.read_text()
+        view = COMPONENTS_VIEW.read_text()
         self.assertIn("manager.pmUpdateAvailable === true", view)
         self.assertNotIn("manager.clientUpdateAvailable === true", view)
         self.assertIn("manager.repairAvailable === true", view)
 
     def test_legacy_preview_runtime_is_detected_and_never_replaced_implicitly(self):
-        view = RILL_VIEW.read_text()
+        view = COMPONENTS_VIEW.read_text()
         makefile = BUNDLE.read_text()
         self.assertIn("manager.channel === 'legacy-preview'", view)
         self.assertIn("manager.package === 'rill-runtime-preview'", view)
         self.assertIn("!runtimeConflict", view)
-        self.assertIn("PM will not remove or replace it automatically", view)
+        self.assertIn("The installed Preview Runtime is left untouched", view)
+        self.assertIn("if (available && !runtimeConflict && !busy)", view)
         self.assertIn("rill-runtime-preview", makefile)
         dependency_line = next(line.strip() for line in makefile.splitlines() if line.strip().startswith("DEPENDS:="))
         self.assertNotIn("rill-runtime-preview", dependency_line)

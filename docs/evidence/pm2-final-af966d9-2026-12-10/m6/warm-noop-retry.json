@@ -1,0 +1,54 @@
+{
+ "ok": true,
+ "idempotent": false,
+ "task": {
+  "schemaVersion": 1,
+  "taskId": "task-00000000-184140480",
+  "revision": 95,
+  "status": "waiting_endpoint",
+  "stage": "plan_exploration",
+  "trigger": "user-retry",
+  "createdBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+  "createdMonotonicMs": 184140480,
+  "updatedBootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+  "updatedMonotonicMs": 189829030,
+  "topologyGeneration": 2,
+  "topologySignature": "topology-v2:d97a25a7",
+  "authorizationRevision": 198,
+  "authorizationSignature": "authorization-v1:6268078e",
+  "authorizationStatus": "active",
+  "authorizationGrantId": "grant-00000000-198",
+  "summary": "The Runtime selected NO_OP; no experiment was started.",
+  "blockers": [
+   {
+    "code": "rill_selected_noop"
+   }
+  ],
+  "discovery": {
+   "targetCount": 2,
+   "pathCount": 2,
+   "candidateCount": 8,
+   "confidence": "high"
+  },
+  "requestHistory": [
+   "pm2-m9-cleanup-cancel-8f5e65a-01",
+   "pm2-b5fc43b-cancel-stale-task",
+   "pm2-b5fc43b-retry-null-1",
+   "pm2-b5-retry-op-1796840768502",
+   "m4af-retry-91ef2eaa49da4736",
+   "m4af-cancel-5222cd3edbe948a4",
+   "m5afm-pause-auto-965eb0e6ee0e449c",
+   "m4af-final-cancel-a28b9c9edf434a78",
+   "m5afm-pause-auto-4976e5370dde40f9",
+   "m9af-cancel-fd08b7ee2c754c55",
+   "m5afm-pause-auto-53227bae9ec44ef7",
+   "m5af-done-cancel-012eff699fe34af5",
+   "m6outage-retry-70416c629f124a64",
+   "m6outage-retry2-26f25f6e02094bf7",
+   "m6outage-cancel-d6dbfa11c4284a8a",
+   "m5afm-pause-auto-5e0799f07f2a475c",
+   "m6warm-retry-3f2ee168c5fd4903"
+  ],
+  "lastRequestId": "m6warm-retry-3f2ee168c5fd4903"
+ }
+}

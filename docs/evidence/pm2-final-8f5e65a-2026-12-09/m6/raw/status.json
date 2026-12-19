@@ -1,0 +1,240 @@
+{
+ "version": "1.1.2",
+ "running": true,
+ "automation": "smart_approval",
+ "goal": "throughput",
+ "coreInstanceId": "f8869cac-ce78-4586-87c5-5c6214320f68-1796757878450-32076",
+ "telemetry": true,
+ "history": true,
+ "failsafe": true,
+ "topologyGeneration": 1,
+ "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+ "profile": {
+  "id": "recommended",
+  "chain": [
+   "minimal",
+   "recommended"
+  ],
+  "healthy": false,
+  "degraded": false,
+  "targetMatched": true,
+  "architecture": "x86_64",
+  "packageManager": "apk",
+  "missingRequiredPackages": [],
+  "missingRecommendedPackages": [
+   "ss",
+   "nstat",
+   "conntrack"
+  ],
+  "missingConditionalPackages": [],
+  "missingCommands": [
+   "ss",
+   "nstat",
+   "conntrack"
+  ],
+  "missingCapabilities": [],
+  "requiredPackages": [
+   "performance-manager",
+   "luci-app-performance-manager"
+  ],
+  "recommendedPackages": [
+   "performance-manager-rill",
+   "ethtool",
+   "ip-full",
+   "tc-tiny",
+   "ss",
+   "nstat",
+   "conntrack",
+   "iperf3",
+   "kmod-sched-core"
+  ],
+  "conditionalPackages": [],
+  "expectedCommands": [
+   "ethtool",
+   "ip",
+   "tc",
+   "ss",
+   "nstat",
+   "conntrack",
+   "iperf3"
+  ],
+  "expectedCapabilities": [],
+  "targets": [
+   "*",
+   "x86_64"
+  ]
+ },
+ "healthGuard": {
+  "pass": true,
+  "reasons": [],
+  "health": {
+   "schemaVersion": 2,
+   "capturedMonotonicMs": 86272740,
+   "bootId": "f8869cac-ce78-4586-87c5-5c6214320f68",
+   "lan": true,
+   "wan": true,
+   "dns": true,
+   "ipv4": true,
+   "ipv6": false,
+   "proxy": null,
+   "vpn": null,
+   "route": true,
+   "evaluationPath": null,
+   "memAvailableKiB": 1411144,
+   "load1": 0.46,
+   "cpu": {
+    "stealPct": 0,
+    "busyPct": 0,
+    "total": 17254076,
+    "idle": 16620302,
+    "count": 2
+   },
+   "recentOom": false,
+   "stateStorageWritable": true,
+   "persistentStorageWritable": true,
+   "thermal": {
+    "available": false,
+    "maxMilliCelsius": null,
+    "throttleCount": 0
+   }
+  }
+ },
+ "rill": {
+  "enabled": true,
+  "mode": "advisory",
+  "authority": "advisory-only",
+  "status": "Runtime \u00b7 Available",
+  "state": "available",
+  "reason": null,
+  "compatibility": "compatible",
+  "transport": "subprocess",
+  "rillVersion": "1.5.6",
+  "resolvedRillVersion": "1.5.6",
+  "protocolVersion": 3,
+  "binary": {
+   "configured": "",
+   "effective": "/usr/bin/rill-runtime",
+   "source": "default"
+  },
+  "detail": {
+   "ok": true,
+   "capabilities": [
+    "org.rill.preview.observe",
+    "org.rill.preview.decide",
+    "org.rill.preview.feedback",
+    "org.rill.preview.inspect",
+    "org.rill.preview.snapshot",
+    "org.rill.preview.reset"
+   ],
+   "modelHealth": {
+    "overall": "healthy"
+   },
+   "rillVersion": "1.5.6",
+   "protocolVersion": 3,
+   "requestId": "status-86273960",
+   "runtimeIdentity": {
+    "name": "rill-runtime",
+    "version": "1.5.6"
+   },
+   "error": null
+  }
+ },
+ "nativePacketSteering": {
+  "schemaVersion": 2,
+  "id": "network.packet_steering.native",
+  "domain": "network",
+  "provider": "openwrt-netifd",
+  "availability": "available",
+  "scope": "service",
+  "targetRef": null,
+  "confidence": "high",
+  "adjustable": false,
+  "dynamic": true,
+  "active": false,
+  "evidence": [
+   {
+    "source": "openwrt-native-packet-steering",
+    "observed": {
+     "nativeServiceAvailable": true,
+     "genericProviderAvailable": true,
+     "platformOverrideAvailable": false,
+     "currentMode": null,
+     "steeringFlows": 0
+    }
+   }
+  ],
+  "ownership": "unknown",
+  "policy": "observe-respect"
+ },
+ "platform": {
+  "architecture": "x86_64",
+  "virtualization": "kvm",
+  "hyperv": false,
+  "kvm": true,
+  "kvmProxmoxCompatible": true,
+  "dmi": {
+   "sysVendor": "QEMU",
+   "productName": "Ubuntu 26.04 PC (i440FX + PIIX, 1996)"
+  },
+  "hostRecommendations": [
+   "For KVM/Proxmox VE guests, align virtio-net multiqueue with guest vCPU topology when the host supports it."
+  ]
+ },
+ "automationDisposition": {
+  "schemaVersion": 2,
+  "automation": "smart_approval",
+  "autoAppliesSafeAllowlistOnly": true,
+  "assistedAutoEnabled": false,
+  "neverAutoApplies": [
+   "benchmark",
+   "unsafe"
+  ],
+  "seizesPreexisting": false,
+  "packetSteeringPolicy": "observe-respect",
+  "writesAreTransactional": true,
+  "benchmarkActionsAreUserInitiated": true,
+  "concrete": [],
+  "explicitGuarantees": [
+   "safe-allowlist-only",
+   "never-seize-preexisting",
+   "observe-respect-packet-steering",
+   "ownership-precheck-backup-verify-rollback",
+   "benchmark-user-initiated-only",
+   "no-apply-outside-core",
+   "rill-advisory-only"
+  ]
+ },
+ "authorization": {
+  "schemaVersion": 1,
+  "grantId": "grant-00000000-93",
+  "revision": 93,
+  "mode": "smart_autopilot",
+  "status": "active",
+  "scopes": [
+   "temporary_experiments",
+   "policy_auto_apply"
+  ],
+  "grantedMonotonicMs": 86160780,
+  "expiresMonotonicMs": 87060780,
+  "actionIds": [
+   "network.busy_poll"
+  ],
+  "targetRefs": [
+   "sysctl:net.core.busy_poll"
+  ],
+  "constraints": {
+   "durationSeconds": 900,
+   "source": "luci-explicit-user-grant"
+  },
+  "legacyConfigurationDetected": false,
+  "legacyConfiguration": "smart_approval",
+  "reason": null
+ },
+ "assistedAuto": {
+  "enabled": true,
+  "maintenanceWindow": [
+   "03:00",
+   "05:00"
+  ]
+ }
+}

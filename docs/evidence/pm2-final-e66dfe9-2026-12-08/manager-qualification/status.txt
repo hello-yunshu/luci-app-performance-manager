@@ -1,0 +1,66 @@
+9bba100f799d607688c5b81f0368398bc4fd9e9551c294e32d05f7a908c41f23  /tmp/mgr-ci.apk
+5166490d55ca8ffc82767df4738d012e411d35af9c24f4a5bf6fc37f814c3e88  /usr/libexec/rill-runtime-manager
+{
+	"ok": true,
+	"supported": true,
+	"release": "25.12.6",
+	"architecture": "x86_64",
+	"pkgtype": "apk",
+	"installed": true,
+	"channel": "stable",
+	"version": "1.5.6-r8",
+	"compatible": true,
+	"updateAvailable": false,
+	"runtimeUpdateAvailable": false,
+	"clientUpdateAvailable": false,
+	"cfiUpdateAvailable": false,
+	"pmUpdateAvailable": false,
+	"helperAvailable": true,
+	"repairAvailable": false,
+	"busy": false,
+	"errorCode": "feed-not-configured",
+	"message": "Configure the matching signed Yun feed before managing packages.",
+	"feedReady": false
+}
+{
+	"enabled": true,
+	"mode": "advisory",
+	"authority": "advisory-only",
+	"status": "Runtime · Available",
+	"state": "available",
+	"reason": null,
+	"compatibility": "compatible",
+	"transport": "subprocess",
+	"rillVersion": "1.5.6",
+	"resolvedRillVersion": "1.5.6",
+	"protocolVersion": 3,
+	"binary": {
+		"configured": "",
+		"effective": "/usr/bin/rill-runtime",
+		"source": "default"
+	},
+	"detail": {
+		"ok": true,
+		"capabilities": [
+			"org.rill.preview.observe",
+			"org.rill.preview.decide",
+			"org.rill.preview.feedback",
+			"org.rill.preview.inspect",
+			"org.rill.preview.snapshot",
+			"org.rill.preview.reset"
+		],
+		"modelHealth": {
+			"overall": "healthy"
+		},
+		"rillVersion": "1.5.6",
+		"protocolVersion": 3,
+		"requestId": "status-71211060",
+		"runtimeIdentity": {
+			"name": "rill-runtime",
+			"version": "1.5.6"
+		},
+		"error": null
+	}
+}
+/usr/bin/rill-runtime
+rill-runtime 1.5.6
