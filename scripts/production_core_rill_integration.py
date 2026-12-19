@@ -174,7 +174,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="pm-production-rill-", dir="/tmp") as temp:
         root = Path(temp)
         # First prove the P0 exploration path: noop and A are trained, B is
-        # deliberately unseen. Exact Runtime 1.5.6 must choose B even when
+        # deliberately unseen. Supported Runtime must choose B even when
         # its numeric score is below A, and the raw Core must accept/bind B.
         exploration_state = root / "exploration" / "runtime-state.json"
         exploration_train = train_runtime(binary, exploration_state, schema_hash, candidate_a, candidate_b, train_b=False)
@@ -207,7 +207,7 @@ def main() -> int:
         "schemaVersion": 1, "contract": "pm<->rill-core-integration",
         "pmCommitSha": args.expected_commit,
         "verdict": "PASS" if exploration_safe and learned_ranking else "FAIL",
-        "runtimeVersion": "1.5.6", "runtimeSha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+        "runtimeVersion": exploration_train["handshake"]["runtimeIdentity"]["version"], "runtimeSha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "candidateA": evidence["candidateA"], "candidateB": evidence["candidateB"],
         "runtimeSelectedCandidateId": evidence["runtimeSelectedCandidateId"],
         "coreSelectedCandidateId": evidence["coreSelectedCandidateId"],

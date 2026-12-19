@@ -3387,8 +3387,10 @@ function rill_validate_status_response(request, response) {
 	if (response.ok !== true) return { ok: false, error: response.error?.code ?? 'status-rejected' };
 	if (type(response.capabilities) != 'array' || type(response.modelHealth) != 'object') return { ok: false, error: 'status-fields-invalid' };
 	if (!length(response.rillVersion ?? '')) return { ok: false, error: 'status-version-missing' };
-	if (response.rillVersion != RILL_RESOLVED_VERSION) return { ok: false, error: 'runtime-version-mismatch' };
-	return { ok: true, rillVersion: response.rillVersion, rillVersionPinned: true };
+	// Keep the qualified package pin separate from tested IPC versions.
+	if (response.rillVersion !== RILL_RESOLVED_VERSION &&
+	    response.rillVersion !== '1.9.0' && response.rillVersion !== '1.10.0') return { ok: false, error: 'runtime-version-mismatch' };
+	return { ok: true, rillVersion: response.rillVersion, rillVersionPinned: response.rillVersion === RILL_RESOLVED_VERSION };
 }
 
 function rill_validate_observe_response(request, response) {
@@ -3481,7 +3483,7 @@ function rill_status_uncached() {
 	if (health.overall != 'healthy')
 			return { enabled: true, mode: 'advisory', status: 'Runtime · Unhealthy', state: RILL_STATES.unhealthy, reason: 'model-unhealthy', compatibility: 'compatible', transport: 'connected', modelHealth: health, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
 	let learning = resp.state == 'learning';
-	return { enabled: true, mode: 'advisory', authority: 'advisory-only', status: learning ? 'Runtime · Learning' : 'Runtime · Available', state: learning ? RILL_STATES.learning : RILL_STATES.available, reason: null, compatibility: 'compatible', transport: 'subprocess', rillVersion: resp.rillVersion, resolvedRillVersion: RILL_RESOLVED_VERSION, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
+	return { enabled: true, mode: 'advisory', authority: 'advisory-only', status: learning ? 'Runtime · Learning' : 'Runtime · Available', state: learning ? RILL_STATES.learning : RILL_STATES.available, reason: null, compatibility: 'compatible', transport: 'subprocess', rillVersion: resp.rillVersion, resolvedRillVersion: resp.rillVersion, protocolVersion: RILL_RUNTIME_API_VERSION, binary: bmeta, detail: r.response };
 }
 
 function rill_status(force_refresh) {

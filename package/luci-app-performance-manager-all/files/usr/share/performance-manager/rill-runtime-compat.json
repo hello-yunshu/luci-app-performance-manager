@@ -3,5 +3,6 @@
   "consumer": "luci-app-performance-manager-all",
   "runtimePackage": "rill-runtime",
   "minVersion": "1.5.6",
-  "maxVersionExclusive": "1.5.7"
+  "maxVersionExclusive": "1.10.1",
+  "supportedVersions": ["1.5.6", "1.9.0", "1.10.0"]
 }
