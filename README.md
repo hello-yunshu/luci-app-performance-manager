@@ -52,7 +52,7 @@
 `loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
 24.10.8 / 25.12.6 目标上构建 IPK/APK。
 
-## 发布范围（1.1.2 源码候选）
+## 发布范围（1.1.3 源码候选）
 
 本次发布范围仅为**稳定基础版源码候选**（stable base source candidate），**non-promotable**：
 
@@ -90,10 +90,10 @@ apk add luci-app-performance-manager-all
 |---|---|
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
-| 当前源码候选 | `1.1.2` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.2-r113` |
-| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.2-r52` |
-| 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.2-r17` |
+| 当前源码候选 | `1.1.3` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.3-r1` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.3-r1` |
+| 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.3-r1` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |

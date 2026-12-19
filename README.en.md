@@ -53,7 +53,7 @@ uses `const`; the Core ingest returns `loaded-latency-caliber-mismatch` for any 
 optional loopback endpoint package uses the same caliber and is built by CI for every 24.10.8 /
 25.12.6 target.
 
-## Release scope (1.1.2 source candidate)
+## Release scope (1.1.3 source candidate)
 
 The release scope is the **stable base source candidate** only, **non-promotable**:
 
@@ -91,10 +91,10 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 |---|---|
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.6 APK; verify each target against CI and release assets |
-| Current source candidate | `1.1.2` |
-| Unified PM package version (current source build candidate) | `1.1.2-r113` |
-| Split LuCI package version (current source build candidate) | `1.1.2-r52` |
-| Optional loopback endpoint package version (current source build candidate) | `1.1.2-r17` |
+| Current source candidate | `1.1.3` |
+| Unified PM package version (current source build candidate) | `1.1.3-r1` |
+| Split LuCI package version (current source build candidate) | `1.1.3-r1` |
+| Optional loopback endpoint package version (current source build candidate) | `1.1.3-r1` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
