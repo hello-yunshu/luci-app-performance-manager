@@ -57,6 +57,10 @@ def main() -> int:
         handshake = call(binary, state, "handshake", {"method": "handshake"}, capability=None, schema_hash=schema_hash, state_generation=0)
         if handshake["apiVersion"] != 3 or handshake["response"]["kind"] != "handshake":
             raise RuntimeError(f"handshake did not negotiate v3: {handshake}")
+        version = handshake["runtimeIdentity"]["version"]
+        manifest = schema_path.parents[1] / "package/luci-app-performance-manager-all/files/usr/share/performance-manager/rill-runtime-compat.json"
+        if version not in json.loads(manifest.read_text())["supportedVersions"]:
+            raise RuntimeError(f"unsupported Runtime version: {version}")
         required = {"org.rill.preview.decide", "org.rill.preview.feedback"}
         if not required.issubset(set(handshake["response"]["capabilities"])):
             raise RuntimeError("required generic Runtime capabilities are missing")
@@ -99,7 +103,7 @@ def main() -> int:
         if next_decide["stateGeneration"] != 3:
             raise RuntimeError(f"state generation was not recovered after restart: {next_decide}")
 
-        # Exact Runtime 1.5.6 exploration contract: A has a trained sample,
+        # Supported Runtime exploration contract: A has a trained sample,
         # B is unseen, and B must be selected even when its numeric score is
         # lower. This is intentionally tested against the real subprocess,
         # not reconstructed in the host-side reference model.
@@ -149,6 +153,7 @@ def main() -> int:
     report = {
         "schemaVersion": 1,
         "contract": "rill-runtime-v3-integration",
+        "runtimeVersion": version,
         "verdict": "PASS",
         "runtimeSha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "featureSchemaHash": schema_hash,
