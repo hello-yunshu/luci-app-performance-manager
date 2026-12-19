@@ -408,12 +408,43 @@ jobs:
           set -euo pipefail
           package_commit=$(git -C "$GITHUB_WORKSPACE/rill-openwrt-packages" rev-parse HEAD)
           python3 scripts/check_rill_dependency.py --package-dir rill-openwrt-packages
-          python3 rill-openwrt-packages/scripts/qualified_runtime_artifacts.py \
-            --channel stable --contract "$GITHUB_WORKSPACE/contracts/rill-runtime.json" \
-            --package-dir "$GITHUB_WORKSPACE/rill-openwrt-packages" \
-            --openwrt-version "$OPENWRT_VERSION" --architecture "$PACKAGE_ARCH" --pkgtype "$PACKAGE_MANAGER" \
-            --apk "${SDKDIR}/staging_dir/host/bin/apk" --output "$RUNNER_TEMP/qualified-rill" \
-            > "$RUNNER_TEMP/qualified-rill-selection.json"
+          fetch_qualified_runtime() {
+            local attempt=1
+            local max_attempts=3
+            local status
+            local delay
+            while [ "$attempt" -le "$max_attempts" ]; do
+              rm -rf "$RUNNER_TEMP/qualified-rill"
+              rm -f "$RUNNER_TEMP/qualified-rill-selection.json"
+              echo "RILL_RUNTIME_FETCH_ATTEMPT=${attempt}/${max_attempts}"
+              status=0
+              python3 rill-openwrt-packages/scripts/qualified_runtime_artifacts.py \
+                --channel stable --contract "$GITHUB_WORKSPACE/contracts/rill-runtime.json" \
+                --package-dir "$GITHUB_WORKSPACE/rill-openwrt-packages" \
+                --openwrt-version "$OPENWRT_VERSION" --architecture "$PACKAGE_ARCH" --pkgtype "$PACKAGE_MANAGER" \
+                --apk "${SDKDIR}/staging_dir/host/bin/apk" --output "$RUNNER_TEMP/qualified-rill" \
+                > "$RUNNER_TEMP/qualified-rill-selection.json" || status=$?
+              if [ "$status" -eq 0 ]; then
+                test -s "$RUNNER_TEMP/qualified-rill-selection.json" || status=1
+              fi
+              if [ "$status" -eq 0 ]; then
+                echo "RILL_RUNTIME_FETCH_RESULT attempt=${attempt}/${max_attempts} status=success"
+                return 0
+              fi
+              echo "RILL_RUNTIME_FETCH_RESULT attempt=${attempt}/${max_attempts} status=failure exit=${status}" >&2
+              if [ "$attempt" -ge "$max_attempts" ]; then
+                echo "ERROR: qualified shared Runtime fetch failed after ${max_attempts} attempts; refusing to continue." >&2
+                return "$status"
+              fi
+              delay=$((attempt * 20))
+              echo "RILL_RUNTIME_FETCH_BACKOFF attempt=${attempt}/${max_attempts} wait_seconds=${delay}" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+            echo "ERROR: qualified shared Runtime fetch loop exited without a result." >&2
+            return 1
+          }
+          fetch_qualified_runtime
           {
             echo "RILL_OPENWRT_PACKAGE_COMMIT=$package_commit"
             echo "RILL_QUALIFIED_PACKAGE=$(jq -r .package "$RUNNER_TEMP/qualified-rill-selection.json")"

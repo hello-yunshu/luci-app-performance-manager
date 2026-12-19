@@ -102,6 +102,19 @@ class ReleaseGateSourceTests(unittest.TestCase):
                     "--out", str(Path(temp) / "out.json"),
                 ])
 
+    def test_build_workflow_retries_qualified_runtime_fetch_and_fails_closed(self):
+        build = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
+        start = build.index("      - name: Download exact qualified shared Stable Runtime package")
+        end = build.index("      - name: Build legacy split Rill fixture", start)
+        step = build[start:end]
+        self.assertIn("local max_attempts=3", step)
+        self.assertIn("RILL_RUNTIME_FETCH_ATTEMPT=", step)
+        self.assertIn("RILL_RUNTIME_FETCH_RESULT attempt=", step)
+        self.assertIn("RILL_RUNTIME_FETCH_BACKOFF", step)
+        self.assertIn('sleep "$delay"', step)
+        self.assertIn('return "$status"', step)
+        self.assertNotIn("|| true", step)
+
     def test_portable_pass_authorizes_stable_without_claiming_hardware(self):
         gates = {name: {"status": "PASS"} for name in stable_evidence.PORTABLE_REQUIRED}
         self.assertTrue(stable_evidence.stable_authorization("portable-docker", "PASS", gates))
