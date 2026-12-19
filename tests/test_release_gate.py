@@ -17,6 +17,13 @@ class ReleaseGateSourceTests(unittest.TestCase):
             self.assertIn("gh run list", resolve, name)
             self.assertIn("GH_REPO: ${{ github.repository }}", resolve, name)
 
+    def test_release_chain_accepts_chained_workflow_run_events(self):
+        for name in ("stable-aggregate", "stable-release"):
+            text = (ROOT / ".github/workflows" / f"{name}.yml").read_text()
+            self.assertIn("github.event.workflow_run.event == 'workflow_run'", text, name)
+            self.assertIn("github.event.workflow_run.event == 'push'", text, name)
+            self.assertIn("github.event.workflow_run.head_branch == 'main'", text, name)
+
     def test_four_packages_include_real_all_in_one(self):
         for p in ['performance-manager','luci-app-performance-manager','performance-manager-rill',
                   'luci-app-performance-manager-all']:
