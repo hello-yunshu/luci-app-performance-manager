@@ -29,6 +29,7 @@ class ReleaseGateSourceTests(unittest.TestCase):
         aggregate = (ROOT / ".github/workflows/stable-aggregate.yml").read_text()
         self.assertIn("build_run_attempt: ${{ steps.identity.outputs.build_run_attempt }}", aggregate)
         self.assertIn("printf 'build_run_attempt=%s\\n' \"$build_run_attempt\"", aggregate)
+        self.assertIn("fetch-depth: 0", aggregate)
         self.assertIn('--expected-run-id "${{ needs.resolve.outputs.build_run_id }}"', aggregate)
         self.assertIn('--expected-run-attempt "${{ needs.resolve.outputs.build_run_attempt }}"', aggregate)
         collect = (ROOT / "scripts/collect_stable_evidence.py").read_text()

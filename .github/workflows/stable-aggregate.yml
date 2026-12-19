@@ -116,6 +116,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.expected_sha }}
+          # Source-gate snapshot verification walks parents to confirm that a
+          # generated-evidence child still identifies its audited source commit.
+          fetch-depth: 0
       - name: Verify exact checkout
         run: test "$(git rev-parse HEAD)" = "${{ needs.resolve.outputs.expected_sha }}"
       - name: Download all three same-commit evidence runs
