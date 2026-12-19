@@ -1,8 +1,8 @@
-# Source Audit — 1.1.2
+# Source Audit — 1.1.3
 
 ## Decision
 
-**PASS — 1.1.2 source candidate PASS; functional integration and Stable release are NOT_EVALUATED.**
+**PASS — 1.1.3 source candidate PASS; functional integration and Stable release are NOT_EVALUATED.**
 
 This is a source-only, non-promotable audit. It does not consume old runtime
 artifacts and cannot claim functional-integration or Stable-release PASS.
@@ -19,7 +19,7 @@ Known limitations retained in this candidate:
   known limitation, not a measurement artefact; the `candidate p95 / control p95 <= 1.10`
   gate is unchanged.
 
-Snapshot source commit: **b39aa8b2ad012beefe8993f9d0e0317dfcadca36**. A commit that only changes
+Snapshot source commit: **f29adc1fc4b75e4a488a1a5cf27fb28245ae3ef7**. A commit that only changes
 generated audit files is treated as a snapshot child, not a new source revision.
 
 ## Orchestrated local gates
@@ -30,7 +30,7 @@ generated audit files is treated as a snapshot child, not a new source revision.
 - rill-static-contract: **PASS** (source)
 - resource-budget: **PASS** (source)
 
-- Executable unit/contract tests in this checked-in source-audit snapshot: **405**, status **PASS**.
+- Executable unit/contract tests in this checked-in source-audit snapshot: **407**, status **PASS**.
 - Current test counts and conclusions come from the same-SHA CI artifacts, not this historical/generated snapshot.
 - Rill static contract: **PASS**.
 - Rill release-pin structure: **PASS**.

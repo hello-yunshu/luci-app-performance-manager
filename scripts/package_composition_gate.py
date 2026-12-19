@@ -389,6 +389,21 @@ def main(argv=None) -> int:
     build = json.loads(metadata[0].read_text())
     if build.get("repositoryCommitSha") != args.expected_commit:
         raise SystemExit("build metadata commit does not match --expected-commit")
+    # Bind the artifact root to the exact OpenWrt release/target/arch under
+    # test. Without this, a matrix download containing both 24.10.8 IPK and
+    # 25.12.6 APK artifacts could silently feed the 24.10.8 tree (which has no
+    # legacy split packages by contract) to the 25.12.6 composition gate.
+    expected_identity = {
+        "openwrtVersion": args.openwrt_version,
+        "target": args.target,
+        "architecture": args.package_arch,
+    }
+    for field, expected in expected_identity.items():
+        actual = build.get(field)
+        if actual != expected:
+            raise SystemExit(
+                f"build metadata {field} {actual!r} does not match expected {expected!r}"
+            )
     packages = locate_packages(args.packages, ("synthetic-prior",))
     missing = sorted(set(SPLIT + ALL_IN_ONE + RUNTIME_DEPS) - set(packages))
     if missing:

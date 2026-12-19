@@ -61,6 +61,47 @@ class ReleaseGateSourceTests(unittest.TestCase):
             package_name(Path('luci-app-performance-manager-all-v1.0.7-openwrt-25.12.6-x86_64.apk')),
             'luci-app-performance-manager-all')
 
+    def test_portable_and_hardware_workflows_pin_exact_build_artifact(self):
+        for name in ("stable-target-matrix", "hardware-validation"):
+            text = (ROOT / ".github/workflows" / f"{name}.yml").read_text()
+            self.assertIn(
+                '--name "openwrt-${OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence"',
+                text,
+                name,
+            )
+            self.assertNotIn(
+                "-path '*x86-64-x86_64-packages-and-evidence/build-metadata.json'",
+                text,
+                name,
+            )
+        hardware = (ROOT / ".github/workflows/hardware-validation.yml").read_text()
+        self.assertIn(
+            '--name "openwrt-${env:OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence"',
+            hardware,
+        )
+
+    def test_package_composition_gate_rejects_wrong_openwrt_release_metadata(self):
+        import package_composition_gate as composition
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "build"
+            root.mkdir()
+            (root / "build-metadata.json").write_text(json.dumps({
+                "repositoryCommitSha": "a" * 40,
+                "openwrtVersion": "24.10.8",
+                "target": "x86/64",
+                "architecture": "x86_64",
+            }))
+            with self.assertRaisesRegex(SystemExit, "openwrtVersion '24.10.8' does not match expected '25.12.6'"):
+                composition.main([
+                    "--rootfs", str(Path(temp) / "rootfs"),
+                    "--packages", str(root),
+                    "--expected-commit", "a" * 40,
+                    "--openwrt-version", "25.12.6",
+                    "--target", "x86/64",
+                    "--package-arch", "x86_64",
+                    "--out", str(Path(temp) / "out.json"),
+                ])
+
     def test_portable_pass_authorizes_stable_without_claiming_hardware(self):
         gates = {name: {"status": "PASS"} for name in stable_evidence.PORTABLE_REQUIRED}
         self.assertTrue(stable_evidence.stable_authorization("portable-docker", "PASS", gates))
