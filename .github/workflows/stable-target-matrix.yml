@@ -115,7 +115,13 @@ jobs:
             --expected-sha "${{ needs.resolve.outputs.expected_sha }}" \
             --expected-workflow 'CI' \
             --expected-workflow-path '.github/workflows/ci.yml'
-          gh run download "${{ needs.resolve.outputs.build_run_id }}" --dir stable-input/build
+          # Download only the exact 25.12.6/x86_64 packages-and-evidence
+          # artifact. Downloading the whole matrix and matching *x86-64-x86_64*
+          # could pick 24.10.8 IPK artifacts, which intentionally lack the
+          # legacy split packages required by the 25.12.6 APK contract.
+          gh run download "${{ needs.resolve.outputs.build_run_id }}" \
+            --name "openwrt-${OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence" \
+            --dir stable-input/build
           gh run download "${{ needs.resolve.outputs.ci_run_id }}" --dir stable-input/ci
 
       - name: Run repository tests in hosted runner
@@ -207,8 +213,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          selected_build=$(find stable-input/build -type f -path '*x86-64-x86_64-packages-and-evidence/build-metadata.json' -print -quit)
-          selected_apk=$(find stable-input/build -type f -path '*x86-64-x86_64-packages-and-evidence/docs/apk-verification.json' -print -quit)
+          selected_build=$(find stable-input/build -type f -name build-metadata.json -print -quit)
+          selected_apk=$(find stable-input/build -type f -path '*/docs/apk-verification.json' -print -quit)
           test -n "$selected_build"
           test -n "$selected_apk"
           selected_root="$RUNNER_TEMP/portable-x86-build"

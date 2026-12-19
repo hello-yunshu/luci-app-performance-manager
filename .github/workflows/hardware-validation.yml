@@ -50,9 +50,11 @@ jobs:
             --expected-workflow 'Build OpenWrt (remote SDK)' \
             --expected-workflow-path '.github/workflows/build-openwrt.yml'
           mkdir -p package-input
-          gh run download "${{ inputs.build_run_id }}" --dir package-input
-          selected_build=$(find package-input -type f -path '*x86-64-x86_64-packages-and-evidence/build-metadata.json' -print -quit)
-          selected_apk=$(find package-input -type f -path '*x86-64-x86_64-packages-and-evidence/docs/apk-verification.json' -print -quit)
+          gh run download "${{ inputs.build_run_id }}" \
+            --name "openwrt-${OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence" \
+            --dir package-input
+          selected_build=$(find package-input -type f -name build-metadata.json -print -quit)
+          selected_apk=$(find package-input -type f -path '*/docs/apk-verification.json' -print -quit)
           test -n "$selected_build" -a -n "$selected_apk"
           selected_root="$RUNNER_TEMP/package-build-input"
           mkdir -p "$selected_root"
@@ -182,10 +184,12 @@ jobs:
             --expected-workflow 'Build OpenWrt (remote SDK)' \
             --expected-workflow-path '.github/workflows/build-openwrt.yml'
           mkdir -p hardware-input/build hardware-input/ci
-          gh run download "${{ inputs.build_run_id }}" --dir hardware-input/build
+          gh run download "${{ inputs.build_run_id }}" \
+            --name "openwrt-${OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence" \
+            --dir hardware-input/build
           gh run download "${{ inputs.ci_run_id }}" --dir hardware-input/ci
-          selected_build=$(find hardware-input/build -type f -path '*x86-64-x86_64-packages-and-evidence/build-metadata.json' -print -quit)
-          selected_apk=$(find hardware-input/build -type f -path '*x86-64-x86_64-packages-and-evidence/docs/apk-verification.json' -print -quit)
+          selected_build=$(find hardware-input/build -type f -name build-metadata.json -print -quit)
+          selected_apk=$(find hardware-input/build -type f -path '*/docs/apk-verification.json' -print -quit)
           test -n "$selected_build" -a -n "$selected_apk"
           selected_root="$RUNNER_TEMP/pm-build-input"
           rm -rf "$selected_root"
@@ -244,10 +248,10 @@ jobs:
           python scripts/verify_action_run_identity.py --run-id '${{ inputs.ci_run_id }}' --expected-sha '${{ inputs.expected_sha }}' --expected-workflow 'CI' --expected-workflow-path '.github/workflows/ci.yml'
           python scripts/verify_action_run_identity.py --run-id '${{ inputs.build_run_id }}' --expected-sha '${{ inputs.expected_sha }}' --expected-workflow 'Build OpenWrt (remote SDK)' --expected-workflow-path '.github/workflows/build-openwrt.yml'
           New-Item -ItemType Directory -Force -Path hardware-input/build, hardware-input/ci | Out-Null
-          gh run download '${{ inputs.build_run_id }}' --dir hardware-input/build
+          gh run download '${{ inputs.build_run_id }}' --name "openwrt-${env:OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence" --dir hardware-input/build
           gh run download '${{ inputs.ci_run_id }}' --dir hardware-input/ci
-          $selected = Get-ChildItem hardware-input/build -Recurse -Filter build-metadata.json | Where-Object { $_.FullName -like '*x86-64-x86_64-packages-and-evidence*' } | Select-Object -First 1
-          $apk = Get-ChildItem hardware-input/build -Recurse -Filter apk-verification.json | Where-Object { $_.FullName -like '*x86-64-x86_64-packages-and-evidence*' } | Select-Object -First 1
+          $selected = Get-ChildItem hardware-input/build -Recurse -Filter build-metadata.json | Select-Object -First 1
+          $apk = Get-ChildItem hardware-input/build -Recurse -Filter apk-verification.json | Select-Object -First 1
           if ($null -eq $selected -or $null -eq $apk) { throw 'exact x86_64 build evidence not found' }
           $selectedRoot = Join-Path $env:RUNNER_TEMP 'pm-build-input'
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $selectedRoot

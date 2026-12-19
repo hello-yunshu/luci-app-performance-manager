@@ -1,6 +1,7 @@
 ## 1.1.3-r1
 
 - Core and the unified package accept RillML 1.10.0 and 1.9.0 alongside 1.5.6. The runtime manager receives an explicit version list. Integration reports record the version returned by the runtime.
+- Stabilized the stable-release validation chain: the portable matrix now downloads only the exact OpenWrt 25.12.6 x86_64 packages-and-evidence artifact (never an ambiguous 24.10.8 IPK tree), and the package-composition gate fails closed if build metadata release/target/architecture does not match the requested contract. This preserves the required legacy split `luci-app-performance-manager` and `performance-manager-rill` checks without weakening assertions.
 
 ## 1.1.2-r112
 
