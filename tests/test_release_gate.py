@@ -87,6 +87,11 @@ class ReleaseGateSourceTests(unittest.TestCase):
         self.assertLess(prepare, install)
         self.assertIn('"rm -f /var/run/ubus/ubus.sock; "', gate)
 
+    def test_package_composition_gate_forces_fresh_runtime_status_probes(self):
+        gate = (ROOT / "scripts/package_composition_gate.py").read_text()
+        self.assertIn(r'''fault_status=$(ubus call performance-manager rill_status '{\"refresh\":1}');''', gate)
+        self.assertIn(r'''rill_after=$(ubus call performance-manager rill_status '{\"refresh\":1}');''', gate)
+
     def test_package_composition_gate_rejects_wrong_openwrt_release_metadata(self):
         import package_composition_gate as composition
         with tempfile.TemporaryDirectory() as temp:

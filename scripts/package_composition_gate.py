@@ -207,7 +207,9 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
             )
             post_apk_install = (
                 "mv /usr/bin/rill-runtime /tmp/rill-runtime.full-fault; "
-                "fault_status=$(ubus call performance-manager rill_status '{}'); "
+                # Force a fresh probe: the earlier status smoke warmed Core's
+                # 15 s rill_status cache, which would otherwise hide the fault.
+                "fault_status=$(ubus call performance-manager rill_status '{\"refresh\":1}'); "
                 "printf '%s' \"$fault_status\" | jsonfilter -e '@.state' | grep -Eq 'not-provisioned|unavailable|blocked|error'; "
                 "mv /tmp/rill-runtime.full-fault /usr/bin/rill-runtime; "
                 "echo PM_FULL_RILL_FAULT_SMOKE=PASS; "
@@ -225,7 +227,7 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 "test -x /usr/sbin/performance-manager.uc; "
                 "status_after=$(ubus call performance-manager status '{}'); "
                 "printf '%s' \"$status_after\" | grep -q '\"running\": true'; "
-                "rill_after=$(ubus call performance-manager rill_status '{}'); "
+                "rill_after=$(ubus call performance-manager rill_status '{\"refresh\":1}'); "
                 "printf '%s' \"$rill_after\" | jsonfilter -e '@.mode' | grep -qx advisory; "
                 "printf '%s' \"$rill_after\" | jsonfilter -e '@.state' | grep -qx not-provisioned; "
                 "echo PM_RILL_REMOVAL_SMOKE=PASS; "
