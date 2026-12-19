@@ -1,3 +1,7 @@
+## 1.1.2-r113
+
+- Core and the unified package accept RillML 1.10.0 and 1.9.0 alongside 1.5.6. The runtime manager receives an explicit version list. Integration reports record the version returned by the runtime.
+
 ## 1.1.2-r112
 
 - Release scope: **stable base source candidate, non-promotable**. PM 2.0 autonomous planning is **NOT_COMPLETE**: the v2 tail-latency ratio is 1.121 > 1.10 and the Plan chain is BLOCKED. The `flow_offloading` automatic capability remains disabled, the Rill Runtime keeps the `pm.noop` default, and tail latency (82–84 ms near the shaping queue ceiling) is a known limitation; the `candidate p95 / control p95 <= 1.10` gate is unchanged. CI builds the endpoint, Rill glue and unified package with `NO_DEPS=1`, which skips rebuilding the dependency closure in the same step; Core and dependencies are built separately earlier, and the artifact payload and dependency declarations remain complete and are verified by `verify_apks.py`.
