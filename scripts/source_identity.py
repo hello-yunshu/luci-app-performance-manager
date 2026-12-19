@@ -39,6 +39,9 @@ GENERATED_EXCLUDE_PATTERNS = (
     "docs/source-audit.json",
     "rill-openwrt-packages/**",
     "rill-evidence/**",
+    # Portable validation writes its unittest log while identity is checked.
+    "stable-output/**",
+    "stable-input/**",
     "rill-runtime-bin/**",
     "rill-runtime-input/**",
     "production-evidence/**",

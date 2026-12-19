@@ -185,7 +185,7 @@ class BehavioralRegressions(unittest.TestCase):
     # 11. External Runtime dependency contract is exact and downstream-owned.
     def test_rill_dependency_contract_is_external_and_qualified(self):
         dep = json.loads((ROOT / 'contracts/rill-runtime.json').read_text())
-        self.assertEqual(dep['resolved']['version'], '1.5.6')
+        self.assertEqual(dep['resolved']['version'], '1.10.0')
         self.assertEqual(dep['openwrtPackage']['package'], 'rill-runtime')
         self.assertEqual(dep['openwrtPackage']['binary'], '/usr/bin/rill-runtime')
         self.assertEqual(dep['qualification']['verdict'], 'PASS')
