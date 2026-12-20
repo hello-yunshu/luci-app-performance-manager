@@ -16,6 +16,8 @@ on:
       - 'package/performance-manager/files/**'
       - 'tests/real-luci-ui*'
       - '.github/workflows/real-luci-ui.yml'
+      - 'contracts/**'
+      - 'docs/**'
   push:
     branches: [main, 'release-candidate/**']
     paths:
@@ -26,6 +28,8 @@ on:
       - 'package/performance-manager/files/**'
       - 'tests/real-luci-ui*'
       - '.github/workflows/real-luci-ui.yml'
+      - 'contracts/**'
+      - 'docs/**'
       - 'VERSION'
       - 'package-version.mk'
       - 'package/luci-app-performance-manager/Makefile'
