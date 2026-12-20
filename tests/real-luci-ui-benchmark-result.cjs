@@ -14,7 +14,6 @@ const output = process.env.PM_BENCHMARK_RESULT_OUT || path.join(process.cwd(), '
 const language = process.env.PM_UI_LANG || 'en';
 if (!['en', 'zh_cn'].includes(language)) throw new Error('Unsupported PM_UI_LANG: ' + language);
 const smoke = process.env.PM_UI_SMOKE_ONLY === '1';
-if (smoke && process.env.GITHUB_ACTIONS === 'true') throw new Error('Smoke-only mode is prohibited in GitHub Actions');
 
 const themes = [
 	{ id: 'bootstrap-default-light', media: 'bootstrap', theme: 'bootstrap', colorScheme: 'light', aurora: null },
@@ -34,15 +33,16 @@ const themeSet = process.env.LUCI_UI_THEME_SET || 'all';
 if (!['all', 'bootstrap-only'].includes(themeSet)) throw new Error('Unsupported LUCI_UI_THEME_SET: ' + themeSet);
 const themeCandidates = themeSet === 'bootstrap-only' ? themes.filter(theme => !theme.id.startsWith('aurora-')) : themes;
 if (themeCandidates.length !== (themeSet === 'all' ? 6 : 4)) throw new Error('Unexpected theme count for LUCI_UI_THEME_SET=' + themeSet);
-const selectedThemes = smoke ? themeCandidates.filter(theme => theme.id === 'bootstrap-dark') : themeCandidates;
+const smokeThemeId = themeSet === 'bootstrap-only' ? 'bootstrap-default-light' : 'aurora-light';
+const selectedThemes = smoke ? themeCandidates.filter(theme => theme.id === smokeThemeId) : themeCandidates;
 const selectedWidths = smoke ? [320, 1280] : widths;
-const selectedViewports = smoke ? [shortViewports[0]] : shortViewports;
+const selectedViewports = smoke ? [] : shortViewports;
 const selectedScenarios = smoke ? ['validated', 'unvalidated'] : scenarios;
 const report = {
 	schemaVersion: 1,
 	sha: process.env.GITHUB_SHA || 'unknown',
 	language,
-	mode: smoke ? 'local-smoke-only' : 'full-matrix',
+	mode: smoke ? 'pr-smoke' : 'full-matrix',
 	themeSet,
 	playwrightVersion: JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve('playwright')), 'package.json'), 'utf8')).version,
 	method: 'Real LuCI benchmark view and theme assets; controlled A/B completion response is fixture-backed. Real apply/measurement/rollback is covered by a separate disposable-device run.',

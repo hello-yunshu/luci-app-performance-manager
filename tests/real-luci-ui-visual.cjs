@@ -26,6 +26,7 @@ const routes = [
 	{ path: 'advanced', id: 'advanced', title: ['Advanced', '高级'] }
 ];
 const expertRouteIds = new Set(['benchmark', 'capabilities', 'rill', 'advanced']);
+const smokeRouteIds = new Set(['overview', 'optimize', 'benchmark', 'settings', 'advanced']);
 const commonWidths = [320, 360, 375, 390, 430, 640, 768, 1024, 1280, 1440, 1920];
 const breakpoints = [600, 700, 768, 900, 991, 1048, 1100, 1200, 1280, 1319];
 const allWidths = [...new Set([...commonWidths, ...breakpoints.flatMap(w => [w - 1, w, w + 1])])].sort((a, b) => a - b);
@@ -41,27 +42,30 @@ const themes = [
 const themeSet = process.env.LUCI_UI_THEME_SET || 'all';
 if (!['all', 'bootstrap-only'].includes(themeSet)) throw new Error('Unsupported LUCI_UI_THEME_SET: ' + themeSet);
 const smoke = process.env.PM_UI_SMOKE_ONLY === '1';
-if (smoke && process.env.GITHUB_ACTIONS === 'true') throw new Error('Smoke-only mode is prohibited in GitHub Actions');
 const themeCandidates = themeSet === 'bootstrap-only' ? themes.filter(t => !t.id.startsWith('aurora-')) : themes;
 if (themeCandidates.length !== (themeSet === 'all' ? 6 : 4)) throw new Error('Unexpected theme count for LUCI_UI_THEME_SET=' + themeSet);
 const smokeThemeId = themeSet === 'bootstrap-only' ? 'bootstrap-default-light' : 'aurora-light';
 const selectedThemes = smoke ? themeCandidates.filter(t => t.id === smokeThemeId) : themeCandidates;
+const selectedRoutes = smoke ? routes.filter(r => smokeRouteIds.has(r.id)) : routes;
 const selectedWidths = smoke ? [320, 1280] : allWidths;
+const selectedShortViewports = smoke ? [] : shortViewports;
 
 const report = {
 	schemaVersion: 1,
 	sha: process.env.GITHUB_SHA || 'unknown',
 	environment: process.env.PM_UI_ENVIRONMENT || 'OpenWrt 24.10.8 rootfs with LuCI, uhttpd, rpcd, Performance Manager and Chromium',
-	language, mode: smoke ? 'local-smoke-only' : 'full-matrix',
-	routes: routes.map(r => r.path), widths: selectedWidths, shortViewports,
+	language, mode: smoke ? 'pr-smoke' : 'full-matrix',
+	routes: selectedRoutes.map(r => r.path), widths: selectedWidths, shortViewports: selectedShortViewports,
 	themeSet, themes: selectedThemes.map(t => t.id),
 	playwrightVersion: JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve('playwright')), 'package.json'), 'utf8')).version,
-	method: `All 8 registered views; common and breakpoint-adjacent CSS widths; short portrait and landscape; selected theme set: ${themeSet}.`,
+	method: smoke
+		? `PR smoke: key views at widths 320/1280, one theme from ${themeSet}, plus controlled benchmark result scenarios.`
+		: `All 8 registered views; common and breakpoint-adjacent CSS widths; short portrait and landscape; selected theme set: ${themeSet}.`,
 	notCovered: ['manual visual review', 'controlled A/B apply and restore lifecycle', 'business mutations outside health/passive benchmark observations', 'installed router behavior'], rows: [], errors: []
 };
 fs.mkdirSync(output, { recursive: true });
-const viewportsPerTheme = selectedWidths.length + shortViewports.length;
-const rowsPerTheme = viewportsPerTheme * routes.length + 2 * viewportsPerTheme;
+const viewportsPerTheme = selectedWidths.length + selectedShortViewports.length;
+const rowsPerTheme = viewportsPerTheme * selectedRoutes.length + 2 * viewportsPerTheme;
 const expectedRows = selectedThemes.length * rowsPerTheme;
 if (!smoke && expectedRows !== (themeSet === 'all' ? 2460 : 1640))
 	throw new Error('Unexpected full matrix row count for LUCI_UI_THEME_SET=' + themeSet + ': ' + expectedRows);
@@ -336,7 +340,7 @@ async function runBenchmarkScenario(page, theme, mode, scenarioId) {
 	await page.getByText(expectedNote, { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
 	await page.waitForTimeout(250);
 	for (const width of selectedWidths) await captureBenchmarkScenario(page, theme, mode, scenarioId, width, 900);
-	for (const viewport of shortViewports) await captureBenchmarkScenario(page, theme, mode, scenarioId, viewport.width, viewport.height);
+	for (const viewport of selectedShortViewports) await captureBenchmarkScenario(page, theme, mode, scenarioId, viewport.width, viewport.height);
 }
 
 (async () => {
@@ -352,8 +356,8 @@ async function runBenchmarkScenario(page, theme, mode, scenarioId) {
 			const page = await context.newPage();
 			try {
 				await login(page);
-				for (const width of selectedWidths) for (const route of routes) await capture(page, theme, route, width, 900, route.id);
-				for (const viewport of shortViewports) for (const route of routes) await capture(page, theme, route, viewport.width, viewport.height, route.id);
+				for (const width of selectedWidths) for (const route of selectedRoutes) await capture(page, theme, route, width, 900, route.id);
+				for (const viewport of selectedShortViewports) for (const route of selectedRoutes) await capture(page, theme, route, viewport.width, viewport.height, route.id);
 				for (const scenario of [
 					{ mode: 'health_only', id: 'health-only' },
 					{ mode: 'passive_before_after', id: 'passive-before-after' }

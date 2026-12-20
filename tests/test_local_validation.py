@@ -82,11 +82,13 @@ class LocalValidationTests(unittest.TestCase):
         self.assertNotIn("|| true", step)
         self.assertIn("|| status=$?", step)
 
-    def test_pr_ui_checkout_uses_head_sha_not_synthetic_merge_commit(self):
+    def test_pr_ui_caller_delegates_to_shared_reusable_workflow(self):
         workflow = (ROOT / ".github/workflows/real-luci-ui.yml").read_text()
-        checkout = workflow[:workflow.index("Start a real OpenWrt and LuCI container")]
-        self.assertIn("actions/checkout@v7", checkout)
-        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", checkout)
+        self.assertIn("hello-yunshu/luci-app-nginx-manager/.github/workflows/reusable-real-luci-ui.yml@real-luci-ui-gate-v1", workflow)
+        self.assertIn("suite: pm", workflow)
+        self.assertIn("name: real-luci-ui", workflow)
+        self.assertIn("types: [opened, synchronize, reopened, labeled]", workflow)
+        self.assertNotIn("actions/checkout@", workflow)
 
     def test_audit_workflows_checkout_full_history(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
