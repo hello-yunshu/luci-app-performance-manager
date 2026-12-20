@@ -99,9 +99,9 @@ class RuntimeCompatibilityManifestTests(unittest.TestCase):
         self.assertNotIn("1f9c5e0d7c02090c3ac9caab5be99feb9daf9044", rill_commit)
         self.assertIn("contract_commit", BUILD_WORKFLOW.read_text())
         ui_workflow = UI_WORKFLOW.read_text()
-        self.assertIn(".openwrtPackage.commit", ui_workflow)
-        self.assertIn("rev-parse HEAD", ui_workflow)
-        self.assertIn("PM_RILL_MANAGER_DIR", ui_workflow)
+        self.assertIn("reusable-real-luci-ui.yml@real-luci-ui-gate-v1", ui_workflow)
+        self.assertIn("suite: pm", ui_workflow)
+        self.assertIn("PM_UI_SMOKE_ONLY", (ROOT / "tests/real-luci-ui-visual.cjs").read_text())
 
     def test_real_luci_provision_registers_and_checks_manager_rpc_without_runtime(self):
         provision = UI_PROVISION.read_text()

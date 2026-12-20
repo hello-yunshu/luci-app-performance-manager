@@ -22,16 +22,21 @@ const themes = [
 ];
 const themeSet = process.env.LUCI_UI_THEME_SET || 'all';
 if (!['all', 'bootstrap-only'].includes(themeSet)) throw new Error('Unsupported LUCI_UI_THEME_SET: ' + themeSet);
-const selectedThemes = themeSet === 'bootstrap-only' ? themes.filter(theme => !theme.id.startsWith('aurora-')) : themes;
-if (selectedThemes.length !== (themeSet === 'all' ? 6 : 4)) throw new Error('Unexpected theme count for LUCI_UI_THEME_SET=' + themeSet);
-const widths = [431, 432, 433, 1023, 1024, 1025];
+const smoke = process.env.PM_UI_SMOKE_ONLY === '1';
+const themeCandidates = themeSet === 'bootstrap-only' ? themes.filter(theme => !theme.id.startsWith('aurora-')) : themes;
+if (themeCandidates.length !== (themeSet === 'all' ? 6 : 4)) throw new Error('Unexpected theme count for LUCI_UI_THEME_SET=' + themeSet);
+const smokeThemeId = themeSet === 'bootstrap-only' ? 'bootstrap-default-light' : 'aurora-light';
+const selectedThemes = smoke ? themeCandidates.filter(theme => theme.id === smokeThemeId) : themeCandidates;
+const widths = smoke ? [432, 1024] : [431, 432, 433, 1023, 1024, 1025];
 const expectedRows = selectedThemes.length * widths.length;
-if (expectedRows !== (themeSet === 'all' ? 36 : 24))
+if (!smoke && expectedRows !== (themeSet === 'all' ? 36 : 24))
 	throw new Error('Unexpected Overview breakpoint matrix row count for LUCI_UI_THEME_SET=' + themeSet + ': ' + expectedRows);
-const report = { schemaVersion: 1, sha: process.env.GITHUB_SHA || 'unknown', language,
+const report = { schemaVersion: 1, sha: process.env.GITHUB_SHA || 'unknown', language, mode: smoke ? 'pr-smoke' : 'full-matrix',
 	themeSet, themes: selectedThemes.map(theme => theme.id),
 	playwrightVersion: JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve('playwright')), 'package.json'), 'utf8')).version,
-	method: `Real LuCI Overview screenshots at 431/432/433px and 1023/1024/1025px, adjacent to the 27rem and 64rem summary-card grid breakpoints; selected theme set: ${themeSet}.`,
+	method: smoke
+		? `PR smoke: Overview 27rem/64rem breakpoint widths 432/1024px, one theme from ${themeSet}.`
+		: `Real LuCI Overview screenshots at 431/432/433px and 1023/1024/1025px, adjacent to the 27rem and 64rem summary-card grid breakpoints; selected theme set: ${themeSet}.`,
 	widths, rowsPerTheme: widths.length, expectedRows, rows: [], errors: [] };
 fs.mkdirSync(output, { recursive: true });
 
