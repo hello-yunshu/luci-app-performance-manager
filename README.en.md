@@ -53,7 +53,11 @@ uses `const`; the Core ingest returns `loaded-latency-caliber-mismatch` for any 
 optional loopback endpoint package uses the same caliber and is built by CI for every 24.10.8 /
 25.12.6 target.
 
-## Release scope (1.1.3 source candidate)
+## Release scope
+
+<!-- release-version:start -->
+Current version: [v1.1.3](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
+<!-- release-version:end -->
 
 The release scope is the **stable base source candidate** only, **non-promotable**:
 
@@ -76,6 +80,23 @@ apk add luci-app-performance-manager-all
 ```
 
 You can also download the IPK or APK for your release and architecture from [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases). Both methods use the configured feed to resolve `rill-runtime` and `rill-runtime-manager`. The PM package includes Core, LuCI, and Rill integration. Other plugins can use the same Runtime from the feed.
+
+<!-- release-download:start -->
+- [Release page](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a53.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a53.ipk)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a72.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a72.ipk)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a76.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a76.ipk)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_generic.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_generic.ipk)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk)
+- IPK: [performance-manager-all-v1.1.3-openwrt-24.10.8-x86_64.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-x86_64.ipk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a53.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a53.apk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a72.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a72.apk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a76.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a76.apk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_generic.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_generic.apk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk)
+- APK: [performance-manager-all-v1.1.3-openwrt-25.12.6-x86_64.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-x86_64.apk)
+- Checksums: [SHA256SUMS.txt](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/SHA256SUMS.txt)
+<!-- release-download:end -->
 
 If you already have the package with this name, upgrade it through the feed.
 

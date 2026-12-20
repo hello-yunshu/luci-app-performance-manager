@@ -64,6 +64,10 @@
 
 ## 安装
 
+<!-- release-version:start -->
+当前版本：[v1.1.3](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
+<!-- release-version:end -->
+
 先按设备版本和架构配置[统一软件源](https://github.com/hello-yunshu/yun-openwrt-packages/blob/main/docs/INSTALL.md)，然后安装 `luci-app-performance-manager-all`。
 
 ```sh
@@ -75,6 +79,23 @@ apk add luci-app-performance-manager-all
 ```
 
 也可以从 [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases) 下载匹配设备版本和架构的 IPK 或 APK。两种安装方式都需要配置统一软件源，以便解析 `rill-runtime` 和 `rill-runtime-manager`。PM 单包包含 Core、LuCI 和 Rill 集成。其他插件可共用软件源提供的 Runtime。
+
+<!-- release-download:start -->
+- [Release 页面](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a53.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a53.ipk)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a72.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a72.ipk)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a76.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_cortex-a76.ipk)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_generic.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-aarch64_generic.ipk)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-arm_cortex-a7_neon-vfpv4.ipk)
+- IPK：[performance-manager-all-v1.1.3-openwrt-24.10.8-x86_64.ipk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-24.10.8-x86_64.ipk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a53.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a53.apk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a72.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a72.apk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a76.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_cortex-a76.apk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_generic.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-aarch64_generic.apk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-arm_cortex-a7_neon-vfpv4.apk)
+- APK：[performance-manager-all-v1.1.3-openwrt-25.12.6-x86_64.apk](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/performance-manager-all-v1.1.3-openwrt-25.12.6-x86_64.apk)
+- 校验：[SHA256SUMS.txt](https://github.com/hello-yunshu/luci-app-performance-manager/releases/download/v1.1.3/SHA256SUMS.txt)
+<!-- release-download:end -->
 
 已经安装同名单包的设备，可以通过软件源直接升级。
 
