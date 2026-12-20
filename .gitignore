@@ -28,9 +28,37 @@ tools/docker-validate/_probe.uc
 tools/docker-validate/_run_probe.uc
 tools/docker-validate/harness/build/
 
-# Python
+# Python / test / lint caches
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+*.egg-info/
+.venv/
+
+# Local generated build/package/log outputs (never committed)
+build/
+dist/
+.cache/
+node_modules/
+*.ipk
+*.apk
+!tests/fixtures/*.apk
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+Thumbs.db
+*~
+*.swp
+*.swo
+*.swn
 
 # Rust build artifacts
 package/performance-manager-rill/src/target/
