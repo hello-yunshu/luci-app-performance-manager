@@ -1,3 +1,9 @@
+## 1.1.4-r1
+
+- Version-aligned source candidate for the 1.1.4 line. Carries the r2 navigation and Overview consolidation unchanged: authorization and endpoint pairing live on their own page, the Overview footer pair is folded into the background optimization card, and Settings sits second in the menu.
+- Reset all five package revisions to r1 so Core, unified, split LuCI, Rill glue and the optional loopback endpoint share one build identity.
+- Repository and build hygiene: dropped the intermediate UI preview snapshots and tarballs left over from the Overview work; no runtime, contract or promotion semantics changed.
+
 ## 1.1.3-r2
 
 - Move authorization and endpoint pairing to a dedicated page. Show task and authorization status together on Overview and place Settings second in the menu.
