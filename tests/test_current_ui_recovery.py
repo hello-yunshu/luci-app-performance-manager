@@ -29,8 +29,9 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         overview = (UI / "view/performance-manager/overview.js").read_text()
         css = (UI / "performance-manager/ui.css").read_text()
         self.assertIn("'alert-message pm-note ' + tone", ui_js)
-        self.assertIn("alert-message pm-status-banner", overview)
-        self.assertIn(".alert-message.pm-status-banner h3", css)
+        self.assertIn("'cbi-section alert-message ' + (s.running ? 'success' : 'warning')", overview)
+        self.assertNotIn("pm-status-banner", overview)
+        self.assertNotIn(".alert-message.pm-status-banner h3", css)
         self.assertIn(".alert-message.pm-note strong", css)
         self.assertIn("color: inherit", css)
 
@@ -65,8 +66,8 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         css = (UI / "performance-manager/ui.css").read_text()
         mark = css[css.index(".ys-tool-footer-mark {"):css.index(".ys-tool-footer-title {")]
         self.assertIn("color: inherit", mark)
-        self.assertIn("body:has(.pm-page) > footer", css)
-        self.assertIn("color: inherit", css[css.index("body:has(.pm-page) > footer"):])
+        self.assertIn("body:has(.ys-tool-footer) > footer", css)
+        self.assertIn("color: inherit", css[css.index("body:has(.ys-tool-footer) > footer"):])
 
     def test_legacy_automation_controls_are_visible_but_not_an_authorization_grant(self):
         settings = (UI / "view/performance-manager/settings.js").read_text()
@@ -96,7 +97,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
 
     def test_read_only_luci_view_disables_mutations_and_keeps_refresh_controls(self):
         shared = (UI / "performance-manager/ui.js").read_text()
-        self.assertIn("?ui=pm-readonly-v14", shared)
+        self.assertIn("?ui=pm-readonly-v15", shared)
         settings = (UI / "view/performance-manager/settings.js").read_text()
         self.assertIn("L.hasViewPermission() === false", shared)
         self.assertIn("root.querySelectorAll('button, input, select, textarea')", shared)

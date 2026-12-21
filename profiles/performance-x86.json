@@ -14,6 +14,11 @@
     "tcpdump-mini",
     "irqbalance"
   ],
+  "packageAlternatives": {
+    "tcpdump-mini": [
+      "tcpdump"
+    ]
+  },
   "conditionalPackages": [
     {
       "name": "procd-ujail",

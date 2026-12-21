@@ -127,7 +127,7 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop ucode-mod-log ucode-mod-socket uci ubus coreutils-timeout rpcd luci-base luci-i18n-base-zh-cn
 ```
 
-The unified package resolves the Core and LuCI runtime dependencies above, and additionally depends on the shared `rill-runtime-manager` and `rill-runtime`. Tools in the `recommended` performance profile, such as `ethtool`, `ip-full`, `tc-tiny`, `ss`, and `nstat`, are optional diagnostics and do not prevent the PM core from starting; the profile reports them as missing when they are absent.
+The unified package resolves the Core and LuCI runtime dependencies above, and additionally depends on the shared `rill-runtime-manager` and `rill-runtime`. Tools in the `recommended` performance profile, such as `ethtool`, `ip-full`, `tc-tiny`, `ss`, and `nstat`, are optional diagnostics and do not prevent the PM core from starting; the profile reports them as missing when they are absent. Equivalent variant packages (such as `tc-tiny`/`tc-full`, `ip-full`/`ip-tiny`, `tcpdump-mini`/`tcpdump`, `iw-full`/`iw`, and `mtr-json`/`mtr-nojson`) satisfy a requirement through the profile's `packageAlternatives`, avoiding false missing-package reports when a distribution selects a conflicting variant.
 
 ## Usage
 

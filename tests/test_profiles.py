@@ -25,9 +25,28 @@ class ProfileTests(unittest.TestCase):
         p=self.resolve('performance-x86')
         self.assertIn({'name':'procd-ujail','whenCapability':'kernel.namespaces'},p['conditionalPackages'])
         self.assertIn('performance-manager-rill',p['recommendedPackages'])
+    def test_package_variants_are_declared_as_alternatives(self):
+        expectations={
+            'recommended':{'tc-tiny':['tc-full'],'ip-full':['ip-tiny']},
+            'wireless':{'iw-full':['iw']},
+            'diagnostics':{'tcpdump-mini':['tcpdump'],'mtr-json':['mtr-nojson']},
+            'performance-x86':{'tcpdump-mini':['tcpdump']},
+        }
+        for name,expected in expectations.items():
+            got=self.ps[name].get('packageAlternatives',{})
+            for required,alternatives in expected.items():
+                self.assertEqual(got.get(required),alternatives,f'{name}: {required}')
+    def test_packaged_profiles_match_repo_profiles(self):
+        for p in (ROOT/'profiles').glob('*.json'):
+            packaged=ROOT/'package/performance-manager/files/usr/share/performance-manager/profiles'/p.name
+            self.assertEqual(json.loads(p.read_text()),json.loads(packaged.read_text()),p.name)
     def test_runtime_profile_checker_evaluates_all_contract_classes(self):
         s=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text()
         body=s[s.index('function profile_status()'):s.index('function clock_hhmm()',s.index('function profile_status()'))]
         for token in ['requiredPackages','recommendedPackages','conditionalPackages','expectedCommands','expectedCapabilities','targets','targetMatched']:
             self.assertIn(token,body)
+        merge=s[s.index('function merge_profile(id, seen)'):s.index('function command_exists(',s.index('function merge_profile(id, seen)'))]
+        self.assertIn('packageAlternatives',merge)
+        self.assertIn('merge_profile_alternatives(out.packageAlternatives, m.profile.packageAlternatives)',merge)
+        self.assertIn('profile_requirement_installed(x, alternatives)',body)
 if __name__=='__main__': unittest.main()

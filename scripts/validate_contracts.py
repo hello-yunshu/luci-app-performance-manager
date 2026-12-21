@@ -93,7 +93,7 @@ for token in ['dns_health()','proxy_health()','vpn_health()','thermal_health()',
 for token in ['function profile_package_installed(name)',
               "[ 'performance-manager', 'luci-app-performance-manager', 'performance-manager-rill' ]",
               "package_installed('luci-app-performance-manager-all')",
-              'if (!profile_package_installed(x))']:
+              'if (!profile_requirement_installed(x, alternatives))']:
     if token not in core: fail(f'all-in-one profile equivalence missing: {token}')
 for token in ["'/etc/init.d/packet_steering'","'/usr/libexec/network/packet-steering.uc'","'/usr/libexec/platform/packet-steering.sh'","policy: 'observe-respect'"]:
     if token not in core: fail(f'Native Packet Steering observe/respect missing: {token}')

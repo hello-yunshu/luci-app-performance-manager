@@ -12,6 +12,11 @@
     "iw-full",
     "rpcd-mod-iwinfo"
   ],
+  "packageAlternatives": {
+    "iw-full": [
+      "iw"
+    ]
+  },
   "conditionalPackages": [],
   "expectedCommands": [
     "iw"

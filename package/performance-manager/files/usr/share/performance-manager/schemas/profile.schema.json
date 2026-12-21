@@ -50,6 +50,21 @@
       },
       "uniqueItems": true
     },
+    "packageAlternatives": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_.+-]+$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.+-]+$"
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      }
+    },
     "conditionalPackages": {
       "type": "array",
       "items": {

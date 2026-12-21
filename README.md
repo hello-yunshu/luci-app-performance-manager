@@ -126,7 +126,7 @@ apk add luci-app-performance-manager-all
 ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop ucode-mod-log ucode-mod-socket uci ubus coreutils-timeout rpcd luci-base luci-i18n-base-zh-cn
 ```
 
-统一包会自动解析以上 Core / LuCI 运行依赖，并额外依赖共享的 `rill-runtime-manager` 与 `rill-runtime`。`recommended` 性能 profile 中的 `ethtool`、`ip-full`、`tc-tiny`、`ss`、`nstat` 等属于可选诊断工具，不影响 PM 核心启动；缺失时 profile 会报告不完整。
+统一包会自动解析以上 Core / LuCI 运行依赖，并额外依赖共享的 `rill-runtime-manager` 与 `rill-runtime`。`recommended` 性能 profile 中的 `ethtool`、`ip-full`、`tc-tiny`、`ss`、`nstat` 等属于可选诊断工具，不影响 PM 核心启动；缺失时 profile 会报告不完整。等价变体包（如 `tc-tiny`/`tc-full`、`ip-full`/`ip-tiny`、`tcpdump-mini`/`tcpdump`、`iw-full`/`iw`、`mtr-json`/`mtr-nojson`）通过 profile 的 `packageAlternatives` 视为已满足，避免与发行版选包冲突时误报缺失。
 
 ## 使用指南
 

@@ -19,6 +19,14 @@
     "iperf3",
     "kmod-sched-core"
   ],
+  "packageAlternatives": {
+    "ip-full": [
+      "ip-tiny"
+    ],
+    "tc-tiny": [
+      "tc-full"
+    ]
+  },
   "conditionalPackages": [],
   "expectedCommands": [
     "ethtool",

@@ -4004,6 +4004,15 @@ function push_unique(dst, value) {
 	if (index(dst, value) < 0) push(dst, value);
 }
 
+function merge_profile_alternatives(dst, src) {
+	if (type(src) != 'object') return;
+	for (let name in keys(src)) {
+		if (type(src[name]) != 'array') continue;
+		if (type(dst[name]) != 'array') dst[name] = [];
+		for (let alt in src[name]) push_unique(dst[name], alt);
+	}
+}
+
 function merge_profile(id, seen) {
 	if (seen[id]) return { ok: false, error: `profile-cycle:${id}` };
 	seen[id] = true;
@@ -4011,7 +4020,7 @@ function merge_profile(id, seen) {
 	if (!p) return { ok: false, error: `profile-not-found:${id}` };
 	let out = {
 		id: id, chain: [], requiredPackages: [], recommendedPackages: [], conditionalPackages: [],
-		expectedCommands: [], expectedCapabilities: [], targets: []
+		packageAlternatives: {}, expectedCommands: [], expectedCapabilities: [], targets: []
 	};
 	for (let parent in p.extends ?? []) {
 		let m = merge_profile(parent, seen);
@@ -4019,6 +4028,7 @@ function merge_profile(id, seen) {
 		for (let x in m.profile.chain) push_unique(out.chain, x);
 		for (let x in m.profile.requiredPackages) push_unique(out.requiredPackages, x);
 		for (let x in m.profile.recommendedPackages) push_unique(out.recommendedPackages, x);
+		merge_profile_alternatives(out.packageAlternatives, m.profile.packageAlternatives);
 		for (let x in m.profile.expectedCommands) push_unique(out.expectedCommands, x);
 		for (let x in m.profile.expectedCapabilities) push_unique(out.expectedCapabilities, x);
 		for (let x in m.profile.targets) push_unique(out.targets, x);
@@ -4027,6 +4037,7 @@ function merge_profile(id, seen) {
 	push_unique(out.chain, id);
 	for (let x in p.requiredPackages ?? []) push_unique(out.requiredPackages, x);
 	for (let x in p.recommendedPackages ?? []) push_unique(out.recommendedPackages, x);
+	merge_profile_alternatives(out.packageAlternatives, p.packageAlternatives);
 	for (let x in p.expectedCommands ?? []) push_unique(out.expectedCommands, x);
 	for (let x in p.expectedCapabilities ?? []) push_unique(out.expectedCapabilities, x);
 	for (let x in p.targets ?? []) push_unique(out.targets, x);
@@ -6719,16 +6730,25 @@ function profile_package_installed(name) {
 	return package_installed('luci-app-performance-manager-all');
 }
 
+function profile_requirement_installed(name, alternatives) {
+	if (profile_package_installed(name)) return true;
+	let alts = alternatives?.[name];
+	if (type(alts) == 'array')
+		for (let alt in alts)
+			if (profile_package_installed(alt)) return true;
+	return false;
+}
+
 function profile_status() {
 	let id=cfg('main.profile','recommended'), merged=merge_profile(id,{});
 	if (!merged.ok) return {id:id,healthy:false,errors:[merged.error]};
-	let p=merged.profile, caps=capabilities(), cmap={}, missing_required=[], missing_recommended=[], missing_conditional=[], missing_commands=[], missing_caps=[];
+	let p=merged.profile, alternatives=p.packageAlternatives ?? {}, caps=capabilities(), cmap={}, missing_required=[], missing_recommended=[], missing_conditional=[], missing_commands=[], missing_caps=[];
 	for (let c in caps.capabilities ?? []) cmap[c.id]=c;
-	for (let x in p.requiredPackages ?? []) if (!profile_package_installed(x)) push(missing_required,x);
-	for (let x in p.recommendedPackages ?? []) if (!profile_package_installed(x)) push(missing_recommended,x);
+	for (let x in p.requiredPackages ?? []) if (!profile_requirement_installed(x, alternatives)) push(missing_required,x);
+	for (let x in p.recommendedPackages ?? []) if (!profile_requirement_installed(x, alternatives)) push(missing_recommended,x);
 	for (let x in p.expectedCommands ?? []) if (!command_exists(x)) push(missing_commands,x);
 	for (let x in p.expectedCapabilities ?? []) if ((cmap[x]?.availability ?? 'unavailable') != 'available') push(missing_caps,x);
-	for (let item in p.conditionalPackages ?? []) if ((cmap[item.whenCapability]?.availability ?? 'unavailable') == 'available' && !profile_package_installed(item.name)) push(missing_conditional,item.name);
+	for (let item in p.conditionalPackages ?? []) if ((cmap[item.whenCapability]?.availability ?? 'unavailable') == 'available' && !profile_requirement_installed(item.name, alternatives)) push(missing_conditional,item.name);
 	let arch=trimstr(run(['uname','-m']).out), target_ok=index(p.targets ?? ['*'],'*') >= 0 || index(p.targets ?? [],arch) >= 0;
 	let healthy=target_ok && !length(missing_required) && !length(missing_commands) && !length(missing_caps) && !length(missing_conditional);
 	return {id:id,chain:p.chain,healthy:healthy,degraded:healthy && length(missing_recommended)>0,targetMatched:target_ok,architecture:arch,packageManager:command_exists('apk') ? 'apk' : (command_exists('opkg') ? 'opkg' : null),missingRequiredPackages:missing_required,missingRecommendedPackages:missing_recommended,missingConditionalPackages:missing_conditional,missingCommands:missing_commands,missingCapabilities:missing_caps,requiredPackages:p.requiredPackages,recommendedPackages:p.recommendedPackages,conditionalPackages:p.conditionalPackages,expectedCommands:p.expectedCommands,expectedCapabilities:p.expectedCapabilities,targets:p.targets};
