@@ -44,6 +44,7 @@ function load(overrides = {}) {
     runtimeManagerUpdate: name => { calls.push(['update', name]); return (overrides.update || (() => Promise.resolve({ ok: true })))(); },
   };
   const pu = {
+    badge: (text, kind) => E('span', { 'class': 'label', 'role': 'status', 'aria-label': text }, text),
     note: text => E('div', {}, text), field: (label, control, help) => E('div', {}, [label, control, help]),
     kv: rows => E('div', {}, rows.map(row => E('div', {}, row))), card: (title, body) => E('section', {}, [title, body]),
     setBusy: (button, label) => { button.busy = true; button.busyLabel = label; return () => { button.busy = false; }; },
