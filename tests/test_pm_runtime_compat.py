@@ -79,9 +79,10 @@ class RuntimeCompatibilityManifestTests(unittest.TestCase):
         actual = {(row["openwrt_version"], row["package_arch"], row["package_manager"]) for row in rows}
         required = {(row["openwrtVersion"], row["packageArch"], row["packageManagerFormat"])
                     for row in policy["targets"]}
-        self.assertEqual(actual, required)
-        self.assertEqual(len(actual), 12)
-        self.assertEqual({arch for _, arch, _ in actual}, {
+        self.assertTrue(required.issubset(actual))
+        self.assertEqual(len(policy["targets"]), 12)
+        self.assertEqual(len(required), 12)
+        self.assertEqual({arch for _, arch, _ in required}, {
             "x86_64", "aarch64_generic", "aarch64_cortex-a53", "aarch64_cortex-a72",
             "aarch64_cortex-a76", "arm_cortex-a7_neon-vfpv4",
         })

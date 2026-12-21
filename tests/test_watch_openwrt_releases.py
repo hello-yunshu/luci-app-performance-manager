@@ -1,3 +1,4 @@
+import json
 import shutil
 import sys
 import tempfile
@@ -61,6 +62,7 @@ class OpenWrtWatcherTests(unittest.TestCase):
                 "scripts/build_evidence.py",
                 "README.md",
                 "README.en.md",
+                "contracts/openwrt-native-targets.json",
             ):
                 dst = root / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
@@ -77,6 +79,8 @@ class OpenWrtWatcherTests(unittest.TestCase):
             self.assertIn(next_apk, (root / ".github/workflows/stable-target-matrix.yml").read_text())
             self.assertIn(next_apk, (root / "scripts/full_upgrade_gate.py").read_text())
             self.assertIn(f"{next_ipk} / {next_apk}", (root / "README.md").read_text())
+            policy = json.loads((root / "contracts/openwrt-native-targets.json").read_text())
+            self.assertEqual({row["openwrtVersion"] for row in policy["targets"]}, {next_ipk, next_apk})
 
     def test_workflow_matrix_matches_registry(self):
         rows = openwrt_targets.load()
