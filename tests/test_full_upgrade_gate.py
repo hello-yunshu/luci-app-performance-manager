@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from full_upgrade_gate import (UPGRADE_BOOLEAN_KEYS, apk_version_key,
                                 evaluate_upgrade_flags, transport_status)
+import openwrt_targets
 
 
 class FullUpgradeGateTests(unittest.TestCase):
@@ -33,14 +34,15 @@ class FullUpgradeGateTests(unittest.TestCase):
         self.assertGreaterEqual(apk_version_key("1.0.4-r1"), apk_version_key("1.0.4-r1"))
 
     def test_package_validation_baseline_matches_supported_apk_release(self):
+        latest = openwrt_targets.latest_version(openwrt_targets.load(), "apk")
         workflow_paths = (
             ROOT / ".github/workflows/stable-target-matrix.yml",
             ROOT / ".github/workflows/hardware-validation.yml",
         )
         for path in workflow_paths:
             with self.subTest(path=path.name):
-                self.assertIn('OPENWRT_VERSION: "25.12.6"', path.read_text())
-        self.assertIn('"openwrtVersion": "25.12.6"',
+                self.assertIn(f'OPENWRT_VERSION: "{latest}"', path.read_text())
+        self.assertIn(f'"openwrtVersion": "{latest}"',
                       (ROOT / "scripts/full_upgrade_gate.py").read_text())
 
     def test_exact_apks_are_staged_inside_the_chroot(self):
