@@ -87,7 +87,7 @@ jobs:
           git fetch origin main
           git switch -C "${branch}" origin/main
           python3 scripts/watch_openwrt_releases.py --write
-          git add metadata/openwrt-targets.json .github/workflows/build-luci-ui.yml .github/workflows/stable-target-matrix.yml .github/workflows/hardware-validation.yml scripts/full_upgrade_gate.py scripts/build_evidence.py README.md README.en.md
+          git add metadata/openwrt-targets.json contracts/openwrt-native-targets.json .github/workflows/build-luci-ui.yml .github/workflows/stable-target-matrix.yml .github/workflows/hardware-validation.yml scripts/full_upgrade_gate.py scripts/build_evidence.py README.md README.en.md
           if git diff --cached --quiet; then
             echo "::error::watcher reported candidates for OpenWrt ${VERSIONS} but no files changed"
             exit 1

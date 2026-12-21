@@ -105,6 +105,15 @@ def apply(root: Path, rows: list[dict], change: Plan) -> list[dict]:
         evidence.write_text(evidence.read_text(encoding="utf-8").replace(old_apk, new_apk), encoding="utf-8")
         old_ipk = targets.latest_version(rows, "ipk")
         new_ipk = targets.latest_version(updated, "ipk")
+        policy_path = root / "contracts" / "openwrt-native-targets.json"
+        if policy_path.exists():
+            policy = json.loads(policy_path.read_text(encoding="utf-8"))
+            version_map = {old_ipk: new_ipk, old_apk: new_apk}
+            for target in policy.get("targets", []):
+                target["openwrtVersion"] = version_map.get(target["openwrtVersion"], target["openwrtVersion"])
+            policy["targets"].sort(key=lambda row: (targets.version_key(row["openwrtVersion"]),
+                                                    row["packageManagerFormat"], row["packageArch"]))
+            policy_path.write_text(json.dumps(policy, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         for rel in ("README.md", "README.en.md"):
             path = root / rel
             text = path.read_text(encoding="utf-8")
