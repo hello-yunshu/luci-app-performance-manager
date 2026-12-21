@@ -1,4 +1,3 @@
-import json
 import shutil
 import sys
 import tempfile
@@ -11,28 +10,41 @@ import openwrt_targets
 import watch_openwrt_releases as watch
 
 
+def bump(version):
+    major, minor, patch = (int(part) for part in version.split("."))
+    return f"{major}.{minor}.{patch + 1}"
+
+
 class OpenWrtWatcherTests(unittest.TestCase):
-    def test_plan_inherits_targets_for_patch_releases(self):
+    def next_versions(self):
         rows = openwrt_targets.load()
-        index = {"stable_version": "25.12.7", "oldstable_version": "24.10.8"}
+        return rows, bump(openwrt_targets.latest_version(rows, "ipk")), bump(openwrt_targets.latest_version(rows, "apk"))
+
+    def test_plan_inherits_targets_for_patch_releases(self):
+        rows, _, next_apk = self.next_versions()
+        current_apk = openwrt_targets.latest_version(rows, "apk")
+        expected_rows = [row for row in rows if row["openwrtVersion"] == current_apk]
+        index = {"stable_version": next_apk, "oldstable_version": openwrt_targets.latest_version(rows, "ipk")}
         change = watch.plan(index, rows)
-        self.assertEqual(change.versions, ["25.12.7"])
-        self.assertEqual(len(change.additions), 6)
+        self.assertEqual(change.versions, [next_apk])
+        self.assertEqual(len(change.additions), len(expected_rows))
         self.assertEqual({row["packageManager"] for row in change.additions}, {"apk"})
-        self.assertEqual({row["openwrtVersion"] for row in change.additions}, {"25.12.7"})
+        self.assertEqual({row["openwrtVersion"] for row in change.additions}, {next_apk})
         self.assertFalse(change.manual)
 
     def test_plan_handles_oldstable_patch_with_ipk(self):
-        rows = openwrt_targets.load()
-        index = {"stable_version": "25.12.6", "oldstable_version": "24.10.9"}
+        rows, next_ipk, _ = self.next_versions()
+        current_ipk = openwrt_targets.latest_version(rows, "ipk")
+        expected_rows = [row for row in rows if row["openwrtVersion"] == current_ipk]
+        index = {"stable_version": openwrt_targets.latest_version(rows, "apk"), "oldstable_version": next_ipk}
         change = watch.plan(index, rows)
-        self.assertEqual(change.versions, ["24.10.9"])
+        self.assertEqual(change.versions, [next_ipk])
         self.assertEqual({row["packageManager"] for row in change.additions}, {"ipk"})
-        self.assertEqual(len(change.additions), 6)
+        self.assertEqual(len(change.additions), len(expected_rows))
 
     def test_plan_leaves_new_series_for_manual_review(self):
-        rows = openwrt_targets.load()
-        index = {"stable_version": "26.03.0", "oldstable_version": "25.12.6"}
+        rows, _, _ = self.next_versions()
+        index = {"stable_version": "26.03.0", "oldstable_version": openwrt_targets.latest_version(rows, "apk")}
         change = watch.plan(index, rows)
         self.assertEqual(change.versions, [])
         self.assertEqual(change.manual, ["26.03.0"])
@@ -54,22 +66,24 @@ class OpenWrtWatcherTests(unittest.TestCase):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / rel, dst)
             rows = openwrt_targets.load(root)
-            index = {"stable_version": "25.12.7", "oldstable_version": "24.10.9"}
+            next_ipk = bump(openwrt_targets.latest_version(rows, "ipk"))
+            next_apk = bump(openwrt_targets.latest_version(rows, "apk"))
+            index = {"stable_version": next_apk, "oldstable_version": next_ipk}
             change = watch.plan(index, rows)
             updated = watch.apply(root, rows, change)
-            self.assertEqual(len(updated), len(rows) + 12)
-            self.assertEqual(openwrt_targets.latest_version(updated, "apk"), "25.12.7")
-            self.assertIn("25.12.7", (root / "metadata/openwrt-targets.json").read_text())
-            self.assertIn("25.12.7", (root / ".github/workflows/stable-target-matrix.yml").read_text())
-            self.assertIn("25.12.7", (root / "scripts/full_upgrade_gate.py").read_text())
-            self.assertIn("24.10.9 / 25.12.7", (root / "README.md").read_text())
+            self.assertEqual(len(updated), len(rows) + len(change.additions))
+            self.assertEqual(openwrt_targets.latest_version(updated, "apk"), next_apk)
+            self.assertIn(next_apk, (root / "metadata/openwrt-targets.json").read_text())
+            self.assertIn(next_apk, (root / ".github/workflows/stable-target-matrix.yml").read_text())
+            self.assertIn(next_apk, (root / "scripts/full_upgrade_gate.py").read_text())
+            self.assertIn(f"{next_ipk} / {next_apk}", (root / "README.md").read_text())
 
     def test_workflow_matrix_matches_registry(self):
         rows = openwrt_targets.load()
         matrix = openwrt_targets.workflow_matrix(rows)
         self.assertEqual(len(matrix["include"]), len(rows))
         self.assertEqual({item["openwrt_version"] for item in matrix["include"]},
-                         {"24.10.8", "25.12.6"})
+                         {row["openwrtVersion"] for row in rows})
         args = openwrt_targets.expected_target_args(rows)
         self.assertEqual(len(args), len(rows) * 2)
         self.assertEqual(args[0], "--expected-target")
