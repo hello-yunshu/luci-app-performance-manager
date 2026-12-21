@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
 ACL = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json").read_text())
 OVERVIEW = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()
+ACCESS = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/access.js").read_text()
 
 
 def function_body(name, source=CORE):
@@ -65,9 +66,9 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         grant = function_body("authorization_grant")
         self.assertIn("mode == 'smart_approval' && duration > 1800", grant)
         self.assertIn("maxSeconds: 1800", grant)
-        self.assertIn("scopes, [], [], 1800, expectedRevision", OVERVIEW)
-        self.assertIn("Smart Approval expires after 30 minutes.", OVERVIEW)
-        self.assertIn("request = pm.authorizationGrant('smart_autopilot', selectedScopes, actionIds, selected, 2592000", OVERVIEW)
+        self.assertIn("scopes, [], [], 1800, expectedRevision", ACCESS)
+        self.assertIn("Smart Approval expires after 30 minutes.", ACCESS)
+        self.assertIn("request = pm.authorizationGrant('smart_autopilot', selectedScopes, actionIds, selected, 2592000", ACCESS)
 
     def test_overview_autopilot_candidates_are_exact_core_allowlist_pairs_and_fail_closed(self):
         target_helper = function_body("authorization_target_allowed")
@@ -82,15 +83,15 @@ class AutonomyAuthorizationTests(unittest.TestCase):
             ("fastpath.software_flow_offload", "uci:firewall.@defaults[0].flow_offloading"),
             ("fastpath.hardware_flow_offload", "uci:firewall.@defaults[0].flow_offloading_hw"),
         ]:
-            self.assertIn(f"'{action}'", OVERVIEW)
-            self.assertIn(f"'{target}'", OVERVIEW)
+            self.assertIn(f"'{action}'", ACCESS)
+            self.assertIn(f"'{target}'", ACCESS)
             self.assertIn(f"if (action_id=='{action}') return target_ref=='{target}'", target_helper)
-        self.assertIn("actionId == 'netdev.tx_queue_len' || actionId == 'nic.coalescing'", OVERVIEW)
-        self.assertIn("return /^nic:(pci|vmbus|device):", OVERVIEW)
-        self.assertIn("if (!selected.length || !actionIds.length)", OVERVIEW)
-        self.assertIn("input.getAttribute('data-semantics') == 'forwarding'", OVERVIEW)
-        self.assertIn("selectedScopes.push('active_network_tests')", OVERVIEW)
-        self.assertIn("data[6]", OVERVIEW)
+        self.assertIn("actionId == 'netdev.tx_queue_len' || actionId == 'nic.coalescing'", ACCESS)
+        self.assertIn("return /^nic:(pci|vmbus|device):", ACCESS)
+        self.assertIn("if (!selected.length || !actionIds.length)", ACCESS)
+        self.assertIn("input.getAttribute('data-semantics') == 'forwarding'", ACCESS)
+        self.assertIn("selectedScopes.push('active_network_tests')", ACCESS)
+        self.assertIn("data[3]", ACCESS)
 
     def test_failsafe_cannot_be_disabled_for_new_mutations_but_recovery_stays_open(self):
         guard = function_body("system_guard")
@@ -238,8 +239,8 @@ class AutonomyAuthorizationTests(unittest.TestCase):
                                           CORE.index("const DEPENDENCY_OPERATION_RETENTION")])
 
     def test_overview_dependency_consent_is_separate_and_off_by_default(self):
-        self.assertIn("name': 'pm-auth-dependency-install'", OVERVIEW)
-        self.assertIn("selectedDependencyScopes()", OVERVIEW)
+        self.assertIn("name': 'pm-auth-dependency-install'", ACCESS)
+        self.assertIn("selectedDependencyScopes()", ACCESS)
         self.assertIn("indexOf('dependency_install') >= 0", OVERVIEW)
         self.assertIn("'disabled': !canPrepare", OVERVIEW)
         self.assertIn("pm.dependencyPrepare([], requestId)", OVERVIEW)

@@ -5,7 +5,7 @@
 'require performance-manager.ui as pu';
 'require performance-manager.labels as labels';
 
-return view.extend({
+return pu.expertModule(view, {
 	handleSave: null,
 	handleSaveApply: null,
 	handleReset: null,
@@ -20,18 +20,24 @@ return view.extend({
 	},
 	render: function(payload) {
 		if ((payload || []).some(function(d) { return d && d._loadError; }))
-			return pu.page(_('Rill decisions'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
+			return pu.expertPage(_('Rill decisions'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const r = (payload && payload[0]) || {}, rec = (payload && payload[1]) || null, s = (rec && rec.smartSelection) || {};
 		const refresh = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh Rill decision') ]);
-		refresh.addEventListener('click', function() {
+		let refreshing = false;
+		refresh.addEventListener('click', () => {
+			refreshing = true;
 			const restore = pu.setBusy(refresh, _('Refreshing...'));
-			pm.rillRefresh().then(function(result) {
+			pm.rillRefresh().then(result => {
 				if (result && result.ok === false)
 					throw new Error(result.reason || result.state || _('Unable to refresh Rill.'));
-				if (typeof window !== 'undefined') window.location.reload();
+				return Promise.all([ pm.rill(1), pm.recommendations() ]).then(data => {
+					const next = this.render(data);
+					pu.applyReadOnly(next);
+					page.replaceWith(next);
+				});
 			}).catch(function(error) {
 				ui.addNotification(null, E('p', {}, [ _('Unable to refresh Rill: %s. Try again.').format(labels.errorSummary(error)) ]), 'error');
-			}).finally(restore);
+			}).finally(function() { refreshing = false; restore(); });
 		});
 		const ranking = (s.ranking || []).slice(0, 5);
 		const rows = ranking.length ? ranking.map(function(row, i) {
@@ -114,7 +120,7 @@ return view.extend({
 		];
 		if (s.drifted)
 			pageNodes.splice(1, 0, pu.note(_('Performance changed too much. Rill automation paused.'), 'warning'));
-		const page = pu.page(_('Rill decisions'), _('Rill ranks eligible actions. Performance Manager checks safety and applies changes.'), pageNodes);
+		const page = pu.expertPage(_('Rill decisions'), _('Rill ranks eligible actions. Performance Manager checks safety and applies changes.'), pageNodes);
 		if (!rec) {
 			const placeholder = page.querySelector('.pm-rill-recommendations-placeholder');
 			let started = false;
@@ -127,7 +133,7 @@ return view.extend({
 					}, _('Loading...')));
 				}
 				pm.recommendations().then(function(result) {
-					page.replaceWith(this.render([r, result]));
+					if (!refreshing && page.parentNode) page.replaceWith(this.render([r, result]));
 				}.bind(this)).catch(function(error) {
 					started = false;
 					if (placeholder) {

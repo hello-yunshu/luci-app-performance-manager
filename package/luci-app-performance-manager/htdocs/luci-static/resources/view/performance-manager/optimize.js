@@ -60,7 +60,7 @@ return view.extend({
 		const recommendationLoadError = !!(r && r._loadError);
 		const actions = (r && r.actions) || [];
 		const mainNodes = [];
-		const expertNodes = [];
+		const expertNodes = [], expertNotes = [];
 		let pageNode = null;
 		let refreshing = false;
 		const refreshAuthoritative = function() {
@@ -128,10 +128,13 @@ return view.extend({
 			}[task.blockers[0].code] || _('An additional task requirement is not met.')) :
 				task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.') :
 				task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.');
-			mainNodes.push(pu.card(_('Current optimization'), E('div', {}, [
+			mainNodes.push(pu.card(_('Current optimization'), E('div', { 'class': 'pm-current-task' }, [
 				pu.badge(taskTitle, task.status == 'blocked' || task.status == 'intervention_required' ? 'warning' : 'info'),
 				E('p', { 'aria-live': 'polite' }, [ taskReason || _('The Core checks the system in the background. This page can be closed.') ]),
-				E('a', { 'class': 'btn cbi-button', 'href': '/cgi-bin/luci/admin/services/performance-manager/overview' }, [ _('View task and authorization') ])
+				pu.toolbar([
+					E('a', { 'class': 'btn cbi-button', 'href': 'overview' }, [ _('Background optimization task') ]),
+					E('a', { 'class': 'btn cbi-button', 'href': 'access' }, [ _('Authorization and endpoints') ])
+				])
 			])));
 		} else {
 			mainNodes.push(pu.note(_('Background task status is not available.'), 'warning'));
@@ -170,8 +173,8 @@ return view.extend({
 		]);
 		const smartCard = pu.card(_('Smart policy'), smartBody);
 		expertNodes.push(smartCard);
-		if (smart.drifted) expertNodes.push(pu.note(_('Performance changed too much. Automatic Rill decisions paused.'), 'warning'));
-		if (!actions.length && smart.selectedActionId !== 'pm.noop') expertNodes.push(pu.note(_('No changes are recommended right now.'), 'success'));
+		if (smart.drifted) expertNotes.push(pu.note(_('Performance changed too much. Automatic Rill decisions paused.'), 'warning'));
+		if (!actions.length && smart.selectedActionId !== 'pm.noop') expertNotes.push(pu.note(_('No changes are recommended right now.'), 'success'));
 		actions.forEach(function(a) {
 			const apply = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button' }, [ _('Apply safely') ]);
 			apply.addEventListener('click', function() {
@@ -214,7 +217,7 @@ return view.extend({
 			]));
 		});
 		if (observationItems.length)
-			expertNodes.push(pu.card(_('Observations'), E('div', {}, observationItems)));
+			expertNodes.push(pu.card(_('Observations'), E('div', { 'class': 'pm-observations' }, observationItems)));
 		((r && r.learnedAdvisory) || []).forEach(function(a) {
 			const body = E('div', {}, [ pu.kv([ [_('Authority'), labels.authority(a.authority)], [_('Execution path'), a.kind === 'benchmark' ? _('Controlled benchmark') : (a.kind === 'noop' ? _('No mutation') : _('Safe direct apply'))], [_('Confidence'), labels.percent(a.confidence)] ]) ]);
 			if (a.kind === 'safe-direct') {
@@ -252,13 +255,15 @@ return view.extend({
 			smartBody.appendChild(E('h4', {}, [ advisoryTitle ]));
 			smartBody.appendChild(body);
 		});
-		/* Keep the Core task and verified plan as the ordinary-user path. The
-		 * older direct actions, Rill advisory, and raw policy details remain
-		 * available below an explicit expert disclosure. */
-		const expert = E('details', { 'class': 'cbi-section pm-expert-tools' }, [
-			E('summary', {}, [ _('Expert tools') ]),
-			pu.grid(expertNodes)
+		const expert = E('section', { 'class': 'cbi-section pm-expert-tools', 'id': 'pm-expert', 'aria-labelledby': 'pm-expert-title' }, [
+			E('h3', { 'id': 'pm-expert-title' }, [ _('Expert tools') ]),
+			pu.expertTabs([ ...expertNotes, pu.grid(expertNodes) ])
 		]);
+		if (typeof window !== 'undefined' && window.location && window.location.hash == '#pm-expert') {
+			window.requestAnimationFrame(function() {
+				if (expert.isConnected) expert.scrollIntoView({ block: 'start' });
+			});
+		}
 		const transactions = transactionResult && transactionResult.transactions || [];
 		const txState = transactionResult && transactionResult._loadError
 			? pu.note(_('Transaction state is temporarily unavailable. Refresh this page before retrying a change.'), 'warning')

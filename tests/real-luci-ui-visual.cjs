@@ -17,6 +17,7 @@ if (langIndex < 0) throw new Error('Unsupported PM_UI_LANG: ' + language);
 
 const routes = [
 	{ path: 'overview', id: 'overview', title: ['Performance Manager', '性能管理器'] },
+	{ path: 'access', id: 'access', title: ['Authorization and endpoints', '授权与端点'] },
 	{ path: 'optimize', id: 'optimize', title: ['Smart optimization', '智能优化'] },
 	{ path: 'benchmark', id: 'benchmark', title: ['Performance test', '性能测试'] },
 	{ path: 'capabilities', id: 'capabilities', title: ['Capabilities', '能力'] },
@@ -60,14 +61,14 @@ const report = {
 	playwrightVersion: JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve('playwright')), 'package.json'), 'utf8')).version,
 	method: smoke
 		? `PR smoke: key views at widths 320/1280, one theme from ${themeSet}, plus controlled benchmark result scenarios.`
-		: `All 8 registered views; common and breakpoint-adjacent CSS widths; short portrait and landscape; selected theme set: ${themeSet}.`,
+		: `All ${selectedRoutes.length} registered views; common and breakpoint-adjacent CSS widths; short portrait and landscape; selected theme set: ${themeSet}.`,
 	notCovered: ['manual visual review', 'controlled A/B apply and restore lifecycle', 'business mutations outside health/passive benchmark observations', 'installed router behavior'], rows: [], errors: []
 };
 fs.mkdirSync(output, { recursive: true });
 const viewportsPerTheme = selectedWidths.length + selectedShortViewports.length;
 const rowsPerTheme = viewportsPerTheme * selectedRoutes.length + 2 * viewportsPerTheme;
 const expectedRows = selectedThemes.length * rowsPerTheme;
-if (!smoke && expectedRows !== (themeSet === 'all' ? 2460 : 1640))
+if (!smoke && expectedRows !== (themeSet === 'all' ? 2706 : 1804))
 	throw new Error('Unexpected full matrix row count for LUCI_UI_THEME_SET=' + themeSet + ': ' + expectedRows);
 report.rowsPerTheme = rowsPerTheme;
 report.expectedRows = expectedRows;

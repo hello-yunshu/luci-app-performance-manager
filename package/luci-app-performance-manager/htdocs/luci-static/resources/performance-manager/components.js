@@ -39,14 +39,15 @@ return baseclass.extend({
 			const managerCompatible = manager.compatible === true || (manager.compatible === false && handshakeCompatible);
 			const runtimeConflict = available && (legacyPreview || manager.channel === 'unknown' || (manager.installed === true && manager.compatible === false && !handshakeCompatible));
 			const actions = [];
+			const updatePending = available ? labels.managerUpdatePending(manager) : null;
 			const statusRows = available ? pu.kv([
 				[_('OpenWrt release'), manager.release || _('Unknown')],
 				[_('Package architecture'), manager.architecture || _('Unknown')],
-				[_('Rill Runtime package'), legacyPreview ? 'rill-runtime-preview' : (manager.package || (manager.installed ? 'rill-runtime' : _('Not installed')))],
+				[_('Rill Runtime package'), legacyPreview ? 'rill-runtime-preview' : (manager.package || (manager.installed ? 'rill-runtime' : handshakeCompatible ? _('Unknown') : _('Not installed')))],
 				[_('Rill Runtime version'), (manager.version && /^[0-9][0-9A-Za-z.+~_-]{0,39}$/.test(manager.version) ? manager.version : null) || (handshakeCompatible && rill.rillVersion) || _('Unknown')],
 				[_('Runtime channel'), manager.channel || _('Unknown')],
-				[_('Runtime compatibility'), managerCompatible ? _('Compatible') : manager.compatible === false ? _('Needs attention') : _('Unknown')],
-				[_('Package updates'), labels.managerUpdatePending(manager) === true ? _('Update available') : labels.managerUpdatePending(manager) === false ? _('Up to date') : _('Not checked')]
+				[_('Runtime compatibility'), managerCompatible ? pu.badge(_('Compatible'), 'success') : manager.compatible === false ? pu.badge(_('Needs attention'), 'warning') : pu.badge(_('Unknown'))],
+				[_('Package updates'), updatePending === true ? pu.badge(_('Update available'), 'info') : updatePending === false ? pu.badge(_('Up to date'), 'success') : pu.badge(_('Not checked'))]
 			]) : null;
 			function refresh() {
 				return managerStatus().then(function(next) {
@@ -88,10 +89,10 @@ return baseclass.extend({
 				button.addEventListener('click', function() { run(action, packageName, button); });
 				actions.push(pu.field(label, button, help));
 			}
-			const statusButton = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh component status') ]);
+			const statusButton = E('button', { 'class': 'btn cbi-button pm-component-check', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ available ? _('Refresh component status') : _('Retry status') ]);
 			statusButton.addEventListener('click', function() { refresh(); });
-			actions.push(E('div', {}, [ statusButton ]));
-			const refreshButton = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'disabled': busy || !supported }, [ _('Check for updates') ]);
+			actions.push(pu.field(_('Component status'), statusButton, _('Read installed versions and runtime compatibility without refreshing the package index.')));
+			const refreshButton = E('button', { 'class': 'btn cbi-button pm-component-check', 'type': 'button', 'disabled': busy || !supported }, [ _('Check for updates') ]);
 			mutationButtons.push(refreshButton);
 			refreshButton.addEventListener('click', function() { run('refresh', null, refreshButton); });
 			actions.push(pu.field(_('Package index'), refreshButton, _('Refreshes the trusted feed index, then reports whether an update is available.')));
@@ -99,11 +100,8 @@ return baseclass.extend({
 			const previewConflict = legacyPreview;
 			if (!available) {
 				warning = pu.note(_('Component manager status is unavailable. Retry the status check before changing packages.'), 'warning');
-				const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Retry status') ]);
-				retry.addEventListener('click', function() { refresh(); });
-				actions.push(E('div', {}, [ retry ]));
 			} else if (manager.supported === false) {
-				warning = pu.note(_('Rill Runtime is not available for this OpenWrt release and architecture.'), 'warning');
+				warning = pu.note(_('Package management for Rill Runtime is unavailable on this platform.'), 'warning');
 			} else if (previewConflict) {
 				warning = pu.note(_('The installed Preview Runtime is left untouched. Back up Performance Manager data and check other package consumers before migrating it in System > Software.'), 'warning');
 			} else if (manager.compatible === false && manager.installed === true && !handshakeCompatible) {

@@ -166,7 +166,7 @@ for token in ['shell=True','uci set','/proc/sys','nft ','iptables']:
     if token in companion: fail(f'Companion mutation primitive forbidden: {token}')
 
 # LuCI required surfaces + full literal zh_Hans coverage.
-for page in ['overview','optimize','benchmark','capabilities','rill','history','advanced','settings']:
+for page in ['overview','access','optimize','benchmark','capabilities','rill','history','advanced','settings']:
     if not (ROOT/f'package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/{page}.js').exists(): fail(f'LuCI page missing: {page}')
 po=(ROOT/'package/luci-app-performance-manager/po/zh_Hans/performance-manager.po').read_text(); js_ids=set()
 for p in (ROOT/'package/luci-app-performance-manager/htdocs/luci-static/resources').rglob('*.js'):

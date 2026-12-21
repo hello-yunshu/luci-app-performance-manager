@@ -96,7 +96,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
 
     def test_read_only_luci_view_disables_mutations_and_keeps_refresh_controls(self):
         shared = (UI / "performance-manager/ui.js").read_text()
-        self.assertIn("?ui=pm-readonly-v14", shared)
+        self.assertIn("?ui=pm-readonly-v19", shared)
         settings = (UI / "view/performance-manager/settings.js").read_text()
         self.assertIn("L.hasViewPermission() === false", shared)
         self.assertIn("root.querySelectorAll('button, input, select, textarea')", shared)

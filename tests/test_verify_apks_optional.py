@@ -45,8 +45,8 @@ class OptionalPackageVerifierTests(unittest.TestCase):
         self.assertNotIn(OPTIONAL, verify.expected_packages("x86_64", "apk", "25.12.6"))
 
     def test_required_pm_pkgver_includes_recipe_release_suffix(self):
-        self.assertEqual(verify.expected_pm_pkgver("performance-manager", "1.1.3"), "1.1.3-r1")
-        self.assertEqual(verify.expected_pm_pkgver("luci-app-performance-manager", "1.1.3"), "1.1.3-r1")
+        self.assertEqual(verify.expected_pm_pkgver("performance-manager", "1.1.3"), "1.1.3-r2")
+        self.assertEqual(verify.expected_pm_pkgver("luci-app-performance-manager", "1.1.3"), "1.1.3-r2")
         with self.assertRaisesRegex(ValueError, "no repository-owned PM package recipe"):
             verify.expected_pm_pkgver("rill-runtime", "1.5.6")
 

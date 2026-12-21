@@ -25,7 +25,7 @@ return view.extend({
 			['conservative', _('Conservative')],
 			['assisted', _('Assisted')]
 		].forEach(function(v) { o.value(v[0], v[1]); });
-		o.description = _('Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Overview to grant, pause or revoke Smart Approval or Smart Autopilot.');
+		o.description = _('Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart Approval or Smart Autopilot.');
 		o = s.taboption('expert', form.Flag, 'assisted_auto', _('Legacy assisted automation preference')); o.default = o.disabled; o.rmempty = false; o.depends('automation', 'assisted');
 		o.description = _('Preserved legacy configuration only. It does not authorize experiments, active tests or autonomous policy application.');
 		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
@@ -117,7 +117,7 @@ return view.extend({
 						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
 					});
 			});
-			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot on Overview. Legacy automation settings do not grant permission.'), [ components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
+			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission.'), [ components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
 			if (node && node.classList) {
 				node.classList.remove('cbi-map');
 				node.classList.add('pm-settings-page');

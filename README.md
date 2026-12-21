@@ -27,7 +27,7 @@
 - **Phase-7 Benchmark 编排**：irqbalance、backlog/budget、buffers、busy poll、tx queue、coalescing、CC、qdisc、SFO/HFO/SFE、CPU governor；只有存在精确可逆契约时才执行 provider
 - **受控 A/B 真值**：持久 control evidence → 单变量事务 candidate → candidate evidence → 验证后回滚 → 结果持久化 → 可选 Rill outcome；缺失 / 无效 evidence 永远不会变成 `validated=true`
 - **Rill Runtime v3 Smart Decision**：源码与 canonical package 由外部 Rill feed 拥有；统一 PM 包依赖共享的 `rill-runtime`，自身不含 Runtime 二进制，Core 统一执行 Conservative/Assisted selector，保留安全 allowlist、NO_OP、置信度、漂移和冷却门禁。
-- **智能托管**：默认无活动授权；必须在概览显式授予 Smart Autopilot，并通过目标/动作绑定、维护窗口、低流量门禁与安全 allowlist。旧 `assisted_auto` 仅作迁移偏好，不是授权
+- **智能托管**：默认无活动授权；必须在「授权与端点」显式授予 Smart Autopilot，并通过目标/动作绑定、维护窗口、低流量门禁与安全 allowlist。旧 `assisted_auto` 仅作迁移偏好，不是授权
 - **多平台指导**：Generic x86、Hyper-V、KVM（含 Proxmox VE guest 建议）
 - **Companion Agent**：显式 LAN/WAN iperf3 端点工具，不拥有路由器修改权限
 - **LuCI Supported-first UI**：简体中文界面
@@ -112,8 +112,8 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.3` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.3-r1` |
-| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.3-r1` |
+| 统一 PM 包版本（当前源码构建候选） | `1.1.3-r2` |
+| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.3-r2` |
 | 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.3-r1` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
@@ -136,13 +136,11 @@ ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop u
 
 | 页面 | 说明 |
 |---|---|
-| Overview | 运行状态、健康、最近事务概览 |
-| Smart Optimization | 推荐动作与安全应用 |
-| Performance Test | Phase-7 受控 benchmark 编排 |
-| Capabilities | 能力 / Topology / TargetRef 视图 |
-| Rill Intelligence | Runtime v3 学习、排序与决策台账 |
-| History & Rollback | 历史与回滚 |
-| Settings / Advanced | 配置项 |
+| 概览 | 查看系统健康、后台任务和授权状态 |
+| 设置 | 查看组件、检查更新和配置服务 |
+| 授权与端点 | 管理授权，配对 LAN 客户端或 WAN 服务器 |
+| 智能优化 | 审阅优化方案，在专家工具中切换智能策略、性能测试、能力、Rill 决策和高级诊断 |
+| 历史与回滚 | 查看事务记录并回滚变更 |
 
 ### Runtime API
 
