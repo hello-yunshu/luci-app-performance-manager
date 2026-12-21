@@ -14,6 +14,11 @@ verify = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify)
 
 
+APK_POLICY_VERSION = next(
+    row["openwrtVersion"] for row in verify.NATIVE_TARGET_POLICY
+    if row["packageArch"] == "x86_64" and row["packageManagerFormat"] == "apk"
+    and row["legacySplitComposition"] == "required"
+)
 OPTIONAL = "performance-manager-loopback-endpoint"
 REQUIRED = {
     "performance-manager-core", "python3-light", "python3-ctypes", "python3-logging", "python3-urllib", "iperf3", "iputils-ping",
@@ -42,7 +47,7 @@ class OptionalPackageVerifierTests(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertEqual(records[OPTIONAL]["status"], "optional-not-built")
         self.assertTrue(records[OPTIONAL]["optional"])
-        self.assertNotIn(OPTIONAL, verify.expected_packages("x86_64", "apk", "25.12.6"))
+        self.assertNotIn(OPTIONAL, verify.expected_packages("x86_64", "apk", APK_POLICY_VERSION))
 
     def test_required_pm_pkgver_includes_recipe_release_suffix(self):
         self.assertEqual(verify.expected_pm_pkgver("performance-manager", "1.1.3"), "1.1.3-r1")
@@ -108,10 +113,10 @@ class OptionalPackageVerifierTests(unittest.TestCase):
         unknown.write_bytes(b"unknown")
         collisions = verify.unexpected_prefix_packages(
             {"performance-manager-unapproved": [(unknown, {"pkgname": "performance-manager-unapproved"})]},
-            verify.expected_packages("x86_64", "apk", "25.12.6"))
+            verify.expected_packages("x86_64", "apk", APK_POLICY_VERSION))
         self.assertEqual(collisions, [unknown.name])
         self.assertTrue(verify.has_pm_artifact_prefix(unknown.name,
-                                                      verify.expected_packages("x86_64", "apk", "25.12.6")))
+                                                      verify.expected_packages("x86_64", "apk", APK_POLICY_VERSION)))
 
 
 if __name__ == "__main__":

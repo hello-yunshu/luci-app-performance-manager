@@ -35,12 +35,19 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             {"pmCommitSha": "a" * 40}, "a" * 40, source))
 
     def test_split_composition_requirement_comes_from_native_target_contract(self):
+        apk_version = next(row["openwrtVersion"] for row in VERIFY.NATIVE_TARGET_POLICY
+                           if row["packageArch"] == "x86_64"
+                           and row["packageManagerFormat"] == "apk"
+                           and row["legacySplitComposition"] == "required")
+        ipk_version = next(row["openwrtVersion"] for row in VERIFY.NATIVE_TARGET_POLICY
+                           if row["packageArch"] == "x86_64"
+                           and row["packageManagerFormat"] == "ipk")
         self.assertIn("luci-app-performance-manager",
-                      VERIFY.expected_packages("x86_64", "apk", "25.12.6"))
+                      VERIFY.expected_packages("x86_64", "apk", apk_version))
         self.assertNotIn("performance-manager-rill",
-                         VERIFY.expected_packages("aarch64_generic", "apk", "25.12.6"))
+                         VERIFY.expected_packages("aarch64_generic", "apk", apk_version))
         self.assertNotIn("luci-app-performance-manager",
-                         VERIFY.expected_packages("x86_64", "ipk", "24.10.8"))
+                         VERIFY.expected_packages("x86_64", "ipk", ipk_version))
         with self.assertRaises(ValueError):
             VERIFY.expected_packages("x86_64", "apk", "24.10.8")
 
@@ -347,7 +354,9 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                 aggregate_verification = json.loads((root.parent / "out" / "apk-verification.json").read_text())
                 self.assertEqual(aggregate_verification["workflowRunId"], "12345")
                 self.assertEqual(aggregate_verification["workflowRunAttempt"], "1")
-                x64dir = root / "25.12.6-x86_64-apk"
+                apk_x64 = next(p for p in policies
+                               if p["packageArch"] == "x86_64" and p["packageManagerFormat"] == "apk")
+                x64dir = root / f"{apk_x64['openwrtVersion']}-x86_64-apk"
                 core_file = x64dir / "performance-manager--x86_64.apk"
                 core_file.unlink()
                 # Simulate a coordinated attacker: remove Core from both JSON
