@@ -192,8 +192,13 @@ class AllInOnePackageTests(unittest.TestCase):
             self.assertEqual(files[0], "SHA256SUMS.txt")
             self.assertEqual(sum(name.endswith(".apk") for name in files), 6)
             self.assertEqual(sum(name.endswith(".ipk") for name in files), 6)
-            self.assertIn("performance-manager-all-v1.0.4-openwrt-24.10.8-x86_64.ipk", files)
-            self.assertIn("performance-manager-all-v1.0.4-openwrt-25.12.6-x86_64.apk", files)
+            policy = json.loads((ROOT / "contracts/openwrt-native-targets.json").read_text())["targets"]
+            ipk_x64 = next(row["openwrtVersion"] for row in policy
+                           if row["packageArch"] == "x86_64" and row["packageManagerFormat"] == "ipk")
+            apk_x64 = next(row["openwrtVersion"] for row in policy
+                           if row["packageArch"] == "x86_64" and row["packageManagerFormat"] == "apk")
+            self.assertIn(f"performance-manager-all-v1.0.4-openwrt-{ipk_x64}-x86_64.ipk", files)
+            self.assertIn(f"performance-manager-all-v1.0.4-openwrt-{apk_x64}-x86_64.apk", files)
 
     def test_public_release_rejects_evidence_leaks(self):
         sys.path.insert(0, str(ROOT / "scripts"))
