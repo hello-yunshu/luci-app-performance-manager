@@ -1,6 +1,8 @@
 import json
 import io
 import re
+import subprocess
+import sys
 import tarfile
 import unittest
 from pathlib import Path
@@ -71,7 +73,9 @@ class RuntimeCompatibilityManifestTests(unittest.TestCase):
     def test_sdk_workflow_matches_exact_six_arch_dual_format_policy(self):
         policy = json.loads((ROOT / "contracts/openwrt-native-targets.json").read_text())
         workflow = yaml.safe_load((ROOT / ".github/workflows/build-openwrt.yml").read_text())
-        rows = workflow["jobs"]["openwrt-sdk-build"]["strategy"]["matrix"]["include"]
+        generated = json.loads(subprocess.check_output(
+            [sys.executable, str(ROOT / "scripts/openwrt_targets.py"), "--matrix"], text=True))
+        rows = generated["include"]
         actual = {(row["openwrt_version"], row["package_arch"], row["package_manager"]) for row in rows}
         required = {(row["openwrtVersion"], row["packageArch"], row["packageManagerFormat"])
                     for row in policy["targets"]}

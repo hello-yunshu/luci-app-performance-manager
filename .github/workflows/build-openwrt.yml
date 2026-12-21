@@ -18,6 +18,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate OpenWrt target matrix
+        id: matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          matrix="$(python3 scripts/openwrt_targets.py --matrix)"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+
   # Build the unified PM package and Core on every target. Only the x86/64
   # APK composition gate needs the legacy split UI and integration packages.
   # Real build evidence comes from this remote Action — never a local mock.
@@ -27,94 +41,10 @@ jobs:
       actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    needs: prepare
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - openwrt_version: "24.10.8"
-            openwrt_target: "x86"
-            openwrt_subtarget: "64"
-            sdk_prefix: "x86-64"
-            package_arch: "x86_64"
-            rust_target: "x86_64-unknown-linux-musl"
-            package_manager: "ipk"
-          - openwrt_version: "24.10.8"
-            openwrt_target: "armsr"
-            openwrt_subtarget: "armv8"
-            sdk_prefix: "armsr-armv8"
-            package_arch: "aarch64_generic"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "ipk"
-          - openwrt_version: "24.10.8"
-            openwrt_target: "mediatek"
-            openwrt_subtarget: "filogic"
-            sdk_prefix: "mediatek-filogic"
-            package_arch: "aarch64_cortex-a53"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "ipk"
-          - openwrt_version: "24.10.8"
-            openwrt_target: "bcm27xx"
-            openwrt_subtarget: "bcm2711"
-            sdk_prefix: "bcm27xx-bcm2711"
-            package_arch: "aarch64_cortex-a72"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "ipk"
-          - openwrt_version: "24.10.8"
-            openwrt_target: "bcm27xx"
-            openwrt_subtarget: "bcm2712"
-            sdk_prefix: "bcm27xx-bcm2712"
-            package_arch: "aarch64_cortex-a76"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "ipk"
-          - openwrt_version: "24.10.8"
-            openwrt_target: "ipq40xx"
-            openwrt_subtarget: "generic"
-            sdk_prefix: "ipq40xx-generic"
-            package_arch: "arm_cortex-a7_neon-vfpv4"
-            rust_target: "armv7-unknown-linux-musleabihf"
-            package_manager: "ipk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "x86"
-            openwrt_subtarget: "64"
-            sdk_prefix: "x86-64"
-            package_arch: "x86_64"
-            rust_target: "x86_64-unknown-linux-musl"
-            package_manager: "apk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "armsr"
-            openwrt_subtarget: "armv8"
-            sdk_prefix: "armsr-armv8"
-            package_arch: "aarch64_generic"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "apk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "mediatek"
-            openwrt_subtarget: "filogic"
-            sdk_prefix: "mediatek-filogic"
-            package_arch: "aarch64_cortex-a53"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "apk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "bcm27xx"
-            openwrt_subtarget: "bcm2711"
-            sdk_prefix: "bcm27xx-bcm2711"
-            package_arch: "aarch64_cortex-a72"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "apk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "bcm27xx"
-            openwrt_subtarget: "bcm2712"
-            sdk_prefix: "bcm27xx-bcm2712"
-            package_arch: "aarch64_cortex-a76"
-            rust_target: "aarch64-unknown-linux-musl"
-            package_manager: "apk"
-          - openwrt_version: "25.12.6"
-            openwrt_target: "ipq40xx"
-            openwrt_subtarget: "generic"
-            sdk_prefix: "ipq40xx-generic"
-            package_arch: "arm_cortex-a7_neon-vfpv4"
-            rust_target: "armv7-unknown-linux-musleabihf"
-            package_manager: "apk"
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       OPENWRT_VERSION: ${{ matrix.openwrt_version }}
       OPENWRT_TARGET: ${{ matrix.openwrt_target }}
@@ -660,7 +590,7 @@ jobs:
   # can prove.  A broken same-commit chain or any non-PASS verdict fails closed.
   final-release-evidence:
     runs-on: ubuntu-latest
-    needs: openwrt-sdk-build
+    needs: [prepare, openwrt-sdk-build]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -696,21 +626,14 @@ jobs:
               return 1
             fi
           }
+          args=()
+          while IFS= read -r arg; do
+            args+=("$arg")
+          done < <(python3 scripts/openwrt_targets.py --expected-target-args)
           python3 scripts/aggregate_build_matrix_evidence.py \
             --input evidence --out docs --expected-commit "$(git rev-parse HEAD)" \
             --expected-run-id "$GITHUB_RUN_ID" --expected-run-attempt "$GITHUB_RUN_ATTEMPT" \
-            --expected-target 24.10.8:x86_64:ipk \
-            --expected-target 24.10.8:aarch64_generic:ipk \
-            --expected-target 24.10.8:aarch64_cortex-a53:ipk \
-            --expected-target 24.10.8:aarch64_cortex-a72:ipk \
-            --expected-target 24.10.8:aarch64_cortex-a76:ipk \
-            --expected-target 24.10.8:arm_cortex-a7_neon-vfpv4:ipk \
-            --expected-target 25.12.6:x86_64:apk \
-            --expected-target 25.12.6:aarch64_generic:apk \
-            --expected-target 25.12.6:aarch64_cortex-a53:apk \
-            --expected-target 25.12.6:aarch64_cortex-a72:apk \
-            --expected-target 25.12.6:aarch64_cortex-a76:apk \
-            --expected-target 25.12.6:arm_cortex-a7_neon-vfpv4:apk
+            "${args[@]}"
           python3 scripts/aggregate_final_evidence.py \
             --evidence-dir docs --scope build \
             --expected-commit "$(git rev-parse HEAD)" \
