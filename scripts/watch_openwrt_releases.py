@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Detect new OpenWrt stable releases and qualify them through a PR.
+"""Repository adapter for luci-app-performance-manager OpenWrt updates.
 
 Same-series patch releases inherit the registered target rows for the series.
 A new series is never guessed: it is reported for manual target confirmation.
+The repository-specific baseline files, gate scripts, native target policy and
+README version markers are advanced with the registry.
 """
 from __future__ import annotations
 
-import argparse
 import json
-import re
 import sys
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,11 +17,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openwrt_targets as targets  # noqa: E402
 
-DEFAULT_VERSIONS_URL = "https://downloads.openwrt.org/.versions.json"
 BASELINE_FILES = (
     ".github/workflows/build-luci-ui.yml",
     ".github/workflows/stable-target-matrix.yml",
     ".github/workflows/hardware-validation.yml",
+)
+TOUCHED_FILES = (
+    "metadata/openwrt-targets.json",
+    "contracts/openwrt-native-targets.json",
+    ".github/workflows/build-luci-ui.yml",
+    ".github/workflows/stable-target-matrix.yml",
+    ".github/workflows/hardware-validation.yml",
+    "scripts/full_upgrade_gate.py",
+    "scripts/build_evidence.py",
+    "README.md",
+    "README.en.md",
 )
 
 
@@ -33,19 +42,15 @@ class Plan:
     manual: list[str]
 
 
-def fetch_versions(url: str = DEFAULT_VERSIONS_URL) -> dict:
-    with urllib.request.urlopen(url, timeout=30) as response:
-        data = json.load(response)
-    if not isinstance(data, dict):
-        raise ValueError("versions index is not a JSON object")
-    return data
+def series(version: str) -> str:
+    return ".".join(version.split(".")[:2])
 
 
 def stable_versions(index: dict) -> list[str]:
     versions = []
     for key in ("stable_version", "oldstable_version"):
         value = index.get(key)
-        if not isinstance(value, str) or not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        if not isinstance(value, str) or not os_semver(value):
             continue
         if value not in versions:
             versions.append(value)
@@ -54,8 +59,9 @@ def stable_versions(index: dict) -> list[str]:
     return versions
 
 
-def series(version: str) -> str:
-    return ".".join(version.split(".")[:2])
+def os_semver(value: str) -> bool:
+    parts = value.split(".")
+    return len(parts) == 3 and all(part.isdigit() for part in parts)
 
 
 def plan(index: dict, rows: list[dict]) -> Plan:
@@ -125,33 +131,29 @@ def apply(root: Path, rows: list[dict], change: Plan) -> list[dict]:
     return updated
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--versions-file")
-    parser.add_argument("--versions-url", default=DEFAULT_VERSIONS_URL)
-    parser.add_argument("--write", action="store_true")
-    parser.add_argument("--github-output")
-    args = parser.parse_args()
-    index = (json.loads(Path(args.versions_file).read_text(encoding="utf-8"))
-             if args.versions_file else fetch_versions(args.versions_url))
-    rows = targets.load(ROOT)
+def detect(root: Path, index: dict) -> dict:
+    rows = targets.load(root)
     change = plan(index, rows)
-    print(f"OpenWrt series candidates: {change.versions or 'none'}")
+    messages: list[str] = []
     for version in change.versions:
         inherited = sorted({row["packageArch"] for row in change.additions
                             if row["openwrtVersion"] == version})
-        print(f"  {version}: {len(inherited)} targets inherited from same series")
-    for version in change.manual:
-        print(f"  {version}: new release series needs manual target review")
-    if args.write and change.additions:
-        apply(ROOT, rows, change)
-    if args.github_output:
-        with open(args.github_output, "a", encoding="utf-8") as handle:
-            handle.write(f"changed={'true' if change.versions else 'false'}\n")
-            handle.write(f"versions={','.join(change.versions)}\n")
-            handle.write(f"manual={','.join(change.manual)}\n")
-    return 0
+        messages.append(f"  {version}: {len(inherited)} targets inherited from same series")
+    messages.extend(f"  {version}: new release series needs manual target review"
+                    for version in change.manual)
+    return {
+        "changed": bool(change.versions),
+        "versions": list(change.versions),
+        "manual": list(change.manual),
+        "messages": messages,
+        "state": change,
+    }
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+def write(root: Path, detection: dict) -> list[str]:
+    change = detection["state"]
+    if not change.additions:
+        return []
+    rows = targets.load(root)
+    apply(root, rows, change)
+    return [rel for rel in TOUCHED_FILES if (root / rel).exists()]
