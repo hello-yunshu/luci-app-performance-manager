@@ -3796,10 +3796,6 @@ msgid "Maximum autonomous experiments per day"
 msgstr ""
 
 #: view/performance-manager/settings.js
-msgid "Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
-msgstr ""
-
-#: view/performance-manager/settings.js
 msgid "Maximum path utilization for autonomous experiments (0–1 ratio)"
 msgstr ""
 
@@ -3820,11 +3816,6 @@ msgstr ""
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
 msgid "Waiting for path traffic measurements"
-msgstr ""
-
-#: view/performance-manager/overview.js
-#: view/performance-manager/optimize.js
-msgid "The daily autonomous experiment budget is used. No new test starts today."
 msgstr ""
 
 #: view/performance-manager/overview.js

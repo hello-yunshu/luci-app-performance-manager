@@ -4313,10 +4313,6 @@ msgid "Maximum autonomous experiments per day"
 msgstr "Maximum autonomous experiments per day"
 
 #: view/performance-manager/settings.js
-msgid "Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
-msgstr "Daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization."
-
-#: view/performance-manager/settings.js
 msgid "Maximum path utilization for autonomous experiments (0–1 ratio)"
 msgstr "Maximum path utilization for autonomous experiments (0–1 ratio)"
 
@@ -4338,11 +4334,6 @@ msgstr "Waiting for the maintenance window or low traffic"
 #: view/performance-manager/optimize.js
 msgid "Waiting for path traffic measurements"
 msgstr "Waiting for path traffic measurements"
-
-#: view/performance-manager/overview.js
-#: view/performance-manager/optimize.js
-msgid "The daily autonomous experiment budget is used. No new test starts today."
-msgstr "The daily autonomous experiment budget is used. No new test starts today."
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
@@ -4414,7 +4405,6 @@ msgstr "More than one WAN server pairing is active. Revoke obsolete pairings bel
 msgid "Revoked and expired endpoint history (%s)"
 msgstr "Revoked and expired endpoint history (%s)"
 
-
 #: view/performance-manager/overview.js
 msgid "A separate dependency-install permission is required before PM can install recommended tools."
 msgstr "A separate dependency-install permission is required before PM can install recommended tools."
@@ -4440,7 +4430,6 @@ msgid "The package manager failed. Review its output and the configured software
 msgstr "The package manager failed. Review its output and the configured software feeds before retrying."
 msgid "Unable to prepare recommended tools: %s"
 msgstr "Unable to prepare recommended tools: %s"
-
 
 #: view/performance-manager/overview.js
 msgid "You may also authorize PM to prepare only the supported diagnostic tools."

@@ -1368,11 +1368,6 @@ function underlay_chain(iface) {
 	return { chain: chain, target: null };
 }
 
-function interface_underlay_ref(iface) {
-	if (!iface) return null;
-	return underlay_chain(iface)?.target ?? null;
-}
-
 function push_unique_wl(dst, value) {
 	if (index(dst, value) < 0) push(dst, value);
 }
@@ -1756,19 +1751,6 @@ function nft_unchanged(control_snapshot, current_snapshot) {
 	if (a == null || b == null || type(a.canonical) != 'string' || type(b.canonical) != 'string')
 		return { comparable: false, reason: 'nft-snapshot-unavailable' };
 	return { comparable: a.canonical == b.canonical, reason: a.canonical == b.canonical ? 'unchanged' : 'unexpected-control-drift' };
-}
-
-function queue_topology() {
-	let out = [];
-	for (let d in netdevs()) {
-		if (!d.targetRef) continue;
-		push(out, {
-			runtimeName: d.name, targetRef: d.targetRef,
-			rxQueues: length(fs.glob(`/sys/class/net/${d.name}/queues/rx-*`) ?? []),
-			txQueues: length(fs.glob(`/sys/class/net/${d.name}/queues/tx-*`) ?? [])
-		});
-	}
-	return out;
 }
 
 function packet_steering_capability() {
@@ -2217,11 +2199,6 @@ function platform_info() {
 function benchmark_semantics(action_id) {
 	if (index([ 'network.buffers', 'network.busy_poll', 'tcp.cc', 'qdisc.replace' ], action_id) >= 0) return 'local';
 	return 'forwarding';
-}
-
-function policy_owned(stable_id, action_id) {
-	let p = `${persist_dir()}/policies/${safe_name(stable_id)}.${safe_name(action_id)}.json`;
-	return json_read(p, null);
 }
 
 function lock_path(resource) {
@@ -2942,15 +2919,6 @@ function reconcile_orphaned_benchmark_sessions() {
 		if (!benchmark_session_active(session)) continue;
 		benchmark_fail_session(p, session.sessionId, 'core-restart-orphaned-benchmark');
 	}
-}
-
-function benchmark_context_frozen(session) {
-	return {
-		capabilityHash: session?.capabilityHash, topologyGeneration: session?.topologyGeneration,
-		routeIdentity: session?.routeIdentity, routeProvider: null,
-		integrationState: session?.integrationState, integrationFingerprint: session?.integrationFingerprint,
-		workloadClass: session?.workloadClass, goal: session?.goal
-	};
 }
 
 /* -- Goal semantics (Blocker 2) -------------------------------------------
@@ -4763,25 +4731,6 @@ function benchmark_endpoint_core_public_der() {
 	let result=run(['openssl','base64','-A','-in',output]);
 	run(['rm','-f',output]);
 	return result.rc==0 ? trimstr(result.out ?? '') : null;
-}
-
-function benchmark_endpoint_core_fingerprint() {
-	let der=benchmark_endpoint_pair_decode(benchmark_endpoint_core_public_der(),'core-public');
-	if (!der) return null;
-	let fingerprint=benchmark_endpoint_pair_sha256(der);
-	benchmark_endpoint_pair_temp_cleanup(der);
-	return fingerprint;
-}
-
-function benchmark_endpoint_core_sign(domain, payload) {
-	if (!benchmark_endpoint_core_key_ensure() || type(payload)!='object' || !match(domain,/^pm-[a-z0-9-]{1,64}\/v1$/)) return null;
-	let message=benchmark_endpoint_pair_temp('core-message',`${domain}\n${json_compact(payload)}`), signature=`${message}.sig`;
-	if (!message || run(['openssl','pkeyutl','-sign','-inkey',benchmark_endpoint_core_key_path(),'-rawin','-in',message,'-out',signature]).rc!=0) {
-		benchmark_endpoint_pair_temp_cleanup(message); benchmark_endpoint_pair_temp_cleanup(signature); return null;
-	}
-	let encoded=run(['openssl','base64','-A','-in',signature]);
-	benchmark_endpoint_pair_temp_cleanup(message); benchmark_endpoint_pair_temp_cleanup(signature);
-	return encoded.rc==0 ? trimstr(encoded.out ?? '') : null;
 }
 
 function benchmark_endpoint_pair_path(pair_id) {
