@@ -5,7 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ACL = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/rpcd/acl.d/luci-app-performance-manager.json").read_text())
 API = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/api.js").read_text()
-UI = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()
+UI = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/access.js").read_text()
 CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
 
 

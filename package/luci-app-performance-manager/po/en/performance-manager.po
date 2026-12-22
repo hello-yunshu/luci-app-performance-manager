@@ -13,6 +13,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Authorization and endpoints"
+msgstr "Authorization and endpoints"
+
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:43
 msgid "OpenWrt release"
 msgstr "OpenWrt release"
@@ -111,6 +114,14 @@ msgid ""
 "is available."
 msgstr "Package manager status could not be verified: %s. Do not retry until status is available."
 
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Component status"
+msgstr "Component status"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Read installed versions and runtime compatibility without refreshing the package index."
+msgstr "Read installed versions and runtime compatibility without refreshing the package index."
+
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:91
 msgid "Refresh component status"
 msgstr "Refresh component status"
@@ -141,8 +152,8 @@ msgstr "Retry status"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:106
 msgid ""
-"Rill Runtime is not available for this OpenWrt release and architecture."
-msgstr "Rill Runtime is not available for this OpenWrt release and architecture."
+"Package management for Rill Runtime is unavailable on this platform."
+msgstr "Package management for Rill Runtime is unavailable on this platform."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:108
 msgid ""
@@ -3575,9 +3586,9 @@ msgstr "Legacy automation preference"
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:27
 msgid ""
 "Compatibility preference for migration and expert diagnostics. It neither "
-"grants nor extends permissions; use Overview to grant, pause or revoke Smart "
+"grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart "
 "Approval or Smart Autopilot."
-msgstr "Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Overview to grant, pause or revoke Smart Approval or Smart Autopilot."
+msgstr "Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart Approval or Smart Autopilot."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:28
 msgid "Legacy assisted automation preference"
@@ -3784,9 +3795,9 @@ msgstr "Settings"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid ""
-"Choose Smart Approval or Smart Autopilot on Overview. Legacy automation "
+"Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation "
 "settings do not grant permission."
-msgstr "Choose Smart Approval or Smart Autopilot on Overview. Legacy automation settings do not grant permission."
+msgstr "Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission."
 
 #~ msgid "Open system settings"
 #~ msgstr "Open system settings"

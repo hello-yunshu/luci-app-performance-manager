@@ -30,7 +30,7 @@ class UiMatrixDocumentationTests(unittest.TestCase):
         for breakpoint in breakpoints:
             width_set.update((breakpoint - 1, breakpoint, breakpoint + 1))
         viewports = len(width_set) + 2
-        self.assertEqual((routes, len(width_set)), (8, 39))
+        self.assertEqual((routes, len(width_set)), (9, 39))
 
         visual_all = 6 * viewports * (routes + 2)
         visual_bootstrap = 4 * viewports * (routes + 2)
@@ -38,14 +38,14 @@ class UiMatrixDocumentationTests(unittest.TestCase):
         benchmark_bootstrap = 4 * 2 * viewports
         breakpoint_all = 6 * 6
         breakpoint_bootstrap = 4 * 6
-        self.assertEqual((visual_all, visual_bootstrap), (2460, 1640))
+        self.assertEqual((visual_all, visual_bootstrap), (2706, 1804))
         self.assertEqual((benchmark_all, benchmark_bootstrap), (492, 328))
         self.assertEqual((breakpoint_all, breakpoint_bootstrap), (36, 24))
-        self.assertIn("1,640（all: 2,460） | 3,280（all: 4,920）", runbook)
-        self.assertIn("= 1,640 行/语言；`all` 的 6 主题为 2,460 行/语言", runbook)
+        self.assertIn("1,804（all: 2,706） | 3,608（all: 5,412）", runbook)
+        self.assertIn("= 1,804 行/语言；`all` 的 6 主题为 2,706 行/语言", runbook)
         self.assertIn("概览断点套件的 36 行/语言", runbook)
         self.assertIn("Benchmark result 套件的 492 行/语言", runbook)
-        self.assertIn("expectedRows !== (themeSet === 'all' ? 2460 : 1640)", visual)
+        self.assertIn("expectedRows !== (themeSet === 'all' ? 2706 : 1804)", visual)
         self.assertIn("expectedRows !== (themeSet === 'all' ? 492 : 328)", benchmark)
         self.assertIn("expectedRows !== (themeSet === 'all' ? 36 : 24)", breakpoint_js)
 

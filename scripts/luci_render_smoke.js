@@ -80,6 +80,7 @@ class FakeEl {
     else if (children != null)
       this.appendChild(children);
   }
+  get firstChild() { return this.children[0] || null; }
   get parentNode() { return this.parent || null; }
   get value() { return this._value !== undefined ? this._value : (this.attrs.value !== undefined ? String(this.attrs.value) : (this.options.length ? this.options[0].attrs.value : '')); }
   set value(v) { this._value = v; }
@@ -294,7 +295,7 @@ const view = { extend: (o) => o };
  * literal is rejected as "factory yields invalid constructor". */
 const baseclass = { extend: (o) => o };
 const labels = loadModule(path.join(RES, 'performance-manager', 'labels.js'), { _, baseclass });
-const L = { hasViewPermission: () => true };
+const L = { hasViewPermission: () => true, url: (...parts) => '/cgi-bin/luci/' + parts.join('/') };
 class FakeMutationObserver {
   constructor(callback) { this.callback = callback; this.observe = (root, options) => { this.root = root; this.options = options; }; }
 }
@@ -371,7 +372,7 @@ const mockRec = {
   },
 };
 const mockPayloads = {
-  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { targets: [] }, { found: true, task: {
+  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { found: true, task: {
     taskId: 'task-1234abcd-1000', revision: 1, status: 'blocked', summary: 'Required components are missing.',
     blockers: [{ code: 'required_components_missing' }],
   } }],
@@ -394,7 +395,7 @@ async function expect(name, fn) {
   }
 }
 
-const PAGES = ['overview', 'optimize', 'capabilities', 'rill', 'history', 'benchmark', 'settings', 'advanced'];
+const PAGES = ['overview', 'access', 'optimize', 'capabilities', 'rill', 'history', 'benchmark', 'settings', 'advanced'];
 const LABELS_SRC = fs.readFileSync(path.join(RES, 'performance-manager', 'labels.js'), 'utf8');
 
 await expect('field without help omits a null DOM child', () => {
@@ -572,7 +573,8 @@ await expect('errorSummary is readable and never repeats the details suffix', ()
 
 /* ---------- render every view, including settings and advanced ---------- */
 const MOCK = {
-  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { targets: [] }, { found: true, task: {
+  access: [mockStatus, { targets: [] }, { pairs: [] }, mockRec],
+  overview: [mockStatus, mockTopology, { transactions: [mockTx] }, { found: true, task: {
     taskId: 'task-1234abcd-1000', revision: 1, status: 'blocked', summary: 'Required components are missing.',
     blockers: [{ code: 'required_components_missing' }],
   } }],
@@ -585,7 +587,8 @@ const MOCK = {
   advanced: [mockStatus, { capabilities: mockCaps }, mockTopology, mockRec, { transactions: [mockTx] }, { locks: [] }, { resources: {} }],
 };
 const EMPTY = {
-  overview: [{}, {}, { transactions: [] }, { targets: [] }, { found: false }],
+  access: [{}, {}, {}, {}],
+  overview: [{}, {}, { transactions: [] }, { found: false }],
   optimize: { actions: [], observations: [], learnedAdvisory: [], benchmarkActions: [], smartSelection: null },
   capabilities: [{ capabilities: [] }, { paths: [] }],
   history: [{ transactions: [] }, { locks: [] }, { history: [], runtimeHistory: [] }],
@@ -613,9 +616,56 @@ for (const name of PAGES) {
   });
 }
 
+await expect('pairing keeps idle commands empty and shows WAN fields only for a server', () => {
+  const root = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals).render(MOCK.access);
+  const role = byClass(root, 'pm-pair-field').children.find(node => node.tag === 'select');
+  const fields = byClass(root, 'pm-endpoint-wan-target');
+  if (byClass(root, 'pm-pair-command').children.length || !fields.attrs.hidden)
+    throw new Error('unexpected command or WAN inputs before role selection');
+  role.value = 'wan-server';
+  role.dispatch('change');
+  if (fields.hidden !== false) throw new Error('WAN fields stayed hidden');
+  role.value = 'lan-client';
+  role.dispatch('change');
+  if (!fields.hidden) throw new Error('WAN fields still visible for LAN role');
+});
+
+await expect('expert tabs swap only their local panel and reuse loaded tools', async () => {
+  const previous = L.require, env = L.env;
+  const calls = [];
+  L.env = { dispatchpath: ['admin', 'services', 'performance-manager', 'optimize'] };
+  L.require = async name => {
+    calls.push(name);
+    const id = name.split('.').pop();
+    const tool = loadModule(path.join(VIEW_DIR, id + '.js'), baseGlobals);
+    return { load: async () => MOCK[id], render: data => tool.render(data) };
+  };
+  try {
+    const root = pu.expertTabs([E('p', {}, ['policy'])]);
+    const items = byClass(root, 'cbi-tabmenu').children;
+    const panels = root.children.slice(1);
+    if (items.length !== 5 || calls.length) throw new Error('expert tabs must be lazy');
+    for (const index of [1, 2, 3, 4, 0, 1]) {
+      const tab = items[index].children[0];
+      tab._listeners.click[0]({ preventDefault() {} });
+      await new Promise(resolve => setImmediate(resolve));
+      if (tab.attrs['aria-selected'] !== 'true' || panels[index].hidden ||
+          panels.filter(p => !p.hidden).length !== 1 || !panels[index].children.length ||
+          byClass(panels[index], 'ys-tool-footer') || byClass(panels[index], 'pm-page'))
+        throw new Error('incorrect inline expert panel ' + index);
+    }
+    if (calls.length !== 4) throw new Error('tool was loaded twice');
+  } finally { L.require = previous; L.env = env; }
+});
+
 await expect('overview renders the background task state and user controls', () => {
   const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
   const rendered = module.render(MOCK.overview);
+  if (byClass(rendered, 'pm-access') || byClass(rendered, 'pm-pairing') || !byClass(byClass(rendered, 'pm-autonomy-task'), 'pm-access-link'))
+    throw new Error('overview must link to the separate authorization page');
+  const access = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals).render(MOCK.access);
+  if (!byClass(access, 'pm-access') || !byClass(access, 'pm-pairing'))
+    throw new Error('authorization or pairing missing from access page');
   const card = byClass(rendered, 'pm-autonomy-task');
   if (!card || !visibleText(card).includes(_('Background optimization task')))
     throw new Error('background task card is missing');
@@ -635,7 +685,7 @@ await expect('overview gives separate localized guidance for local and forwardin
       { code: 'paired_forwarding_endpoint_required', reason: 'trusted-test-endpoint-not-installed-or-paired' },
     ],
   };
-  const rendered = module.render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+  const rendered = module.render([...MOCK.overview.slice(0, 3), { found: true, task }]);
   const card = byClass(rendered, 'pm-autonomy-task');
   const text = visibleText(card);
   if (!text.includes(_('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.')))
@@ -649,7 +699,7 @@ await expect('overview gives separate localized guidance for local and forwardin
 await expect('waiting endpoint task never leaks the raw Core summary', () => {
 	const summary = 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.';
 	const task = { taskId: 'task-waiting-endpoint-1234', revision: 2, status: 'waiting_endpoint', summary, blockers: [] };
-	const overview = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals).render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+	const overview = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals).render([...MOCK.overview.slice(0, 3), { found: true, task }]);
 	const optimize = loadModule(path.join(VIEW_DIR, 'optimize.js'), baseGlobals).render(MOCK.optimize, null, { found: true, task }, { transactions: [] });
 	for (const [name, root] of [['overview', overview], ['optimize', optimize]]) {
 		const text = visibleText(root);
@@ -665,7 +715,7 @@ await expect('overview shows restoration pending before task cancellation finali
     taskId: 'task-stopping-1234', revision: 3, status: 'stopping', summary: 'restoring',
     blockers: [{ code: 'benchmark_restore_pending' }], benchmarkSessionId: 'bench-live-session',
   };
-  const rendered = module.render([...MOCK.overview.slice(0, 4), { found: true, task }]);
+  const rendered = module.render([...MOCK.overview.slice(0, 3), { found: true, task }]);
   const card = byClass(rendered, 'pm-autonomy-task');
   const text = visibleText(card);
   if (!text.includes(_('Stopping and restoring')) || !text.includes(_('Stopping the local test and verifying restoration before completing this request.')))
@@ -682,7 +732,7 @@ await expect('overview keeps independent task state visible when one read RPC fa
 	try {
 		const task = { taskId: 'task-partial-1234', revision: 2, status: 'waiting_permission', summary: 'permission needed', blockers: [] };
 		const root = module.render([{ _loadError: new Error('status unavailable') }, mockTopology,
-			{ transactions: [] }, { targets: [] }, { found: true, task }]);
+			{ transactions: [] }, { found: true, task }]);
 		if (!visibleText(root).includes(_('Service status is unavailable. Other panels remain available; retry to refresh the status.')))
 			throw new Error('status RPC failure did not produce a local unavailable panel');
 		if (!visibleText(byClass(root, 'pm-autonomy-task')).includes(_('Waiting for permission')))
@@ -691,11 +741,11 @@ await expect('overview keeps independent task state visible when one read RPC fa
 		if (!retry) throw new Error('partial failure did not expose a Retry control');
 		retry.dispatch('click');
 		if (reloads !== 1) throw new Error('Retry did not start a fresh read');
-		const topologyFailure = module.render([mockStatus, { _loadError: new Error('topology unavailable') }, { transactions: [] }, { targets: [] }, { found: false }]);
+		const topologyFailure = module.render([mockStatus, { _loadError: new Error('topology unavailable') }, { transactions: [] }, { found: false }]);
 		if (!visibleText(topologyFailure).includes(_('Network path details are unavailable. Retry to load them.')) ||
 			!visibleText(topologyFailure).includes(_('Performance Manager is running')))
 			throw new Error('topology failure hid service health instead of staying local');
-		const taskFailure = module.render([mockStatus, mockTopology, { transactions: [] }, { targets: [] }, { _loadError: new Error('task unavailable') }]);
+		const taskFailure = module.render([mockStatus, mockTopology, { transactions: [] }, { _loadError: new Error('task unavailable') }]);
 		const taskCard = byClass(taskFailure, 'pm-autonomy-task');
 		if (!visibleText(taskCard).includes(_('Task status unavailable')) || visibleText(taskCard).includes(_('Starting first system check')))
 			throw new Error('unreadable task RPC was presented as an empty/starting task state');
@@ -712,7 +762,7 @@ await expect('overview renders Core smart automation modes without unknown fallb
     ['smart_autopilot', _('Smart Autopilot')],
   ]) {
     const status = { ...mockStatus, automation: mode };
-    const rendered = module.render([status, mockTopology, { transactions: [] }, { targets: [] }, { found: false }]);
+    const rendered = module.render([status, mockTopology, { transactions: [] }, { found: false }]);
     const text = visibleText(rendered);
     if (!text.includes(_('Automation mode')) || !text.includes(label))
       throw new Error('Core automation mode did not render its localized label: ' + mode);
@@ -944,6 +994,22 @@ await expect('lazy recommendation failures expose a working retry on Optimize an
   }
 });
 
+await expect('component checks use matching titled rows and one read-only status action', () => {
+  for (const ok of [true, false]) {
+    const node = baseGlobals.components.render({ manager: { ok, supported: true, installed: true }, rill: mockRill });
+    const rows = byClass(node, 'pm-package-actions').children;
+    const buttons = rows.map(row => byClass(row, 'pm-component-check')).filter(Boolean);
+    if (buttons.length !== 2 || !buttons[0].attrs['data-pm-readonly-allow'] || buttons[1].attrs['data-pm-readonly-allow'])
+      throw new Error('component check permissions or actions changed');
+    for (const row of rows.slice(0, 2)) {
+      if (!byClass(row, 'cbi-value-title') || !byClass(row, 'cbi-value-description'))
+        throw new Error('component action missing row title or description');
+    }
+    if (rows.length !== 2 || visibleText(buttons[0]) !== _(ok ? 'Refresh component status' : 'Retry status'))
+      throw new Error('expected one status action');
+  }
+});
+
 await expect('component controls follow package availability and live outside Rill decisions', () => {
   const components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
   const renderPackageControls = (manager, rill = mockRill) => visibleText(components.render({ manager: {
@@ -1098,8 +1164,8 @@ await expect('optimization keeps task and verified plan in the main user path', 
   if (!text.includes(_('Current optimization')) || !text.includes(_('Waiting for permission')))
     throw new Error('current task state is missing from optimization page');
   const expert = byClass(root, 'pm-expert-tools');
-  if (!expert || expert.tag !== 'details' || !allText(expert).includes(_('Smart policy')))
-    throw new Error('legacy policy details are not grouped under the expert disclosure');
+  if (!expert || expert.tag !== 'section' || !byClass(expert, 'pm-expert-tabs') || !allText(expert).includes(_('Smart policy')))
+    throw new Error('expert tabs must remain visible inside the expert section');
 });
 await expect('optimize does not call an awaiting-confirm transaction committed', async () => {
   const previousWindow = global.window;
@@ -1246,8 +1312,8 @@ await expect('overview polling replaces stale permission task after authorizatio
   try {
     const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
     const status = { ...mockStatus, authorization: { revision: 37, status: 'active', mode: 'smart_approval', scopes: [] } };
-    const root = module.render([status, mockTopology, { transactions: [] }, { targets: [] },
-      { found: true, task: initialTask }, { pairs: [] }, mockRec, { plans: [] }]);
+    const root = module.render([status, mockTopology, { transactions: [] },
+      { found: true, task: initialTask }, { plans: [] }]);
     const before = visibleText(root);
     if (!before.includes(_('Waiting for permission'))) throw new Error('initial task fixture not rendered');
     if (typeof timer !== 'function') throw new Error('overview task polling was not scheduled');
@@ -1577,7 +1643,7 @@ await expect('Autopilot grants only an explicitly selected Core-eligible action/
 	pm.authorizationGrant = (...args) => { calls.push(args); return Promise.resolve({ ok: true }); };
 	global.window = { location: { reload: () => {} } };
 	try {
-		const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+		const module = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
 		const rec = { benchmarkActions: [
 			{ id: 'network.backlog', status: 'endpoint-required', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
 				{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_max_backlog' }
@@ -1586,8 +1652,8 @@ await expect('Autopilot grants only an explicitly selected Core-eligible action/
 				{ pathId: 'path:lan-to-wan', resource: 'service:sfe' }
 			] },
 		] };
-		const data = [...MOCK.overview.slice(0, 5), {}, rec];
-		data[3] = { targets: [{ stableId: 'nic:vmbus:hv_netvsc-0' }, { stableId: 'netdev:eth0' }] };
+		const data = [mockStatus, { targets: [] }, {}, rec];
+		data[1] = { targets: [{ stableId: 'nic:vmbus:hv_netvsc-0' }, { stableId: 'netdev:eth0' }] };
 		const root = module.render(data);
 		const button = root.querySelectorAll('[data-pm-auth]').find((node) => node.attrs['data-pm-auth'] === 'autopilot');
 		if (!button || !button.disabled) throw new Error('Autopilot grant must start disabled with all scopes and targets off');
@@ -1621,13 +1687,13 @@ await expect('read-only Autopilot availability refreshes never enable grant cont
 	const previousPermission = L.hasViewPermission;
 	try {
 		L.hasViewPermission = () => false;
-		const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
-		const data = [...MOCK.overview.slice(0, 5), {}, { benchmarkActions: [
+		const module = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+		const data = [mockStatus, { targets: [] }, {}, { benchmarkActions: [
 			{ id: 'network.backlog', status: 'ready', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
 				{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_max_backlog' }
 			] },
 		] }];
-		data[3] = { targets: [{ stableId: 'netdev:eth0' }] };
+		data[1] = { targets: [{ stableId: 'netdev:eth0' }] };
 		const root = module.render(data);
 		const button = root.querySelectorAll('[data-pm-auth]').find((node) => node.attrs['data-pm-auth'] === 'autopilot');
 		const radio = root.querySelectorAll('input[name="pm-autopilot-benchmark"]')[0];
@@ -1664,8 +1730,8 @@ await expect('read-only settings save remains disabled after save completion', a
 });
 
 await expect('no candidate or noncanonical provider target can create a grantable Autopilot row', () => {
-	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
-	const data = [...MOCK.overview.slice(0, 5), {}, { benchmarkActions: [
+	const module = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+	const data = [mockStatus, { targets: [] }, {}, { benchmarkActions: [
 		{ id: 'qdisc.replace', status: 'blocked', evaluationSemantics: 'forwarding', providers: [] },
 		{ id: 'network.backlog', status: 'ready', evaluationSemantics: 'forwarding', evaluationPaths: ['path:lan-to-wan'], providers: [
 			{ pathId: 'path:lan-to-wan', resource: 'sysctl:net.core.netdev_budget' }

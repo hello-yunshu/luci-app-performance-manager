@@ -4,7 +4,7 @@
 'require performance-manager.ui as pu';
 'require performance-manager.labels as labels';
 
-return view.extend({
+return pu.expertModule(view, {
 	handleSave: null,
 	handleSaveApply: null,
 	handleReset: null,
@@ -17,7 +17,7 @@ return view.extend({
 	},
 	render: function(data) {
 		if (data && data._loadError)
-			return pu.page(_('Capabilities'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
+			return pu.expertPage(_('Capabilities'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const c = data || {};
 		const nodes = [];
 		const nicCapabilities = [];
@@ -41,7 +41,7 @@ return view.extend({
 				pu.jsonBox(nicCapabilities, _('Adapter capabilities and details'))
 			])));
 		if (!nodes.length) nodes.push(pu.note(_('No capabilities are available from the current provider.'), 'warning'));
-		return pu.page(_('Capabilities'), _('Review capabilities detected on this device.'), [
+		return pu.expertPage(_('Capabilities'), _('Review capabilities detected on this device.'), [
 			pu.grid(nodes)
 		]);
 	}

@@ -27,7 +27,7 @@
 - **Phase-7 benchmark orchestration**: irqbalance, backlog/budget, buffers, busy poll, tx queue, coalescing, CC, qdisc, SFO/HFO/SFE and CPU governor; providers run only when an exact reversible contract exists
 - **Controlled A/B truthfulness**: persisted control evidence → one-variable transactional candidate → candidate evidence → verified rollback → result persistence → optional Rill outcome; missing/invalid evidence never becomes `validated=true`
 - **Rill Runtime v3 Smart Decision**: an external `rill-runtime` ranks a stable feature vector; Core owns the unified Conservative/Assisted selector, safe allowlist, `pm.noop`, confidence, drift and cooldown gates, and never delegates actuation authority
-- **Smart Autopilot**: no active grant by default; explicit Overview consent with exact action/target binding, maintenance window, low-traffic gate and safe allowlist. Legacy `assisted_auto` is migration input, not an authorization grant
+- **Smart Autopilot**: no active grant by default; explicit consent under Authorization and endpoints with exact action/target binding, maintenance window, low-traffic gate and safe allowlist. Legacy `assisted_auto` is migration input, not an authorization grant
 - **Multi-platform guidance**: generic x86, Hyper-V and KVM (including Proxmox VE guest guidance)
 - **Companion Agent**: an explicit LAN/WAN iperf3 endpoint tool with no router-mutation authority
 - **LuCI Supported-first UI** with Simplified Chinese translation
@@ -112,10 +112,10 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 |---|---|
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.7 APK; verify each target against CI and release assets |
-| Current source candidate | `1.1.3` |
-| Unified PM package version (current source build candidate) | `1.1.3-r1` |
-| Split LuCI package version (current source build candidate) | `1.1.3-r1` |
-| Optional loopback endpoint package version (current source build candidate) | `1.1.3-r1` |
+| Current source candidate | `1.1.4` |
+| Unified PM package version (current source build candidate) | `1.1.4-r1` |
+| Split LuCI package version (current source build candidate) | `1.1.4-r1` |
+| Optional loopback endpoint package version (current source build candidate) | `1.1.4-r1` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
@@ -137,13 +137,11 @@ The UI is Simplified-Chinese-first and automatically follows the OpenWrt/LuCI sy
 
 | Page | Description |
 |---|---|
-| Overview | runtime status, health and recent transaction overview |
-| Smart Optimization | recommended actions and safe apply |
-| Performance Test | Phase-7 controlled benchmark orchestration |
-| Capabilities | capability / topology / TargetRef views |
-| Rill Intelligence | Runtime advisory model and decision ledger |
-| History & Rollback | history and rollback |
-| Settings / Advanced | configuration |
+| Overview | System health, background tasks and authorization status |
+| Settings | Components, updates and service configuration |
+| Authorization and endpoints | Manage permissions and pair LAN or WAN endpoints |
+| Smart optimization | Review plans and switch between policy, performance tests, capabilities, Rill decisions and diagnostics in Expert tools |
+| History and rollback | Review transactions and roll back changes |
 
 ### Runtime API
 

@@ -11,7 +11,7 @@ class VerifiedPlanUiTests(unittest.TestCase):
     def test_overview_loads_and_renders_actionable_plan_cards(self):
         overview = (UI / "view/performance-manager/overview.js").read_text()
         self.assertIn("pm.verifiedPlanStatus()", overview)
-        self.assertIn("const planResult = data[7]", overview)
+        self.assertIn("const planResult = data[4]", overview)
         self.assertIn("pu.verifiedPlanCard(plan", overview)
         self.assertIn("'awaiting_approval', 'approved', 'applied', 'restoring', 'failed', 'expired', 'invalidated'", overview)
         self.assertLess(overview.index("overview.push(pu.verifiedPlanCard"),

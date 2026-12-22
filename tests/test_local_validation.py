@@ -19,11 +19,13 @@ SCHEMA = ROOT / "contracts/evidence/portable-macos-docker.schema.json"
 
 
 class LocalValidationTests(unittest.TestCase):
-    def test_luci_navigation_has_four_primary_destinations_and_nested_expert_tools(self):
+    def test_luci_navigation_has_five_primary_destinations_and_nested_expert_tools(self):
         menu = json.loads((ROOT / "package/luci-app-performance-manager/root/usr/share/luci/menu.d/luci-app-performance-manager.json").read_text())
         root = "admin/services/performance-manager/"
         primary = {key.removeprefix(root) for key, node in menu.items() if key.startswith(root) and "/" not in key[len(root):] and node.get("title")}
-        self.assertEqual(primary, {"overview", "optimize", "history", "settings"})
+        self.assertEqual(primary, {"overview", "optimize", "history", "settings", "access"})
+        self.assertEqual(sorted(primary, key=lambda key: menu[root + key]["order"]),
+                         ["overview", "settings", "access", "optimize", "history"])
         for old_path in ("benchmark", "capabilities", "rill", "advanced"):
             node = menu[root + old_path]
             self.assertNotIn("title", node)

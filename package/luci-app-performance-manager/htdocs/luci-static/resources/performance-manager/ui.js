@@ -17,7 +17,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-readonly-v15';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-readonly-v19';
 		document.head.appendChild(link);
 	}
 
@@ -184,12 +184,98 @@ function page(title, description, content) {
 	return root;
 }
 
+// LuCI instantiates every required module. A view constructor mounts into
+// #view immediately, so expert tools loaded by optimize must be plain modules.
+function embeddedExpert() {
+	const path = L.env && L.env.dispatchpath;
+	return Array.isArray(path) && path.slice(-2).join('/') == 'performance-manager/optimize';
+}
+
+function expertModule(view, methods) {
+	return (embeddedExpert() ? baseclass : view).extend(methods);
+}
+
+function expertPage(title, description, content) {
+	if (!embeddedExpert()) {
+		// Preserve standalone links from earlier releases.
+		return page(title, description, content);
+	}
+	const body = description ? [ E('p', { 'class': 'cbi-map-descr' }, [ description ]) ] : [];
+	return E('div', { 'class': 'pm-tool-content' }, body.concat(content));
+}
+
+function expertTabs(policy) {
+	const tabs = [
+		[ 'policy', _('Smart policy') ], [ 'benchmark', _('Performance test') ],
+		[ 'capabilities', _('Capabilities') ], [ 'rill', _('Rill decisions') ],
+		[ 'advanced', _('Advanced') ]
+	];
+	const items = [], panels = [], links = [];
+	function load(index) {
+		const panel = panels[index];
+		if (index == 0 || panel.firstChild) return;
+		panel.setAttribute('aria-busy', 'true');
+		panel.replaceChildren(E('p', { 'role': 'status' }, [ _('Loading...') ]));
+		L.require('view.performance-manager.' + tabs[index][0]).then(function(tool) {
+			return tool.load().then(function(data) { return tool.render(data); });
+		}).then(function(body) {
+			applyReadOnly(body);
+			panel.replaceChildren(body);
+		}).catch(function(error) {
+			console.error('performance-manager: expert tool load failed', error);
+			const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Retry') ]);
+			retry.addEventListener('click', function() {
+				panel.replaceChildren();
+				load(index);
+			});
+			panel.replaceChildren(note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'warning'), retry);
+		}).finally(function() { panel.setAttribute('aria-busy', 'false'); });
+	}
+	function select(index) {
+		items.forEach(function(item, i) {
+			const active = i == index;
+			item.setAttribute('class', active ? 'cbi-tab' : 'cbi-tab-disabled');
+			links[i].setAttribute('aria-selected', String(active));
+			links[i].setAttribute('tabindex', active ? '0' : '-1');
+			panels[i].hidden = !active;
+		});
+		load(index);
+	}
+	tabs.forEach(function(tab, index) {
+		const id = 'pm-tool-' + tab[0];
+		const link = E('a', { 'id': id + '-tab', 'href': '#' + id, 'role': 'tab', 'aria-controls': id }, [ tab[1] ]);
+		link.addEventListener('click', function(event) {
+			event.preventDefault();
+			select(index);
+		});
+		link.addEventListener('keydown', function(event) {
+			const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+				Home: 0, End: tabs.length - 1, ' ': index }[event.key];
+			if (next == null) return;
+			event.preventDefault();
+			select(next);
+			links[next].focus();
+		});
+		links.push(link);
+		items.push(E('li', { 'role': 'presentation' }, [ link ]));
+		panels.push(E('div', { 'id': id, 'role': 'tabpanel', 'aria-labelledby': id + '-tab', 'tabindex': '0' },
+			index == 0 ? policy : []));
+	});
+	select(0);
+	return E('div', { 'class': 'pm-expert-tabs' }, [
+		E('div', { 'class': 'pm-expert-nav' }, [
+			E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist', 'aria-label': _('Expert tools') }, items)
+		]),
+		...panels
+	]);
+}
+
 function card(title, body) {
 	return E('div', { 'class': 'cbi-section' }, [ E('h3', {}, [ title ]), body ]);
 }
 
 function kv(rows) {
-	return E('div', {}, rows.map(function(r) {
+	return E('div', { 'class': 'pm-facts' }, rows.map(function(r) {
 		const value = r[1] == null ? '—' : (typeof r[1] === 'string' || typeof r[1] === 'number' ? String(r[1]) : r[1]);
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [ r[0] ]),
@@ -419,5 +505,5 @@ function verifiedPlanCard(plan, options) {
 	return root;
 }
 
-return baseclass.extend({ applyReadOnly: applyReadOnly, badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
+return baseclass.extend({ expertModule: expertModule, expertTabs: expertTabs, expertPage: expertPage, applyReadOnly: applyReadOnly, badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
 	FOOTER_VERSION: FOOTER_VERSION, FOOTER_OPTIONS: FOOTER_OPTIONS, renderFooter: renderFooter, appendFooter: appendFooter, renderWithFooter: renderWithFooter });

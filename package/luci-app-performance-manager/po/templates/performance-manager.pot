@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: performance-manager 1.1.3\n"
+"Project-Id-Version: performance-manager 1.1.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-12 22:22+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -16,6 +16,9 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+msgid "Authorization and endpoints"
+msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:43
 msgid "OpenWrt release"
@@ -115,6 +118,14 @@ msgid ""
 "is available."
 msgstr ""
 
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Component status"
+msgstr ""
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Read installed versions and runtime compatibility without refreshing the package index."
+msgstr ""
+
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:91
 msgid "Refresh component status"
 msgstr ""
@@ -145,7 +156,7 @@ msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:106
 msgid ""
-"Rill Runtime is not available for this OpenWrt release and architecture."
+"Package management for Rill Runtime is unavailable on this platform."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:108
@@ -3574,7 +3585,7 @@ msgstr ""
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:27
 msgid ""
 "Compatibility preference for migration and expert diagnostics. It neither "
-"grants nor extends permissions; use Overview to grant, pause or revoke Smart "
+"grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart "
 "Approval or Smart Autopilot."
 msgstr ""
 
@@ -3783,7 +3794,7 @@ msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid ""
-"Choose Smart Approval or Smart Autopilot on Overview. Legacy automation "
+"Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation "
 "settings do not grant permission."
 msgstr ""
 

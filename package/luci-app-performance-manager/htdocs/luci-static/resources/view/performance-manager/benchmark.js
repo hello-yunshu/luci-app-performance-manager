@@ -17,8 +17,8 @@ function stageRow(stage, active) {
 	]);
 }
 
-function benchmarkField(label, control) {
-	var row = pu.field(label, control);
+function benchmarkField(label, control, help) {
+	var row = pu.field(label, control, help);
 	row.classList.add('pm-benchmark-field');
 	return row;
 }
@@ -28,7 +28,7 @@ function sessionOrder(session) {
 		(session && session.createdMonotonicMs) || 0);
 }
 
-return view.extend({
+return pu.expertModule(view, {
 	handleSave: null,
 	handleSaveApply: null,
 	handleReset: null,
@@ -53,18 +53,23 @@ return view.extend({
 	},
 	render: function(rec) {
 		if (rec && rec._loadError)
-			return pu.page(_('Performance test'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
+			return pu.expertPage(_('Performance test'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const benchmarkActions = (rec && rec.benchmarkActions) || [];
 		const actions = benchmarkActions.filter(function(a) { return a.status !== 'blocked'; });
 		const blockedActions = benchmarkActions.filter(function(a) { return a.status === 'blocked'; });
 		const advisories = (rec && rec.learnedAdvisory) || [];
 		const root = E('div');
 		const action = E('select', { 'class': 'pm-benchmark-select', 'aria-label': _('Benchmark action') });
-		actions.forEach(function(a) { action.appendChild(E('option', { value: a.id }, [ labels.actionName(a.id) + ' · ' + labels.evaluationSemantics(a.evaluationSemantics) ])); });
+		function actionLabel(a) {
+			return labels.actionName(a.id) + ' · ' + labels.evaluationSemantics(a.evaluationSemantics);
+		}
+		actions.forEach(function(a) { action.appendChild(E('option', { value: a.id }, [ actionLabel(a) ])); });
+		const actionScope = E('span', { 'class': 'pm-selected-action', 'aria-hidden': 'true' });
 		const pathSelect = E('select', { 'class': 'pm-benchmark-select', 'aria-label': _('Evaluation path') });
 		function refreshPaths() {
 			pathSelect.replaceChildren();
 			const selected = actions.find(function(a){ return a.id === action.value; });
+			actionScope.textContent = selected ? actionLabel(selected) : '';
 			((selected && selected.evaluationPaths) || []).forEach(function(p){ pathSelect.appendChild(E('option', { value: p }, [ labels.path(p) ])); });
 		}
 		action.addEventListener('change', refreshPaths);
@@ -342,11 +347,10 @@ return view.extend({
 		measurement.addEventListener('change', updateStartAvailability);
 		updateStartAvailability();
 		const controls = pu.toolbar([
-			benchmarkField(_('Benchmark action'), action),
+			benchmarkField(_('Benchmark action'), action, actions.length ? actionScope : null),
 			benchmarkField(_('Evaluation path'), pathSelect),
 			benchmarkField(_('Measurement class'), measurement),
-			start,
-			refresh
+			pu.toolbar([ start, refresh ])
 		]);
 		controls.classList.add('pm-benchmark-toolbar');
 		root.appendChild(controls);
@@ -366,6 +370,6 @@ return view.extend({
 		const content = [ pu.card(_('Test setup and progress'), root) ];
 		if (blockedActions.length)
 			content.push(pu.jsonBox(blockedActions, _('Unavailable benchmark providers and reasons')));
-		return pu.page(_('Performance test'), _('Run one test at a time. Controlled A/B tests check system health and restore the original settings.'), content);
+		return pu.expertPage(_('Performance test'), _('Run one test at a time. Controlled A/B tests check system health and restore the original settings.'), content);
 	}
 });

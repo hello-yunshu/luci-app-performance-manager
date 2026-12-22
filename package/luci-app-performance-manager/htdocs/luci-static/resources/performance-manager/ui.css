@@ -4,28 +4,32 @@
 .pm-button--busy { cursor: progress; opacity: .78; }
 .pm-button--busy:disabled { cursor: not-allowed; opacity: .62; }
 
-/* Match the sibling plugin overviews: theme-native CBI summary surfaces in a
- * compact responsive grid, with the theme retaining the card appearance. */
 .pm-overview-stats {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 1em;
+	gap: .75rem;
 	margin-bottom: 1em;
 }
-#maincontent .pm-overview-stats > .pm-overview-stat-card { margin: 0; }
-.pm-overview-stat-card {
+#maincontent .pm-overview-stats > .pm-overview-stat-card {
 	min-width: 0;
-	text-align: center;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	padding: 1rem 1.25rem;
+	text-align: start;
 }
-.pm-overview-stat-value {
-	font-size: 1.8em;
-	font-weight: bold;
-	line-height: 1.2;
+#maincontent .pm-overview-stat-label {
+	order: -1;
+	margin: 0 0 .35rem;
+	font-size: .88rem;
+	opacity: .8;
+}
+#maincontent .pm-overview-stat-value {
 	overflow-wrap: normal;
-}
-.pm-overview-stat-label {
-	margin-top: .3em;
-	font-size: .85em;
+	font-size: 1.22rem;
+	font-weight: 650;
+	line-height: 1.35;
 }
 .pm-overview-stat-note {
 	display: block;
@@ -38,14 +42,14 @@
 .pm-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-	gap: calc(var(--spacing, .25rem) * 5);
+	gap: 1.25rem;
 	align-items: start;
 }
 #maincontent .pm-grid + .pm-grid {
-	margin-top: calc(var(--spacing, .25rem) * 5);
+	margin-top: 1.25rem;
 }
 #maincontent .pm-grid + .cbi-section {
-	margin-top: calc(var(--spacing, .25rem) * 5);
+	margin-top: 1.25rem;
 }
 #maincontent .pm-grid > .cbi-section {
 	min-width: 0;
@@ -65,14 +69,18 @@
  * row names the thing its button acts on, so no status text has to ride along
  * with a bare button. */
 #maincontent .pm-package-actions { margin-top: .75em; }
+#maincontent .pm-package-actions .pm-component-check {
+	inline-size: min(100%, 11rem);
+	white-space: nowrap;
+}
 
 /* ===== Benchmark Stage List ===== */
 .pm-stage-list {
 	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-	gap: calc(var(--spacing, .25rem) * 3); margin: .9rem 0 0; padding: 0; list-style: none;
+	gap: 0.75rem; margin: .9rem 0 0; padding: 0; list-style: none;
 }
 .pm-stage {
-	display: flex; align-items: flex-start; gap: calc(var(--spacing, .25rem) * 2); min-width: 0;
+	display: flex; align-items: flex-start; gap: 0.5rem; min-width: 0;
 }
 .pm-stage > .label { flex: 0 0 auto; white-space: nowrap; }
 .pm-stage > span { min-width: 0; }
@@ -146,7 +154,7 @@
 .ys-tool-footer-links {
 	flex: 0 0 auto;
 	white-space: nowrap;
-	gap: calc(var(--spacing, .25rem) * 2);
+	gap: 0.5rem;
 }
 .ys-tool-footer-mark {
 	display: inline-flex;
@@ -234,9 +242,9 @@ body:has(.ys-tool-footer) > footer {
 	.ys-tool-footer-links { flex-wrap: wrap; white-space: normal; }
 }
 
-/* Plugin-owned action groups use the theme spacing scale. Native
+/* Plugin-owned action groups use a stable spacing scale. Native
  * .cbi-page-actions remain controlled by the active LuCI theme. */
-#maincontent { --ys-action-gap: calc(var(--spacing, .25rem) * 3); }
+#maincontent .pm-page { --ys-action-gap: 0.75rem; }
 
 /* LuCI themes render CBI value titles as single-line table cells. The longer
  * English settings labels then overflow their column at phone widths instead
@@ -268,7 +276,7 @@ body:has(.ys-tool-footer) > footer {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--ys-action-gap, calc(var(--spacing, .25rem) * 3));
+	gap: var(--ys-action-gap, 0.75rem);
 }
 #maincontent .ys-actions { gap: var(--ys-action-gap); }
 .ys-actions > .cbi-button,
@@ -281,22 +289,22 @@ body:has(.ys-tool-footer) > footer {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: calc(var(--spacing, .25rem) * 2);
+	gap: 0.5rem;
 }
 .pm-plan-change code { overflow-wrap: anywhere; }
-.pm-plan-actions { margin-top: calc(var(--spacing, .25rem) * 3); }
+.pm-plan-actions { margin-top: 0.75rem; }
 
 /* Keep the benchmark choices and primary action in a predictable two-column
  * form rhythm instead of allowing flex wrapping to strand the final button. */
 #maincontent .pm-benchmark-toolbar {
+	margin-bottom: 1rem;
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	align-items: end;
-	gap: calc(var(--spacing, .25rem) * 5);
+	gap: 1.25rem;
 }
 #maincontent .pm-benchmark-toolbar > .pm-benchmark-field { min-width: 0; }
-#maincontent .pm-benchmark-toolbar > .cbi-button,
-#maincontent .pm-benchmark-toolbar > button { justify-self: start; }
+#maincontent .pm-benchmark-toolbar > .ys-actions { gap: .75rem; }
 
 /* Shared table contract: every table on the page shares one first-column
  * basis (minimum width + alignment) instead of content-driven widths. */
@@ -307,11 +315,18 @@ body:has(.ys-tool-footer) > footer {
 }
 
 /* Keep all LuCI route tabs reachable while the theme's content column is
- * narrower than this plugin's eight-item tab row. */
+ * narrower than the plugin tab row. */
 @media screen and (max-width: 1279px) {
-	#tabmenu ul.tabs {
-		flex-wrap: wrap;
-		overflow-x: visible;
+	body:has(.pm-page) #tabmenu ul.tabs {
+		display: flex;
+		flex-wrap: nowrap;
+		max-width: 100%;
+		overflow-x: auto;
+		box-sizing: border-box;
+	}
+	body:has(.pm-page) #tabmenu ul.tabs > li {
+		flex: 0 0 auto;
+		white-space: nowrap;
 	}
 }
 @media screen and (max-width: 600px) {
@@ -347,7 +362,7 @@ body:has(.ys-tool-footer) > footer {
 		display: block;
 		float: none;
 		width: auto;
-		margin-bottom: calc(var(--spacing, .25rem) * 2);
+		margin-bottom: 0.5rem;
 	}
 	#maincontent .pm-benchmark-field .cbi-value-field {
 		display: block;
@@ -396,6 +411,188 @@ select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-	outline: 2px solid #1f6feb;
+	outline: 2px solid currentColor;
 	outline-offset: 2px;
 }
+
+/* PM workspace. Derive dividers and inset surfaces from the LuCI foreground
+ * so the same rules follow the active theme, including manual dark mode. */
+#maincontent .pm-page {
+	--pm-rule: color-mix(in srgb, currentColor 15%, transparent);
+	--pm-inset: color-mix(in srgb, currentColor 4%, transparent);
+	--pm-gap: 1rem;
+	line-height: 1.55;
+}
+#maincontent .pm-page .pm-status-banner {
+	display: flex;
+	align-items: center;
+	gap: .75rem;
+	margin-bottom: .75rem;
+}
+.pm-status-banner::before {
+	content: "";
+	width: .5rem;
+	height: .5rem;
+	flex: none;
+	border-radius: 50%;
+	background: currentColor;
+}
+#maincontent .pm-page :is(.pm-autonomy-task, .pm-access, .pm-authorization-mode, .pm-pairing) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	gap: .75rem;
+}
+#maincontent .pm-page :is(.pm-autonomy-task, .pm-access, .pm-authorization-mode, .pm-pairing) > :is(p, h4) {
+	margin: 0;
+}
+.pm-page :is(.pm-autonomy-task, .pm-access, .pm-authorization-mode, .pm-pairing) > :is(span, button, input) {
+	min-width: 0;
+	max-width: 100%;
+	justify-self: start;
+}
+#maincontent .pm-autonomy-task > .pm-task-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .75rem;
+	justify-self: stretch;
+}
+#maincontent .pm-page :is(.pm-task-controls, .pm-authorization-controls) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+}
+#maincontent .pm-page .pm-authorization-mode {
+	padding: 1rem;
+	border-radius: .5rem;
+	background: var(--pm-inset);
+}
+#maincontent .pm-page .pm-authorization-target {
+	display: flex;
+	align-items: flex-start;
+	gap: .75rem;
+	cursor: pointer;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+#maincontent .pm-page .pm-authorization-target input {
+	flex: none;
+	margin: .15em 0 0;
+}
+#maincontent .pm-page .pm-authorization-targets {
+	min-width: 0;
+	padding: .8rem;
+	border: 1px solid var(--pm-rule);
+}
+.pm-authorization-targets label + label { margin-top: .7rem; }
+#maincontent .pm-page .pm-disclosure > summary {
+	padding: .75rem 0;
+	line-height: 1.5;
+	font-weight: 600;
+}
+#maincontent .pm-page .pm-disclosure[open] > summary { margin-bottom: .5rem; }
+#maincontent .pm-page .pm-overview-secondary {
+	margin: 0;
+	border-top: 1px solid var(--pm-rule);
+}
+#maincontent .pm-page .pm-pairing {
+	margin-bottom: 1rem;
+}
+#maincontent .pm-page .pm-pairing :is(p, div):empty { display: none; }
+#maincontent .pm-page .pm-history-toolbar { margin-bottom: var(--pm-gap); }
+.pm-facts { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 64rem) {
+	#maincontent .pm-settings-page .pm-facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 2rem;
+	}
+	#maincontent .pm-page .pm-access:has(> .pm-authorization-mode) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+		column-gap: 2rem;
+	}
+	#maincontent .pm-access > .pm-authorization-mode { grid-area: 1 / 2 / 4 / 3; }
+	#maincontent .pm-access > :is(details, .pm-authorization-controls) { grid-column: 1 / -1; }
+
+}
+#maincontent .pm-current-task > p { margin: .75rem 0; }
+#maincontent .pm-page .pm-grid > .cbi-section { align-self: stretch; }
+@media (max-width: 26.99rem) {
+	#maincontent .pm-overview-stats { gap: .5rem; }
+	#maincontent .pm-overview-stats > .pm-overview-stat-card {
+		flex-flow: row wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: .25rem .75rem;
+		padding: .75rem 1rem;
+	}
+	#maincontent .pm-overview-stat-value { font-size: 1rem; }
+	#maincontent .pm-overview-stat-label { margin: 0; }
+	#maincontent .pm-overview-stat-note { flex-basis: 100%; margin: 0; }
+}
+/* Native selects clip long action names on phones. Keep the full selection
+ * readable below the control without announcing it twice. */
+@media (min-width: 37.5625rem) {
+	.pm-benchmark-field .cbi-value-description:has(.pm-selected-action) { display: none; }
+}
+
+.pm-access-link {
+	border-top: 1px solid var(--pm-rule);
+	padding-top: .75rem;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: .75rem;
+}
+
+#maincontent .pm-overview-dependency-status .ys-actions { gap: .75rem; margin: 1rem 0; }
+#maincontent .pm-page > .pm-expert-tools { margin-top: 1rem; scroll-margin-top: 5rem; }
+.pm-observations > div + div { border-top: 1px solid var(--pm-rule); padding-top: 1rem; }
+.pm-observations h4 { margin: 0 0 .5rem; }
+.pm-expert-tools .pm-note { margin-bottom: 1rem; }
+
+.pm-expert-nav { margin-bottom: 1rem; }
+#maincontent .pm-expert-nav > .cbi-tabmenu {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+	height: auto;
+}
+.pm-pair-steps {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	gap: 1.5rem;
+	align-items: start;
+}
+.pm-pair-step, .pm-pair-field {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: .75rem;
+	min-width: 0;
+}
+.pm-pair-field { gap: .5rem; }
+.pm-pair-step > :is(h4, p) { margin: 0; }
+.pm-pair-step > button { justify-self: start; }
+#maincontent .pm-pair-field > :is(input, select) {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+.pm-endpoint-wan-target:not([hidden]) {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr);
+	gap: .75rem;
+}
+.pm-endpoint-wan-target[hidden] { display: none; }
+.pm-pair-command code { display: block; user-select: all; }
+.pm-pair-record {
+	border-top: 1px solid var(--pm-rule);
+	padding-block: 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .75rem;
+}
+.pm-pair-record p { flex-basis: 100%; margin: 0; }

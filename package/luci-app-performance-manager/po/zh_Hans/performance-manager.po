@@ -13,6 +13,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "Authorization and endpoints"
+msgstr "授权与端点"
+
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:43
 msgid "OpenWrt release"
 msgstr "OpenWrt 版本"
@@ -111,6 +114,14 @@ msgid ""
 "is available."
 msgstr "无法确认软件包管理器状态：%s。状态恢复前请勿重试。"
 
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Component status"
+msgstr "组件状态"
+
+#: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:94
+msgid "Read installed versions and runtime compatibility without refreshing the package index."
+msgstr "读取已安装的组件版本和运行环境兼容性，不刷新软件源索引。"
+
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:91
 msgid "Refresh component status"
 msgstr "刷新组件状态"
@@ -141,8 +152,8 @@ msgstr "重试状态检查"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:106
 msgid ""
-"Rill Runtime is not available for this OpenWrt release and architecture."
-msgstr "此 OpenWrt 版本和架构暂不提供 Rill 运行环境。"
+"Package management for Rill Runtime is unavailable on this platform."
+msgstr "当前平台不支持通过此页面管理 Rill 运行环境软件包。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/components.js:108
 msgid ""
@@ -3606,10 +3617,10 @@ msgstr "旧版自动化偏好"
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:27
 msgid ""
 "Compatibility preference for migration and expert diagnostics. It neither "
-"grants nor extends permissions; use Overview to grant, pause or revoke Smart "
+"grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart "
 "Approval or Smart Autopilot."
 msgstr ""
-"用于迁移兼容和专家诊断的偏好。它不会授予或扩大任何权限；请在概览中授予、暂停"
+"用于迁移兼容和专家诊断的偏好。它不会授予或扩大任何权限；请在「授权与端点」中授予、暂停"
 "或撤销智能确认或智能托管。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:28
@@ -3817,9 +3828,9 @@ msgstr "设置"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid ""
-"Choose Smart Approval or Smart Autopilot on Overview. Legacy automation "
+"Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation "
 "settings do not grant permission."
-msgstr "请在概览中选择智能确认或智能托管。旧版自动化设置不会授予操作权限。"
+msgstr "请在「授权与端点」中选择智能确认或智能托管。旧版自动化设置不会授予操作权限。"
 
 #~ msgid "Performance Manager settings"
 #~ msgstr "性能管理器设置"

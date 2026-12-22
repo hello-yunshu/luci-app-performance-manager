@@ -76,7 +76,7 @@
   },
   "admin/services/performance-manager/settings": {
     "title": "Settings",
-    "order": 70,
+    "order": 15,
     "action": {
       "type": "view",
       "path": "performance-manager/settings"
@@ -104,6 +104,14 @@
     "action": {
       "type": "alias",
       "path": "admin/services/performance-manager/optimize/expert/advanced"
+    }
+  },
+  "admin/services/performance-manager/access": {
+    "title": "Authorization and endpoints",
+    "order": 18,
+    "action": {
+      "type": "view",
+      "path": "performance-manager/access"
     }
   }
 }
