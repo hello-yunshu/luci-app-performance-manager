@@ -50,7 +50,7 @@
 不改判定标准。样本不足 30 或缺少预热字段的证据按无效处理，跨口径（v1/v2）样本不能混入同一证据组。
 `50` 与 `200 ms` 是固定产品口径（schema 用 `const` 约束，Core ingest 对其它取值报
 `loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
-24.10.8 / 25.12.6 目标上构建 IPK/APK。
+24.10.8 / 25.12.7 目标上构建 IPK/APK。
 
 ## 发布范围（1.1.3 源码候选）
 
@@ -110,7 +110,7 @@ apk add luci-app-performance-manager-all
 | 项目 | 值 |
 |---|---|
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
-| 目标 | OpenWrt 24.10.8 IPK / 25.12.6 APK；以 CI 和发布资产逐项验证为准 |
+| 目标 | OpenWrt 24.10.8 IPK / 25.12.7 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.3` |
 | 统一 PM 包版本（当前源码构建候选） | `1.1.3-r1` |
 | 拆分 LuCI 包版本（当前源码构建候选） | `1.1.3-r1` |

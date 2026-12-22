@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OPENWRT_VERSION: '25.12.6'
+  OPENWRT_VERSION: '25.12.7'
   OPENWRT_TARGET: x86
   OPENWRT_SUBTARGET: 64
   SDK_PREFIX: x86-64

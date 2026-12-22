@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 env:
-  OPENWRT_VERSION: "25.12.6"
+  OPENWRT_VERSION: "25.12.7"
   OPENWRT_TARGET: "x86/64"
 
 concurrency:
@@ -115,10 +115,10 @@ jobs:
             --expected-sha "${{ needs.resolve.outputs.expected_sha }}" \
             --expected-workflow 'CI' \
             --expected-workflow-path '.github/workflows/ci.yml'
-          # Download only the exact 25.12.6/x86_64 packages-and-evidence
+          # Download only the exact 25.12.7/x86_64 packages-and-evidence
           # artifact. Downloading the whole matrix and matching *x86-64-x86_64*
           # could pick 24.10.8 IPK artifacts, which intentionally lack the
-          # legacy split packages required by the 25.12.6 APK contract.
+          # legacy split packages required by the 25.12.7 APK contract.
           gh run download "${{ needs.resolve.outputs.build_run_id }}" \
             --name "openwrt-${OPENWRT_VERSION}-x86-64-x86_64-packages-and-evidence" \
             --dir stable-input/build

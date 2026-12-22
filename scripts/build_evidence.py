@@ -124,7 +124,7 @@ def main(argv):
     commit = sh(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']) or env('GITHUB_SHA', 'unknown')
     run_id = env('GITHUB_RUN_ID', 'local')
     workflow = env('GITHUB_WORKFLOW', 'build-openwrt')
-    openwrt_version = env('OPENWRT_VERSION', argv[1] if len(argv) > 1 else '25.12.6')
+    openwrt_version = env('OPENWRT_VERSION', argv[1] if len(argv) > 1 else '25.12.7')
     target = env('OPENWRT_TARGET', 'x86') + '/' + env('OPENWRT_SUBTARGET', '64')
     sdk_dir = env('SDKDIR', argv[2] if len(argv) > 2 else '')
     sdk_identity = Path(sdk_dir).name if sdk_dir else 'not-built-local'

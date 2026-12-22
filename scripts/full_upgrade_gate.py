@@ -210,7 +210,7 @@ def execute(
         "schemaVersion": 1,
         "gate": "full-upgrade",
         "pmCommitSha": expected_commit,
-        "openwrtVersion": "25.12.6",
+        "openwrtVersion": "25.12.7",
         "target": "x86/64",
         "packageArch": "x86_64",
         "prior": {
