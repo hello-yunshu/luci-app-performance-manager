@@ -1,3 +1,9 @@
+## 1.1.5-r1
+
+- Add a beginner onboarding guide across Overview, Access and Settings. It walks through checking the service, granting authorization and handling the first task; Overview tracks real task states, including blocked, running and service-status-error retry paths.
+- Persist guide state in UCI `performance-manager.onboarding.seen` with versioned guide IDs, so sysupgrade with configuration keeps dismissal, future feature guides can reappear independently, and all three pages hide or re-show together.
+- Put the re-display entry under Settings → System components, keep LuCI native Save / Save & apply, and avoid custom footer save buttons. Add “收起引导” on every guide page with read-only protection.
+
 ## 1.1.4-r1
 
 - Version-aligned source candidate for the 1.1.4 line. Carries the r2 navigation and Overview consolidation unchanged: authorization and endpoint pairing live on their own page, the Overview footer pair is folded into the background optimization card, and Settings sits second in the menu.
