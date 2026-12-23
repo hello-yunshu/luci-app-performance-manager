@@ -4026,9 +4026,6 @@ msgstr ""
 msgid "Wait for the service status to return."
 msgstr ""
 
-msgid "Background task status is temporarily unavailable. Retry above."
-msgstr ""
-
 msgid "PM is getting ready to check your router."
 msgstr ""
 

@@ -4526,9 +4526,6 @@ msgstr "自动测试与优化"
 msgid "Wait for the service status to return."
 msgstr "请等待服务状态恢复后再继续。"
 
-msgid "Background task status is temporarily unavailable. Retry above."
-msgstr "暂时读不到后台任务状态，请点上方「重试」。"
-
 msgid "PM is getting ready to check your router."
 msgstr "PM 正在准备检查你的路由器。"
 

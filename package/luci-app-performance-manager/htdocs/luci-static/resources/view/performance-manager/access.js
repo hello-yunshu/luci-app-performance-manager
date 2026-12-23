@@ -424,9 +424,9 @@ return view.extend({
 				pu.note(_('Service status is unavailable. Other panels remain available; retry to refresh the status.'), 'warning'), retry
 			])));
 		} else {
+			panels.unshift(authCard);
 			if (accessGuide)
 				panels.unshift(accessGuide);
-			panels.unshift(authCard);
 		}
 		return pu.page(_('Authorization and endpoints'), null, panels);
 	}

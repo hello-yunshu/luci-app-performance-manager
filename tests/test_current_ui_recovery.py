@@ -80,6 +80,12 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("/etc/config/performance-manager", keep)
         self.assertIn("'data-pm-guide-dismiss': '1'", overview)
         self.assertIn("_('Hide guide')", overview)
+        self.assertIn("panels.unshift(authCard);\n\t\t\tif (accessGuide)\n\t\t\t\tpanels.unshift(accessGuide);", access)
+        self.assertIn("return step3;", overview)
+        self.assertIn("blocked: _('Needs attention')", overview)
+        self.assertIn("working: _('Running')", overview)
+        self.assertIn("actionNode: reloadButton()", overview)
+        self.assertNotIn("Retry above.", overview)
 
     def test_redundant_page_subtitles_are_removed(self):
         access = (UI / "view/performance-manager/access.js").read_text()

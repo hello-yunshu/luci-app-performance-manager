@@ -766,13 +766,75 @@ await expect('overview guide becomes a passive waiting state once authorized and
 	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }]);
 	const guide = byClass(rendered, 'pm-guide');
 	const text = visibleText(guide);
-	if (!text.includes(_('Nothing to do right now')) || !text.includes(_('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.')))
+	if (!text.includes(_('Please wait')) || !text.includes(_('Automatic testing and tuning')) ||
+		!text.includes(_('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.')))
 		throw new Error('authorized waiting state is not explained in plain language: ' + text.slice(0, 240));
 	if (findByText(guide, 'button', _('Enable 30-minute temporary authorization')))
 		throw new Error('guide still offers authorization after it is already active');
 	const endpointLink = findByText(guide, 'a', _('Set up a test endpoint'));
 	if (!endpointLink || endpointLink.attrs.href !== 'access')
 		throw new Error('guide does not link to endpoint setup when a test endpoint is missing');
+});
+
+await expect('overview guide keeps blocked and working task states distinct instead of calling them nothing to do', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const status = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+	const blocked = module.render([status, mockTopology, { transactions: [] }, { found: true, task: { taskId: 'task-guide-blocked', revision: 1, status: 'intervention_required', blockers: [] } }]);
+	const blockedText = visibleText(byClass(blocked, 'pm-guide'));
+	if (!blockedText.includes(_('Needs attention')) || blockedText.includes(_('Nothing to do right now')))
+		throw new Error('blocked guide state is presented as passive waiting: ' + blockedText.slice(0, 240));
+	const working = module.render([status, mockTopology, { transactions: [] }, { found: true, task: { taskId: 'task-guide-working', revision: 1, status: 'analyzing', blockers: [] } }]);
+	const workingText = visibleText(byClass(working, 'pm-guide'));
+	if (!workingText.includes(_('Running')) || workingText.includes(_('Nothing to do right now')))
+		throw new Error('working guide state is not shown as running: ' + workingText.slice(0, 240));
+});
+
+await expect('overview guide gives a retry control when background task details fail to load', async () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const previousWindow = global.window;
+	let reloads = 0;
+	global.window = { location: { reload: () => { reloads++; } } };
+	try {
+		const activeStatus = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+		const rendered = module.render([activeStatus, mockTopology, { transactions: [] }, { _loadError: new Error('task unavailable') }]);
+		const guide = byClass(rendered, 'pm-guide');
+		const text = visibleText(guide);
+		if (!text.includes(_('Task details are unavailable. Retry to read the current task.')) || text.includes('Retry above'))
+			throw new Error('task load failure copy is missing or still points above: ' + text.slice(0, 240));
+		const retry = findByText(guide, 'button', _('Retry'));
+		if (!retry) throw new Error('task load failure guide has no Retry control');
+		retry.dispatch('click');
+		if (reloads !== 1) throw new Error('task load failure Retry did not reload the view');
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('authorization guide is the first block and reflects active and paused authorization states', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+	const firstSection = (root) => root.children.find((node) => node.attrs && String(node.attrs.class || '').split(/\s+/).includes('cbi-section'));
+	const pending = module.render(MOCK.access.concat([ { seen: '' } ]));
+	const pendingFirst = firstSection(pending);
+	if (!pendingFirst || pendingFirst.attrs['data-pm-guide'] !== 'access')
+		throw new Error('Access guide is not the first content block before Authorization');
+	const activeStatus = { ...mockStatus, authorization: { revision: 2, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+	const active = module.render([activeStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: '' }]);
+	const activeGuide = byClass(active, 'pm-guide');
+	if (!activeGuide || !visibleText(activeGuide).includes(_('You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time.')) ||
+		!findByText(activeGuide, 'a', _('Back to overview')))
+		throw new Error('active authorization guide does not confirm setup and link back');
+	if (firstSection(active) !== activeGuide)
+		throw new Error('Access guide moved away from the first block in active state');
+	const pausedStatus = { ...activeStatus, authorization: { ...activeStatus.authorization, status: 'paused' } };
+	const paused = module.render([pausedStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: '' }]);
+	const pausedGuide = byClass(paused, 'pm-guide');
+	if (!pausedGuide || !visibleText(pausedGuide).includes(_('Authorization is paused. Use Resume authorization below to let PM continue.')))
+		throw new Error('paused authorization guide does not point to the resume control');
+	if (firstSection(paused) !== pausedGuide)
+		throw new Error('Access guide is not first before the Resume control in paused state');
+	if (!findByText(byClass(paused, 'pm-access'), 'button', _('Resume authorization')))
+		throw new Error('paused authorization card lost the Resume authorization control');
 });
 
 await expect('overview hides the guide after persisted dismissal and restores the standard status block', () => {
@@ -900,6 +962,50 @@ await expect('dismissed guide is hidden on access and settings pages and can be 
 		if (previousWindow === undefined) delete global.window;
 		else global.window = previousWindow;
 	}
+});
+
+await expect('show-again removes only the basic guide ID and preserves later guide versions', async () => {
+	uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: 'basic,feature-x' } } };
+	uci.state.calls = [];
+	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
+	const root = settingsModule.render([ undefined, { seen: 'basic,feature-x' } ]);
+	const reset = root.querySelectorAll('button, input, select, textarea').find((node) => node.attrs['data-pm-guide-reset'] === '1');
+	if (!reset) throw new Error('show-again entry missing for versioned guide state');
+	const previousWindow = global.window;
+	let href = '';
+	global.window = { location: { get href() { return href; }, set href(value) { href = value; } } };
+	try {
+		reset.dispatch('click');
+		for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+		const set = uci.state.calls.find((call) => call[0] === 'set');
+		if (!set || set[1] !== 'performance-manager' || set[2] !== 'onboarding' || set[3] !== 'seen' || set[4] !== 'feature-x')
+			throw new Error('show-again did not preserve later guide IDs: ' + JSON.stringify(uci.state.calls));
+		if (uci.state.calls.some((call) => call[0] === 'unset'))
+			throw new Error('show-again removed the seen option while later guide IDs remain');
+		if (href !== 'overview') throw new Error('show-again did not return to Overview');
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('settings keeps show-again inside System components after refreshing component status', async () => {
+	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
+	const root = settingsModule.render([ undefined, { seen: 'basic' } ]);
+	const findReset = () => root.querySelectorAll('button, input, select, textarea')
+		.find((node) => node.attrs['data-pm-guide-reset'] === '1');
+	const refresh = root.querySelectorAll('button, input, select, textarea').find((node) =>
+		node.tag === 'button' && (visibleText(node).includes(_('Retry status')) || visibleText(node).includes(_('Refresh component status'))));
+	if (!findReset() || !refresh) throw new Error('show-again or component status control missing before refresh');
+	refresh.dispatch('click');
+	for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+	const reset = findReset();
+	if (!reset) throw new Error('component status refresh dropped the show-again entry');
+	let section = reset;
+	while (section && !(section.attrs && String(section.attrs.class || '').split(/\s+/).includes('cbi-section')))
+		section = section.parent;
+	if (!section || !visibleText(section).includes(_('System components')))
+		throw new Error('show-again entry left System components after refresh');
 });
 
 await expect('access and settings guides explain that beginners can keep defaults and skip endpoints', () => {

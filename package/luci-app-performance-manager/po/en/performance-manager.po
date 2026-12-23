@@ -4521,9 +4521,6 @@ msgstr "Automatic testing and tuning"
 msgid "Wait for the service status to return."
 msgstr "Wait for the service status to return."
 
-msgid "Background task status is temporarily unavailable. Retry above."
-msgstr "Background task status is temporarily unavailable. Retry above."
-
 msgid "PM is getting ready to check your router."
 msgstr "PM is getting ready to check your router."
 

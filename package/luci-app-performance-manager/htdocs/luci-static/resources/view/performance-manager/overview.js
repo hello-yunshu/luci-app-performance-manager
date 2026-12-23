@@ -305,7 +305,7 @@ return view.extend({
 			if (statusError)
 				return { state: 'waiting', title: title, text: _('Wait for the service status to return.') };
 			if (taskError)
-				return { state: 'waiting', title: title, text: _('Background task status is temporarily unavailable. Retry above.') };
+				return { state: 'action', title: title, text: _('Task details are unavailable. Retry to read the current task.'), actionNode: reloadButton() };
 			if (!task)
 				return { state: 'waiting', title: title, text: _('PM is getting ready to check your router.') };
 			const blockers = task.blockers || [];
@@ -360,10 +360,16 @@ return view.extend({
 		const guideNext = (function() {
 			if (step1.state == 'action' || step1.state == 'waiting') return step1;
 			if (step2.state == 'action') return step2;
-			if (step3.state == 'action') return step3;
 			if (step3.state == 'done') return { state: 'done', title: _('Nothing needs your attention'), text: step3.text };
-			return { state: 'waiting', title: _('Nothing to do right now'), text: step3.text, action: step3.action };
+			return step3;
 		})();
+		const guideNextKicker = {
+			done: _('All set'),
+			action: _('Next step'),
+			blocked: _('Needs attention'),
+			working: _('Running'),
+			waiting: _('Please wait')
+		}[guideNext.state] || _('Please wait');
 		const guideGrantButton = function() {
 			const button = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-pm-guide-grant': '1' }, [ _('Enable 30-minute temporary authorization') ]);
 			button.addEventListener('click', function() {
@@ -405,7 +411,7 @@ return view.extend({
 		else if (guideNext.actionNode) nextActionNode = guideNext.actionNode;
 		else if (guideNext.action) nextActionNode = E('a', { 'class': 'btn cbi-button' + (guideNext.state == 'action' ? ' cbi-button-action' : ''), 'href': guideNext.action.href }, [ guideNext.action.label ]);
 		const guideNextChildren = [
-			E('div', { 'class': 'pm-guide-next-kicker' }, [ guideNext.state == 'done' ? _('All set') : guideNext.state == 'action' ? _('Next step') : _('Please wait') ]),
+			E('div', { 'class': 'pm-guide-next-kicker' }, [ guideNextKicker ]),
 			E('h3', {}, [ guideNext.title ]),
 			E('p', {}, [ guideNext.text ])
 		];
