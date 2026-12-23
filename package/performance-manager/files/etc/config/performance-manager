@@ -53,3 +53,5 @@ config benchmark 'benchmark'
 config guide 'onboarding'
 	# Comma-separated LuCI guide IDs already dismissed or completed by the user.
 	option seen ''
+	# Set to 1 after Show guide again so replay stays visible until dismissed.
+	option replay '0'

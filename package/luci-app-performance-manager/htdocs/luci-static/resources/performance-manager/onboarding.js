@@ -6,6 +6,7 @@
 var ONBOARDING_CONFIG = 'performance-manager';
 var ONBOARDING_SECTION = 'onboarding';
 var ONBOARDING_OPTION = 'seen';
+var ONBOARDING_REPLAY_OPTION = 'replay';
 var BASIC_GUIDE_ID = 'basic';
 
 var callApplyUci = rpc.declare({ object: 'uci', method: 'apply', params: [ 'timeout', 'rollback' ], reject: true });
@@ -26,12 +27,17 @@ function isSeen(seen, id) {
 	return parseSeen(seen).indexOf(id) >= 0;
 }
 
-function readSeen() {
+function readState() {
 	return uci.load(ONBOARDING_CONFIG).then(function() {
-		return parseSeen(uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION) || '');
+		var seen = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION) || '';
+		var replay = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_REPLAY_OPTION) || '';
+		return {
+			seen: parseSeen(seen),
+			replay: String(replay).trim() === '1'
+		};
 	}).catch(function(error) {
 		console.error('performance-manager: onboarding state load failed', error);
-		return [];
+		return { seen: [], replay: false };
 	});
 }
 
@@ -58,10 +64,11 @@ function applyAndConfirm() {
 
 var pendingSave = null;
 
-function persistSeen(seen) {
+function persistState(seen, replay) {
 	if (pendingSave)
 		return pendingSave;
 	var values = parseSeen(seen);
+	var replayActive = !!replay;
 	var operation = uci.load(ONBOARDING_CONFIG).then(function() {
 		var section = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION);
 		var sid = ONBOARDING_SECTION;
@@ -71,6 +78,10 @@ function persistSeen(seen) {
 			uci.set(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION, values.join(','));
 		else
 			uci.unset(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION);
+		if (replayActive)
+			uci.set(ONBOARDING_CONFIG, sid, ONBOARDING_REPLAY_OPTION, '1');
+		else
+			uci.unset(ONBOARDING_CONFIG, sid, ONBOARDING_REPLAY_OPTION);
 		return uci.save().then(applyAndConfirm);
 	});
 	pendingSave = operation.then(function(result) {
@@ -87,19 +98,19 @@ function markSeen(id, currentlySeen) {
 	var ids = parseSeen(currentlySeen);
 	if (ids.indexOf(id) < 0)
 		ids.push(id);
-	return persistSeen(ids);
+	return persistState(ids, false);
 }
 
 function resetSeen(id, currentlySeen) {
 	var ids = parseSeen(currentlySeen).filter(function(item) { return item != id; });
-	return persistSeen(ids);
+	return persistState(ids, true);
 }
 
 return baseclass.extend({
 	BASIC_GUIDE_ID: BASIC_GUIDE_ID,
 	parseSeen: parseSeen,
 	isSeen: isSeen,
-	readSeen: readSeen,
+	readState: readState,
 	markSeen: markSeen,
 	resetSeen: resetSeen
 });

@@ -8,7 +8,7 @@
 
 return view.extend({
 	load: function() {
-		return Promise.all([ components.load(), onboarding.readSeen() ]).then(function(data) {
+		return Promise.all([ components.load(), onboarding.readState() ]).then(function(data) {
 			return [ data[0], data[1] ];
 		});
 	},
@@ -93,7 +93,9 @@ return view.extend({
 		 * before the real map is reached. Keep the visual container but let the
 		 * inner map remain the only .cbi-map the framework saves. */
 		const wrap = function(form) {
-			const seenGuides = onboarding.parseSeen(data && data[1]);
+			const guideState = (data && data[1]) || {};
+			const seenGuides = onboarding.parseSeen(guideState);
+			const replayGuide = !!guideState.replay;
 			const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
 			const canPersistGuide = !m.readonly;
 			const resetGuideButton = basicGuideSeen && canPersistGuide ? E('button', {
@@ -135,7 +137,7 @@ return view.extend({
 				});
 			}
 			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton) : null;
-			const settingsGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
+			const settingsGuide = replayGuide || !basicGuideSeen ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('div', { 'class': 'pm-guide-head' }, [
 					E('h3', {}, [ _('Daily use: keep the defaults') ]),
 					dismissGuideButton
@@ -143,7 +145,7 @@ return view.extend({
 				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
 				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])
-			]);
+			]) : null;
 			/* Saving and applying stay on LuCI's native footer buttons. Keep the
 			 * inner CBI map as the only .cbi-map so the shell binds to it. */
 			const componentCard = components.render(data && data[0], resetGuideField ? [ resetGuideField ] : []);

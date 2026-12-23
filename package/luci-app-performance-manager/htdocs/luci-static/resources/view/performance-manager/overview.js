@@ -14,7 +14,7 @@ return view.extend({
 	load: function() {
 		return Promise.all([
 			pm.status(), pm.topology(), pm.transactions(), pm.autonomyTask(), pm.verifiedPlanStatus(),
-			onboarding.readSeen()
+			onboarding.readState()
 		].map(function(p) {
 			return p.catch(function(err) {
 				console.error('performance-manager: overview data load failed', err);
@@ -385,11 +385,13 @@ return view.extend({
 			});
 			return button;
 		};
-		const seenGuides = onboarding.parseSeen(data[5]);
+		const guideState = data[5] || {};
+		const seenGuides = onboarding.parseSeen(guideState);
+		const replayGuide = !!guideState.replay;
 		const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
 		const guideComplete = step1.state == 'done' && step2.state == 'done' && step3.state == 'done';
 		const canPersistGuide = !(typeof L !== 'undefined' && L.hasViewPermission && L.hasViewPermission() === false);
-		const guideVisible = !basicGuideSeen && !(guideComplete && canPersistGuide);
+		const guideVisible = replayGuide || (!basicGuideSeen && !(guideComplete && canPersistGuide));
 
 		if (!(data[0] && data[0]._loadError)) {
 			if (guideVisible) {
@@ -400,7 +402,7 @@ return view.extend({
 			}
 		}
 
-		if (!basicGuideSeen && guideComplete && canPersistGuide) {
+		if (!replayGuide && !basicGuideSeen && guideComplete && canPersistGuide) {
 			onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).catch(function(error) {
 				console.error('performance-manager: onboarding state save failed', error);
 			});

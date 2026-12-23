@@ -1004,6 +1004,8 @@ await expect('dismissed guide is hidden on access and settings pages and can be 
 		for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
 		if (!uci.state.calls.some((call) => call[0] === 'unset' && call[1] === 'performance-manager' && call[2] === 'onboarding' && call[3] === 'seen'))
 			throw new Error('show-again did not remove the basic guide ID from UCI');
+		if (!uci.state.calls.some((call) => call[0] === 'set' && call[1] === 'performance-manager' && call[2] === 'onboarding' && call[3] === 'replay' && call[4] === '1'))
+			throw new Error('show-again did not persist replay state');
 		if (!uci.state.calls.some((call) => call[0] === 'rpc-apply') || !uci.state.calls.some((call) => call[0] === 'rpc-confirm'))
 			throw new Error('show-again did not apply and confirm UCI before navigating');
 		if (href !== 'overview')
@@ -1056,6 +1058,53 @@ await expect('settings keeps show-again inside System components after refreshin
 		section = section.parent;
 	if (!section || !visibleText(section).includes(_('System components')))
 		throw new Error('show-again entry left System components after refresh');
+});
+
+await expect('overview keeps a replayed guide visible after all steps are complete without auto-dismissing it', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	uci.state.values = {};
+	uci.state.calls = [];
+	const status = { ...mockStatus, running: true, profile: { id: 'recommended', healthy: true, degraded: false }, healthGuard: { pass: true, reasons: [] },
+		authorization: { revision: 6, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+	const task = { taskId: 'task-guide-replay', revision: 1, status: 'completed', blockers: [] };
+	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }, {}, { seen: '', replay: true }]);
+	const guide = byClass(rendered, 'pm-guide');
+	if (!guide) throw new Error('replayed guide was auto-hidden on completed setup');
+	if (!visibleText(byClass(rendered, 'alert-message')).includes(_('Performance Manager is running')) ||
+		byClass(rendered, 'alert-message').children.some((child) => child.tag === 'h3'))
+		throw new Error('replayed guide did not keep the compact status banner');
+	if (uci.state.calls.some((call) => call[0] === 'set' && call[3] === 'seen'))
+		throw new Error('replayed guide auto-persisted seen while replay was active');
+});
+
+await expect('replayed guide stays visible on access and settings and is dismissed together', async () => {
+	const cases = [
+		{ name: 'access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '', replay: true } ]) },
+		{ name: 'settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '', replay: true } ] },
+	];
+	for (const item of cases) {
+		const rendered = item.module.render(item.input);
+		if (!byClass(rendered, 'pm-guide')) throw new Error(item.name + ' did not show replayed guide');
+		uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: '', replay: '1' } } };
+		uci.state.calls = [];
+		const previousWindow = global.window;
+		let reloads = 0;
+		global.window = { location: { reload: () => { reloads++; } } };
+		try {
+			const button = findByText(byClass(rendered, 'pm-guide'), 'button', _('Hide guide'));
+			if (!button) throw new Error(item.name + ' replayed guide is missing its dismiss control');
+			button.dispatch('click');
+			for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+			if (reloads !== 1) throw new Error(item.name + ' dismiss did not reload');
+			if (!uci.state.calls.some((call) => call[0] === 'set' && call[3] === 'seen' && call[4] === 'basic'))
+				throw new Error(item.name + ' dismiss did not persist basic');
+			if (!uci.state.calls.some((call) => call[0] === 'unset' && call[3] === 'replay'))
+				throw new Error(item.name + ' dismiss did not clear replay');
+		} finally {
+			if (previousWindow === undefined) delete global.window;
+			else global.window = previousWindow;
+		}
+	}
 });
 
 await expect('access and settings guides explain that beginners can keep defaults and skip endpoints', () => {
