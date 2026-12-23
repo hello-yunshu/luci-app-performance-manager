@@ -346,11 +346,17 @@ const uci = {
     uciState.values[conf][sid][opt] = val;
     uciState.calls.push(['set', conf, sid, opt, val]);
   },
+  unset: (conf, sid, opt) => {
+    if (uciState.values[conf] && uciState.values[conf][sid])
+      delete uciState.values[conf][sid][opt];
+    uciState.calls.push(['unset', conf, sid, opt]);
+  },
   save: () => { uciState.calls.push(['save']); return Promise.resolve(); },
   apply: () => { uciState.calls.push(['apply']); return Promise.resolve(0); }
 };
 
-const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, L, JSON, Object, Array, String, Number };
+const onboarding = loadModule(path.join(RES, 'performance-manager', 'onboarding.js'), { uci, rpc, baseclass, _ });
+const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, onboarding, L, JSON, Object, Array, String, Number };
 baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
 
 /* ---------- mock backend payloads ---------- */
@@ -853,6 +859,38 @@ await expect('overview auto-finishes the guide when all three steps are ready an
 		const set = uci.state.calls.find((call) => call[0] === 'set');
 		if (!set || set[3] !== 'seen' || set[4] !== 'basic')
 			throw new Error('auto-finished guide was not persisted: ' + JSON.stringify(set));
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('dismissed guide is hidden on access and settings pages and can be shown again from settings', async () => {
+	const accessModule = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+	const seenAccess = accessModule.render(MOCK.access.concat([ { seen: 'basic' } ]));
+	if (byClass(seenAccess, 'pm-guide'))
+		throw new Error('dismissed guide is still shown on Authorization and endpoints');
+	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
+	const seenSettings = settingsModule.render([ undefined, { seen: 'basic' } ]);
+	if (byClass(seenSettings, 'pm-guide'))
+		throw new Error('dismissed guide is still shown on Settings');
+	const reset = seenSettings.querySelectorAll('button, input, select, textarea').find((node) => node.attrs['data-pm-guide-reset'] === '1');
+	if (!reset || !visibleText(reset).includes(_('Show beginner guide again')))
+		throw new Error('Settings does not offer an entry to show the beginner guide again');
+	uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: 'basic' } } };
+	uci.state.calls = [];
+	const previousWindow = global.window;
+	let href = '';
+	global.window = { location: { get href() { return href; }, set href(value) { href = value; } } };
+	try {
+		reset.dispatch('click');
+		for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+		if (!uci.state.calls.some((call) => call[0] === 'unset' && call[1] === 'performance-manager' && call[2] === 'onboarding' && call[3] === 'seen'))
+			throw new Error('show-again did not remove the basic guide ID from UCI');
+		if (!uci.state.calls.some((call) => call[0] === 'rpc-apply') || !uci.state.calls.some((call) => call[0] === 'rpc-confirm'))
+			throw new Error('show-again did not apply and confirm UCI before navigating');
+		if (href !== 'overview')
+			throw new Error('show-again did not return to Overview: ' + href);
 	} finally {
 		if (previousWindow === undefined) delete global.window;
 		else global.window = previousWindow;

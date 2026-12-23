@@ -1,80 +1,10 @@
 'use strict';
 'require view';
 'require ui';
-'require uci';
-'require rpc';
 'require performance-manager.api as pm';
 'require performance-manager.ui as pu';
 'require performance-manager.labels as labels';
-
-var ONBOARDING_CONFIG = 'performance-manager';
-var ONBOARDING_SECTION = 'onboarding';
-var ONBOARDING_OPTION = 'seen';
-var ONBOARDING_GUIDE_ID = 'basic';
-
-var callApplyUci = rpc.declare({ object: 'uci', method: 'apply', params: [ 'timeout', 'rollback' ], reject: true });
-var callConfirmUci = rpc.declare({ object: 'uci', method: 'confirm', reject: true });
-
-function parseSeenGuides(value) {
-	if (value && typeof value === 'object') {
-		if (value._loadError)
-			return [];
-		value = value.seen;
-	}
-	if (Array.isArray(value))
-		return value.map(function(id) { return String(id).trim(); }).filter(Boolean);
-	return String(value || '').split(/[\s,]+/).filter(Boolean);
-}
-
-function withSeenGuide(value, id) {
-	var ids = parseSeenGuides(value);
-	if (ids.indexOf(id) < 0)
-		ids.push(id);
-	return ids.join(',');
-}
-
-function isUciNoData(error) {
-	var message = error && error.message ? error.message : String(error);
-	return error === 5 || /\bubus code 5\b/.test(message) || /No data|未收到数据/.test(message);
-}
-
-function safeApplyUci() {
-	/* uci.apply() resolves before its delayed confirm timer; confirm here so a
-	 * page reload cannot leave the router to roll the saved guide state back. */
-	return callApplyUci(30, true).then(function(code) {
-		if (code === 5) return false;
-		if (code !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
-		return callConfirmUci().then(function(confirmCode) {
-			if (confirmCode !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
-			return true;
-		});
-	}, function(error) {
-		if (isUciNoData(error)) return false;
-		throw error;
-	});
-}
-
-var onboardingSave = null;
-
-function persistGuideSeen(id, currentlySeen) {
-	if (onboardingSave)
-		return onboardingSave;
-	onboardingSave = uci.load(ONBOARDING_CONFIG).then(function() {
-		var section = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION);
-		var value = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION);
-		var sid = ONBOARDING_SECTION;
-		if (value == null)
-			value = (currentlySeen || []).join(',');
-		if (!section)
-			sid = uci.add(ONBOARDING_CONFIG, 'guide', ONBOARDING_SECTION) || ONBOARDING_SECTION;
-		uci.set(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION, withSeenGuide(value, id));
-		return uci.save().then(safeApplyUci);
-	}).catch(function(error) {
-		onboardingSave = null;
-		throw error;
-	});
-	return onboardingSave;
-}
+'require performance-manager.onboarding as onboarding';
 
 return view.extend({
 	handleSave: null,
@@ -84,12 +14,7 @@ return view.extend({
 	load: function() {
 		return Promise.all([
 			pm.status(), pm.topology(), pm.transactions(), pm.autonomyTask(), pm.verifiedPlanStatus(),
-			uci.load(ONBOARDING_CONFIG).then(function() {
-				return { seen: uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION) || '' };
-			}).catch(function(err) {
-				console.error('performance-manager: onboarding state load failed', err);
-				return { seen: '', _loadError: err };
-			})
+			onboarding.readSeen()
 		].map(function(p) {
 			return p.catch(function(err) {
 				console.error('performance-manager: overview data load failed', err);
@@ -454,8 +379,8 @@ return view.extend({
 			});
 			return button;
 		};
-		const seenGuides = parseSeenGuides(data[5]);
-		const basicGuideSeen = seenGuides.indexOf(ONBOARDING_GUIDE_ID) >= 0;
+		const seenGuides = onboarding.parseSeen(data[5]);
+		const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
 		const guideComplete = step1.state == 'done' && step2.state == 'done' && step3.state == 'done';
 		const canPersistGuide = !(typeof L !== 'undefined' && L.hasViewPermission && L.hasViewPermission() === false);
 		const guideVisible = !basicGuideSeen && !(guideComplete && canPersistGuide);
@@ -470,7 +395,7 @@ return view.extend({
 		}
 
 		if (!basicGuideSeen && guideComplete && canPersistGuide) {
-			persistGuideSeen(ONBOARDING_GUIDE_ID, seenGuides).catch(function(error) {
+			onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).catch(function(error) {
 				console.error('performance-manager: onboarding state save failed', error);
 			});
 		}
@@ -509,7 +434,7 @@ return view.extend({
 			if (!canPersistGuide || dismissGuideButton.disabled)
 				return;
 			const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
-			persistGuideSeen(ONBOARDING_GUIDE_ID, seenGuides).then(function() {
+			onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
 				window.location.reload();
 			}).catch(function(error) {
 				restore();

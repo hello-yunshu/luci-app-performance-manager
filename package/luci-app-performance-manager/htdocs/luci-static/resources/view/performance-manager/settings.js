@@ -5,10 +5,13 @@
 'require ui';
 'require performance-manager.ui as pu';
 'require performance-manager.components as components';
+'require performance-manager.onboarding as onboarding';
 
 return view.extend({
 	load: function() {
-		return components.load().then(function(state) { return [ state ]; });
+		return Promise.all([ components.load(), onboarding.readSeen() ]).then(function(data) {
+			return [ data[0], data[1] ];
+		});
 	},
 	render: function(data) {
 		let m = new form.Map('performance-manager', null, null);
@@ -119,13 +122,34 @@ return view.extend({
 						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
 					});
 			});
-			const settingsGuide = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
+			const seenGuides = onboarding.parseSeen(data && data[1]);
+			const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
+			const canPersistGuide = !m.readonly;
+			const resetGuideButton = basicGuideSeen && canPersistGuide ? E('button', {
+				'class': 'btn cbi-button',
+				'type': 'button',
+				'data-pm-guide-reset': '1'
+			}, [ _('Show beginner guide again') ]) : null;
+			if (resetGuideButton) {
+				resetGuideButton.addEventListener('click', function() {
+					if (!canPersistGuide || resetGuideButton.disabled)
+						return;
+					const restore = pu.setBusy(resetGuideButton, _('Saving...'));
+					onboarding.resetSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
+						window.location.href = 'overview';
+					}).catch(function(error) {
+						restore();
+						ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(error && error.message ? error.message : error) ]), 'error');
+					});
+				});
+			}
+			const settingsGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('h3', {}, [ _('Daily use: keep the defaults') ]),
 				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
 				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])
 			]);
-			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission.'), [ settingsGuide, components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
+			const node = pu.page(_('Settings'), null, [ settingsGuide, components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton, resetGuideButton ].filter(function(button) { return button != null; })) ]);
 			if (node && node.classList) {
 				node.classList.remove('cbi-map');
 				node.classList.add('pm-settings-page');

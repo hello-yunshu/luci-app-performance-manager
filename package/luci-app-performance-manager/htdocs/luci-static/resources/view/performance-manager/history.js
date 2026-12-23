@@ -128,7 +128,7 @@ return view.extend({
 		if (!txs.length) nodes.push(pu.note(_('No transactions are currently recorded.'), 'success'));
 		const refresh = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Refresh history') ]);
 		refresh.addEventListener('click', function() { refreshState(refresh); });
-		pageNode = pu.page(_('History and rollback'), _('Review pending confirmations, rollbacks and runtime events.'), [
+		pageNode = pu.page(_('History and rollback'), null, [
 			E('div', { 'class': 'pm-history-toolbar' }, [ refresh ]),
 			pu.grid(nodes),
 			pu.card(_('Advanced history details'), historyDetails)

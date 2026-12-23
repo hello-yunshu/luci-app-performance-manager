@@ -2441,10 +2441,6 @@ msgstr ""
 msgid "Refresh history"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:127
-msgid "Review pending confirmations, rollbacks and runtime events."
-msgstr ""
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:130
 msgid "Advanced history details"
 msgstr ""
@@ -2461,12 +2457,6 @@ msgstr ""
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:22
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
 msgid "Smart optimization"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:22
-msgid ""
-"Review supported actions. Performance Manager checks safety before applying "
-"changes."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:29
@@ -2830,12 +2820,6 @@ msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:258
 msgid "Latest transaction state"
-msgstr ""
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
-msgid ""
-"Review the current task and any verified plan. Performance Manager checks "
-"safety before applying changes."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:45
@@ -3792,12 +3776,6 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
-msgid ""
-"Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation "
-"settings do not grant permission."
-msgstr ""
-
 #: view/performance-manager/settings.js
 msgid "Controlled experiments"
 msgstr ""
@@ -4208,4 +4186,7 @@ msgid "Unable to save guide state: %s"
 msgstr ""
 
 msgid "Unable to verify the applied configuration. Reload and try again."
+msgstr ""
+
+msgid "Show beginner guide again"
 msgstr ""

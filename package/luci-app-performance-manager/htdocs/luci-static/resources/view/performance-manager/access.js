@@ -4,6 +4,7 @@
 'require performance-manager.api as pm';
 'require performance-manager.ui as pu';
 'require performance-manager.labels as labels';
+'require performance-manager.onboarding as onboarding';
 
 return view.extend({
 	handleSave: null,
@@ -11,7 +12,7 @@ return view.extend({
 	handleReset: null,
 
 	load: function() {
-		return Promise.all([ pm.status(), pm.targets(), pm.endpointPairStatus(), pm.recommendations() ].map(function(p) {
+		return Promise.all([ pm.status(), pm.targets(), pm.endpointPairStatus(), pm.recommendations(), onboarding.readSeen() ].map(function(p) {
 			return p.catch(function(err) { return { _loadError: err }; });
 		}));
 	},
@@ -410,7 +411,8 @@ return view.extend({
 			accessGuideBody.push(E('a', { 'class': 'btn cbi-button', 'href': 'overview' }, [ _('Back to overview') ]));
 		}
 		accessGuideBody.push(E('p', { 'class': 'cbi-value-description' }, [ _('Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now.') ]));
-		const accessGuide = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'access' }, [
+		const basicGuideSeen = onboarding.isSeen(onboarding.parseSeen(data[4]), onboarding.BASIC_GUIDE_ID);
+		const accessGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'access' }, [
 			E('h3', {}, [ _('Start here') ]),
 			...accessGuideBody
 		]);
@@ -422,7 +424,9 @@ return view.extend({
 				pu.note(_('Service status is unavailable. Other panels remain available; retry to refresh the status.'), 'warning'), retry
 			])));
 		} else {
-			panels.unshift(accessGuide, authCard);
+			if (accessGuide)
+				panels.unshift(accessGuide);
+			panels.unshift(authCard);
 		}
 		return pu.page(_('Authorization and endpoints'), null, panels);
 	}

@@ -19,7 +19,7 @@ return view.extend({
 			const placeholder = E('div', { 'class': 'cbi-section' }, [ placeholderTitle, E('p', {
 				'class': 'cbi-value-description', 'role': 'status', 'aria-live': 'polite'
 			}, _('Loading recommendations when this section is reached…')) ]);
-			const page = pu.page(_('Smart optimization'), _('Review supported actions. Performance Manager checks safety before applying changes.'), [ placeholder ]);
+			const page = pu.page(_('Smart optimization'), null, [ placeholder ]);
 			let started = false;
 			const load = function() {
 				if (started) return;
@@ -271,7 +271,7 @@ return view.extend({
 				? pu.kv([ [_('Most recent transaction'), labels.transaction(transactions[0].transactionId)], [_('Transaction state'), labels.state(transactions[0].state)] ])
 				: pu.note(_('No recent transaction is recorded.'), 'info');
 		mainNodes.push(pu.card(_('Latest transaction state'), txState));
-		pageNode = pu.page(_('Smart optimization'), _('Review the current task and any verified plan. Performance Manager checks safety before applying changes.'), [ pu.grid(mainNodes), expert ]);
+		pageNode = pu.page(_('Smart optimization'), null, [ pu.grid(mainNodes), expert ]);
 		return pageNode;
 	}
 });

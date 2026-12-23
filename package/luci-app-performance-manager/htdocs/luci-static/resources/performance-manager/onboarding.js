@@ -1,0 +1,105 @@
+'use strict';
+'require uci';
+'require rpc';
+'require baseclass';
+
+var ONBOARDING_CONFIG = 'performance-manager';
+var ONBOARDING_SECTION = 'onboarding';
+var ONBOARDING_OPTION = 'seen';
+var BASIC_GUIDE_ID = 'basic';
+
+var callApplyUci = rpc.declare({ object: 'uci', method: 'apply', params: [ 'timeout', 'rollback' ], reject: true });
+var callConfirmUci = rpc.declare({ object: 'uci', method: 'confirm', reject: true });
+
+function parseSeen(value) {
+	if (value && typeof value === 'object' && !Array.isArray(value)) {
+		if (value._loadError)
+			return [];
+		value = value.seen;
+	}
+	if (Array.isArray(value))
+		return value.map(function(id) { return String(id).trim(); }).filter(Boolean);
+	return String(value || '').split(/[\s,]+/).filter(Boolean);
+}
+
+function isSeen(seen, id) {
+	return parseSeen(seen).indexOf(id) >= 0;
+}
+
+function readSeen() {
+	return uci.load(ONBOARDING_CONFIG).then(function() {
+		return parseSeen(uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION) || '');
+	}).catch(function(error) {
+		console.error('performance-manager: onboarding state load failed', error);
+		return [];
+	});
+}
+
+function isUciNoData(error) {
+	var message = error && error.message ? error.message : String(error);
+	return error === 5 || /\bubus code 5\b/.test(message) || /No data|未收到数据/.test(message);
+}
+
+function applyAndConfirm() {
+	/* uci.apply() resolves before its delayed confirm timer; confirm here so a
+	 * page reload cannot leave the router to roll the saved guide state back. */
+	return callApplyUci(30, true).then(function(code) {
+		if (code === 5) return false;
+		if (code !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
+		return callConfirmUci().then(function(confirmCode) {
+			if (confirmCode !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
+			return true;
+		});
+	}, function(error) {
+		if (isUciNoData(error)) return false;
+		throw error;
+	});
+}
+
+var pendingSave = null;
+
+function persistSeen(seen) {
+	if (pendingSave)
+		return pendingSave;
+	var values = parseSeen(seen);
+	var operation = uci.load(ONBOARDING_CONFIG).then(function() {
+		var section = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION);
+		var sid = ONBOARDING_SECTION;
+		if (!section)
+			sid = uci.add(ONBOARDING_CONFIG, 'guide', ONBOARDING_SECTION) || ONBOARDING_SECTION;
+		if (values.length)
+			uci.set(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION, values.join(','));
+		else
+			uci.unset(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION);
+		return uci.save().then(applyAndConfirm);
+	});
+	pendingSave = operation.then(function(result) {
+		pendingSave = null;
+		return result;
+	}, function(error) {
+		pendingSave = null;
+		throw error;
+	});
+	return pendingSave;
+}
+
+function markSeen(id, currentlySeen) {
+	var ids = parseSeen(currentlySeen);
+	if (ids.indexOf(id) < 0)
+		ids.push(id);
+	return persistSeen(ids);
+}
+
+function resetSeen(id, currentlySeen) {
+	var ids = parseSeen(currentlySeen).filter(function(item) { return item != id; });
+	return persistSeen(ids);
+}
+
+return baseclass.extend({
+	BASIC_GUIDE_ID: BASIC_GUIDE_ID,
+	parseSeen: parseSeen,
+	isSeen: isSeen,
+	readSeen: readSeen,
+	markSeen: markSeen,
+	resetSeen: resetSeen
+});

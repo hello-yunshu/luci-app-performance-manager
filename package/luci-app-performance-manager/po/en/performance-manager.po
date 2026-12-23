@@ -2442,10 +2442,6 @@ msgstr "No transactions are currently recorded."
 msgid "Refresh history"
 msgstr "Refresh history"
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:127
-msgid "Review pending confirmations, rollbacks and runtime events."
-msgstr "Review pending confirmations, rollbacks and runtime events."
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/history.js:130
 msgid "Advanced history details"
 msgstr "Advanced history details"
@@ -2463,12 +2459,6 @@ msgstr "Loading recommendations when this section is reached…"
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
 msgid "Smart optimization"
 msgstr "Smart optimization"
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:22
-msgid ""
-"Review supported actions. Performance Manager checks safety before applying "
-"changes."
-msgstr "Review supported actions. Performance Manager checks safety before applying changes."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:29
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/rill.js:127
@@ -2832,12 +2822,6 @@ msgstr "No recent transaction is recorded."
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:258
 msgid "Latest transaction state"
 msgstr "Latest transaction state"
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/optimize.js:259
-msgid ""
-"Review the current task and any verified plan. Performance Manager checks "
-"safety before applying changes."
-msgstr "Review the current task and any verified plan. Performance Manager checks safety before applying changes."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:45
 msgid "Service status"
@@ -3793,12 +3777,6 @@ msgstr "Save failed: "
 msgid "Settings"
 msgstr "Settings"
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
-msgid ""
-"Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation "
-"settings do not grant permission."
-msgstr "Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission."
-
 #~ msgid "Open system settings"
 #~ msgstr "Open system settings"
 
@@ -4704,3 +4682,6 @@ msgstr "Unable to save guide state: %s"
 
 msgid "Unable to verify the applied configuration. Reload and try again."
 msgstr "Unable to verify the applied configuration. Reload and try again."
+
+msgid "Show beginner guide again"
+msgstr "Show beginner guide again"
