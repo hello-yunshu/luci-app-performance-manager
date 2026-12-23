@@ -4692,3 +4692,15 @@ msgstr "To let PM start testing and tuning, the only decision is whether to auth
 
 msgid "Go to authorization"
 msgstr "Go to authorization"
+
+msgid "Hide guide"
+msgstr "Hide guide"
+
+msgid "Saving..."
+msgstr "Saving..."
+
+msgid "Unable to save guide state: %s"
+msgstr "Unable to save guide state: %s"
+
+msgid "Unable to verify the applied configuration. Reload and try again."
+msgstr "Unable to verify the applied configuration. Reload and try again."

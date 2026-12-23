@@ -4197,3 +4197,15 @@ msgstr ""
 
 msgid "Go to authorization"
 msgstr ""
+
+msgid "Hide guide"
+msgstr ""
+
+msgid "Saving..."
+msgstr ""
+
+msgid "Unable to save guide state: %s"
+msgstr ""
+
+msgid "Unable to verify the applied configuration. Reload and try again."
+msgstr ""

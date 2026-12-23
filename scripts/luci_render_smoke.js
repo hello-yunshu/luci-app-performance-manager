@@ -280,7 +280,19 @@ const form = {
   NamedSection: Symbol('NamedSection'), Flag: Symbol('Flag'), ListValue: Symbol('ListValue'), Value: Symbol('Value'),
 };
 
-const rpc = { declare: (d) => () => Promise.resolve({ ok: false, error: 'rpc-unavailable-in-smoke' }) };
+const rpc = { declare: (d) => (...args) => {
+  if (d && d.object === 'uci') {
+    if (d.method === 'apply') {
+      uciState.calls.push(['rpc-apply', ...args]);
+      return Promise.resolve(0);
+    }
+    if (d.method === 'confirm') {
+      uciState.calls.push(['rpc-confirm']);
+      return Promise.resolve(0);
+    }
+  }
+  return Promise.resolve({ ok: false, error: 'rpc-unavailable-in-smoke' });
+} };
 const pm = { status: rpc.declare({}), capabilities: rpc.declare({}), topology: rpc.declare({}),
   recommendations: rpc.declare({}), transactions: rpc.declare({}), locks: rpc.declare({}),
   history: rpc.declare({}), rill: rpc.declare({}), diagnostics: rpc.declare({}), apply: rpc.declare({}),
@@ -313,7 +325,30 @@ const MutationObserver = function(callback) {
 const puModule = loadModule(path.join(RES, 'performance-manager', 'ui.js'), { E, _, baseclass, pm, labels, ui, L, MutationObserver });
 const pu = puModule;
 
-const uci = { load: () => Promise.resolve([]), apply: () => Promise.resolve(0) };
+const uciState = { values: {}, calls: [] };
+const uci = {
+  state: uciState,
+  load: (conf) => Promise.resolve(uciState.values[conf] || {}),
+  get: (conf, sid, opt) => {
+    const section = uciState.values[conf] && uciState.values[conf][sid];
+    if (!section) return null;
+    return opt == null ? section : (section[opt] == null ? null : section[opt]);
+  },
+  add: (conf, type, name) => {
+    uciState.values[conf] = uciState.values[conf] || {};
+    uciState.values[conf][name] = { '.type': type, '.name': name };
+    uciState.calls.push(['add', conf, type, name]);
+    return name;
+  },
+  set: (conf, sid, opt, val) => {
+    uciState.values[conf] = uciState.values[conf] || {};
+    uciState.values[conf][sid] = uciState.values[conf][sid] || { '.name': sid };
+    uciState.values[conf][sid][opt] = val;
+    uciState.calls.push(['set', conf, sid, opt, val]);
+  },
+  save: () => { uciState.calls.push(['save']); return Promise.resolve(); },
+  apply: () => { uciState.calls.push(['apply']); return Promise.resolve(0); }
+};
 
 const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, L, JSON, Object, Array, String, Number };
 baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
@@ -732,6 +767,96 @@ await expect('overview guide becomes a passive waiting state once authorized and
 	const endpointLink = findByText(guide, 'a', _('Set up a test endpoint'));
 	if (!endpointLink || endpointLink.attrs.href !== 'access')
 		throw new Error('guide does not link to endpoint setup when a test endpoint is missing');
+});
+
+await expect('overview hides the guide after persisted dismissal and restores the standard status block', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const status = { ...mockStatus, running: true, profile: { id: 'recommended', healthy: true, degraded: false }, healthGuard: { pass: true, reasons: [] },
+		authorization: { revision: 1, mode: 'smart_approval', status: 'not-granted', scopes: [], targetRefs: [] } };
+	const task = { taskId: 'task-guide-seen', revision: 1, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
+	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }, {}, { seen: 'basic' }]);
+	if (byClass(rendered, 'pm-guide'))
+		throw new Error('persisted dismissal did not hide the beginner guide');
+	const banner = byClass(rendered, 'alert-message');
+	const tags = banner.children.map((child) => child.tag);
+	if (!tags.includes('h3') || !tags.includes('p') || tags.includes('strong'))
+		throw new Error('finished guide did not restore the normal h3 + p status banner: ' + tags.join(','));
+	if (!visibleText(banner).includes(_('Review safeguards and system information below.')))
+		throw new Error('normal status banner is missing its explanatory paragraph');
+});
+
+await expect('overview keeps the compact status block while the guide is visible and offers a dismiss control', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const status = { ...mockStatus, running: true, profile: { id: 'recommended', healthy: true, degraded: false }, healthGuard: { pass: true, reasons: [] },
+		authorization: { revision: 1, mode: 'smart_approval', status: 'not-granted', scopes: [], targetRefs: [] } };
+	const task = { taskId: 'task-guide-visible', revision: 1, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
+	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }, {}, { seen: '' }]);
+	const guide = byClass(rendered, 'pm-guide');
+	if (!guide) throw new Error('fresh state did not show the beginner guide');
+	const banner = byClass(rendered, 'alert-message');
+	const tags = banner.children.map((child) => child.tag);
+	if (!tags.includes('strong') || tags.includes('h3') || tags.includes('p'))
+		throw new Error('guide state did not keep the compact single-line status banner: ' + tags.join(','));
+	if (!findByText(guide, 'button', _('Hide guide')))
+		throw new Error('guide is missing its dismiss control');
+});
+
+await expect('overview persists dismissal into UCI and records the versioned guide ID', async () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	uci.state.values = {};
+	uci.state.calls = [];
+	const previousWindow = global.window;
+	let reloads = 0;
+	global.window = { location: { reload: () => { reloads++; } } };
+	try {
+		const status = { ...mockStatus, running: true, profile: { id: 'recommended', healthy: true, degraded: false }, healthGuard: { pass: true, reasons: [] },
+			authorization: { revision: 4, mode: 'smart_approval', status: 'revoked', scopes: [], targetRefs: [] } };
+		const task = { taskId: 'task-guide-dismiss', revision: 1, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
+		const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }, {}, { seen: '' }]);
+		const button = findByText(byClass(rendered, 'pm-guide'), 'button', _('Hide guide'));
+		if (!button) throw new Error('dismiss button is missing');
+		button.dispatch('click');
+		for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+		if (reloads !== 1) throw new Error('dismiss did not reload after saving');
+		const add = uci.state.calls.find((call) => call[0] === 'add');
+		const set = uci.state.calls.find((call) => call[0] === 'set');
+		if (!add || add[1] !== 'performance-manager' || add[2] !== 'guide' || add[3] !== 'onboarding')
+			throw new Error('dismiss did not create the named onboarding section');
+		if (!set || set[1] !== 'performance-manager' || set[2] !== 'onboarding' || set[3] !== 'seen' || set[4] !== 'basic')
+			throw new Error('dismiss did not persist the basic guide ID: ' + JSON.stringify(set));
+		if (!uci.state.calls.some((call) => call[0] === 'save') ||
+			!uci.state.calls.some((call) => call[0] === 'rpc-apply' && call[1] === 30 && call[2] === true) ||
+			!uci.state.calls.some((call) => call[0] === 'rpc-confirm'))
+			throw new Error('dismiss did not save, apply and confirm UCI before reload');
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('overview auto-finishes the guide when all three steps are ready and persists it', async () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	uci.state.values = {};
+	uci.state.calls = [];
+	const previousWindow = global.window;
+	global.window = { location: { reload: () => {} } };
+	try {
+		const status = { ...mockStatus, running: true, profile: { id: 'recommended', healthy: true, degraded: false }, healthGuard: { pass: true, reasons: [] },
+			authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+		const task = { taskId: 'task-guide-complete', revision: 1, status: 'completed', blockers: [] };
+		const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }, {}, { seen: '' }]);
+		if (byClass(rendered, 'pm-guide'))
+			throw new Error('completed guide was not hidden automatically');
+		if (!visibleText(byClass(rendered, 'alert-message')).includes(_('Review safeguards and system information below.')))
+			throw new Error('auto-finished guide did not restore the normal status banner');
+		for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+		const set = uci.state.calls.find((call) => call[0] === 'set');
+		if (!set || set[3] !== 'seen' || set[4] !== 'basic')
+			throw new Error('auto-finished guide was not persisted: ' + JSON.stringify(set));
+	} finally {
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
 });
 
 await expect('access and settings guides explain that beginners can keep defaults and skip endpoints', () => {

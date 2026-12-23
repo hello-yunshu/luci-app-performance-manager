@@ -49,3 +49,7 @@ config benchmark 'benchmark'
 	option autonomy_max_experiments_per_day '12'
 	option autonomy_max_experiments_per_path_day '6'
 	option autonomy_max_traffic_utilization '0.20'
+
+config guide 'onboarding'
+	# Comma-separated LuCI guide IDs already dismissed or completed by the user.
+	option seen ''

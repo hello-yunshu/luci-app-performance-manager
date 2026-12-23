@@ -4697,3 +4697,15 @@ msgstr "想让 PM 开始测试和优化，唯一需要决定的只是是否在�
 
 msgid "Go to authorization"
 msgstr "去授权"
+
+msgid "Hide guide"
+msgstr "收起引导"
+
+msgid "Saving..."
+msgstr "正在保存…"
+
+msgid "Unable to save guide state: %s"
+msgstr "保存引导状态失败：%s"
+
+msgid "Unable to verify the applied configuration. Reload and try again."
+msgstr "无法确认配置已生效，请刷新页面后重试。"

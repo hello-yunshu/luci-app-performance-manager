@@ -423,20 +423,6 @@ summary:focus-visible {
 	--pm-gap: 1rem;
 	line-height: 1.55;
 }
-#maincontent .pm-page .pm-status-banner {
-	display: flex;
-	align-items: center;
-	gap: .75rem;
-	margin-bottom: .75rem;
-}
-.pm-status-banner::before {
-	content: "";
-	width: .5rem;
-	height: .5rem;
-	flex: none;
-	border-radius: 50%;
-	background: currentColor;
-}
 #maincontent .pm-page :is(.pm-autonomy-task, .pm-access, .pm-authorization-mode, .pm-pairing) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -598,7 +584,15 @@ summary:focus-visible {
 .pm-pair-record p { flex-basis: 100%; margin: 0; }
 
 /* ===== Beginner guide ===== */
-#maincontent .pm-page .pm-guide > h3 { margin-top: 0; }
+#maincontent .pm-page .pm-guide-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+	margin-bottom: .5rem;
+}
+#maincontent .pm-page .pm-guide-head > h3 { margin: 0; }
 #maincontent .pm-page .pm-guide-intro { margin: 0 0 1rem; }
 #maincontent .pm-page .pm-guide-next {
 	display: grid;

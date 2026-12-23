@@ -1,9 +1,80 @@
 'use strict';
 'require view';
 'require ui';
+'require uci';
+'require rpc';
 'require performance-manager.api as pm';
 'require performance-manager.ui as pu';
 'require performance-manager.labels as labels';
+
+var ONBOARDING_CONFIG = 'performance-manager';
+var ONBOARDING_SECTION = 'onboarding';
+var ONBOARDING_OPTION = 'seen';
+var ONBOARDING_GUIDE_ID = 'basic';
+
+var callApplyUci = rpc.declare({ object: 'uci', method: 'apply', params: [ 'timeout', 'rollback' ], reject: true });
+var callConfirmUci = rpc.declare({ object: 'uci', method: 'confirm', reject: true });
+
+function parseSeenGuides(value) {
+	if (value && typeof value === 'object') {
+		if (value._loadError)
+			return [];
+		value = value.seen;
+	}
+	if (Array.isArray(value))
+		return value.map(function(id) { return String(id).trim(); }).filter(Boolean);
+	return String(value || '').split(/[\s,]+/).filter(Boolean);
+}
+
+function withSeenGuide(value, id) {
+	var ids = parseSeenGuides(value);
+	if (ids.indexOf(id) < 0)
+		ids.push(id);
+	return ids.join(',');
+}
+
+function isUciNoData(error) {
+	var message = error && error.message ? error.message : String(error);
+	return error === 5 || /\bubus code 5\b/.test(message) || /No data|未收到数据/.test(message);
+}
+
+function safeApplyUci() {
+	/* uci.apply() resolves before its delayed confirm timer; confirm here so a
+	 * page reload cannot leave the router to roll the saved guide state back. */
+	return callApplyUci(30, true).then(function(code) {
+		if (code === 5) return false;
+		if (code !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
+		return callConfirmUci().then(function(confirmCode) {
+			if (confirmCode !== 0) throw new Error(_('Unable to verify the applied configuration. Reload and try again.'));
+			return true;
+		});
+	}, function(error) {
+		if (isUciNoData(error)) return false;
+		throw error;
+	});
+}
+
+var onboardingSave = null;
+
+function persistGuideSeen(id, currentlySeen) {
+	if (onboardingSave)
+		return onboardingSave;
+	onboardingSave = uci.load(ONBOARDING_CONFIG).then(function() {
+		var section = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION);
+		var value = uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION);
+		var sid = ONBOARDING_SECTION;
+		if (value == null)
+			value = (currentlySeen || []).join(',');
+		if (!section)
+			sid = uci.add(ONBOARDING_CONFIG, 'guide', ONBOARDING_SECTION) || ONBOARDING_SECTION;
+		uci.set(ONBOARDING_CONFIG, sid, ONBOARDING_OPTION, withSeenGuide(value, id));
+		return uci.save().then(safeApplyUci);
+	}).catch(function(error) {
+		onboardingSave = null;
+		throw error;
+	});
+	return onboardingSave;
+}
 
 return view.extend({
 	handleSave: null,
@@ -11,7 +82,15 @@ return view.extend({
 	handleReset: null,
 
 	load: function() {
-		return Promise.all([ pm.status(), pm.topology(), pm.transactions(), pm.autonomyTask(), pm.verifiedPlanStatus() ].map(function(p) {
+		return Promise.all([
+			pm.status(), pm.topology(), pm.transactions(), pm.autonomyTask(), pm.verifiedPlanStatus(),
+			uci.load(ONBOARDING_CONFIG).then(function() {
+				return { seen: uci.get(ONBOARDING_CONFIG, ONBOARDING_SECTION, ONBOARDING_OPTION) || '' };
+			}).catch(function(err) {
+				console.error('performance-manager: onboarding state load failed', err);
+				return { seen: '', _loadError: err };
+			})
+		].map(function(p) {
 			return p.catch(function(err) {
 				console.error('performance-manager: overview data load failed', err);
 				return { _loadError: err };
@@ -50,10 +129,10 @@ return view.extend({
 			])));
 		const statusBanner = E('div', {
 			'class': 'cbi-section alert-message ' + (s.running ? 'success' : 'warning'),
-			'role': 'status'
-		}, [
-			E('strong', {}, s.running ? _('Performance Manager is running') : _('Performance Manager is stopped'))
-		]);
+			'role': 'status',
+			'aria-live': 'polite',
+			'aria-atomic': 'true'
+		});
 		if (!(data[0] && data[0]._loadError)) overview.push(statusBanner);
 
 		const authorization = s.authorization || { revision: 0, mode: 'smart_approval', status: 'not-granted', scopes: [], targetRefs: [] };
@@ -375,6 +454,27 @@ return view.extend({
 			});
 			return button;
 		};
+		const seenGuides = parseSeenGuides(data[5]);
+		const basicGuideSeen = seenGuides.indexOf(ONBOARDING_GUIDE_ID) >= 0;
+		const guideComplete = step1.state == 'done' && step2.state == 'done' && step3.state == 'done';
+		const canPersistGuide = !(typeof L !== 'undefined' && L.hasViewPermission && L.hasViewPermission() === false);
+		const guideVisible = !basicGuideSeen && !(guideComplete && canPersistGuide);
+
+		if (!(data[0] && data[0]._loadError)) {
+			if (guideVisible) {
+				statusBanner.appendChild(E('strong', {}, s.running ? _('Performance Manager is running') : _('Performance Manager is stopped')));
+			} else {
+				statusBanner.appendChild(E('h3', {}, s.running ? _('Performance Manager is running') : _('Performance Manager is stopped')));
+				statusBanner.appendChild(E('p', {}, _('Review safeguards and system information below.')));
+			}
+		}
+
+		if (!basicGuideSeen && guideComplete && canPersistGuide) {
+			persistGuideSeen(ONBOARDING_GUIDE_ID, seenGuides).catch(function(error) {
+				console.error('performance-manager: onboarding state save failed', error);
+			});
+		}
+
 		let nextActionNode = null;
 		if (guideNext.grant) nextActionNode = guideGrantButton();
 		else if (guideNext.actionNode) nextActionNode = guideNext.actionNode;
@@ -398,8 +498,29 @@ return view.extend({
 				E('p', { 'class': 'pm-guide-step-text' }, [ step.text ])
 			]);
 		};
-		const guideCard = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'overview' }, [
-			E('h3', {}, [ _('Start here') ]),
+		const dismissGuideButton = E('button', {
+			'class': 'btn cbi-button',
+			'type': 'button',
+			'data-pm-guide-dismiss': '1'
+		}, [ _('Hide guide') ]);
+		if (!canPersistGuide)
+			dismissGuideButton.disabled = true;
+		dismissGuideButton.addEventListener('click', function() {
+			if (!canPersistGuide || dismissGuideButton.disabled)
+				return;
+			const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
+			persistGuideSeen(ONBOARDING_GUIDE_ID, seenGuides).then(function() {
+				window.location.reload();
+			}).catch(function(error) {
+				restore();
+				ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(labels.errorSummary(error)) ]), 'error');
+			});
+		});
+		const guideCard = !guideVisible ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'overview' }, [
+			E('div', { 'class': 'pm-guide-head' }, [
+				E('h3', {}, [ _('Start here') ]),
+				dismissGuideButton
+			]),
 			E('p', { 'class': 'pm-guide-intro' }, [ _('You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background.') ]),
 			E('div', { 'class': 'pm-guide-next pm-guide-next--' + guideNext.state, 'role': 'status', 'aria-live': 'polite' }, guideNextChildren),
 			E('ol', { 'class': 'pm-guide-steps' }, [
@@ -419,8 +540,12 @@ return view.extend({
 		}
 
 		// All four indicators come from status, independently of topology.
-		if (!(data[0] && data[0]._loadError))
-			overview.splice(overview.indexOf(statusBanner) + 1, 0, guideCard, stats);
+		if (!(data[0] && data[0]._loadError)) {
+			let insertAt = overview.indexOf(statusBanner) + 1;
+			if (guideCard)
+				overview.splice(insertAt++, 0, guideCard);
+			overview.splice(insertAt, 0, stats);
+		}
 
 		const serviceInfo = E('div', { 'class': 'cbi-section' }, [
 			table([
