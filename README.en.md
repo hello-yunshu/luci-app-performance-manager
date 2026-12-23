@@ -112,10 +112,10 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 |---|---|
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.7 APK; verify each target against CI and release assets |
-| Current source candidate | `1.1.5` |
-| Unified PM package version (current source build candidate) | `1.1.5-r1` |
-| Split LuCI package version (current source build candidate) | `1.1.5-r1` |
-| Optional loopback endpoint package version (current source build candidate) | `1.1.5-r1` |
+| Current source candidate | `1.1.6` |
+| Unified PM package version (current source build candidate) | `1.1.6-r1` |
+| Split LuCI package version (current source build candidate) | `1.1.6-r1` |
+| Optional loopback endpoint package version (current source build candidate) | `1.1.6-r1` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |

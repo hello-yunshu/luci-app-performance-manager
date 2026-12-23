@@ -1,3 +1,9 @@
+## 1.1.6-r1
+
+- Restore native route-tab wrapping at narrow viewports so the active LuCI page tab is never clipped or hidden, and update the Real UI visual matrix to the five-tab navigation introduced with the Authorization and endpoints page (5 regular / 6 Smart optimization / 10 Expert tools).
+- Let the Settings component status button wrap instead of truncating "Refresh component status" on narrow Aurora layouts.
+- Carry forward the 1.1.5-r1 beginner onboarding guide, persisted `seen` / `replay` state, shared hide/show behavior and the Settings re-display description.
+
 ## 1.1.5-r1
 
 - Add a beginner onboarding guide across Overview, Access and Settings. It walks through checking the service, granting authorization and handling the first task; Overview tracks real task states, including blocked, running and service-status-error retry paths.
