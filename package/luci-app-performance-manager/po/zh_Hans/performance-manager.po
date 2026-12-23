@@ -4678,3 +4678,6 @@ msgstr "新手引导"
 
 msgid "Show beginner guide again"
 msgstr "重新显示引导"
+
+msgid "Needs your attention"
+msgstr "需要关注"

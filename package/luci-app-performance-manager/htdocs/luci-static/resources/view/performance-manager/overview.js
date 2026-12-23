@@ -274,7 +274,7 @@ return view.extend({
 				action: [ _('Needs your action'), 'warning' ],
 				working: [ _('Running'), 'info' ],
 				waiting: [ _('Waiting'), 'neutral' ],
-				blocked: [ _('Needs attention'), 'warning' ]
+				blocked: [ _('Needs your attention'), 'warning' ]
 			};
 			return map[state] || map.waiting;
 		};
@@ -366,7 +366,7 @@ return view.extend({
 		const guideNextKicker = {
 			done: _('All set'),
 			action: _('Next step'),
-			blocked: _('Needs attention'),
+			blocked: _('Needs your attention'),
 			working: _('Running'),
 			waiting: _('Please wait')
 		}[guideNext.state] || _('Please wait');

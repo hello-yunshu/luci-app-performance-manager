@@ -89,7 +89,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("_('Hide guide')", overview)
         self.assertIn("panels.unshift(authCard);\n\t\t\tif (accessGuide)\n\t\t\t\tpanels.unshift(accessGuide);", access)
         self.assertIn("return step3;", overview)
-        self.assertIn("blocked: _('Needs attention')", overview)
+        self.assertIn("blocked: _('Needs your attention')", overview)
         self.assertIn("working: _('Running')", overview)
         self.assertIn("actionNode: reloadButton()", overview)
         self.assertIn("overview.unshift(guideCard)", overview)

@@ -795,7 +795,7 @@ await expect('overview guide keeps blocked and working task states distinct inst
 	const status = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
 	const blocked = module.render([status, mockTopology, { transactions: [] }, { found: true, task: { taskId: 'task-guide-blocked', revision: 1, status: 'intervention_required', blockers: [] } }]);
 	const blockedText = visibleText(byClass(blocked, 'pm-guide'));
-	if (!blockedText.includes(_('Needs attention')) || blockedText.includes(_('Nothing to do right now')))
+	if (!blockedText.includes(_('Needs your attention')) || blockedText.includes(_('Nothing to do right now')))
 		throw new Error('blocked guide state is presented as passive waiting: ' + blockedText.slice(0, 240));
 	const working = module.render([status, mockTopology, { transactions: [] }, { found: true, task: { taskId: 'task-guide-working', revision: 1, status: 'analyzing', blockers: [] } }]);
 	const workingText = visibleText(byClass(working, 'pm-guide'));

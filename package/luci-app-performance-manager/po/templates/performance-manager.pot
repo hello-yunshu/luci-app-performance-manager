@@ -4178,3 +4178,6 @@ msgstr ""
 
 msgid "Show beginner guide again"
 msgstr ""
+
+msgid "Needs your attention"
+msgstr ""
