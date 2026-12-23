@@ -31,11 +31,13 @@ return view.extend({
 		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
 		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when authorized automatic changes must stop.');
 		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.description = _('Authorized automatic changes run only while traffic is below this limit. The default is about 1 MiB/s.');
+		/* LuCI tab bars are scoped to a single NamedSection. A section with only
+		 * one tab would render an isolated tab strip, so only Core declares
+		 * tabs; benchmark and Runtime settings stay as plain titled sections. */
 		let b = m.section(form.NamedSection, 'benchmark', 'benchmark', _('Controlled experiments'));
-		b.tab('advanced', _('Advanced settings'));
-		o = b.taboption('advanced', form.Value, 'autonomy_max_experiments_per_day', _('Maximum autonomous experiments per day')); o.datatype='uinteger'; o.default='12'; o.description = _('Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization.');
-		o = b.taboption('advanced', form.Value, 'autonomy_max_experiments_per_path_day', _('Maximum autonomous experiments per path per day')); o.datatype='uinteger'; o.default='6'; o.description = _('Per-path daily bound prevents one local or forwarding path from consuming the whole device budget.');
-		o = b.taboption('advanced', form.Value, 'autonomy_max_traffic_utilization', _('Maximum path utilization for autonomous experiments (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable.');
+		o = b.option(form.Value, 'autonomy_max_experiments_per_day', _('Maximum autonomous experiments per day')); o.datatype='uinteger'; o.default='12'; o.description = _('Device-wide daily bound for Core-initiated experiments only. Manual tests remain available under their separate explicit authorization.');
+		o = b.option(form.Value, 'autonomy_max_experiments_per_path_day', _('Maximum autonomous experiments per path per day')); o.datatype='uinteger'; o.default='6'; o.description = _('Per-path daily bound prevents one local or forwarding path from consuming the whole device budget.');
+		o = b.option(form.Value, 'autonomy_max_traffic_utilization', _('Maximum path utilization for autonomous experiments (0–1 ratio)')); o.datatype='ufloat'; o.default='0.20'; o.description = _('New autonomous experiments wait when the measured path is busy or its traffic measurements are unavailable.');
 		// Every goal uses controlled A/B; latency and CPU efficiency require the
 		// corresponding real evidence rather than a throughput proxy.
 		o = s.taboption('basic', form.ListValue, 'goal', _('Goal')); [
@@ -50,10 +52,9 @@ return view.extend({
 		o = s.taboption('expert', form.Flag, 'failsafe', _('Failsafe')); o.default=o.enabled; o.rmempty = false; o.description = _('Required for new changes: when disabled, all new experiments, policy applications and dependency installation are blocked. Stop, rollback and restore remain available.');
 		o = s.taboption('expert', form.Value, 'telemetry_interval', _('Fast telemetry interval (seconds)')); o.datatype='uinteger'; o.default='45'; o.description = _('How often to collect fast measurements.');
 		o = s.taboption('expert', form.Value, 'deep_interval', _('Deep telemetry interval (seconds)')); o.datatype='uinteger'; o.default='600'; o.description = _('How often to collect deeper measurements.');
-	let r = m.section(form.NamedSection, 'runtime', 'rill', _('Rill Runtime'));
-		r.tab('expert', _('Expert Runtime settings'), _('The Runtime is advisory only; Core retains all device access and authorization.'));
-		o = r.taboption('expert', form.Flag, 'enabled', _('Enable Runtime')); o.default=o.enabled; o.rmempty = false; o.description = _('Enable Rill. Performance Manager still checks safety and applies changes.');
-		o = r.taboption('expert', form.Value, 'binary', _('Generic Runtime binary')); o.default=''; o.placeholder='/usr/bin/rill-runtime'; o.description = _('Path to the external Rill program.');
+		let r = m.section(form.NamedSection, 'runtime', 'rill', _('Rill Runtime'), _('The Runtime is advisory only; Core retains all device access and authorization.'));
+		o = r.option(form.Flag, 'enabled', _('Enable Runtime')); o.default=o.enabled; o.rmempty = false; o.description = _('Enable Rill. Performance Manager still checks safety and applies changes.');
+		o = r.option(form.Value, 'binary', _('Generic Runtime binary')); o.default=''; o.placeholder='/usr/bin/rill-runtime'; o.description = _('Path to the external Rill program.');
 		o = s.taboption('advanced', form.Flag, 'smart_rill_auto', _('Use Rill ranking in automatic modes')); o.default=o.enabled; o.rmempty = false; o.description = _('Let Rill rank eligible actions. Performance Manager still chooses and applies them.');
 		o = s.taboption('expert', form.Value, 'min_validated_samples', _('Minimum validated samples')); o.datatype='uinteger'; o.default='8'; o.description = _('Validated samples needed before an action can be considered automatically.');
 		o = s.taboption('expert', form.Value, 'min_confidence_conservative', _('Conservative minimum confidence (0–1 ratio)')); o.datatype='ufloat'; o.default='0.65'; o.description = _('Minimum confidence for conservative mode. 0.65 = 65%.');
@@ -106,6 +107,7 @@ return view.extend({
 					.then(function() { return uci.apply(30); })
 					.then(function() {
 						saveButton.disabled = false;
+						annotateFlagLabels(node);
 						pu.applyReadOnly(saveButton.parentNode || saveButton);
 						/* The unsaved-changes indicator is re-rendered by uci-loaded
 						 * before the apply above commits, so refresh it explicitly. */

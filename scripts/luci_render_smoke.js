@@ -250,22 +250,27 @@ function Opt(label) {
   this.enabled = false;
   this.placeholder = '';
 }
-function Sec(title) {
+let lastFormMap = null;
+function Sec(title, description) {
   this.title = title;
+  this.description = description || '';
   this._opts = [];
+  this._tabs = [];
   this.option = function (kind, key, label) { const o = new Opt(label); this._opts.push(o); return o; };
-  this.tab = function () {};
+  this.tab = function (name) { this._tabs.push(name); };
   this.taboption = function (tab, kind, key, label) { return this.option(kind, key, label); };
 }
 function FormMap(title, description) {
   this.title = title;
   this.description = description;
   this._sections = [];
-  this.section = function (kind, name, type, title) { const s = new Sec(title); this._sections.push(s); return s; };
+  this.section = function (kind, name, type, title, sectionDescription) { const s = new Sec(title, sectionDescription); this._sections.push(s); return s; };
   this.save = function () { return Promise.resolve(); };
   this.render = function () {
+    lastFormMap = this;
     return E('form', null, this._sections.map((s) => E('fieldset', null, [
       E('legend', null, [s.title]),
+      s.description || '',
       ...s._opts.map((o) => E('div', null, [o.label, o.description || '', ...o._values]))
     ])));
   };
@@ -909,12 +914,23 @@ await expect('Settings owns component operations and low-level options are route
 	if (!componentsSource.includes("'require baseclass';") || !/return\s+baseclass\.extend\(\s*\{/.test(componentsSource))
 		throw new Error('component manager module must return a LuCI baseclass constructor');
 	for (const pattern of [
-		/\('expert', form\.ListValue, 'profile'/,
-		/\('expert', form\.Flag, 'failsafe'/,
-		/\('expert', form\.Flag, 'telemetry'/,
-		/\('expert', form\.Value, 'binary'/,
-	]) if (!pattern.test(settingsSource)) throw new Error('a low-level setting was not moved into its Expert tab: ' + pattern);
+		/form\.ListValue,\s*'profile'/,
+		/form\.Flag,\s*'failsafe'/,
+		/form\.Flag,\s*'telemetry'/,
+		/form\.Value,\s*'binary'/,
+	]) if (!pattern.test(settingsSource)) throw new Error('a low-level setting is missing from the Expert settings: ' + pattern);
 	if (!settingsSource.includes('These settings never grant authorization.')) throw new Error('settings do not state that configuration cannot grant authority');
+	if ((settingsSource.match(/\.tab\(/g) || []).length !== 3 || /\b[br]\.tab(?:option)?\(/.test(settingsSource))
+		throw new Error('only the Core section may declare tabs; single-tab sections would render isolated tab strips');
+	if ((settingsSource.match(/annotateFlagLabels\(node\)/g) || []).length < 2)
+		throw new Error('settings must refresh accessible checkbox names after the map re-renders on save');
+	if (!lastFormMap || lastFormMap._sections.length !== 3)
+		throw new Error('settings page must still render the Core, benchmark and Runtime sections');
+	const tabCounts = lastFormMap._sections.map((section) => section._tabs.length);
+	if (tabCounts.join(',') !== '3,0,0')
+		throw new Error('only the Core section may declare tabs; isolated single-tab sections found: ' + tabCounts.join(','));
+	if (!lastFormMap._sections[2].description.includes(_('The Runtime is advisory only; Core retains all device access and authorization.')))
+		throw new Error('the flat Runtime section lost its advisory description when its tab was removed');
 });
 
 await expect('component status load awaits both asynchronous RPC results', async () => {

@@ -62,6 +62,23 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         for field, title in expected.items():
             self.assertIn(f"'{field}': _('{title}')", settings)
 
+    def test_settings_page_avoids_single_tab_section_strips(self):
+        import re
+        settings = (UI / "view/performance-manager/settings.js").read_text()
+        # LuCI tab bars are scoped per NamedSection. Only Core declares tabs;
+        # the benchmark and Runtime sections stay as plain titled sections so
+        # they do not render isolated one-item tab strips.
+        self.assertEqual(len(re.findall(r"\.tab\(", settings)), 3)
+        self.assertNotRegex(settings, r"\b[br]\.tab(?:option)?\(")
+        self.assertIn("b.option(form.Value, 'autonomy_max_experiments_per_day'", settings)
+        self.assertIn("b.option(form.Value, 'autonomy_max_experiments_per_path_day'", settings)
+        self.assertIn("b.option(form.Value, 'autonomy_max_traffic_utilization'", settings)
+        self.assertIn("r.option(form.Flag, 'enabled'", settings)
+        self.assertIn("r.option(form.Value, 'binary'", settings)
+        # m.save() re-renders the form; accessible names on flag checkboxes
+        # must be applied again after the map refreshes.
+        self.assertGreaterEqual(settings.count("annotateFlagLabels(node)"), 2)
+
     def test_pm_footer_text_uses_accessible_theme_foreground(self):
         css = (UI / "performance-manager/ui.css").read_text()
         mark = css[css.index(".ys-tool-footer-mark {"):css.index(".ys-tool-footer-title {")]
