@@ -102,10 +102,13 @@ jobs:
           import sys
           sys.path.insert(0, 'rill-openwrt-packages/scripts')
           from openwrt_targets import entries
-          rows = [r for r in entries() if r['pkgtype'] == 'apk' and r['packageArch'] == 'x86_64']
-          if len(rows) != 1:
-              raise SystemExit('exact x86_64 APK target must resolve uniquely')
-          print(rows[0]['openwrtVersion'])
+          versions = sorted({
+              r['openwrtVersion'] for r in entries()
+              if r['pkgtype'] == 'apk' and r['packageArch'] == 'x86_64'
+          }, key=lambda value: tuple(int(part) for part in value.split('.')))
+          if not versions:
+              raise SystemExit('no x86_64 APK target is registered')
+          print(versions[-1])
           PYCODE
           )
           echo "RILL_TEST_OPENWRT_VERSION=$version" >> "$GITHUB_ENV"

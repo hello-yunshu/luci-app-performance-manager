@@ -90,7 +90,9 @@ def plan(index: dict, rows: list[dict]) -> Plan:
 def apply(root: Path, rows: list[dict], change: Plan) -> list[dict]:
     if not change.additions:
         return rows
-    updated = rows + change.additions
+    replaced_series = {series(row["openwrtVersion"]) for row in change.additions}
+    updated = [row for row in rows if series(row["openwrtVersion"]) not in replaced_series]
+    updated += change.additions
     updated.sort(key=lambda row: (targets.version_key(row["openwrtVersion"]),
                                   row["packageManager"], row["packageArch"]))
     registry_path = root / "metadata" / "openwrt-targets.json"

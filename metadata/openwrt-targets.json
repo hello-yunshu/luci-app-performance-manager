@@ -56,60 +56,6 @@
       "packageManager": "ipk"
     },
     {
-      "openwrtVersion": "25.12.6",
-      "target": "mediatek",
-      "subtarget": "filogic",
-      "sdkPrefix": "mediatek-filogic",
-      "packageArch": "aarch64_cortex-a53",
-      "rustTarget": "aarch64-unknown-linux-musl",
-      "packageManager": "apk"
-    },
-    {
-      "openwrtVersion": "25.12.6",
-      "target": "bcm27xx",
-      "subtarget": "bcm2711",
-      "sdkPrefix": "bcm27xx-bcm2711",
-      "packageArch": "aarch64_cortex-a72",
-      "rustTarget": "aarch64-unknown-linux-musl",
-      "packageManager": "apk"
-    },
-    {
-      "openwrtVersion": "25.12.6",
-      "target": "bcm27xx",
-      "subtarget": "bcm2712",
-      "sdkPrefix": "bcm27xx-bcm2712",
-      "packageArch": "aarch64_cortex-a76",
-      "rustTarget": "aarch64-unknown-linux-musl",
-      "packageManager": "apk"
-    },
-    {
-      "openwrtVersion": "25.12.6",
-      "target": "armsr",
-      "subtarget": "armv8",
-      "sdkPrefix": "armsr-armv8",
-      "packageArch": "aarch64_generic",
-      "rustTarget": "aarch64-unknown-linux-musl",
-      "packageManager": "apk"
-    },
-    {
-      "openwrtVersion": "25.12.6",
-      "target": "ipq40xx",
-      "subtarget": "generic",
-      "sdkPrefix": "ipq40xx-generic",
-      "packageArch": "arm_cortex-a7_neon-vfpv4",
-      "rustTarget": "armv7-unknown-linux-musleabihf",
-      "packageManager": "apk"
-    },
-    {
-      "openwrtVersion": "25.12.6",
-      "target": "x86",
-      "subtarget": "64",
-      "sdkPrefix": "x86-64",
-      "packageArch": "x86_64",
-      "rustTarget": "x86_64-unknown-linux-musl",
-      "packageManager": "apk"
-    },
-    {
       "openwrtVersion": "25.12.7",
       "target": "mediatek",
       "subtarget": "filogic",
