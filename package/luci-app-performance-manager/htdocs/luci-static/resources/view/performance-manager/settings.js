@@ -114,9 +114,32 @@ return view.extend({
 					});
 				});
 			}
+			const dismissGuideButton = basicGuideSeen ? null : E('button', {
+				'class': 'btn cbi-button',
+				'type': 'button',
+				'data-pm-guide-dismiss': '1'
+			}, [ _('Hide guide') ]);
+			if (dismissGuideButton) {
+				if (!canPersistGuide)
+					dismissGuideButton.disabled = true;
+				dismissGuideButton.addEventListener('click', function() {
+					if (!canPersistGuide || dismissGuideButton.disabled)
+						return;
+					const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
+					onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
+						window.location.reload();
+					}).catch(function(error) {
+						restore();
+						ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(error && error.message ? error.message : error) ]), 'error');
+					});
+				});
+			}
 			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton) : null;
 			const settingsGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
-				E('h3', {}, [ _('Daily use: keep the defaults') ]),
+				E('div', { 'class': 'pm-guide-head' }, [
+					E('h3', {}, [ _('Daily use: keep the defaults') ]),
+					dismissGuideButton
+				]),
 				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
 				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])

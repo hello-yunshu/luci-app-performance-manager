@@ -927,6 +927,42 @@ await expect('overview auto-finishes the guide when all three steps are ready an
 	}
 });
 
+await expect('access and settings guides each expose Hide guide and persist the shared dismissal', async () => {
+	const cases = [
+		{ name: 'access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '' } ]) },
+		{ name: 'settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '' } ] },
+	];
+	for (const item of cases) {
+		uci.state.values = {};
+		uci.state.calls = [];
+		const previousWindow = global.window;
+		let reloads = 0;
+		global.window = { location: { reload: () => { reloads++; } } };
+		try {
+			const rendered = item.module.render(item.input);
+			const guide = byClass(rendered, 'pm-guide');
+			if (!guide) throw new Error(item.name + ' fresh state did not show the guide');
+			const button = findByText(guide, 'button', _('Hide guide'));
+			if (!button) throw new Error(item.name + ' guide is missing the Hide guide control');
+			button.dispatch('click');
+			for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
+			if (reloads !== 1) throw new Error(item.name + ' Hide guide did not reload after saving');
+			const set = uci.state.calls.find((call) => call[0] === 'set');
+			if (!set || set[1] !== 'performance-manager' || set[2] !== 'onboarding' || set[3] !== 'seen' || set[4] !== 'basic')
+				throw new Error(item.name + ' Hide guide did not persist the shared basic guide ID: ' + JSON.stringify(uci.state.calls));
+			if (!uci.state.calls.some((call) => call[0] === 'rpc-apply' && call[1] === 30 && call[2] === true) ||
+				!uci.state.calls.some((call) => call[0] === 'rpc-confirm'))
+				throw new Error(item.name + ' Hide guide did not save, apply and confirm UCI');
+			const seenInput = item.name === 'access' ? MOCK.access.concat([ { seen: 'basic' } ]) : [ undefined, { seen: 'basic' } ];
+			const after = item.module.render(seenInput);
+			if (byClass(after, 'pm-guide')) throw new Error(item.name + ' still shows the guide after shared dismissal');
+		} finally {
+			if (previousWindow === undefined) delete global.window;
+			else global.window = previousWindow;
+		}
+	}
+});
+
 await expect('dismissed guide is hidden on access and settings pages and can be shown again from settings', async () => {
 	const accessModule = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
 	const seenAccess = accessModule.render(MOCK.access.concat([ { seen: 'basic' } ]));

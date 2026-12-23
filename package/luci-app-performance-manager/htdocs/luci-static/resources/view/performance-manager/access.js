@@ -411,9 +411,29 @@ return view.extend({
 			accessGuideBody.push(E('a', { 'class': 'btn cbi-button', 'href': 'overview' }, [ _('Back to overview') ]));
 		}
 		accessGuideBody.push(E('p', { 'class': 'cbi-value-description' }, [ _('Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now.') ]));
-		const basicGuideSeen = onboarding.isSeen(onboarding.parseSeen(data[4]), onboarding.BASIC_GUIDE_ID);
+		const seenGuides = onboarding.parseSeen(data[4]);
+		const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
+		const dismissGuideButton = E('button', {
+			'class': 'btn cbi-button',
+			'type': 'button',
+			'data-pm-guide-dismiss': '1'
+		}, [ _('Hide guide') ]);
+		dismissGuideButton.addEventListener('click', function() {
+			if (dismissGuideButton.disabled)
+				return;
+			const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
+			onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
+				window.location.reload();
+			}).catch(function(error) {
+				restore();
+				ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(labels.errorSummary(error)) ]), 'error');
+			});
+		});
 		const accessGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'access' }, [
-			E('h3', {}, [ _('Start here') ]),
+			E('div', { 'class': 'pm-guide-head' }, [
+				E('h3', {}, [ _('Start here') ]),
+				dismissGuideButton
+			]),
 			...accessGuideBody
 		]);
 		const panels = [ pairCard ];
