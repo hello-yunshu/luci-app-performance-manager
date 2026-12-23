@@ -776,6 +776,20 @@ await expect('overview guide becomes a passive waiting state once authorized and
 		throw new Error('guide does not link to endpoint setup when a test endpoint is missing');
 });
 
+await expect('overview guide stays available with a retry control when service status fails to load', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const rendered = module.render([{ _loadError: new Error('status unavailable') }, mockTopology, { transactions: [] }, { found: false }, {}, { seen: '' }]);
+	const guide = byClass(rendered, 'pm-guide');
+	if (!guide) throw new Error('guide disappeared when service status failed to load');
+	const firstSection = rendered.children.find((node) => node.attrs && String(node.attrs.class || '').split(/\s+/).includes('cbi-section'));
+	if (firstSection !== guide) throw new Error('guide is not the first content block in the status-error state');
+	const text = visibleText(guide);
+	if (!text.includes(_('Check the service')) || !text.includes(_('Service status is unavailable. Retry to load it.')))
+		throw new Error('status-error guide does not explain the failure: ' + text.slice(0, 240));
+	if (!findByText(guide, 'button', _('Retry')))
+		throw new Error('status-error guide has no Retry control');
+});
+
 await expect('overview guide keeps blocked and working task states distinct instead of calling them nothing to do', () => {
 	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
 	const status = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };

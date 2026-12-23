@@ -92,6 +92,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("blocked: _('Needs attention')", overview)
         self.assertIn("working: _('Running')", overview)
         self.assertIn("actionNode: reloadButton()", overview)
+        self.assertIn("overview.unshift(guideCard)", overview)
         self.assertNotIn("Retry above.", overview)
 
     def test_redundant_page_subtitles_are_removed(self):

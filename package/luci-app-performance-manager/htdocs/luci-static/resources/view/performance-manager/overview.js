@@ -471,7 +471,12 @@ return view.extend({
 		}
 
 		// All four indicators come from status, independently of topology.
-		if (!(data[0] && data[0]._loadError)) {
+		if (data[0] && data[0]._loadError) {
+			/* Status failure has no banner or stats, but the guide still gives
+			 * the user a plain-language explanation and retry control. */
+			if (guideCard)
+				overview.unshift(guideCard);
+		} else {
 			let insertAt = overview.indexOf(statusBanner) + 1;
 			if (guideCard)
 				overview.splice(insertAt++, 0, guideCard);
