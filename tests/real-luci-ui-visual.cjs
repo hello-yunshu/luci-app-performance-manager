@@ -232,7 +232,7 @@ async function capture(page, theme, route, width, height, viewId) {
 		if (route.id === 'optimize' && metrics.optimizeReadiness && metrics.optimizeReadiness.state === 'error')
 			failures.push('optimize-terminal-load-error: ' + metrics.optimizeReadiness.message);
 		if (!metrics.overviewBadgesIntact) failures.push('overview-status-badge-split-across-lines');
-		const expectedTabCount = expertRouteIds.has(route.id) ? 9 : route.id === 'optimize' ? 5 : 4;
+		const expectedTabCount = expertRouteIds.has(route.id) ? 10 : route.id === 'optimize' ? 6 : 5;
 		if (metrics.tabMenu && metrics.tabMenu.activeItems.some(x => !x.visible)) failures.push('active-tab-outside-visible-strip');
 		if (!metrics.tabMenu || metrics.tabMenu.count !== expectedTabCount || metrics.tabMenu.visibleCount !== metrics.tabMenu.count || metrics.tabMenu.items.some(x => !x.visible))
 			failures.push('visible-route-tabs-invalid-or-outside-strip');

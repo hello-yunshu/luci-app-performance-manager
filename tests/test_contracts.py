@@ -452,6 +452,21 @@ class PerformanceManagerAccessibilityTests(unittest.TestCase):
         self.assertIn(".pm-settings-page .cbi-tabmenu > li > a", css)
         self.assertIn("overflow-wrap: anywhere", css)
 
+    def test_pm_route_tabs_wrap_and_component_status_button_does_not_truncate(self):
+        css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
+        start=css.index("body:has(.pm-page) #tabmenu ul.tabs")
+        route_tabs=css[start:css.index("@media screen and (max-width: 600px)", start)]
+        self.assertIn("flex-wrap: wrap", route_tabs)
+        self.assertIn("overflow-x: visible", route_tabs)
+        self.assertNotIn("flex-wrap: nowrap", route_tabs)
+        self.assertNotIn("overflow-x: auto", route_tabs)
+        self.assertNotIn("white-space: nowrap", route_tabs)
+        button=css[css.index("#maincontent .pm-package-actions .pm-component-check"):]
+        self.assertIn("white-space: normal", button[:180])
+        self.assertNotIn("white-space: nowrap", button[:180])
+        visual=(ROOT/"tests/real-luci-ui-visual.cjs").read_text()
+        self.assertIn("expertRouteIds.has(route.id) ? 10 : route.id === 'optimize' ? 6 : 5", visual)
+
     def test_inline_ids_wrap_instead_of_forcing_page_horizontal_scroll(self):
         css=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.css").read_text()
         ui=(ROOT/"package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js").read_text()

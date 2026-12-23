@@ -71,7 +71,8 @@
 #maincontent .pm-package-actions { margin-top: .75em; }
 #maincontent .pm-package-actions .pm-component-check {
 	inline-size: min(100%, 11rem);
-	white-space: nowrap;
+	white-space: normal;
+	line-height: 1.35;
 }
 
 /* ===== Benchmark Stage List ===== */
@@ -314,19 +315,15 @@ body:has(.ys-tool-footer) > footer {
 	vertical-align: middle;
 }
 
-/* Keep all LuCI route tabs reachable while the theme's content column is
- * narrower than the plugin tab row. */
+/* Keep all LuCI route tabs visible while the theme's content column is
+ * narrower than the plugin tab row. The native theme wraps tabs; preserve
+ * that behavior so a narrow screen never clips the active route tab. */
 @media screen and (max-width: 1279px) {
 	body:has(.pm-page) #tabmenu ul.tabs {
-		display: flex;
-		flex-wrap: nowrap;
+		flex-wrap: wrap;
+		overflow-x: visible;
 		max-width: 100%;
-		overflow-x: auto;
 		box-sizing: border-box;
-	}
-	body:has(.pm-page) #tabmenu ul.tabs > li {
-		flex: 0 0 auto;
-		white-space: nowrap;
 	}
 }
 @media screen and (max-width: 600px) {
