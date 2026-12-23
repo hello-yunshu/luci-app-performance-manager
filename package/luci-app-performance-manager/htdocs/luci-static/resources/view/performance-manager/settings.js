@@ -119,7 +119,13 @@ return view.extend({
 						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
 					});
 			});
-			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission.'), [ components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
+			const settingsGuide = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
+				E('h3', {}, [ _('Daily use: keep the defaults') ]),
+				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
+				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
+				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])
+			]);
+			const node = pu.page(_('Settings'), _('Choose Smart Approval or Smart Autopilot under Authorization and endpoints. Legacy automation settings do not grant permission.'), [ settingsGuide, components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton ]) ]);
 			if (node && node.classList) {
 				node.classList.remove('cbi-map');
 				node.classList.add('pm-settings-page');

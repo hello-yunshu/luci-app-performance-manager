@@ -596,3 +596,82 @@ summary:focus-visible {
 	gap: .75rem;
 }
 .pm-pair-record p { flex-basis: 100%; margin: 0; }
+
+/* ===== Beginner guide ===== */
+#maincontent .pm-page .pm-guide > h3 { margin-top: 0; }
+#maincontent .pm-page .pm-guide-intro { margin: 0 0 1rem; }
+#maincontent .pm-page .pm-guide-next {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: .5rem;
+	justify-items: start;
+	margin: 0 0 1.25rem;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--pm-rule);
+	border-inline-start: 4px solid var(--pm-guide-tone, var(--primary-color, #2f7df6));
+	border-radius: .5rem;
+	background: var(--pm-inset);
+}
+#maincontent .pm-page .pm-guide-next--done { --pm-guide-tone: #2e8b57; }
+#maincontent .pm-page .pm-guide-next--action { --pm-guide-tone: #c97a00; }
+#maincontent .pm-page .pm-guide-next--waiting { --pm-guide-tone: color-mix(in srgb, currentColor 35%, transparent); }
+#maincontent .pm-page .pm-guide-next--working { --pm-guide-tone: #2f7df6; }
+#maincontent .pm-page .pm-guide-next--blocked { --pm-guide-tone: #c94a4a; }
+#maincontent .pm-page .pm-guide-next :is(h3, p) { margin: 0; }
+#maincontent .pm-page .pm-guide-next-kicker {
+	font-size: .82em;
+	font-weight: 700;
+	letter-spacing: .04em;
+	opacity: .72;
+}
+#maincontent .pm-page .pm-guide-next-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .75rem;
+	margin-top: .25rem;
+}
+#maincontent .pm-page .pm-guide-steps {
+	display: grid;
+	gap: .75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+#maincontent .pm-page .pm-guide-step {
+	display: grid;
+	gap: .35rem;
+	padding-top: .75rem;
+	border-top: 1px solid var(--pm-rule);
+}
+#maincontent .pm-page .pm-guide-step:first-child { padding-top: 0; border-top: 0; }
+#maincontent .pm-page .pm-guide-step-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .6rem;
+}
+#maincontent .pm-page .pm-guide-step-number {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.65rem;
+	height: 1.65rem;
+	flex: 0 0 auto;
+	border: 1px solid var(--pm-rule);
+	border-radius: 50%;
+	background: var(--pm-inset);
+	font-weight: 700;
+	line-height: 1;
+}
+#maincontent .pm-page .pm-guide-step-text { margin: 0; }
+#maincontent .pm-page .pm-guide-list {
+	margin: .5rem 0 0;
+	padding-inline-start: 1.35rem;
+	display: grid;
+	gap: .4rem;
+}
+@media (max-width: 600px) {
+	#maincontent .pm-page .pm-guide-next { padding: .9rem 1rem; }
+	#maincontent .pm-page .pm-guide-next-actions .btn { max-width: 100%; white-space: normal; }
+}

@@ -3990,3 +3990,210 @@ msgstr ""
 #: htdocs/luci-static/resources/performance-manager/ui.js:165
 msgid "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
 msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Needs your action"
+msgstr ""
+
+msgid "Waiting"
+msgstr ""
+
+msgid "Check the service"
+msgstr ""
+
+msgid "Service status is unavailable. Retry to load it."
+msgstr ""
+
+msgid "Turn on the service"
+msgstr ""
+
+msgid "The service is not running. Turn it on in Settings."
+msgstr ""
+
+msgid "Open settings"
+msgstr ""
+
+msgid "Check system components"
+msgstr ""
+
+msgid "Some optional testing tools are missing. Open Settings to install them, or keep using the available features."
+msgstr ""
+
+msgid "Some required components or capabilities are missing. Open Settings to check them."
+msgstr ""
+
+msgid "Wait for the router to be ready"
+msgstr ""
+
+msgid "A health check failed right now (for example high load or low memory). PM waits and retries automatically."
+msgstr ""
+
+msgid "The service is running and the basic system check passed."
+msgstr ""
+
+msgid "Temporary authorization"
+msgstr ""
+
+msgid "Waiting for the service status."
+msgstr ""
+
+msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+msgstr ""
+
+msgid "Authorization is paused. Resume it to let PM continue."
+msgstr ""
+
+msgid "Give PM temporary authorization"
+msgstr ""
+
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgstr ""
+
+msgid "More authorization options"
+msgstr ""
+
+msgid "Automatic testing and tuning"
+msgstr ""
+
+msgid "Wait for the service status to return."
+msgstr ""
+
+msgid "Background task status is temporarily unavailable. Retry above."
+msgstr ""
+
+msgid "PM is getting ready to check your router."
+msgstr ""
+
+msgid "After you authorize PM, it will continue automatically."
+msgstr ""
+
+msgid "Review one more permission"
+msgstr ""
+
+msgid "PM needs a separate permission for the next step. Open Authorization and endpoints to review it."
+msgstr ""
+
+msgid "Review authorization"
+msgstr ""
+
+msgid "PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one."
+msgstr ""
+
+msgid "Set up a test endpoint"
+msgstr ""
+
+msgid "PM is checking your router in the background. You can close this page."
+msgstr ""
+
+msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
+msgstr ""
+
+msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+msgstr ""
+
+msgid "PM is still collecting traffic measurements. It will continue automatically."
+msgstr ""
+
+msgid "Stopping the test and restoring the previous settings. Please wait."
+msgstr ""
+
+msgid "The background task is paused. Use Resume in the task card below when you want it to continue."
+msgstr ""
+
+msgid "PM finished this round of checks."
+msgstr ""
+
+msgid "PM finished checking and found nothing that needs changing right now. It will check again later."
+msgstr ""
+
+msgid "This round was cancelled. You can use Recheck in the task card below if needed."
+msgstr ""
+
+msgid "PM is preparing the recommended testing tools. No action is needed."
+msgstr ""
+
+msgid "Some components needed for the next test are missing. Open Settings to check them."
+msgstr ""
+
+msgid "A health check failed right now. PM waits and retries automatically."
+msgstr ""
+
+msgid "No safe tuning target was found. PM will not change anything."
+msgstr ""
+
+msgid "See the task card below for details."
+msgstr ""
+
+msgid "PM needs you to confirm or fix something. See the task card below."
+msgstr ""
+
+msgid "PM is checking your router in the background."
+msgstr ""
+
+msgid "Nothing needs your attention"
+msgstr ""
+
+msgid "Nothing to do right now"
+msgstr ""
+
+msgid "Enable 30-minute temporary authorization"
+msgstr ""
+
+msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+msgstr ""
+
+msgid "All set"
+msgstr ""
+
+msgid "Next step"
+msgstr ""
+
+msgid "Please wait"
+msgstr ""
+
+msgid "Start here"
+msgstr ""
+
+msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
+msgstr ""
+
+msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+msgstr ""
+
+msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
+msgstr ""
+
+msgid "Back to overview"
+msgstr ""
+
+msgid "Authorization is paused. Use Resume authorization below to let PM continue."
+msgstr ""
+
+msgid "Most people only need to do this one thing on this page:"
+msgstr ""
+
+msgid "Under Smart Approval below, keep the default options. Tick an optional checkbox only if you understand and need that extra permission."
+msgstr ""
+
+msgid "Click Enable Smart Approval. It lasts 30 minutes, expires automatically, and can be paused or revoked at any time."
+msgstr ""
+
+msgid "After you authorize, PM continues automatically. Return to Overview to see the current step."
+msgstr ""
+
+msgid "Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now."
+msgstr ""
+
+msgid "Daily use: keep the defaults"
+msgstr ""
+
+msgid "Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs."
+msgstr ""
+
+msgid "To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints."
+msgstr ""
+
+msgid "Go to authorization"
+msgstr ""

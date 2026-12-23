@@ -40,8 +40,9 @@ return view.extend({
 				: _('No authorization has been granted. Passive checks remain available; new side effects stay disabled.') ]),
 			dependencyScope,
 			E('div', { 'class': 'pm-authorization-mode' }, [
-				E('h4', {}, [ _('Smart Approval') ]),
-				E('p', {}, [ _('Smart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.') ]),
+				E('h4', {}, [ _('Smart Approval'), ' ', pu.badge(_('Recommended'), 'success') ]),
+				E('p', {}, [ _('Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time.') ]),
+				E('p', { 'class': 'cbi-value-description' }, [ _('Smart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.') ]),
 				E('label', { 'class': 'pm-authorization-target' }, [
 					E('input', { 'type': 'checkbox', 'name': 'pm-auth-active-network-tests' }),
 					' ', _('Allow active LAN-to-WAN tests when a verified endpoint is available.')
@@ -393,6 +394,26 @@ return view.extend({
 				pairBody.appendChild(history);
 			}
 		}
+		const accessGuideBody = [];
+		if (authStatus == 'active') {
+			accessGuideBody.push(E('p', {}, [ _('You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time.') ]));
+			accessGuideBody.push(E('a', { 'class': 'btn cbi-button', 'href': 'overview' }, [ _('Back to overview') ]));
+		} else if (authStatus == 'paused') {
+			accessGuideBody.push(E('p', {}, [ _('Authorization is paused. Use Resume authorization below to let PM continue.') ]));
+		} else {
+			accessGuideBody.push(E('p', {}, [ _('Most people only need to do this one thing on this page:') ]));
+			accessGuideBody.push(E('ol', { 'class': 'pm-guide-list' }, [
+				E('li', {}, [ _('Under Smart Approval below, keep the default options. Tick an optional checkbox only if you understand and need that extra permission.') ]),
+				E('li', {}, [ _('Click Enable Smart Approval. It lasts 30 minutes, expires automatically, and can be paused or revoked at any time.') ])
+			]));
+			accessGuideBody.push(E('p', { 'class': 'cbi-value-description' }, [ _('After you authorize, PM continues automatically. Return to Overview to see the current step.') ]));
+			accessGuideBody.push(E('a', { 'class': 'btn cbi-button', 'href': 'overview' }, [ _('Back to overview') ]));
+		}
+		accessGuideBody.push(E('p', { 'class': 'cbi-value-description' }, [ _('Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now.') ]));
+		const accessGuide = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'access' }, [
+			E('h3', {}, [ _('Start here') ]),
+			...accessGuideBody
+		]);
 		const panels = [ pairCard ];
 		if (s._loadError || !data[0]) {
 			const retry = E('button', { 'class': 'btn cbi-button', 'type': 'button', 'data-pm-readonly-allow': 'true' }, [ _('Retry') ]);
@@ -401,7 +422,7 @@ return view.extend({
 				pu.note(_('Service status is unavailable. Other panels remain available; retry to refresh the status.'), 'warning'), retry
 			])));
 		} else {
-			panels.unshift(authCard);
+			panels.unshift(accessGuide, authCard);
 		}
 		return pu.page(_('Authorization and endpoints'), null, panels);
 	}

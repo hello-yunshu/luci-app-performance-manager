@@ -4485,3 +4485,210 @@ msgstr "unknown"
 #: htdocs/luci-static/resources/performance-manager/ui.js:165
 msgid "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
 msgstr "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
+
+msgid "Done"
+msgstr "Done"
+
+msgid "Needs your action"
+msgstr "Needs your action"
+
+msgid "Waiting"
+msgstr "Waiting"
+
+msgid "Check the service"
+msgstr "Check the service"
+
+msgid "Service status is unavailable. Retry to load it."
+msgstr "Service status is unavailable. Retry to load it."
+
+msgid "Turn on the service"
+msgstr "Turn on the service"
+
+msgid "The service is not running. Turn it on in Settings."
+msgstr "The service is not running. Turn it on in Settings."
+
+msgid "Open settings"
+msgstr "Open settings"
+
+msgid "Check system components"
+msgstr "Check system components"
+
+msgid "Some optional testing tools are missing. Open Settings to install them, or keep using the available features."
+msgstr "Some optional testing tools are missing. Open Settings to install them, or keep using the available features."
+
+msgid "Some required components or capabilities are missing. Open Settings to check them."
+msgstr "Some required components or capabilities are missing. Open Settings to check them."
+
+msgid "Wait for the router to be ready"
+msgstr "Wait for the router to be ready"
+
+msgid "A health check failed right now (for example high load or low memory). PM waits and retries automatically."
+msgstr "A health check failed right now (for example high load or low memory). PM waits and retries automatically."
+
+msgid "The service is running and the basic system check passed."
+msgstr "The service is running and the basic system check passed."
+
+msgid "Temporary authorization"
+msgstr "Temporary authorization"
+
+msgid "Waiting for the service status."
+msgstr "Waiting for the service status."
+
+msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+msgstr "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+
+msgid "Authorization is paused. Resume it to let PM continue."
+msgstr "Authorization is paused. Resume it to let PM continue."
+
+msgid "Give PM temporary authorization"
+msgstr "Give PM temporary authorization"
+
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgstr "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+
+msgid "More authorization options"
+msgstr "More authorization options"
+
+msgid "Automatic testing and tuning"
+msgstr "Automatic testing and tuning"
+
+msgid "Wait for the service status to return."
+msgstr "Wait for the service status to return."
+
+msgid "Background task status is temporarily unavailable. Retry above."
+msgstr "Background task status is temporarily unavailable. Retry above."
+
+msgid "PM is getting ready to check your router."
+msgstr "PM is getting ready to check your router."
+
+msgid "After you authorize PM, it will continue automatically."
+msgstr "After you authorize PM, it will continue automatically."
+
+msgid "Review one more permission"
+msgstr "Review one more permission"
+
+msgid "PM needs a separate permission for the next step. Open Authorization and endpoints to review it."
+msgstr "PM needs a separate permission for the next step. Open Authorization and endpoints to review it."
+
+msgid "Review authorization"
+msgstr "Review authorization"
+
+msgid "PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one."
+msgstr "PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one."
+
+msgid "Set up a test endpoint"
+msgstr "Set up a test endpoint"
+
+msgid "PM is checking your router in the background. You can close this page."
+msgstr "PM is checking your router in the background. You can close this page."
+
+msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
+msgstr "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
+
+msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+msgstr "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+
+msgid "PM is still collecting traffic measurements. It will continue automatically."
+msgstr "PM is still collecting traffic measurements. It will continue automatically."
+
+msgid "Stopping the test and restoring the previous settings. Please wait."
+msgstr "Stopping the test and restoring the previous settings. Please wait."
+
+msgid "The background task is paused. Use Resume in the task card below when you want it to continue."
+msgstr "The background task is paused. Use Resume in the task card below when you want it to continue."
+
+msgid "PM finished this round of checks."
+msgstr "PM finished this round of checks."
+
+msgid "PM finished checking and found nothing that needs changing right now. It will check again later."
+msgstr "PM finished checking and found nothing that needs changing right now. It will check again later."
+
+msgid "This round was cancelled. You can use Recheck in the task card below if needed."
+msgstr "This round was cancelled. You can use Recheck in the task card below if needed."
+
+msgid "PM is preparing the recommended testing tools. No action is needed."
+msgstr "PM is preparing the recommended testing tools. No action is needed."
+
+msgid "Some components needed for the next test are missing. Open Settings to check them."
+msgstr "Some components needed for the next test are missing. Open Settings to check them."
+
+msgid "A health check failed right now. PM waits and retries automatically."
+msgstr "A health check failed right now. PM waits and retries automatically."
+
+msgid "No safe tuning target was found. PM will not change anything."
+msgstr "No safe tuning target was found. PM will not change anything."
+
+msgid "See the task card below for details."
+msgstr "See the task card below for details."
+
+msgid "PM needs you to confirm or fix something. See the task card below."
+msgstr "PM needs you to confirm or fix something. See the task card below."
+
+msgid "PM is checking your router in the background."
+msgstr "PM is checking your router in the background."
+
+msgid "Nothing needs your attention"
+msgstr "Nothing needs your attention"
+
+msgid "Nothing to do right now"
+msgstr "Nothing to do right now"
+
+msgid "Enable 30-minute temporary authorization"
+msgstr "Enable 30-minute temporary authorization"
+
+msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+msgstr "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+
+msgid "All set"
+msgstr "All set"
+
+msgid "Next step"
+msgstr "Next step"
+
+msgid "Please wait"
+msgstr "Please wait"
+
+msgid "Start here"
+msgstr "Start here"
+
+msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
+msgstr "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
+
+msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+msgstr "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+
+msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
+msgstr "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
+
+msgid "Back to overview"
+msgstr "Back to overview"
+
+msgid "Authorization is paused. Use Resume authorization below to let PM continue."
+msgstr "Authorization is paused. Use Resume authorization below to let PM continue."
+
+msgid "Most people only need to do this one thing on this page:"
+msgstr "Most people only need to do this one thing on this page:"
+
+msgid "Under Smart Approval below, keep the default options. Tick an optional checkbox only if you understand and need that extra permission."
+msgstr "Under Smart Approval below, keep the default options. Tick an optional checkbox only if you understand and need that extra permission."
+
+msgid "Click Enable Smart Approval. It lasts 30 minutes, expires automatically, and can be paused or revoked at any time."
+msgstr "Click Enable Smart Approval. It lasts 30 minutes, expires automatically, and can be paused or revoked at any time."
+
+msgid "After you authorize, PM continues automatically. Return to Overview to see the current step."
+msgstr "After you authorize, PM continues automatically. Return to Overview to see the current step."
+
+msgid "Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now."
+msgstr "Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now."
+
+msgid "Daily use: keep the defaults"
+msgstr "Daily use: keep the defaults"
+
+msgid "Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs."
+msgstr "Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs."
+
+msgid "To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints."
+msgstr "To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints."
+
+msgid "Go to authorization"
+msgstr "Go to authorization"

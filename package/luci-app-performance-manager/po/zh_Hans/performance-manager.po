@@ -249,7 +249,7 @@ msgstr "辅助"
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:79
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:21
 msgid "Smart Approval"
-msgstr "智能确认"
+msgstr "临时授权（Smart Approval）"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js:29
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:88
@@ -2940,7 +2940,7 @@ msgstr "存在经过验证的端点时，允许执行 LAN 到 WAN 的主动测�
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:85
 msgid "Enable Smart Approval"
-msgstr "启用智能确认"
+msgstr "开启 30 分钟临时授权"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:90
 msgid ""
@@ -3178,7 +3178,7 @@ msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:353
 msgid "Measurement endpoints"
-msgstr "测量端点"
+msgstr "测试端点（可选，可先跳过）"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:354
 msgid "Temporary ticket"
@@ -3582,11 +3582,11 @@ msgstr "核心引擎"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:16
 msgid "Basic settings"
-msgstr "基本设置"
+msgstr "基础设置（常用）"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
 msgid "Advanced settings"
-msgstr "高级设置"
+msgstr "高级设置（一般不用改）"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:17
 msgid "Adjust measurement, learning and automation thresholds."
@@ -3594,7 +3594,7 @@ msgstr "调整测量、学习和自动化阈值。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
 msgid "Expert settings"
-msgstr "专家设置"
+msgstr "专家设置（不建议修改）"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:18
 msgid ""
@@ -4490,3 +4490,210 @@ msgstr "未知"
 #: htdocs/luci-static/resources/performance-manager/ui.js:165
 msgid "Read-only view: status and history are available. Ask an administrator to change authorization, settings, tests or recovery actions."
 msgstr "只读视图：可查看状态和历史。授权、设置、测试或恢复操作请联系管理员变更。"
+
+msgid "Done"
+msgstr "已完成"
+
+msgid "Needs your action"
+msgstr "需要你操作"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "Check the service"
+msgstr "检查服务状态"
+
+msgid "Service status is unavailable. Retry to load it."
+msgstr "暂时读不到服务状态，请点「重试」。"
+
+msgid "Turn on the service"
+msgstr "开启服务"
+
+msgid "The service is not running. Turn it on in Settings."
+msgstr "服务当前没有运行，请到设置页开启。"
+
+msgid "Open settings"
+msgstr "打开设置"
+
+msgid "Check system components"
+msgstr "检查系统组件"
+
+msgid "Some optional testing tools are missing. Open Settings to install them, or keep using the available features."
+msgstr "缺少部分可选的测试工具。可以到设置页安装，也可以继续使用现有功能。"
+
+msgid "Some required components or capabilities are missing. Open Settings to check them."
+msgstr "缺少运行所需的组件或能力，请到设置页检查。"
+
+msgid "Wait for the router to be ready"
+msgstr "等待路由器就绪"
+
+msgid "A health check failed right now (for example high load or low memory). PM waits and retries automatically."
+msgstr "路由器当前未通过健康检查（例如负载较高或内存不足）。PM 会自动等待并重试，无需操作。"
+
+msgid "The service is running and the basic system check passed."
+msgstr "服务运行正常，基础系统检查已通过。"
+
+msgid "Temporary authorization"
+msgstr "临时授权"
+
+msgid "Waiting for the service status."
+msgstr "正在等待服务状态。"
+
+msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+msgstr "临时授权已生效。PM 只会在授权范围内测试和调整，到期后自动失效。"
+
+msgid "Authorization is paused. Resume it to let PM continue."
+msgstr "授权已暂停，恢复后 PM 才会继续。"
+
+msgid "Give PM temporary authorization"
+msgstr "给 PM 临时授权"
+
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgstr "授权后 PM 才会开始自动测试。临时授权 30 分钟后自动失效，你也可以随时暂停或撤销。"
+
+msgid "More authorization options"
+msgstr "更多授权选项"
+
+msgid "Automatic testing and tuning"
+msgstr "自动测试与优化"
+
+msgid "Wait for the service status to return."
+msgstr "请等待服务状态恢复后再继续。"
+
+msgid "Background task status is temporarily unavailable. Retry above."
+msgstr "暂时读不到后台任务状态，请点上方「重试」。"
+
+msgid "PM is getting ready to check your router."
+msgstr "PM 正在准备检查你的路由器。"
+
+msgid "After you authorize PM, it will continue automatically."
+msgstr "授权后 PM 会自动继续，不需要其他操作。"
+
+msgid "Review one more permission"
+msgstr "再确认一项权限"
+
+msgid "PM needs a separate permission for the next step. Open Authorization and endpoints to review it."
+msgstr "下一步需要一项单独的许可，请到「授权与端点」页确认。"
+
+msgid "Review authorization"
+msgstr "查看授权"
+
+msgid "PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one."
+msgstr "做对比测试前，PM 需要一个可信的测试端点。没有端点时它不会改动设置。"
+
+msgid "Set up a test endpoint"
+msgstr "设置测试端点"
+
+msgid "PM is checking your router in the background. You can close this page."
+msgstr "PM 正在后台检查路由器，你可以关闭本页。"
+
+msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
+msgstr "今天的自动测试次数已用完，或失败测试正在冷却。PM 之后会自动继续。"
+
+msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+msgstr "PM 会在维护时段且网络空闲时自动测试，无需操作。"
+
+msgid "PM is still collecting traffic measurements. It will continue automatically."
+msgstr "PM 正在收集流量数据，稍后会自动继续。"
+
+msgid "Stopping the test and restoring the previous settings. Please wait."
+msgstr "正在停止测试并恢复原设置，请稍等。"
+
+msgid "The background task is paused. Use Resume in the task card below when you want it to continue."
+msgstr "后台任务已暂停。需要继续时，请在下方任务卡里点「继续」。"
+
+msgid "PM finished this round of checks."
+msgstr "PM 已完成本轮检查。"
+
+msgid "PM finished checking and found nothing that needs changing right now. It will check again later."
+msgstr "PM 检查完成，目前没有需要调整的项目，之后会自动再检查。"
+
+msgid "This round was cancelled. You can use Recheck in the task card below if needed."
+msgstr "本轮检查已取消。需要时可在下方任务卡点「重新检查」。"
+
+msgid "PM is preparing the recommended testing tools. No action is needed."
+msgstr "PM 正在准备推荐的测试工具，无需操作。"
+
+msgid "Some components needed for the next test are missing. Open Settings to check them."
+msgstr "缺少下一步测试需要的组件，请到设置页检查。"
+
+msgid "A health check failed right now. PM waits and retries automatically."
+msgstr "当前未通过健康检查，PM 会自动等待并重试。"
+
+msgid "No safe tuning target was found. PM will not change anything."
+msgstr "没有找到可安全调整的目标，PM 不会做任何改动。"
+
+msgid "See the task card below for details."
+msgstr "详情请看下方任务卡。"
+
+msgid "PM needs you to confirm or fix something. See the task card below."
+msgstr "PM 需要你确认或处理，详情请看下方任务卡。"
+
+msgid "PM is checking your router in the background."
+msgstr "PM 正在后台检查路由器。"
+
+msgid "Nothing needs your attention"
+msgstr "现在不需要你操作"
+
+msgid "Nothing to do right now"
+msgstr "暂时无需操作"
+
+msgid "Enable 30-minute temporary authorization"
+msgstr "开启 30 分钟临时授权"
+
+msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+msgstr "已开启 30 分钟临时授权，PM 会自动继续。"
+
+msgid "All set"
+msgstr "已就绪"
+
+msgid "Next step"
+msgstr "下一步"
+
+msgid "Please wait"
+msgstr "请稍候"
+
+msgid "Start here"
+msgstr "从这里开始"
+
+msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
+msgstr "你不需要懂技术细节。照着高亮的下一步做，剩下的交给 PM 在后台安全处理。"
+
+msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+msgstr "开启后，PM 可以在 30 分钟内做受控测试。到期自动失效，也可以随时暂停或撤销。"
+
+msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
+msgstr "已准备好。PM 只会在下方授权范围内工作。授权会自动过期，你也可以随时暂停或撤销。"
+
+msgid "Back to overview"
+msgstr "返回概览"
+
+msgid "Authorization is paused. Use Resume authorization below to let PM continue."
+msgstr "授权已暂停。点下方「恢复授权」让 PM 继续。"
+
+msgid "Most people only need to do this one thing on this page:"
+msgstr "大多数人在这页只需要做一件事："
+
+msgid "Under Smart Approval below, keep the default options. Tick an optional checkbox only if you understand and need that extra permission."
+msgstr "在下方「临时授权」里保持默认选项即可。只有确实了解并需要额外权限时，才勾选可选项。"
+
+msgid "Click Enable Smart Approval. It lasts 30 minutes, expires automatically, and can be paused or revoked at any time."
+msgstr "点「开启 30 分钟临时授权」。它 30 分钟后自动失效，也可以随时暂停或撤销。"
+
+msgid "After you authorize, PM continues automatically. Return to Overview to see the current step."
+msgstr "授权后 PM 会自动继续。可以返回概览页查看当前进行到哪一步。"
+
+msgid "Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now."
+msgstr "测试端点是可选项，只在需要更准确的对比测试时才用，暂时可以跳过。"
+
+msgid "Daily use: keep the defaults"
+msgstr "日常使用：保持默认即可"
+
+msgid "Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs."
+msgstr "大多数人不需要改这个页面的任何内容。Performance Manager 已按推荐配置运行；「高级设置」和「专家设置」只用于排查问题或有特殊需求时。"
+
+msgid "To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints."
+msgstr "想让 PM 开始测试和优化，唯一需要决定的只是是否在「授权与端点」里给它授权。"
+
+msgid "Go to authorization"
+msgstr "去授权"

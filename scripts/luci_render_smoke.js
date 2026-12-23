@@ -681,6 +681,74 @@ await expect('overview renders the background task state and user controls', () 
     throw new Error('blocked task does not expose retry and cancel actions');
 });
 
+await expect('overview guide turns a revoked authorization into one clear beginner action', async () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const status = { ...mockStatus, authorization: { revision: 4, mode: 'smart_approval', status: 'revoked', scopes: [], targetRefs: [] } };
+	const task = { taskId: 'task-guide-1234', revision: 1, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
+	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }]);
+	const guide = byClass(rendered, 'pm-guide');
+	if (!guide) throw new Error('overview did not render the beginner guide');
+	const text = visibleText(guide);
+	if (!text.includes(_('Start here')) || !text.includes(_('Give PM temporary authorization')) || !text.includes(_('Next step')))
+		throw new Error('guide does not present the authorization step as the next action: ' + text.slice(0, 240));
+	if (!text.includes(_('After you authorize PM, it will continue automatically.')))
+		throw new Error('guide did not explain that the waiting task resumes after authorization');
+	const button = findByText(guide, 'button', _('Enable 30-minute temporary authorization'));
+	if (!button) throw new Error('guide is missing the one-click authorization button');
+	const originalGrant = pm.authorizationGrant;
+	const previousWindow = global.window;
+	const calls = [];
+	let reloads = 0;
+	try {
+		pm.authorizationGrant = (...args) => { calls.push(args); return Promise.resolve({ ok: true, authorization: { status: 'active', revision: 5 } }); };
+		global.window = { location: { reload: () => { reloads++; } } };
+		button.dispatch('click');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		if (calls.length !== 1) throw new Error('guide authorization button did not call authorizationGrant once');
+		const args = calls[0];
+		if (args[0] !== 'smart_approval' || JSON.stringify(args[1]) !== JSON.stringify(['temporary_experiments']) ||
+			JSON.stringify(args[2]) !== '[]' || JSON.stringify(args[3]) !== '[]' || args[4] !== 1800 || args[5] !== 4 ||
+			!/^pmui-guide-/.test(args[6]))
+			throw new Error('guide authorization request did not use the safe 30-minute defaults: ' + JSON.stringify(args));
+		if (reloads !== 1) throw new Error('guide authorization did not reload the view');
+	} finally {
+		pm.authorizationGrant = originalGrant;
+		if (previousWindow === undefined) delete global.window;
+		else global.window = previousWindow;
+	}
+});
+
+await expect('overview guide becomes a passive waiting state once authorized and explains endpoint need', () => {
+	const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
+	const status = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
+	const task = { taskId: 'task-guide-5678', revision: 2, status: 'waiting_endpoint', blockers: [{ code: 'trusted_test_endpoint_required' }] };
+	const rendered = module.render([status, mockTopology, { transactions: [] }, { found: true, task }]);
+	const guide = byClass(rendered, 'pm-guide');
+	const text = visibleText(guide);
+	if (!text.includes(_('Nothing to do right now')) || !text.includes(_('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.')))
+		throw new Error('authorized waiting state is not explained in plain language: ' + text.slice(0, 240));
+	if (findByText(guide, 'button', _('Enable 30-minute temporary authorization')))
+		throw new Error('guide still offers authorization after it is already active');
+	const endpointLink = findByText(guide, 'a', _('Set up a test endpoint'));
+	if (!endpointLink || endpointLink.attrs.href !== 'access')
+		throw new Error('guide does not link to endpoint setup when a test endpoint is missing');
+});
+
+await expect('access and settings guides explain that beginners can keep defaults and skip endpoints', () => {
+	const accessSource = fs.readFileSync(path.join(VIEW_DIR, 'access.js'), 'utf8');
+	const access = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals).render(MOCK.access);
+	const accessText = visibleText(byClass(access, 'pm-guide'));
+	if (!accessText.includes(_('Most people only need to do this one thing on this page:')) ||
+		!accessText.includes(_('Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now.')))
+		throw new Error('access guide does not give the beginner path: ' + accessText.slice(0, 240));
+	if (!accessSource.includes("pu.badge(_('Recommended'), 'success')"))
+		throw new Error('Smart Approval is not marked as the recommended beginner choice');
+	const settings = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals).render(undefined);
+	const settingsText = visibleText(byClass(settings, 'pm-guide'));
+	if (!settingsText.includes(_('Daily use: keep the defaults')) || !settingsText.includes(_('Go to authorization')))
+		throw new Error('settings guide does not tell beginners that defaults are enough and where to authorize');
+});
+
 await expect('overview gives separate localized guidance for local and forwarding endpoint blockers', () => {
   const module = loadModule(path.join(VIEW_DIR, 'overview.js'), baseGlobals);
   const task = {

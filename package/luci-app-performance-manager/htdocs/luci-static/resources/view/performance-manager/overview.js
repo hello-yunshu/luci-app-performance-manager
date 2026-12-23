@@ -258,6 +258,157 @@ return view.extend({
 			statCard(_('Rill runtime'), labels.runtimeStatusOverview(rill.status))
 		]);
 
+		/* A small set of plain-language steps is the first thing a new user
+		 * should see. Every conclusion comes from the same authoritative
+		 * status/task payloads as the detailed cards, so the guide never asks
+		 * for an action that the Core would reject. */
+		const statusError = !!(data[0] && data[0]._loadError);
+		const taskError = !!(data[3] && data[3]._loadError);
+		const stepBadge = function(state) {
+			const map = {
+				done: [ _('Done'), 'success' ],
+				action: [ _('Needs your action'), 'warning' ],
+				working: [ _('Running'), 'info' ],
+				waiting: [ _('Waiting'), 'neutral' ],
+				blocked: [ _('Needs attention'), 'warning' ]
+			};
+			return map[state] || map.waiting;
+		};
+		const step1 = (function() {
+			if (statusError)
+				return { state: 'action', title: _('Check the service'), text: _('Service status is unavailable. Retry to load it.'), actionNode: reloadButton() };
+			if (!s.running)
+				return { state: 'action', title: _('Turn on the service'), text: _('The service is not running. Turn it on in Settings.'), action: { href: 'settings', label: _('Open settings') } };
+			if (!profile.healthy)
+				return { state: 'action', title: _('Check system components'), text: recommendedToolsMissing
+					? _('Some optional testing tools are missing. Open Settings to install them, or keep using the available features.')
+					: _('Some required components or capabilities are missing. Open Settings to check them.'), action: { href: 'settings', label: _('Check system components') } };
+			if (!guard.pass)
+				return { state: 'waiting', title: _('Wait for the router to be ready'), text: _('A health check failed right now (for example high load or low memory). PM waits and retries automatically.') };
+			return { state: 'done', title: _('Check the service'), text: _('The service is running and the basic system check passed.') };
+		})();
+		const step2 = (function() {
+			if (statusError)
+				return { state: 'waiting', title: _('Temporary authorization'), text: _('Waiting for the service status.') };
+			if (authStatus == 'active')
+				return { state: 'done', title: _('Temporary authorization'), text: _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') };
+			if (authStatus == 'paused')
+				return { state: 'action', title: _('Resume authorization'), text: _('Authorization is paused. Resume it to let PM continue.'), action: { href: 'access', label: _('Resume authorization') } };
+			return { state: 'action', title: _('Give PM temporary authorization'), text: _('PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time.'), grant: true, secondaryHref: 'access', secondaryLabel: _('More authorization options') };
+		})();
+		const step3 = (function() {
+			const title = _('Automatic testing and tuning');
+			if (statusError)
+				return { state: 'waiting', title: title, text: _('Wait for the service status to return.') };
+			if (taskError)
+				return { state: 'waiting', title: title, text: _('Background task status is temporarily unavailable. Retry above.') };
+			if (!task)
+				return { state: 'waiting', title: title, text: _('PM is getting ready to check your router.') };
+			const blockers = task.blockers || [];
+			const code = (blockers[0] || {}).code;
+			if (task.status == 'waiting_permission') {
+				if (authStatus != 'active')
+					return { state: 'waiting', title: title, text: _('After you authorize PM, it will continue automatically.') };
+				return { state: 'action', title: _('Review one more permission'), text: _('PM needs a separate permission for the next step. Open Authorization and endpoints to review it.'), action: { href: 'access', label: _('Review authorization') } };
+			}
+			if (task.status == 'waiting_endpoint')
+				return { state: 'waiting', title: title, text: _('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.'), action: { href: 'access', label: _('Set up a test endpoint') } };
+			if (task.status == 'queued' || task.status == 'analyzing' || task.status == 'preparing_environment')
+				return { state: 'working', title: title, text: _('PM is checking your router in the background. You can close this page.') };
+			if (task.status == 'waiting_budget')
+				return { state: 'waiting', title: title, text: _("Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later.") };
+			if (task.status == 'waiting_low_traffic')
+				return { state: 'waiting', title: title, text: _('PM runs automatic tests during the maintenance window while the network is idle. No action is needed.') };
+			if (task.status == 'waiting_telemetry')
+				return { state: 'waiting', title: title, text: _('PM is still collecting traffic measurements. It will continue automatically.') };
+			if (task.status == 'stopping')
+				return { state: 'working', title: title, text: _('Stopping the test and restoring the previous settings. Please wait.') };
+			if (task.status == 'paused')
+				return { state: 'waiting', title: title, text: _('The background task is paused. Use Resume in the task card below when you want it to continue.') };
+			if (task.status == 'completed')
+				return { state: 'done', title: title, text: _('PM finished this round of checks.') };
+			if (task.status == 'no_op')
+				return { state: 'done', title: title, text: _('PM finished checking and found nothing that needs changing right now. It will check again later.') };
+			if (task.status == 'cancelled')
+				return { state: 'done', title: title, text: _('This round was cancelled. You can use Recheck in the task card below if needed.') };
+			if (task.status == 'blocked') {
+				if (code == 'temporary_experiment_permission_required' && authStatus != 'active')
+					return { state: 'waiting', title: title, text: _('After you authorize PM, it will continue automatically.') };
+				if (code == 'active_network_test_permission_required' || code == 'dependency-install-authorization-required' || code == 'temporary_experiment_permission_required')
+					return { state: 'action', title: _('Review one more permission'), text: _('PM needs a separate permission for the next step. Open Authorization and endpoints to review it.'), action: { href: 'access', label: _('Review authorization') } };
+				if (code == 'trusted_test_endpoint_required' || code == 'loopback_endpoint_unavailable' || code == 'paired_forwarding_endpoint_required')
+					return { state: 'waiting', title: title, text: _('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.'), action: { href: 'access', label: _('Set up a test endpoint') } };
+				if (code == 'dependency_preparation_running')
+					return { state: 'working', title: title, text: _('PM is preparing the recommended testing tools. No action is needed.') };
+				if ([ 'required_components_missing', 'recommended_tools_missing', 'profile_capabilities_missing', 'conditional_components_missing', 'package-manager-exit-nonzero', 'dependency-read-back-incomplete' ].indexOf(code) >= 0)
+					return { state: 'action', title: _('Check system components'), text: _('Some components needed for the next test are missing. Open Settings to check them.'), action: { href: 'settings', label: _('Check system components') } };
+				if (code == 'health_guard_blocked')
+					return { state: 'waiting', title: _('Wait for the router to be ready'), text: _('A health check failed right now. PM waits and retries automatically.') };
+				if (code == 'supported_target_unavailable')
+					return { state: 'waiting', title: title, text: _('No safe tuning target was found. PM will not change anything.') };
+				const reason = taskBlockerLabels[code] || _('An additional task requirement is not met.');
+				return { state: 'waiting', title: title, text: reason + ' ' + _('See the task card below for details.') };
+			}
+			if (task.status == 'intervention_required')
+				return { state: 'blocked', title: title, text: _('PM needs you to confirm or fix something. See the task card below.') };
+			return { state: 'working', title: title, text: _('PM is checking your router in the background.') };
+		})();
+		const guideNext = (function() {
+			if (step1.state == 'action' || step1.state == 'waiting') return step1;
+			if (step2.state == 'action') return step2;
+			if (step3.state == 'action') return step3;
+			if (step3.state == 'done') return { state: 'done', title: _('Nothing needs your attention'), text: step3.text };
+			return { state: 'waiting', title: _('Nothing to do right now'), text: step3.text, action: step3.action };
+		})();
+		const guideGrantButton = function() {
+			const button = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-pm-guide-grant': '1' }, [ _('Enable 30-minute temporary authorization') ]);
+			button.addEventListener('click', function() {
+				const restore = pu.setBusy(button, _('Saving authorization...'));
+				const requestId = 'pmui-guide-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+				pm.authorizationGrant('smart_approval', [ 'temporary_experiments' ], [], [], 1800, authorization.revision || 0, requestId).then(function(result) {
+					if (!result || result.ok !== true) throw new Error(result && result.error || _('Authorization update failed.'));
+					ui.addNotification(null, E('p', {}, [ _('Temporary authorization enabled for 30 minutes. PM will continue automatically.') ]));
+					window.location.reload();
+				}).catch(function(error) {
+					ui.addNotification(null, E('p', {}, [ _('Unable to save authorization: %s').format(labels.errorSummary(error)) ]), 'error');
+				}).finally(restore);
+			});
+			return button;
+		};
+		let nextActionNode = null;
+		if (guideNext.grant) nextActionNode = guideGrantButton();
+		else if (guideNext.actionNode) nextActionNode = guideNext.actionNode;
+		else if (guideNext.action) nextActionNode = E('a', { 'class': 'btn cbi-button' + (guideNext.state == 'action' ? ' cbi-button-action' : ''), 'href': guideNext.action.href }, [ guideNext.action.label ]);
+		const guideNextChildren = [
+			E('div', { 'class': 'pm-guide-next-kicker' }, [ guideNext.state == 'done' ? _('All set') : guideNext.state == 'action' ? _('Next step') : _('Please wait') ]),
+			E('h3', {}, [ guideNext.title ]),
+			E('p', {}, [ guideNext.text ])
+		];
+		if (nextActionNode) guideNextChildren.push(E('div', { 'class': 'pm-guide-next-actions' }, [ nextActionNode,
+			guideNext.secondaryHref ? E('a', { 'href': guideNext.secondaryHref }, [ guideNext.secondaryLabel ]) : null
+		].filter(function(node) { return node != null; })));
+		const renderGuideStep = function(number, step) {
+			const badge = stepBadge(step.state);
+			return E('li', { 'class': 'pm-guide-step pm-guide-step--' + step.state, 'data-pm-guide-step': String(number) }, [
+				E('div', { 'class': 'pm-guide-step-head' }, [
+					E('span', { 'class': 'pm-guide-step-number', 'aria-hidden': 'true' }, [ String(number) ]),
+					E('strong', {}, [ step.title ]),
+					pu.badge(badge[0], badge[1])
+				]),
+				E('p', { 'class': 'pm-guide-step-text' }, [ step.text ])
+			]);
+		};
+		const guideCard = E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'overview' }, [
+			E('h3', {}, [ _('Start here') ]),
+			E('p', { 'class': 'pm-guide-intro' }, [ _('You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background.') ]),
+			E('div', { 'class': 'pm-guide-next pm-guide-next--' + guideNext.state, 'role': 'status', 'aria-live': 'polite' }, guideNextChildren),
+			E('ol', { 'class': 'pm-guide-steps' }, [
+				renderGuideStep(1, step1),
+				renderGuideStep(2, step2),
+				renderGuideStep(3, step3)
+			])
+		]);
+
 		function table(rows, className) {
 			return E('table', { 'class': 'table ' + (className || '') }, rows.map(function(row) {
 				return E('tr', { 'class': 'tr' }, [
@@ -269,7 +420,7 @@ return view.extend({
 
 		// All four indicators come from status, independently of topology.
 		if (!(data[0] && data[0]._loadError))
-			overview.splice(overview.indexOf(statusBanner) + 1, 0, stats);
+			overview.splice(overview.indexOf(statusBanner) + 1, 0, guideCard, stats);
 
 		const serviceInfo = E('div', { 'class': 'cbi-section' }, [
 			table([
