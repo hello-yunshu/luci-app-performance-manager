@@ -86,7 +86,7 @@ class LocalValidationTests(unittest.TestCase):
 
     def test_pr_ui_caller_delegates_to_shared_reusable_workflow(self):
         workflow = (ROOT / ".github/workflows/real-luci-ui.yml").read_text()
-        self.assertIn("hello-yunshu/luci-app-nginx-manager/.github/workflows/reusable-real-luci-ui.yml@real-luci-ui-gate-v1", workflow)
+        self.assertIn("hello-yunshu/openwrt-release-automation/.github/workflows/reusable-real-luci-ui.yml@real-luci-ui-gate-v1", workflow)
         self.assertIn("suite: pm", workflow)
         self.assertIn("name: real-luci-ui", workflow)
         self.assertIn("types: [opened, synchronize, reopened, labeled]", workflow)
