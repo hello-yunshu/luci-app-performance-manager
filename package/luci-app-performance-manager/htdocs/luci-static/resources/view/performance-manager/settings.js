@@ -136,7 +136,7 @@ return view.extend({
 					});
 				});
 			}
-			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton) : null;
+			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton, _('Show the guide again on Overview, Authorization and endpoints, and Settings.')) : null;
 			const settingsGuide = replayGuide || !basicGuideSeen ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('div', { 'class': 'pm-guide-head' }, [
 					E('h3', {}, [ _('Daily use: keep the defaults') ]),

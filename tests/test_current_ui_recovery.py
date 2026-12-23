@@ -84,7 +84,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertIn("onboarding.resetSeen(onboarding.BASIC_GUIDE_ID, seenGuides)", settings)
         self.assertIn("'data-pm-guide-reset': '1'", settings)
         self.assertIn("_('Show beginner guide again')", settings)
-        self.assertIn("pu.field(_('Beginner guide'), resetGuideButton)", settings)
+        self.assertIn("pu.field(_('Beginner guide'), resetGuideButton, _('Show the guide again on Overview, Authorization and endpoints, and Settings.'))", settings)
         self.assertIn("components.render(data && data[0], resetGuideField ? [ resetGuideField ] : [])", settings)
         self.assertNotIn("pm-save-settings", settings)
         self.assertNotIn("_('Save settings')", settings)

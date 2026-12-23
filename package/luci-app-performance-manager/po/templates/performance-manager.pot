@@ -4181,3 +4181,6 @@ msgstr ""
 
 msgid "Needs your attention"
 msgstr ""
+
+msgid "Show the guide again on Overview, Authorization and endpoints, and Settings."
+msgstr ""
