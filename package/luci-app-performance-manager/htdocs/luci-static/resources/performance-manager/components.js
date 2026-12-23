@@ -22,8 +22,9 @@ function rpcTimeout(call) {
 
 return baseclass.extend({
 	load: managerStatus,
-	render: function(initial) {
+	render: function(initial, extraActions) {
 		let state = initial || {};
+		let extraActionFields = Array.isArray(extraActions) ? extraActions.filter(Boolean) : [];
 		let running = false;
 		let cardNode = null;
 		let mutationButtons = [];
@@ -124,7 +125,7 @@ return baseclass.extend({
 			const content = [];
 			if (warning) content.push(warning);
 			if (statusRows) content.push(statusRows);
-			content.push(E('div', { 'class': 'pm-package-actions' }, actions));
+			content.push(E('div', { 'class': 'pm-package-actions' }, actions.concat(extraActionFields)));
 			cardNode = pu.card(_('System components'), E('div', {}, content));
 			return cardNode;
 		}

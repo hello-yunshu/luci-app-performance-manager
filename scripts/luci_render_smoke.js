@@ -877,6 +877,11 @@ await expect('dismissed guide is hidden on access and settings pages and can be 
 	const reset = seenSettings.querySelectorAll('button, input, select, textarea').find((node) => node.attrs['data-pm-guide-reset'] === '1');
 	if (!reset || !visibleText(reset).includes(_('Show beginner guide again')))
 		throw new Error('Settings does not offer an entry to show the beginner guide again');
+	let resetSection = reset;
+	while (resetSection && !(resetSection.attrs && String(resetSection.attrs.class || '').split(/\s+/).includes('cbi-section')))
+		resetSection = resetSection.parent;
+	if (!resetSection || !visibleText(resetSection).includes(_('System components')))
+		throw new Error('Show-again entry is not inside the System components block');
 	uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: 'basic' } } };
 	uci.state.calls = [];
 	const previousWindow = global.window;
@@ -1133,10 +1138,10 @@ await expect('Settings owns component operations and low-level options are route
 	const rendered = settingsModule.render(undefined);
 	if (!/classList\.remove\('cbi-map'\)/.test(settingsSource))
 		throw new Error('settings view must not nest a second .cbi-map wrapper around the CBI map');
-	if (!/m\.save\(\)/.test(settingsSource) || !/addEventListener\('click'/.test(settingsSource))
-		throw new Error('settings view must bind an explicit Save button to the CBI map');
-	if (!/uci\.apply\(/.test(settingsSource))
-		throw new Error('settings save must apply staged UCI changes so the Core sees them');
+	if (/pm-save-settings|_\('Save settings'\)|cbi-page-actions/.test(settingsSource))
+		throw new Error('settings view must leave Save and Apply to the native LuCI footer');
+	if (/m\.save\(\)|uci\.apply\(/.test(settingsSource))
+		throw new Error('settings view must not duplicate native Save and Apply handling');
 	if (!/retain = true/.test(settingsSource))
 		throw new Error('settings must retain options in tabs that are not currently visible');
 	if ((settingsSource.match(/rmempty = false/g) || []).length < 6)
@@ -1957,20 +1962,20 @@ await expect('read-only Autopilot availability refreshes never enable grant cont
 	}
 });
 
-await expect('read-only settings save remains disabled after save completion', async () => {
+await expect('settings leaves Save and Apply to the native LuCI footer without a duplicate button', async () => {
 	const previousPermission = L.hasViewPermission;
 	try {
-		L.hasViewPermission = () => false;
+		L.hasViewPermission = () => true;
 		const module = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
-		const root = module.render(undefined);
-		const save = root.querySelectorAll('button, input, select, textarea')
-			.find((node) => node.tag === 'button' && node.attrs.name === 'pm-save-settings');
-		if (!save || !save.disabled) throw new Error('read-only settings save was not initially disabled');
-		save.dispatch('click');
-		await new Promise((resolve) => setImmediate(resolve));
-		await new Promise((resolve) => setImmediate(resolve));
-		if (!save.disabled || save.attrs['aria-disabled'] !== 'true')
-			throw new Error('settings save completion re-enabled the read-only button');
+		const root = module.render([ undefined, { seen: 'basic' } ]);
+		if (root.querySelectorAll('button, input, select, textarea').find((node) => node.attrs.name === 'pm-save-settings'))
+			throw new Error('settings still renders a duplicate save button');
+		if (byClass(root, 'cbi-page-actions'))
+			throw new Error('settings still renders its own action footer');
+		const reset = root.querySelectorAll('button, input, select, textarea').find((node) => node.attrs['data-pm-guide-reset'] === '1');
+		if (!reset) throw new Error('System components block lost the show-again entry');
+		if (lastFormMap && lastFormMap.save === undefined)
+			throw new Error('settings lost the native CBI map save entry point');
 	} finally {
 		L.hasViewPermission = previousPermission;
 	}

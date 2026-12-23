@@ -3794,18 +3794,6 @@ msgstr "操作冷却时间（秒）"
 msgid "Minimum time between repeated applications of the same action."
 msgstr "同一操作重复应用之间的最短间隔。"
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:79
-msgid "Save settings"
-msgstr "保存设置"
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:89
-msgid "Settings saved and applied."
-msgstr "设置已保存并应用。"
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:92
-msgid "Save failed: "
-msgstr "保存失败："
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid "Settings"
 msgstr "设置"
@@ -4687,6 +4675,9 @@ msgstr "保存引导状态失败：%s"
 
 msgid "Unable to verify the applied configuration. Reload and try again."
 msgstr "无法确认配置已生效，请刷新页面后重试。"
+
+msgid "Beginner guide"
+msgstr "新手引导"
 
 msgid "Show beginner guide again"
 msgstr "重新显示引导"

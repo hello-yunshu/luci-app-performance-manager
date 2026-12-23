@@ -1,7 +1,6 @@
 'use strict';
 'require view';
 'require form';
-'require uci';
 'require ui';
 'require performance-manager.ui as pu';
 'require performance-manager.components as components';
@@ -94,34 +93,6 @@ return view.extend({
 		 * before the real map is reached. Keep the visual container but let the
 		 * inner map remain the only .cbi-map the framework saves. */
 		const wrap = function(form) {
-			/* The footer Save buttons belong to LuCI's generic view shell, but
-			 * this page wraps the CBI map in a custom container that the shell
-			 * cannot reliably associate with a savable map. Ship one explicit
-			 * button bound straight to the map so saving never depends on that
-			 * association. */
-			const saveButton = E('button', {
-				'class': 'btn cbi-button cbi-button-save',
-				'type': 'button',
-				'name': 'pm-save-settings'
-			}, [ _('Save settings') ]);
-			saveButton.addEventListener('click', function() {
-				saveButton.disabled = true;
-				return Promise.resolve(m.save())
-					.then(function() { return uci.apply(30); })
-					.then(function() {
-						saveButton.disabled = false;
-						annotateFlagLabels(node);
-						pu.applyReadOnly(saveButton.parentNode || saveButton);
-						/* The unsaved-changes indicator is re-rendered by uci-loaded
-						 * before the apply above commits, so refresh it explicitly. */
-						if (ui.changes && ui.changes.init) ui.changes.init();
-						ui.addNotification(null, E('p', {}, [ _('Settings saved and applied.') ]), 'info');
-					}, function(err) {
-						saveButton.disabled = false;
-						pu.applyReadOnly(saveButton.parentNode || saveButton);
-						ui.addNotification(null, E('p', {}, [ _('Save failed: ') + (err && err.message ? err.message : err) ]), 'danger');
-					});
-			});
 			const seenGuides = onboarding.parseSeen(data && data[1]);
 			const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
 			const canPersistGuide = !m.readonly;
@@ -143,18 +114,31 @@ return view.extend({
 					});
 				});
 			}
+			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton) : null;
 			const settingsGuide = basicGuideSeen ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('h3', {}, [ _('Daily use: keep the defaults') ]),
 				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
 				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])
 			]);
-			const node = pu.page(_('Settings'), null, [ settingsGuide, components.render(data && data[0]), form, E('div', { 'class': 'cbi-page-actions' }, [ saveButton, resetGuideButton ].filter(function(button) { return button != null; })) ]);
+			/* Saving and applying stay on LuCI's native footer buttons. Keep the
+			 * inner CBI map as the only .cbi-map so the shell binds to it. */
+			const componentCard = components.render(data && data[0], resetGuideField ? [ resetGuideField ] : []);
+			const node = pu.page(_('Settings'), null, [ settingsGuide, componentCard, form ]);
 			if (node && node.classList) {
 				node.classList.remove('cbi-map');
 				node.classList.add('pm-settings-page');
 			}
 			annotateFlagLabels(node);
+			/* Native Save re-renders the CBI map, which drops our accessible
+			 * checkbox names; restore them once the save promise resolves. */
+			const saveMap = m.save.bind(m);
+			m.save = function() {
+				return saveMap.apply(null, arguments).then(function(result) {
+					annotateFlagLabels(node);
+					return result;
+				});
+			};
 			return node;
 		};
 		if (rendered && typeof rendered.then === 'function') return rendered.then(wrap);

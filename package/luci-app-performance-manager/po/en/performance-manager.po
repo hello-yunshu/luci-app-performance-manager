@@ -3761,18 +3761,6 @@ msgstr "Action cooldown (seconds)"
 msgid "Minimum time between repeated applications of the same action."
 msgstr "Minimum time between repeated applications of the same action."
 
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:79
-msgid "Save settings"
-msgstr "Save settings"
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:89
-msgid "Settings saved and applied."
-msgstr "Settings saved and applied."
-
-#: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:92
-msgid "Save failed: "
-msgstr "Save failed: "
-
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:95
 msgid "Settings"
 msgstr "Settings"
@@ -4682,6 +4670,9 @@ msgstr "Unable to save guide state: %s"
 
 msgid "Unable to verify the applied configuration. Reload and try again."
 msgstr "Unable to verify the applied configuration. Reload and try again."
+
+msgid "Beginner guide"
+msgstr "Beginner guide"
 
 msgid "Show beginner guide again"
 msgstr "Show beginner guide again"
