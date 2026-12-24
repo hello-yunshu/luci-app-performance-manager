@@ -97,8 +97,10 @@ return view.extend({
 			const seenGuides = onboarding.parseSeen(guideState);
 			const replayGuide = !!guideState.replay;
 			const basicGuideSeen = onboarding.isSeen(seenGuides, onboarding.BASIC_GUIDE_ID);
+			const settingsGuideSeen = onboarding.isSeen(seenGuides, onboarding.SETTINGS_GUIDE_ID);
+			const settingsGuideVisible = !settingsGuideSeen && (replayGuide || !basicGuideSeen);
 			const canPersistGuide = !m.readonly;
-			const resetGuideButton = basicGuideSeen && canPersistGuide ? E('button', {
+			const resetGuideButton = onboarding.hasDismissedGuide(seenGuides) && canPersistGuide ? E('button', {
 				'class': 'btn cbi-button',
 				'type': 'button',
 				'data-pm-guide-reset': '1'
@@ -116,7 +118,7 @@ return view.extend({
 					});
 				});
 			}
-			const dismissGuideButton = basicGuideSeen ? null : E('button', {
+			const dismissGuideButton = !settingsGuideVisible ? null : E('button', {
 				'class': 'btn cbi-button',
 				'type': 'button',
 				'data-pm-guide-dismiss': '1'
@@ -128,7 +130,7 @@ return view.extend({
 					if (!canPersistGuide || dismissGuideButton.disabled)
 						return;
 					const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
-					onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
+					onboarding.markSeen(onboarding.SETTINGS_GUIDE_ID, seenGuides, { preserveReplay: true, replay: replayGuide }).then(function() {
 						window.location.reload();
 					}).catch(function(error) {
 						restore();
@@ -137,7 +139,7 @@ return view.extend({
 				});
 			}
 			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton, _('Show the guide again on Overview, Authorization and endpoints, and Settings.')) : null;
-			const settingsGuide = replayGuide || !basicGuideSeen ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
+			const settingsGuide = settingsGuideVisible ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('div', { 'class': 'pm-guide-head' }, [
 					E('h3', {}, [ _('Daily use: keep the defaults') ]),
 					dismissGuideButton

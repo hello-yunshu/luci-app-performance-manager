@@ -1,3 +1,9 @@
+## 1.1.7-r1
+
+- Align page-level guide dismissal with the shared LuCI pattern: dismissing on Authorization and endpoints or Settings only hides that page's guide, while Overview dismissal remains global; replay state stays active for other pages until dismissed there.
+- Keep the Settings guide reset entry whenever any current guide is dismissed, clear global and known page-specific guide IDs, and preserve unknown future guide IDs; read-only users see the Authorization guide dismiss button disabled.
+- Update render-smoke and UI recovery tests for page-local guide IDs and global reset behaviour.
+
 ## 1.1.6-r1
 
 - Restore native route-tab wrapping at narrow viewports so the active LuCI page tab is never clipped or hidden, and update the Real UI visual matrix to the five-tab navigation introduced with the Authorization and endpoints page (5 regular / 6 Smart optimization / 10 Expert tools).

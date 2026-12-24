@@ -8,6 +8,9 @@ var ONBOARDING_SECTION = 'onboarding';
 var ONBOARDING_OPTION = 'seen';
 var ONBOARDING_REPLAY_OPTION = 'replay';
 var BASIC_GUIDE_ID = 'basic';
+var ACCESS_GUIDE_ID = 'page:access';
+var SETTINGS_GUIDE_ID = 'page:settings';
+var PAGE_GUIDE_IDS = [ ACCESS_GUIDE_ID, SETTINGS_GUIDE_ID ];
 
 var callApplyUci = rpc.declare({ object: 'uci', method: 'apply', params: [ 'timeout', 'rollback' ], reject: true });
 var callConfirmUci = rpc.declare({ object: 'uci', method: 'confirm', reject: true });
@@ -94,23 +97,42 @@ function persistState(seen, replay) {
 	return pendingSave;
 }
 
-function markSeen(id, currentlySeen) {
+function markSeen(id, currentlySeen, options) {
 	var ids = parseSeen(currentlySeen);
 	if (ids.indexOf(id) < 0)
 		ids.push(id);
+	var opts = options || {};
+	if (opts.preserveReplay)
+		return persistState(ids, !!opts.replay);
 	return persistState(ids, false);
 }
 
 function resetSeen(id, currentlySeen) {
-	var ids = parseSeen(currentlySeen).filter(function(item) { return item != id; });
+	var ids = parseSeen(currentlySeen).filter(function(item) {
+		if (item == id)
+			return false;
+		if (id == BASIC_GUIDE_ID && PAGE_GUIDE_IDS.indexOf(item) >= 0)
+			return false;
+		return true;
+	});
 	return persistState(ids, true);
+}
+
+function hasDismissedGuide(seen) {
+	var ids = parseSeen(seen);
+	if (ids.indexOf(BASIC_GUIDE_ID) >= 0)
+		return true;
+	return PAGE_GUIDE_IDS.some(function(id) { return ids.indexOf(id) >= 0; });
 }
 
 return baseclass.extend({
 	BASIC_GUIDE_ID: BASIC_GUIDE_ID,
+	ACCESS_GUIDE_ID: ACCESS_GUIDE_ID,
+	SETTINGS_GUIDE_ID: SETTINGS_GUIDE_ID,
 	parseSeen: parseSeen,
 	isSeen: isSeen,
 	readState: readState,
 	markSeen: markSeen,
-	resetSeen: resetSeen
+	resetSeen: resetSeen,
+	hasDismissedGuide: hasDismissedGuide
 });

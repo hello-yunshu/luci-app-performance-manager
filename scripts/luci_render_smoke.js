@@ -941,10 +941,10 @@ await expect('overview auto-finishes the guide when all three steps are ready an
 	}
 });
 
-await expect('access and settings guides each expose Hide guide and persist the shared dismissal', async () => {
+await expect('access and settings guides each expose Hide guide and persist only their own page dismissal', async () => {
 	const cases = [
-		{ name: 'access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '' } ]) },
-		{ name: 'settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '' } ] },
+		{ name: 'access', id: 'page:access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '' } ]) },
+		{ name: 'settings', id: 'page:settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '' } ] },
 	];
 	for (const item of cases) {
 		uci.state.values = {};
@@ -962,14 +962,18 @@ await expect('access and settings guides each expose Hide guide and persist the 
 			for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
 			if (reloads !== 1) throw new Error(item.name + ' Hide guide did not reload after saving');
 			const set = uci.state.calls.find((call) => call[0] === 'set');
-			if (!set || set[1] !== 'performance-manager' || set[2] !== 'onboarding' || set[3] !== 'seen' || set[4] !== 'basic')
-				throw new Error(item.name + ' Hide guide did not persist the shared basic guide ID: ' + JSON.stringify(uci.state.calls));
+			if (!set || set[1] !== 'performance-manager' || set[2] !== 'onboarding' || set[3] !== 'seen' || set[4] !== item.id)
+				throw new Error(item.name + ' Hide guide did not persist its page-local guide ID: ' + JSON.stringify(uci.state.calls));
 			if (!uci.state.calls.some((call) => call[0] === 'rpc-apply' && call[1] === 30 && call[2] === true) ||
 				!uci.state.calls.some((call) => call[0] === 'rpc-confirm'))
 				throw new Error(item.name + ' Hide guide did not save, apply and confirm UCI');
-			const seenInput = item.name === 'access' ? MOCK.access.concat([ { seen: 'basic' } ]) : [ undefined, { seen: 'basic' } ];
+			const seenInput = item.name === 'access' ? MOCK.access.concat([ { seen: item.id } ]) : [ undefined, { seen: item.id } ];
 			const after = item.module.render(seenInput);
-			if (byClass(after, 'pm-guide')) throw new Error(item.name + ' still shows the guide after shared dismissal');
+			if (byClass(after, 'pm-guide')) throw new Error(item.name + ' still shows the guide after page-local dismissal');
+			const otherSeen = item.name === 'access' ? [ undefined, { seen: item.id } ] : MOCK.access.concat([ { seen: item.id } ]);
+			const otherModule = item.name === 'access' ? loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals) : loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+			if (!byClass(otherModule.render(otherSeen), 'pm-guide'))
+				throw new Error(item.name + ' dismissal must not hide the other guide page');
 		} finally {
 			if (previousWindow === undefined) delete global.window;
 			else global.window = previousWindow;
@@ -979,6 +983,12 @@ await expect('access and settings guides each expose Hide guide and persist the 
 
 await expect('dismissed guide is hidden on access and settings pages and can be shown again from settings', async () => {
 	const accessModule = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+	const localAccessMap = accessModule.render(MOCK.access.concat([ { seen: 'page:access' } ]));
+	if (byClass(localAccessMap, 'pm-guide'))
+		throw new Error('page-local access dismissal did not hide the access guide');
+	const settingsFromAccess = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals).render([ undefined, { seen: 'page:access' } ]);
+	if (!byClass(settingsFromAccess, 'pm-guide'))
+		throw new Error('page-local access dismissal must not hide the settings guide');
 	const seenAccess = accessModule.render(MOCK.access.concat([ { seen: 'basic' } ]));
 	if (byClass(seenAccess, 'pm-guide'))
 		throw new Error('dismissed guide is still shown on Authorization and endpoints');
@@ -1016,11 +1026,11 @@ await expect('dismissed guide is hidden on access and settings pages and can be 
 	}
 });
 
-await expect('show-again removes only the basic guide ID and preserves later guide versions', async () => {
-	uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: 'basic,feature-x' } } };
+await expect('show-again clears global and page dismissals while preserving later guide versions', async () => {
+	uci.state.values = { 'performance-manager': { onboarding: { '.name': 'onboarding', '.type': 'guide', seen: 'basic,feature-x,page:access,page:settings' } } };
 	uci.state.calls = [];
 	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
-	const root = settingsModule.render([ undefined, { seen: 'basic,feature-x' } ]);
+	const root = settingsModule.render([ undefined, { seen: 'basic,feature-x,page:access,page:settings' } ]);
 	const reset = root.querySelectorAll('button, input, select, textarea').find((node) => node.attrs['data-pm-guide-reset'] === '1');
 	if (!reset) throw new Error('show-again entry missing for versioned guide state');
 	const previousWindow = global.window;
@@ -1077,10 +1087,10 @@ await expect('overview keeps a replayed guide visible after all steps are comple
 		throw new Error('replayed guide auto-persisted seen while replay was active');
 });
 
-await expect('replayed guide stays visible on access and settings and is dismissed together', async () => {
+await expect('replayed guide hides only the current page and keeps replay active for other pages', async () => {
 	const cases = [
-		{ name: 'access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '', replay: true } ]) },
-		{ name: 'settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '', replay: true } ] },
+		{ name: 'access', id: 'page:access', module: loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals), input: MOCK.access.concat([ { seen: '', replay: true } ]) },
+		{ name: 'settings', id: 'page:settings', module: loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals), input: [ undefined, { seen: '', replay: true } ] },
 	];
 	for (const item of cases) {
 		const rendered = item.module.render(item.input);
@@ -1096,10 +1106,10 @@ await expect('replayed guide stays visible on access and settings and is dismiss
 			button.dispatch('click');
 			for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve));
 			if (reloads !== 1) throw new Error(item.name + ' dismiss did not reload');
-			if (!uci.state.calls.some((call) => call[0] === 'set' && call[3] === 'seen' && call[4] === 'basic'))
-				throw new Error(item.name + ' dismiss did not persist basic');
-			if (!uci.state.calls.some((call) => call[0] === 'unset' && call[3] === 'replay'))
-				throw new Error(item.name + ' dismiss did not clear replay');
+			if (!uci.state.calls.some((call) => call[0] === 'set' && call[3] === 'seen' && call[4] === item.id))
+				throw new Error(item.name + ' dismiss did not persist its page-local guide ID');
+			if (!uci.state.calls.some((call) => call[0] === 'set' && call[3] === 'replay' && call[4] === '1'))
+				throw new Error(item.name + ' dismiss did not keep replay active');
 		} finally {
 			if (previousWindow === undefined) delete global.window;
 			else global.window = previousWindow;
