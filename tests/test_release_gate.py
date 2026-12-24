@@ -84,7 +84,10 @@ class ReleaseGateSourceTests(unittest.TestCase):
             re.search(r'(?m)^PKG_RELEASE:=(\d+)$', core).group(1),
         )
         split_glue = (ROOT/'package/performance-manager-rill/Makefile').read_text()
-        self.assertIn('PKG_RELEASE:=1', split_glue)
+        self.assertEqual(
+            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', split_glue).group(1),
+            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', core).group(1),
+        )
         self.assertNotIn('RILL_RUNTIME_BINARY', bundle)
         self.assertNotIn('PKGARCH:=all', bundle)
         self.assertNotIn('+performance-manager ',bundle)
@@ -243,4 +246,4 @@ class ReleaseGateSourceTests(unittest.TestCase):
         self.assertIn("gh release upload \"$tag\" release-public/* --clobber", release)
         self.assertIn("release-notes.md", release)
         self.assertNotIn("Hardware-validated", release)
-        self.assertEqual((ROOT / "VERSION").read_text().strip(), "1.1.7")
+        self.assertEqual((ROOT / "VERSION").read_text().strip(), "1.1.6")

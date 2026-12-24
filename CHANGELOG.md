@@ -1,4 +1,4 @@
-## 1.1.7-r1
+## 1.1.6-r2
 
 - Align page-level guide dismissal with the shared LuCI pattern: dismissing on Authorization and endpoints or Settings only hides that page's guide, while Overview dismissal remains global; replay state stays active for other pages until dismissed there.
 - Keep the Settings guide reset entry whenever any current guide is dismissed, clear global and known page-specific guide IDs, and preserve unknown future guide IDs; read-only users see the Authorization guide dismiss button disabled.
