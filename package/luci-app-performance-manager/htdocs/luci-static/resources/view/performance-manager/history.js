@@ -41,8 +41,8 @@ return view.extend({
 				ui.addNotification(null, E('p', {}, [ _('Unable to refresh history: %s. The current record is unchanged.').format(labels.errorSummary(error)) ]), 'error');
 			}).finally(restoreBusy);
 		}.bind(this);
-		const historyOutput = E('div', {}, [ _('Expand to view recent history summaries.') ]);
-		const historyDetails = E('details', { 'class': 'pm-disclosure' }, [
+		const historyOutput = E('div', { 'class': 'pm-tech-panel' }, [ _('Expand to view recent history summaries.') ]);
+		const historyDetails = E('details', { 'class': 'pm-disclosure pm-tech-details' }, [
 			E('summary', {}, [ _('Locks and event records') ]),
 			historyOutput
 		]);
@@ -52,11 +52,15 @@ return view.extend({
 			historyLoaded = true;
 			historyOutput.replaceChildren(_('Loading history…'));
 			pm.historySummary(50).then(function(result) {
-				historyOutput.replaceChildren(E('pre', {}, [ JSON.stringify({
+				const raw = JSON.stringify({
 					resourceLocks: (result && result.resourceLocks) || locks,
 					actionHistory: (result && result.actionHistory) || [],
 					runtimeHistory: (result && result.runtimeHistory) || []
-				}, null, 2) ]));
+				}, null, 2);
+				historyOutput.replaceChildren(
+					E('pre', { 'class': 'pm-tech-pre' }, [ raw ]),
+					pu.copyButton(raw, _('Copy'), 'pm-tech-copy')
+				);
 			}).catch(function(error) {
 				historyOutput.replaceChildren(E('p', { 'class': 'alert-message warning', 'role': 'status' }, [
 					_('Unable to load history records: %s').format(error.message || error)

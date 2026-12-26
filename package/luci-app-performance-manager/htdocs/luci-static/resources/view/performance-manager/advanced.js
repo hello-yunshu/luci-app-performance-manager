@@ -22,8 +22,8 @@ return pu.expertModule(view, {
 			return pu.expertPage(_('Advanced'), null, pu.note(_('Unable to load this page. Retry; if it keeps failing, check the service log.'), 'danger'));
 		const s = data[0] || {}, resources = (data[1] && data[1].resources) || {};
 		const profile = s.profile || {};
-		const diagnosticOutput = E('div', {}, [ _('Expand to load detailed capability, topology, transaction and lock records.') ]);
-		const diagnostics = E('details', { 'class': 'pm-disclosure' }, [
+		const diagnosticOutput = E('div', { 'class': 'pm-tech-panel' }, [ _('Expand to load detailed capability, topology, transaction and lock records.') ]);
+		const diagnostics = E('details', { 'class': 'pm-disclosure pm-tech-details' }, [
 			E('summary', {}, [ _('Detailed diagnostics') ]),
 			diagnosticOutput
 		]);
@@ -34,10 +34,14 @@ return pu.expertModule(view, {
 			diagnosticOutput.replaceChildren(_('Loading diagnostics…'));
 			Promise.all([ pm.capabilities(), pm.topology(), pm.recommendations(), pm.transactions(), pm.locks() ])
 				.then(function(records) {
-					diagnosticOutput.replaceChildren(E('pre', {}, [ JSON.stringify({
+					const raw = JSON.stringify({
 						capabilities: records[0], topology: records[1], recommendations: records[2],
 						transactions: records[3], locks: records[4]
-					}, null, 2) ]));
+					}, null, 2);
+					diagnosticOutput.replaceChildren(
+						E('pre', { 'class': 'pm-tech-pre' }, [ raw ]),
+						pu.copyButton(raw, _('Copy'), 'pm-tech-copy')
+					);
 				})
 				.catch(function(error) {
 					diagnosticOutput.replaceChildren(E('p', { 'class': 'alert-message warning', 'role': 'status' }, [

@@ -17,7 +17,7 @@ function ensureStyles() {
 		const link = document.createElement('link');
 		link.rel = 'stylesheet';
 		link.dataset.performanceManagerStyle = 'true';
-		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-routes-1.1.6';
+		link.href = ((typeof L !== 'undefined' && L.resource) ? L.resource('performance-manager/ui.css') : '/luci-static/resources/performance-manager/ui.css') + '?ui=pm-routes-1.1.7';
 		document.head.appendChild(link);
 	}
 
@@ -284,10 +284,54 @@ function kv(rows) {
 	}));
 }
 
+function copyText(text) {
+	if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText)
+		return navigator.clipboard.writeText(text).catch(function() { return copyTextFallback(text); });
+	return copyTextFallback(text);
+}
+
+function copyTextFallback(text) {
+	return Promise.resolve().then(function() {
+		const area = E('textarea', { 'class': 'pm-copy-source' }, [ text ]);
+		document.body.appendChild(area);
+		try {
+			area.select();
+			if (!document.execCommand('copy'))
+				throw new Error('copy rejected');
+			return true;
+		} finally {
+			document.body.removeChild(area);
+		}
+	});
+}
+
+function copyButton(text, label, extraClass) {
+	const defaultLabel = label || _('Copy');
+	const button = E('button', {
+		'class': 'cbi-button' + (extraClass ? ' ' + extraClass : ''),
+		'type': 'button',
+		'aria-label': _('Copy technical details')
+	}, [ defaultLabel ]);
+	if (button && typeof button.addEventListener === 'function') button.addEventListener('click', function() {
+		copyText(text).then(function() {
+			button.textContent = _('Copied');
+			if (typeof window !== 'undefined') window.setTimeout(function() { button.textContent = defaultLabel; }, 1500);
+		}).catch(function() {
+			button.textContent = _('Copy failed');
+			if (typeof window !== 'undefined') window.setTimeout(function() { button.textContent = defaultLabel; }, 1500);
+		});
+	});
+	return button;
+}
+
 function jsonBox(obj, label) {
-	return E('details', { 'class': 'pm-disclosure' }, [
+	const raw = JSON.stringify(obj, null, 2);
+	return E('details', { 'class': 'pm-disclosure pm-tech-details' }, [
 		E('summary', {}, [ label || _('Raw JSON') ]),
-		E('pre', {}, [ JSON.stringify(obj, null, 2) ])
+		E('div', { 'class': 'pm-tech-panel' }, [
+			E('pre', { 'class': 'pm-tech-pre' }, [ raw ]),
+			copyButton(raw, _('Copy'), 'pm-tech-copy')
+		])
 	]);
 }
 
@@ -505,5 +549,5 @@ function verifiedPlanCard(plan, options) {
 	return root;
 }
 
-return baseclass.extend({ expertModule: expertModule, expertTabs: expertTabs, expertPage: expertPage, applyReadOnly: applyReadOnly, badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
+return baseclass.extend({ expertModule: expertModule, expertTabs: expertTabs, expertPage: expertPage, applyReadOnly: applyReadOnly, badge: badge, card: card, field: field, grid: grid, inset: inset, jsonBox: jsonBox, copyButton: copyButton, kv: kv, note: note, page: page, setBusy: setBusy, tableWrap: tableWrap, toolbar: toolbar, verifiedPlanCard: verifiedPlanCard,
 	FOOTER_VERSION: FOOTER_VERSION, FOOTER_OPTIONS: FOOTER_OPTIONS, renderFooter: renderFooter, appendFooter: appendFooter, renderWithFooter: renderWithFooter });

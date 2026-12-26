@@ -282,7 +282,10 @@ return pu.expertModule(view, {
 					E('p', {}, [ _('Run the companion test tool on a client or the router to create test evidence. Use this only for manual performance-test validation.') ]),
 					E('p', { 'class': 'cbi-value-description' }, [ _('Required role: %s').format(labels.clientRole((s.companion && s.companion.requiredRole) || 'lan-client')) ]),
 					E('p', { 'class': 'cbi-value-description' }, [ _('Replace <WAN_SERVER> with the router WAN address before running the command.') ]),
-					E('pre', {}, [ command ])
+					E('div', { 'class': 'pm-tech-panel pm-code-panel' }, [
+						E('pre', { 'class': 'pm-tech-pre' }, [ command ]),
+						pu.copyButton(command, _('Copy'), 'pm-tech-copy')
+					])
 				]);
 				submitEvidence.addEventListener('click', function() {
 					let evidence;

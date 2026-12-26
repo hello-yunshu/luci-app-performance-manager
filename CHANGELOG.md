@@ -1,3 +1,8 @@
+## 1.1.7-r1
+
+- Unify technical-details cards and one-click copy for diagnostic JSON, benchmark command output, locks and event records across Advanced, Benchmark and History, and add the missing English and Simplified Chinese strings.
+- Bump `VERSION` to 1.1.7, reset all five package releases to `1.1.7-r1`, and update release metadata, UI cache-busting, schemas, contracts and tests.
+
 ## 1.1.6-r2
 
 - Align page-level guide dismissal with the shared LuCI pattern: dismissing on Authorization and endpoints or Settings only hides that page's guide, while Overview dismissal remains global; replay state stays active for other pages until dismissed there.

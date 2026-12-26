@@ -4679,3 +4679,15 @@ msgstr "Needs your attention"
 
 msgid "Show the guide again on Overview, Authorization and endpoints, and Settings."
 msgstr "Show the guide again on Overview, Authorization and endpoints, and Settings."
+
+msgid "Copy"
+msgstr "Copy"
+
+msgid "Copied"
+msgstr "Copied"
+
+msgid "Copy failed"
+msgstr "Copy failed"
+
+msgid "Copy technical details"
+msgstr "Copy technical details"

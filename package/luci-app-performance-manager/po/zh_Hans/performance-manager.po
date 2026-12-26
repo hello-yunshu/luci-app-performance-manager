@@ -4684,3 +4684,15 @@ msgstr "需要关注"
 
 msgid "Show the guide again on Overview, Authorization and endpoints, and Settings."
 msgstr "在概览、授权与端点、设置页重新显示新手引导。"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Copy failed"
+msgstr "复制失败"
+
+msgid "Copy technical details"
+msgstr "复制技术详情"
