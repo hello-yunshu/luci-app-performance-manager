@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -14,6 +15,23 @@ def function_body(name, source=CORE):
     start = source.index(f"function {name}(")
     next_function = source.find("\nfunction ", start + 1)
     return source[start:] if next_function < 0 else source[start:next_function]
+
+
+def function_family(name, source=CORE):
+    matches = list(re.finditer(r"(?m)^function ([A-Za-z_]\w*)\s*\(", source))
+    index = next((i for i, m in enumerate(matches) if m.group(1) == name), None)
+    if index is None:
+        raise KeyError(f"function {name} not found")
+    def in_family(member):
+        return member == name or member.startswith(name + "_")
+    low = high = index
+    while low > 0 and in_family(matches[low - 1].group(1)):
+        low -= 1
+    while high + 1 < len(matches) and in_family(matches[high + 1].group(1)):
+        high += 1
+    start = matches[low].start()
+    end = matches[high + 1].start() if high + 1 < len(matches) else len(source)
+    return source[start:end]
 
 
 class AutonomyAuthorizationTests(unittest.TestCase):
@@ -252,7 +270,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("nextAuth.revision !== authorization.revision", OVERVIEW)
 
     def test_controlled_experiments_recheck_grant_before_candidate_mutation(self):
-        benchmark = function_body("benchmark_start")
+        benchmark = function_family("benchmark_start")
         self.assertIn("temporary-experiment-authorization-required", benchmark)
         self.assertIn("authorization-changed-before-candidate", benchmark)
         self.assertIn("active_network_tests", function_body("authorization_allows_benchmark"))
@@ -388,7 +406,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("previous.status == 'intervention_required'", inspect)
 
     def test_core_task_owns_controlled_benchmark_and_reconciles_persisted_stage(self):
-        start = function_body("benchmark_start")
+        start = function_family("benchmark_start")
         begin = start[start.index("let execution_source="):start.index("let lock=acquire_benchmark_lock")]
         self.assertIn("execution_source == 'autonomy'", begin)
         self.assertIn("invalid-autonomy-benchmark-owner", begin)
@@ -432,7 +450,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("active_network_tests", helper)
         for name in ("benchmark_endpoint_pair_claim", "benchmark_endpoint_pair_submit", "benchmark_endpoint_claim", "benchmark_endpoint_submit"):
             self.assertIn("authorization_allows_benchmark(auth,session)", function_body(name))
-        start = function_body("benchmark_start")
+        start = function_family("benchmark_start")
         self.assertIn("authorization_allows_benchmark(grant,authorization_probe)", start)
         self.assertIn("authorizationTargetRef:authorization_target", start)
 

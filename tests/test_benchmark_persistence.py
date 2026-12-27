@@ -1,6 +1,10 @@
+import sys
 import unittest
 import re
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_regions import function_family
 
 ROOT=Path(__file__).resolve().parents[1]
 CORE=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text()
@@ -42,11 +46,11 @@ def function_body(src,name):
 
 class BenchmarkPersistenceTests(unittest.TestCase):
     def test_begin_refuses_unpersisted_session(self):
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         self.assertGreaterEqual(body.count("benchmark-session-write-failed"),2)
 
     def test_passive_sessions_have_timestamps_for_latest_session_recovery(self):
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         passive_session=body[body.index("let snap=telemetry_snapshot()"):]
         controlled_session=body[body.index("let session={schemaVersion:2,sessionId:id,state:'awaiting_control'"):]
         self.assertIn("createdEpochMs:epoch_ms()",controlled_session)
@@ -114,7 +118,7 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         self.assertIn('function renderSessionDetail(res)',UI)
 
     def test_reward_is_not_sent_if_result_cannot_be_persisted(self):
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         # The controlled-A/B result branch persists the result FIRST and returns
         # early on write failure; only then does it report the outcome (which
         # internally sends via rill_send).  A reward must never be sent for a
@@ -123,7 +127,7 @@ class BenchmarkPersistenceTests(unittest.TestCase):
 
     def test_forwarding_path_is_user_selectable(self):
         self.assertIn('pathSelect',UI)
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         self.assertIn("path_id=msg?.pathId ?? expected_path",body)
         self.assertNotIn("path_id='path:lan-to-wan'",body)
 
@@ -131,14 +135,14 @@ class BenchmarkPersistenceTests(unittest.TestCase):
         # An empty benchmark_start used to default actionId to 'observe' and run
         # a full passive measurement.  The guard must run before system_guard()
         # (and therefore before any session/telemetry work).
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         guard=body.index("error:'benchmark-action-required'")
         self.assertLess(guard, body.index('let guard=system_guard()'))
         self.assertIn("missing:[ 'actionId' ]", body)
         self.assertNotIn("msg?.actionId ?? 'observe'", body)
 
     def test_rill_benchmark_begin_rejects_stale_context_before_reserving_or_creating_session(self):
-        body=function_body(CORE,'benchmark_start')
+        body=function_family('benchmark_start', CORE)
         guard=body.index('rill_binding_context_check(msg?.decisionId, candidate_id, current_context, cur_goal)')
         reject=body.index("error:'rill-decision-context-mismatch'", guard)
         reserve=body.index('rill_binding_reserve(msg?.decisionId,candidate_id', guard)

@@ -1,6 +1,10 @@
 from pathlib import Path
 import re
+import sys
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_regions import function_family
 
 ROOT=Path(__file__).resolve().parents[1]
 CORE=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text()
@@ -43,10 +47,10 @@ class Phase712Tests(unittest.TestCase):
             i+=1
         return CORE[start:]
     def test_controlled_ab_is_transactional_and_rollback_first(self):
-        body=self.function('benchmark_start')
+        body=function_family('benchmark_start', CORE)
         for call in ['companion_evidence_valid(', 'benchmark_apply_candidate(', 'rollback_transaction(session.transactionId', "measurementClass:'controlled_ab'"]:
             self.assertIn(call,body)
-        candidate=body[body.index("phase == 'candidate'"):]
+        candidate=function_family('benchmark_start_phase_candidate', CORE)
         self.assertLess(candidate.index("rollback_transaction(session.transactionId,'benchmark-complete')"),candidate.index('build_reward('))
         self.assertIn("validated:reward_result.validated",candidate)
     def test_failed_provider_apply_confirms_snapshot_before_blind_rewrite(self):
@@ -122,7 +126,7 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('rill.execution.terminal-transition-ignored',finalize)
 
     def test_passive_measurements_never_claim_validation(self):
-        body=self.function('benchmark_start')
+        body=self.function('benchmark_start_passive_observe')
         passive=body[body.rindex('let snap=telemetry_snapshot()'):]
         self.assertIn('validated:false',passive)
         self.assertIn('changedSystemState:false',passive)

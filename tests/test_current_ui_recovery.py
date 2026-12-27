@@ -1,6 +1,10 @@
 """Regression contracts for installed-history and plan recovery UI."""
 from pathlib import Path
+import sys
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_regions import function_family
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources"
@@ -272,7 +276,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
                       "rewardStable", "rollbackReadBack", "corePayloadSha256"):
             self.assertIn(token, group)
         self.assertIn("repeated:repeated.evidence", create)
-        begin = CORE[CORE.index("function benchmark_start(msg"):CORE.index("benchmark_start_forward = benchmark_start;")]
+        begin = function_family("benchmark_start", CORE)
         self.assertIn("corePayloadSha256:ctx.corePayloadSha256", begin)
         self.assertIn("verified_plan_evidence_group(session,row.content.evidence.repeated?.sessionIds)", apply)
         self.assertIn("verified-plan-repeated-evidence-changed", apply)

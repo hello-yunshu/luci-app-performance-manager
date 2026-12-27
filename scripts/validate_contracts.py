@@ -132,8 +132,21 @@ def function_body(src,name):
         i+=1
     return src[start:]
 
+
+def function_family(src,name):
+    matches=list(re.finditer(r"(?m)^function ([A-Za-z_]\w*)\s*\(",src))
+    index=next((i for i,m in enumerate(matches) if m.group(1)==name),None)
+    if index is None: return ''
+    def in_family(member): return member==name or member.startswith(name+'_')
+    low=high=index
+    while low>0 and in_family(matches[low-1].group(1)): low-=1
+    while high+1<len(matches) and in_family(matches[high+1].group(1)): high+=1
+    start=matches[low].start()
+    end=matches[high+1].start() if high+1<len(matches) else len(src)
+    return src[start:end]
+
 # Benchmark must use explicit evidence + the common transaction/rollback engine.
-bench=function_body(core,'benchmark_start')
+bench=function_family(core,'benchmark_start')
 for token in ['companion_evidence_valid(','benchmark_apply_candidate(','rollback_transaction(session.transactionId','validated:reward_result.validated','validated:false']:
     if token not in bench: fail(f'benchmark state-machine mechanism missing: {token}')
 if bench.index("rollback_transaction(session.transactionId,'benchmark-complete')")>bench.index('let reward_result=build_reward'): fail('benchmark reward computed before rollback verification')

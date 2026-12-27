@@ -4,7 +4,11 @@ These checks do not claim that the target runtime harness ran. They pin the
 production code's capability gate, lease bindings, and evidence verification.
 """
 from pathlib import Path
+import sys
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_regions import function_family
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
@@ -50,9 +54,7 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertNotIn("benchmark_endpoint_pair_submit", writable)
 
     def test_all_measurement_classes_validate_path_before_context(self):
-        start = CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)")
-        end = CORE.index("\nfunction benchmark_active(", start)
-        body = CORE[start:end]
+        body = function_family("benchmark_start", CORE)
         self.assertIn("let path_id=msg?.pathId ?? expected_path;", body)
         self.assertIn("if (path_id != null && type(path_id)!='string')", body)
         self.assertIn("if (!selected_path) return {ok:false,error:'evaluation-path-not-found'};", body)
@@ -159,7 +161,7 @@ class PairedEndpointSourceGateTests(unittest.TestCase):
         self.assertIn("task.stage!='candidate_measure'", waiting)
         self.assertIn("now-since<=PAIRED_LAN_SILENCE_TIMEOUT_MS", waiting)
         self.assertIn("paired-lan-endpoint-disconnected", waiting)
-        forward = CORE[CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)"):CORE.index("\nfunction benchmark_active(", CORE.index("function benchmark_start(msg, autonomy_task, endpoint_submission)"))]
+        forward = function_family("benchmark_start", CORE)
         self.assertIn("session.candidateAppliedMonotonicMs=monotonic_ms()", forward)
         self.assertIn("benchmark_endpoint_pair_schedule_disconnect_monitor()", forward)
         tick = CORE[CORE.index("benchmark_endpoint_pair_disconnect_tick = function"):CORE.index("benchmark_endpoint_pair_schedule_disconnect_monitor = function")]

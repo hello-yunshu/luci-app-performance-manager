@@ -6177,149 +6177,139 @@ function replay_policies(reason) {
 	return results;
 }
 
-function benchmark_start(msg, autonomy_task, endpoint_submission) {
-	if (!bool_cfg('benchmark.require_explicit_start', true)) return { ok:false, error:'invalid-config-explicit-start-disabled' };
-	let phase=msg?.phase ?? 'begin';
-	if (phase != 'begin') {
-		let sid=msg?.sessionId, session=sid ? json_read(benchmark_path(sid),null) : null;
-		if (!session) return {ok:false,error:'benchmark-session-not-found'};
-		if (session.executionSource=='autonomy' && endpoint_submission!==true)
-			return {ok:false,error:'autonomous-endpoint-lease-required'};
-		/* Every phase re-verifies the FULL frozen context, not only capability
-		 * and topology: integration runtime/config fingerprint and workload
-		 * class are part of the A/B attribution and must not drift. */
-		let nowctx=benchmark_context(session.evaluationPath, benchmark_masked_keys(session.actionId));
-		let workload_drift=stable_list_hash('workload',nowctx.workloadClass) != stable_list_hash('workload',session.workloadClass);
-		let goal_drift=nowctx.goal != session.goal;
-		/* Blocker B: fastpath sessions verify the live nft ruleset by expected
-		 * delta — the candidate may toggle EXACTLY the PM flowtable/flow-rule
-		 * and nothing else (unrelated flowtable/rule changes fail closed). */
-		let nft_drift=false, nft_cmp=null;
-		if (index(benchmark_masked_keys(session.actionId) ?? [], 'fastpath-expected-delta') >= 0) {
-			/* Control runs before the treatment is applied, so require exact
-			 * equality with the frozen baseline. Candidate runs after apply and
-			 * must contain exactly the expected PM flowtable/flow-rule delta. */
-			nft_cmp = phase == 'control'
-				? nft_unchanged(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
-				: phase == 'candidate'
-					? nft_comparable(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
-					: { comparable: false, reason: 'invalid-benchmark-phase' };
-			nft_drift=!nft_cmp.comparable;
+function benchmark_start_verify_context(session, phase, sid) {
+	/* Every phase re-verifies the FULL frozen context, not only capability
+	 * and topology: integration runtime/config fingerprint and workload
+	 * class are part of the A/B attribution and must not drift. */
+	let nowctx=benchmark_context(session.evaluationPath, benchmark_masked_keys(session.actionId));
+	let workload_drift=stable_list_hash('workload',nowctx.workloadClass) != stable_list_hash('workload',session.workloadClass);
+	let goal_drift=nowctx.goal != session.goal;
+	/* Blocker B: fastpath sessions verify the live nft ruleset by expected
+	 * delta — the candidate may toggle EXACTLY the PM flowtable/flow-rule
+	 * and nothing else (unrelated flowtable/rule changes fail closed). */
+	let nft_drift=false, nft_cmp=null;
+	if (index(benchmark_masked_keys(session.actionId) ?? [], 'fastpath-expected-delta') >= 0) {
+		/* Control runs before the treatment is applied, so require exact
+		 * equality with the frozen baseline. Candidate runs after apply and
+		 * must contain exactly the expected PM flowtable/flow-rule delta. */
+		nft_cmp = phase == 'control'
+			? nft_unchanged(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
+			: phase == 'candidate'
+				? nft_comparable(session.nftSnapshot ?? null, nowctx.nftSnapshot ?? null)
+				: { comparable: false, reason: 'invalid-benchmark-phase' };
+		nft_drift=!nft_cmp.comparable;
+}
+	let context_drift = {
+		capabilityHash: nowctx.capabilityHash != session.capabilityHash,
+		topologyGeneration: nowctx.topologyGeneration != session.topologyGeneration,
+		routeIdentity: nowctx.routeIdentity != session.routeIdentity,
+		integrationFingerprint: nowctx.integrationFingerprint != session.integrationFingerprint,
+		nft: nft_drift, workloadClass: workload_drift, goal: goal_drift,
+		expected: {
+			capabilityHash: session.capabilityHash, topologyGeneration: session.topologyGeneration,
+			routeIdentity: session.routeIdentity, integrationFingerprint: session.integrationFingerprint,
+			workloadClass: session.workloadClass, goal: session.goal
+		},
+		actual: {
+			capabilityHash: nowctx.capabilityHash, topologyGeneration: nowctx.topologyGeneration,
+			routeIdentity: nowctx.routeIdentity, integrationFingerprint: nowctx.integrationFingerprint,
+			workloadClass: nowctx.workloadClass, goal: nowctx.goal
 		}
-		let context_drift = {
-			capabilityHash: nowctx.capabilityHash != session.capabilityHash,
-			topologyGeneration: nowctx.topologyGeneration != session.topologyGeneration,
-			routeIdentity: nowctx.routeIdentity != session.routeIdentity,
-			integrationFingerprint: nowctx.integrationFingerprint != session.integrationFingerprint,
-			nft: nft_drift, workloadClass: workload_drift, goal: goal_drift,
-			expected: {
-				capabilityHash: session.capabilityHash, topologyGeneration: session.topologyGeneration,
-				routeIdentity: session.routeIdentity, integrationFingerprint: session.integrationFingerprint,
-				workloadClass: session.workloadClass, goal: session.goal
-			},
-			actual: {
-				capabilityHash: nowctx.capabilityHash, topologyGeneration: nowctx.topologyGeneration,
-				routeIdentity: nowctx.routeIdentity, integrationFingerprint: nowctx.integrationFingerprint,
-				workloadClass: nowctx.workloadClass, goal: nowctx.goal
-			}
-		};
-		if (context_drift.capabilityHash || context_drift.topologyGeneration || context_drift.routeIdentity || context_drift.integrationFingerprint || nft_drift || workload_drift || goal_drift) {
-			if (session.transactionId) rollback_transaction(session.transactionId,'benchmark-context-drift');
-			benchmark_fail_session(benchmark_path(sid), sid, 'benchmark-context-drift');
-			release_benchmark_lock(session.benchmarkLock?.domain, session.sessionId);
-			session.state='failed'; session.result={validated:false,error:'benchmark-context-drift',nftDelta:nft_cmp,contextDrift:context_drift}; json_write(benchmark_path(sid),session); return {ok:false,error:'benchmark-context-drift',session:session,nftDelta:nft_cmp,contextDrift:context_drift};
-		}
-			if (phase == 'control') {
-			if (session.state != 'awaiting_control') return {ok:false,error:'benchmark-not-awaiting-control'};
-			/* The control leg is passive, but this transition applies the
-			 * candidate. Recheck the exact grant revision immediately before
-			 * mutation so pause/revoke or a replacement grant cannot race it. */
-			let grant = authorization_record();
-			if (!authorization_allows_benchmark(grant,session)) {
-				let aborted = session.authorization?.grantId && authorization_abort_hook
-					? authorization_abort_hook(session.authorization.grantId, 'authorization-changed-before-candidate') : [];
-				return {ok:false,error:'authorization-changed-before-candidate',authorization:authorization_status(),abortedExperiments:aborted};
-			}
-			let valid=companion_evidence_valid(msg?.evidence,session,'control'); if (!valid.ok) return valid;
-				session.controlEvidence=msg.evidence; session.controlCpuEnd=cpu_stat();
-				session.controlTelemetry=telemetry_snapshot();
-				let control_cpu=cpu_interval(session.controlCpuStart,session.controlCpuEnd);
-				session.controlTelemetry.cpuBusyInterval = control_cpu.valid ? control_cpu.busyInterval : null;
-				session.controlTelemetry.cpuWindowValid = control_cpu.valid;
-			/* Freeze the measurement methodology from the control leg so the
-			 * candidate must reproduce it exactly (Blocker 3). */
-			session.companion.methodology=measurement_methodology(msg.evidence);
-				session.candidateCpuStart=cpu_stat();
-				let applied=benchmark_apply_candidate(session.actionId,session.evaluationPath,session.sessionId,session.rillDecision);
-			if (!applied.ok) { benchmark_fail_session(benchmark_path(sid),sid,applied.error); return {ok:false,error:applied.error,session:session,detail:applied}; }
-			session.transactionId=applied.transaction.transactionId; session.state='candidate_applied'; session.candidateDeadlineMonotonicMs=applied.transaction.deadlineMonotonicMs;
-			session.candidateAppliedMonotonicMs=monotonic_ms();
-			if (session.evaluationSemantics=='forwarding' && session.executionSource=='autonomy')
-				benchmark_endpoint_pair_schedule_disconnect_monitor();
-			if (!json_write(benchmark_path(sid),session)) {
-				let rr=rollback_transaction(session.transactionId,'benchmark-session-write-failed');
-				release_benchmark_lock(session.benchmarkLock?.domain, sid);
-				session.state='failed'; session.result={validated:false,error:'benchmark-session-write-failed',rollback:rr.ok?'restored':'failed'};
-				json_write(benchmark_path(sid),session);
-				benchmark_fail_session(benchmark_path(sid), sid, 'benchmark-session-write-failed');
-				return {ok:false,error:'benchmark-session-write-failed',rollback:rr,session:session};
-			}
-			history('benchmark.candidate_applied',{sessionId:sid,actionId:session.actionId,transactionId:session.transactionId});
-			return {ok:true,stage:'candidate',session:session,companion:session.companion};
-		}
-		if (phase == 'candidate') {
-			if (session.state != 'candidate_applied') { benchmark_fail_session(benchmark_path(sid),sid,'benchmark-not-awaiting-candidate'); return {ok:false,error:'benchmark-not-awaiting-candidate'}; }
-			let valid=companion_evidence_valid(msg?.evidence,session,'candidate'); if (!valid.ok) { benchmark_fail_session(benchmark_path(sid),sid,valid.error); return valid; }
-			/* Candidate must reproduce the frozen control methodology exactly.
-			 * A mismatch invalidates the A/B: no reward, no Rill outcome. */
-			if (!session.companion?.methodology || !methodology_matches(session.companion.methodology,msg.evidence)) {
-				benchmark_fail_session(benchmark_path(sid),sid,'measurement-methodology-mismatch');
-				return {ok:false,error:'measurement-methodology-mismatch',session:session};
-			}
-			let tx=json_read(tx_path(session.transactionId),null);
-			if (!tx || tx.state != 'awaiting_confirm') { benchmark_fail_session(benchmark_path(sid),sid,'benchmark-candidate-transaction-not-live'); return {ok:false,error:'benchmark-candidate-transaction-not-live'}; }
-			let hcmp=compare_health(tx.before?.health ?? baseline_health(session.evaluationPath),baseline_health(session.evaluationPath));
-			let restore=rollback_transaction(session.transactionId,'benchmark-complete');
-			if (!restore.ok || !hcmp.pass) { benchmark_fail_session(benchmark_path(sid),sid,!restore.ok?'candidate-rollback-failed':'health-regression'); return {ok:false,error:!restore.ok?'candidate-rollback-failed':'health-regression',health:hcmp,session:session}; }
-				session.candidateEvidence=msg.evidence; session.candidateCpuEnd=cpu_stat();
-				session.candidateTelemetry=telemetry_snapshot();
-				let candidate_cpu=cpu_interval(session.candidateCpuStart,session.candidateCpuEnd);
-				session.candidateTelemetry.cpuBusyInterval = candidate_cpu.valid ? candidate_cpu.busyInterval : null;
-				session.candidateTelemetry.cpuWindowValid = candidate_cpu.valid;
-			let reward_result=build_reward(session.goal,session.controlEvidence,session.candidateEvidence,session.controlTelemetry,session.candidateTelemetry,!hcmp.pass);
-			let c0=+session.controlEvidence.bitsPerSecond, c1=+session.candidateEvidence.bitsPerSecond;
-			session.state='completed'; session.result={validated:reward_result.validated,changedSystemState:true,rolledBack:true,oneVariable:true,reward:reward_result.reward,rewardResult:reward_result,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,health:hcmp};
-			if (!reward_result.validated) {
-				if (session.rillDecision) rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-reward-not-validated', { rollback: 'exact', reason: reward_result.reason });
-				if (!json_write(benchmark_path(sid),session)) return {ok:false,error:'benchmark-result-write-failed-after-safe-rollback',session:session};
-				release_benchmark_lock(session.benchmarkLock?.domain, sid); history('benchmark.completed-unvalidated',session);
-				return {ok:true,stage:'result',session:session};
-			}
-			if (session.rillDecision) {
-				let intent=rill_prepare_outcome(session.rillDecision,'controlled_ab',reward_result.reward,sid,'completed');
-				if (!intent.ok) { rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-outcome-intent-failed', { rollback: 'exact' }); return {ok:false,error:'rill-outcome-intent-write-failed',session:session,detail:intent}; }
-			}
-			if (!json_write(benchmark_path(sid),session)) { rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-result-journal-failed', { rollback: 'exact' }); return {ok:false,error:'benchmark-result-write-failed-after-safe-rollback',session:session}; }
-				smart_record_validated_outcome(session.rillDecision?.contextKey ?? rill_context_key_observe(), session.goal, session.candidateId ?? smart_candidate_identity({ id: session.actionId, applyTarget: session.applyTarget, evaluationPaths: [ session.evaluationPath ] }), reward_result.reward, reward_result.components, reward_result.measurementQuality, !hcmp.pass);
-			if (session.rillDecision) {
-				let armed=rill_arm_outcome(session.rillDecision);
-				if (!armed.ok) { rill_execution_finalize_without_outcome(session.rillDecision, 'intervention-required', 'benchmark-outcome-arm-failed', armed); return {ok:false,error:'rill-outcome-arm-failed',session:session,detail:armed}; }
-			}
-			release_benchmark_lock(session.benchmarkLock?.domain, sid);
-			history('benchmark.completed',session);
-			if (session.rillDecision)
-				rill_report_outcome(session.rillDecision,'controlled_ab',reward_result.reward,sid,{});
-			return {ok:true,stage:'result',session:session};
-		}
-		return {ok:false,error:'invalid-benchmark-phase'};
-	}
-	let action=msg?.actionId;
-	if (action == null || !length(trimstr(`${action}`)))
-		return { ok:false, error:'benchmark-action-required', missing:[ 'actionId' ], detail:'benchmark_start requires an explicit actionId; the implicit observe default was removed' };
-	let guard=system_guard(); if (!guard.pass) return {ok:false,error:'health-guard-blocked',guard:guard};
-	if (action != 'observe' && index(BENCHMARK_ACTIONS,action) < 0) return {ok:false,error:'unknown-benchmark-action'};
-	let measurement=msg?.measurementClass ?? cfg('benchmark.default_measurement_class','passive_before_after');
-	if (index(['controlled_ab','passive_before_after','health_only'],measurement)<0) return {ok:false,error:'invalid-measurement-class'};
+	};
+	if (context_drift.capabilityHash || context_drift.topologyGeneration || context_drift.routeIdentity || context_drift.integrationFingerprint || nft_drift || workload_drift || goal_drift) {
+		if (session.transactionId) rollback_transaction(session.transactionId,'benchmark-context-drift');
+		benchmark_fail_session(benchmark_path(sid), sid, 'benchmark-context-drift');
+		release_benchmark_lock(session.benchmarkLock?.domain, session.sessionId);
+		session.state='failed'; session.result={validated:false,error:'benchmark-context-drift',nftDelta:nft_cmp,contextDrift:context_drift}; json_write(benchmark_path(sid),session); return {ok:false,error:'benchmark-context-drift',session:session,nftDelta:nft_cmp,contextDrift:context_drift};
+}
+		return { ok: true };
+}
+
+function benchmark_start_phase_control(msg, session, sid) {
+	if (session.state != 'awaiting_control') return {ok:false,error:'benchmark-not-awaiting-control'};
+	/* The control leg is passive, but this transition applies the
+	 * candidate. Recheck the exact grant revision immediately before
+	 * mutation so pause/revoke or a replacement grant cannot race it. */
+	let grant = authorization_record();
+	if (!authorization_allows_benchmark(grant,session)) {
+		let aborted = session.authorization?.grantId && authorization_abort_hook
+			? authorization_abort_hook(session.authorization.grantId, 'authorization-changed-before-candidate') : [];
+		return {ok:false,error:'authorization-changed-before-candidate',authorization:authorization_status(),abortedExperiments:aborted};
+}
+	let valid=companion_evidence_valid(msg?.evidence,session,'control'); if (!valid.ok) return valid;
+		session.controlEvidence=msg.evidence; session.controlCpuEnd=cpu_stat();
+		session.controlTelemetry=telemetry_snapshot();
+		let control_cpu=cpu_interval(session.controlCpuStart,session.controlCpuEnd);
+		session.controlTelemetry.cpuBusyInterval = control_cpu.valid ? control_cpu.busyInterval : null;
+		session.controlTelemetry.cpuWindowValid = control_cpu.valid;
+	/* Freeze the measurement methodology from the control leg so the
+	 * candidate must reproduce it exactly (Blocker 3). */
+	session.companion.methodology=measurement_methodology(msg.evidence);
+		session.candidateCpuStart=cpu_stat();
+		let applied=benchmark_apply_candidate(session.actionId,session.evaluationPath,session.sessionId,session.rillDecision);
+	if (!applied.ok) { benchmark_fail_session(benchmark_path(sid),sid,applied.error); return {ok:false,error:applied.error,session:session,detail:applied}; }
+	session.transactionId=applied.transaction.transactionId; session.state='candidate_applied'; session.candidateDeadlineMonotonicMs=applied.transaction.deadlineMonotonicMs;
+	session.candidateAppliedMonotonicMs=monotonic_ms();
+	if (session.evaluationSemantics=='forwarding' && session.executionSource=='autonomy')
+		benchmark_endpoint_pair_schedule_disconnect_monitor();
+	if (!json_write(benchmark_path(sid),session)) {
+		let rr=rollback_transaction(session.transactionId,'benchmark-session-write-failed');
+		release_benchmark_lock(session.benchmarkLock?.domain, sid);
+		session.state='failed'; session.result={validated:false,error:'benchmark-session-write-failed',rollback:rr.ok?'restored':'failed'};
+		json_write(benchmark_path(sid),session);
+		benchmark_fail_session(benchmark_path(sid), sid, 'benchmark-session-write-failed');
+		return {ok:false,error:'benchmark-session-write-failed',rollback:rr,session:session};
+}
+	history('benchmark.candidate_applied',{sessionId:sid,actionId:session.actionId,transactionId:session.transactionId});
+	return {ok:true,stage:'candidate',session:session,companion:session.companion};
+}
+
+function benchmark_start_phase_candidate(msg, session, sid) {
+	if (session.state != 'candidate_applied') { benchmark_fail_session(benchmark_path(sid),sid,'benchmark-not-awaiting-candidate'); return {ok:false,error:'benchmark-not-awaiting-candidate'}; }
+	let valid=companion_evidence_valid(msg?.evidence,session,'candidate'); if (!valid.ok) { benchmark_fail_session(benchmark_path(sid),sid,valid.error); return valid; }
+	/* Candidate must reproduce the frozen control methodology exactly.
+	 * A mismatch invalidates the A/B: no reward, no Rill outcome. */
+	if (!session.companion?.methodology || !methodology_matches(session.companion.methodology,msg.evidence)) {
+		benchmark_fail_session(benchmark_path(sid),sid,'measurement-methodology-mismatch');
+		return {ok:false,error:'measurement-methodology-mismatch',session:session};
+}
+	let tx=json_read(tx_path(session.transactionId),null);
+	if (!tx || tx.state != 'awaiting_confirm') { benchmark_fail_session(benchmark_path(sid),sid,'benchmark-candidate-transaction-not-live'); return {ok:false,error:'benchmark-candidate-transaction-not-live'}; }
+	let hcmp=compare_health(tx.before?.health ?? baseline_health(session.evaluationPath),baseline_health(session.evaluationPath));
+	let restore=rollback_transaction(session.transactionId,'benchmark-complete');
+	if (!restore.ok || !hcmp.pass) { benchmark_fail_session(benchmark_path(sid),sid,!restore.ok?'candidate-rollback-failed':'health-regression'); return {ok:false,error:!restore.ok?'candidate-rollback-failed':'health-regression',health:hcmp,session:session}; }
+		session.candidateEvidence=msg.evidence; session.candidateCpuEnd=cpu_stat();
+		session.candidateTelemetry=telemetry_snapshot();
+		let candidate_cpu=cpu_interval(session.candidateCpuStart,session.candidateCpuEnd);
+		session.candidateTelemetry.cpuBusyInterval = candidate_cpu.valid ? candidate_cpu.busyInterval : null;
+		session.candidateTelemetry.cpuWindowValid = candidate_cpu.valid;
+	let reward_result=build_reward(session.goal,session.controlEvidence,session.candidateEvidence,session.controlTelemetry,session.candidateTelemetry,!hcmp.pass);
+	let c0=+session.controlEvidence.bitsPerSecond, c1=+session.candidateEvidence.bitsPerSecond;
+	session.state='completed'; session.result={validated:reward_result.validated,changedSystemState:true,rolledBack:true,oneVariable:true,reward:reward_result.reward,rewardResult:reward_result,controlBitsPerSecond:c0,candidateBitsPerSecond:c1,health:hcmp};
+	if (!reward_result.validated) {
+		if (session.rillDecision) rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-reward-not-validated', { rollback: 'exact', reason: reward_result.reason });
+		if (!json_write(benchmark_path(sid),session)) return {ok:false,error:'benchmark-result-write-failed-after-safe-rollback',session:session};
+		release_benchmark_lock(session.benchmarkLock?.domain, sid); history('benchmark.completed-unvalidated',session);
+		return {ok:true,stage:'result',session:session};
+}
+	if (session.rillDecision) {
+		let intent=rill_prepare_outcome(session.rillDecision,'controlled_ab',reward_result.reward,sid,'completed');
+		if (!intent.ok) { rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-outcome-intent-failed', { rollback: 'exact' }); return {ok:false,error:'rill-outcome-intent-write-failed',session:session,detail:intent}; }
+}
+	if (!json_write(benchmark_path(sid),session)) { rill_execution_finalize_without_outcome(session.rillDecision, 'retired-restored-after-failure', 'benchmark-result-journal-failed', { rollback: 'exact' }); return {ok:false,error:'benchmark-result-write-failed-after-safe-rollback',session:session}; }
+		smart_record_validated_outcome(session.rillDecision?.contextKey ?? rill_context_key_observe(), session.goal, session.candidateId ?? smart_candidate_identity({ id: session.actionId, applyTarget: session.applyTarget, evaluationPaths: [ session.evaluationPath ] }), reward_result.reward, reward_result.components, reward_result.measurementQuality, !hcmp.pass);
+	if (session.rillDecision) {
+		let armed=rill_arm_outcome(session.rillDecision);
+		if (!armed.ok) { rill_execution_finalize_without_outcome(session.rillDecision, 'intervention-required', 'benchmark-outcome-arm-failed', armed); return {ok:false,error:'rill-outcome-arm-failed',session:session,detail:armed}; }
+}
+	release_benchmark_lock(session.benchmarkLock?.domain, sid);
+	history('benchmark.completed',session);
+	if (session.rillDecision)
+		rill_report_outcome(session.rillDecision,'controlled_ab',reward_result.reward,sid,{});
+	return {ok:true,stage:'result',session:session};
+}
+
+function benchmark_start_validate_path(msg, action) {
 	let semantics=action == 'observe' ? 'forwarding' : benchmark_semantics(action);
 	let expected_path=semantics == 'local' ? 'path:local-endpoint' : 'path:lan-to-wan';
 	let path_id=msg?.pathId ?? expected_path;
@@ -6337,108 +6327,152 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 		((semantics == 'local' && path_id != 'path:local-endpoint') ||
 		(semantics == 'forwarding' && path_id == 'path:local-endpoint')))
 		return {ok:false,error:'measurement-path-semantics-mismatch',expectedSemantics:semantics};
-	let ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
-	if (measurement == 'controlled_ab') {
-		if (action == 'observe') return {ok:false,error:'controlled-ab-requires-action'};
-		let grant = authorization_record();
-		if (!authorization_allows('temporary_experiments', null))
-			return {ok:false,error:'temporary-experiment-authorization-required'};
-		/* Goal must be measurable with the current methodology; otherwise the
-		 * experiment fails-closed instead of degrading to throughput. */
-		let cur_goal = goal(), goal_meas = goal_measurable(cur_goal);
-		if (goal_meas == null) return {ok:false,error:'goal-unsupported-for-controlled-ab',goal:cur_goal,required:{methodology:goal_meas}};
-		if (!bool_cfg('benchmark.one_variable',true)) return {ok:false,error:'one-variable-contract-disabled'};
-		let comp=compatibility(action,null,path_id); if (!comp.allowed) return {ok:false,error:'compatibility-blocked',compatibility:comp};
-		let plan=benchmark_provider_plan_with_failure_guard(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
-		let authorization_target=plan.targetRef?.stableId ?? plan.resource;
-		let authorization_probe={authorization:{grantId:grant?.grantId,revision:grant?.revision},actionId:action,
-			evaluationSemantics:semantics,authorizationTargetRef:authorization_target};
-		if (!authorization_allows_benchmark(grant,authorization_probe))
-			return {ok:false,error:grant?.mode=='smart_autopilot'?'autopilot-experiment-scope-mismatch':'temporary-experiment-authorization-required',actionId:action,targetRef:authorization_target};
-		/* Blocker B: fastpath A/B attribution requires the live nft ruleset so
-		 * the candidate delta can be verified against the EXACT expected
-		 * flowtable/flow-rule toggle.  Without nft the experiment fails closed
-		 * instead of expanding a mask. */
-		if ((action == 'fastpath.software_flow_offload' || action == 'fastpath.hardware_flow_offload') && nft_snapshot() == null)
-			return {ok:false,error:'provider-unavailable:nft-ruleset-required-for-fastpath-delta'};
-		/* Forwarding A/B requires a REAL resolved route identity with explicit
-		 * ip/rule evidence.  netifd-fallback identity is not evidence.  When the
-		 * route tool itself cannot produce JSON, report the missing capability
-		 * instead of hiding it behind a generic "route unresolved" error. */
-		if (semantics == 'forwarding' && selected_path.routeCapability)
-			return {ok:false,error:'evaluation-route-capability-missing',capability:selected_path.routeCapability,required:{routeResolved:true,routeProvider:'ip-full+rtnl-events'},path:selected_path};
-		if (semantics == 'forwarding' && (!(selected_path.routeResolved === true) || selected_path.routeProvider != 'ip-full+rtnl-events'))
-			return {ok:false,error:'evaluation-route-unresolved',required:{routeResolved:true,routeProvider:'ip-full+rtnl-events'},path:selected_path};
-		/* Local benchmarks measure router-local kernel paths and therefore
-		 * define their own route requirement: the local endpoint path must
-		 * exist; no external WAN route evidence is required. */
-		let benchmark_action=benchmark_action_contract(action,path_id,plan), candidate_id=smart_candidate_identity(benchmark_action);
-		let lock_domain=benchmark_lock_domain(action, plan, path_id);
-		let execution_source=msg?.executionSource ?? 'manual', frozen_decision=null;
-		if (execution_source == 'benchmark-rill') {
-			/* Verify the exact still-current Rill decision before reserving it or
-			 * creating a benchmark lock/session. Goal, candidate, selector context
-			 * and topology are bound at observe time; a stale advisory must not
-			 * turn into a newly attributed experiment after UCI/context changes. */
-			let current_context = smart_selector_context();
-			if (current_context.ok === false)
-				return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
-			let exact = rill_binding_context_check(msg?.decisionId, candidate_id, current_context, cur_goal);
-			if (!exact.ok)
-				return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg?.decisionId ?? null,
-					contextMismatches:exact.mismatches,
-					bound:{actionId:exact.binding?.actionId ?? null,goal:exact.binding?.goal ?? null,
-						contextKey:exact.binding?.contextKey ?? null,topologyGeneration:exact.binding?.topologyGeneration ?? null},
-					current:{actionId:candidate_id,goal:cur_goal,contextKey:current_context.contextKey,
-						topologyGeneration:current_context.topologyGeneration}};
-			frozen_decision=rill_binding_reserve(msg?.decisionId,candidate_id,'benchmark','benchmark',id);
-			if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
-		} else if (execution_source == 'autonomy') {
-			if (!autonomy_task || autonomy_task.taskId == null || autonomy_task.authorizationRevision != grant.revision ||
-				autonomy_task.authorizationGrantId != grant.grantId || !msg?.decisionId)
-				return {ok:false,error:'invalid-autonomy-benchmark-owner'};
-			let endpoint=benchmark_endpoint_capability(semantics,path_id);
-			if (endpoint?.ok !== true || (semantics == 'local' && endpoint.kind != 'loopback') ||
-				(semantics == 'forwarding' && endpoint.kind != 'paired-forwarding'))
-				return {ok:false,error:'trusted-benchmark-endpoint-required',endpoint:endpoint};
-			/* Autonomous experiments require the same exact, live Runtime decision
-			 * as an explicitly initiated Rill benchmark. Observe is scoped to the
-			 * Assisted action set because that is where benchmark-only candidates
-			 * are advertised; deriving the context again catches goal, topology,
-			 * route, integration and selector drift before reserving anything. */
-			let current_context = smart_selector_context_for_mode('assisted');
-			if (current_context.ok === false)
-				return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
-			let exact = rill_binding_context_check(msg.decisionId, candidate_id, current_context, cur_goal);
-			if (!exact.ok || exact.binding?.executionAuthority != 'benchmark')
-				return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg.decisionId,
-					contextMismatches:exact.mismatches ?? {binding:true,executionAuthority:exact.binding?.executionAuthority != 'benchmark'}};
-			frozen_decision=rill_binding_reserve(msg.decisionId,candidate_id,'benchmark','benchmark',id);
-			if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
-		} else if (execution_source != 'manual' || msg?.decisionId != null) {
-			return {ok:false,error:'invalid-execution-source'};
-		}
-		let lock=acquire_benchmark_lock(lock_domain, id);
-		if (!lock.ok) {
-			if (frozen_decision) rill_binding_release_reservation(frozen_decision,'benchmark-lock-conflict-before-mutation');
-			return {ok:false,error:'benchmark-domain-lock-conflict',conflict:lock.conflict,domain:lock_domain};
-		}
-		let session={schemaVersion:2,sessionId:id,state:'awaiting_control',userInitiated:execution_source != 'autonomy',autonomyTaskId:execution_source == 'autonomy' ? autonomy_task.taskId : null,actionId:action,candidateId:candidate_id,executionSource:execution_source,rillDecision:frozen_decision,authorization:{grantId:grant.grantId,revision:grant.revision},evaluationSemantics:semantics,authorizationTargetRef:authorization_target,applyTarget:plan.targetRef?.stableId ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,corePayloadSha256:ctx.corePayloadSha256,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),goal:cur_goal,benchmarkLock:{domain:lock_domain,sessionId:id},createdEpochMs:epoch_ms(),createdMonotonicMs:monotonic_ms(),controlCpuStart:cpu_stat(),controlCpuEnd:null,candidateCpuStart:null,candidateCpuEnd:null,measurementClass:'controlled_ab',variableCount:1,transactionId:null,controlEvidence:null,candidateEvidence:null,result:null,companion:{contract:'pm-companion/v2',requiredRole:semantics=='local'?'router-local-client':'lan-client',phases:['control','candidate'],methodology:null,metadata:{sessionId:id,actionId:action,pathId:path_id,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,capabilityHash:ctx.capabilityHash,goal:cur_goal}}};
-		ensure_dir(`${state_dir()}/benchmarks`);
-		if (!json_write(benchmark_path(id),session)) {
-			release_benchmark_lock(lock_domain,id);
-			if (frozen_decision) rill_binding_release_reservation(frozen_decision,'benchmark-session-write-failed-before-mutation');
-			return {ok:false,error:'benchmark-session-write-failed'};
-		}
-		history('benchmark.started',session);
-		return {ok:true,stage:'control',session:session,companion:session.companion};
-	}
+		return { ok: true, semantics: semantics, path_id: path_id, selected_path: selected_path };
+}
+
+function benchmark_start_begin_checks(msg, autonomy_task, action, semantics, path_id, selected_path, id) {
+	if (action == 'observe') return {ok:false,error:'controlled-ab-requires-action'};
+	let grant = authorization_record();
+	if (!authorization_allows('temporary_experiments', null))
+		return {ok:false,error:'temporary-experiment-authorization-required'};
+	/* Goal must be measurable with the current methodology; otherwise the
+	 * experiment fails-closed instead of degrading to throughput. */
+	let cur_goal = goal(), goal_meas = goal_measurable(cur_goal);
+	if (goal_meas == null) return {ok:false,error:'goal-unsupported-for-controlled-ab',goal:cur_goal,required:{methodology:goal_meas}};
+	if (!bool_cfg('benchmark.one_variable',true)) return {ok:false,error:'one-variable-contract-disabled'};
+	let comp=compatibility(action,null,path_id); if (!comp.allowed) return {ok:false,error:'compatibility-blocked',compatibility:comp};
+	let plan=benchmark_provider_plan_with_failure_guard(action,path_id); if (!plan.ok) return {ok:false,error:plan.error,provider:plan};
+	let authorization_target=plan.targetRef?.stableId ?? plan.resource;
+	let authorization_probe={authorization:{grantId:grant?.grantId,revision:grant?.revision},actionId:action,
+		evaluationSemantics:semantics,authorizationTargetRef:authorization_target};
+	if (!authorization_allows_benchmark(grant,authorization_probe))
+		return {ok:false,error:grant?.mode=='smart_autopilot'?'autopilot-experiment-scope-mismatch':'temporary-experiment-authorization-required',actionId:action,targetRef:authorization_target};
+	/* Blocker B: fastpath A/B attribution requires the live nft ruleset so
+	 * the candidate delta can be verified against the EXACT expected
+	 * flowtable/flow-rule toggle.  Without nft the experiment fails closed
+	 * instead of expanding a mask. */
+	if ((action == 'fastpath.software_flow_offload' || action == 'fastpath.hardware_flow_offload') && nft_snapshot() == null)
+		return {ok:false,error:'provider-unavailable:nft-ruleset-required-for-fastpath-delta'};
+	/* Forwarding A/B requires a REAL resolved route identity with explicit
+	 * ip/rule evidence.  netifd-fallback identity is not evidence.  When the
+	 * route tool itself cannot produce JSON, report the missing capability
+	 * instead of hiding it behind a generic "route unresolved" error. */
+	if (semantics == 'forwarding' && selected_path.routeCapability)
+		return {ok:false,error:'evaluation-route-capability-missing',capability:selected_path.routeCapability,required:{routeResolved:true,routeProvider:'ip-full+rtnl-events'},path:selected_path};
+	if (semantics == 'forwarding' && (!(selected_path.routeResolved === true) || selected_path.routeProvider != 'ip-full+rtnl-events'))
+		return {ok:false,error:'evaluation-route-unresolved',required:{routeResolved:true,routeProvider:'ip-full+rtnl-events'},path:selected_path};
+	/* Local benchmarks measure router-local kernel paths and therefore
+	 * define their own route requirement: the local endpoint path must
+	 * exist; no external WAN route evidence is required. */
+	let benchmark_action=benchmark_action_contract(action,path_id,plan), candidate_id=smart_candidate_identity(benchmark_action);
+	let lock_domain=benchmark_lock_domain(action, plan, path_id);
+	let execution_source=msg?.executionSource ?? 'manual', frozen_decision=null;
+	if (execution_source == 'benchmark-rill') {
+		/* Verify the exact still-current Rill decision before reserving it or
+		 * creating a benchmark lock/session. Goal, candidate, selector context
+		 * and topology are bound at observe time; a stale advisory must not
+		 * turn into a newly attributed experiment after UCI/context changes. */
+		let current_context = smart_selector_context();
+		if (current_context.ok === false)
+			return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
+		let exact = rill_binding_context_check(msg?.decisionId, candidate_id, current_context, cur_goal);
+		if (!exact.ok)
+			return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg?.decisionId ?? null,
+				contextMismatches:exact.mismatches,
+				bound:{actionId:exact.binding?.actionId ?? null,goal:exact.binding?.goal ?? null,
+					contextKey:exact.binding?.contextKey ?? null,topologyGeneration:exact.binding?.topologyGeneration ?? null},
+				current:{actionId:candidate_id,goal:cur_goal,contextKey:current_context.contextKey,
+					topologyGeneration:current_context.topologyGeneration}};
+		frozen_decision=rill_binding_reserve(msg?.decisionId,candidate_id,'benchmark','benchmark',id);
+		if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
+	} else if (execution_source == 'autonomy') {
+		if (!autonomy_task || autonomy_task.taskId == null || autonomy_task.authorizationRevision != grant.revision ||
+			autonomy_task.authorizationGrantId != grant.grantId || !msg?.decisionId)
+			return {ok:false,error:'invalid-autonomy-benchmark-owner'};
+		let endpoint=benchmark_endpoint_capability(semantics,path_id);
+		if (endpoint?.ok !== true || (semantics == 'local' && endpoint.kind != 'loopback') ||
+			(semantics == 'forwarding' && endpoint.kind != 'paired-forwarding'))
+			return {ok:false,error:'trusted-benchmark-endpoint-required',endpoint:endpoint};
+		/* Autonomous experiments require the same exact, live Runtime decision
+		 * as an explicitly initiated Rill benchmark. Observe is scoped to the
+		 * Assisted action set because that is where benchmark-only candidates
+		 * are advertised; deriving the context again catches goal, topology,
+		 * route, integration and selector drift before reserving anything. */
+		let current_context = smart_selector_context_for_mode('assisted');
+		if (current_context.ok === false)
+			return {ok:false,error:'rill-decision-context-unavailable',detail:current_context};
+		let exact = rill_binding_context_check(msg.decisionId, candidate_id, current_context, cur_goal);
+		if (!exact.ok || exact.binding?.executionAuthority != 'benchmark')
+			return {ok:false,error:'rill-decision-context-mismatch',decisionId:msg.decisionId,
+				contextMismatches:exact.mismatches ?? {binding:true,executionAuthority:exact.binding?.executionAuthority != 'benchmark'}};
+		frozen_decision=rill_binding_reserve(msg.decisionId,candidate_id,'benchmark','benchmark',id);
+		if (!frozen_decision) return {ok:false,error:'rill-decision-already-reserved'};
+	} else if (execution_source != 'manual' || msg?.decisionId != null) {
+		return {ok:false,error:'invalid-execution-source'};
+}
+		return { ok: true, grant: grant, cur_goal: cur_goal, plan: plan, authorization_target: authorization_target, benchmark_action: benchmark_action, candidate_id: candidate_id, lock_domain: lock_domain, execution_source: execution_source, frozen_decision: frozen_decision };
+}
+
+function benchmark_start_create_session(autonomy_task, action, id, semantics, path_id, ctx, checks) {
+		let grant=checks.grant, cur_goal=checks.cur_goal, plan=checks.plan, authorization_target=checks.authorization_target,
+			candidate_id=checks.candidate_id, lock_domain=checks.lock_domain, execution_source=checks.execution_source, frozen_decision=checks.frozen_decision;
+	let lock=acquire_benchmark_lock(lock_domain, id);
+	if (!lock.ok) {
+		if (frozen_decision) rill_binding_release_reservation(frozen_decision,'benchmark-lock-conflict-before-mutation');
+		return {ok:false,error:'benchmark-domain-lock-conflict',conflict:lock.conflict,domain:lock_domain};
+}
+	let session={schemaVersion:2,sessionId:id,state:'awaiting_control',userInitiated:execution_source != 'autonomy',autonomyTaskId:execution_source == 'autonomy' ? autonomy_task.taskId : null,actionId:action,candidateId:candidate_id,executionSource:execution_source,rillDecision:frozen_decision,authorization:{grantId:grant.grantId,revision:grant.revision},evaluationSemantics:semantics,authorizationTargetRef:authorization_target,applyTarget:plan.targetRef?.stableId ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,corePayloadSha256:ctx.corePayloadSha256,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),goal:cur_goal,benchmarkLock:{domain:lock_domain,sessionId:id},createdEpochMs:epoch_ms(),createdMonotonicMs:monotonic_ms(),controlCpuStart:cpu_stat(),controlCpuEnd:null,candidateCpuStart:null,candidateCpuEnd:null,measurementClass:'controlled_ab',variableCount:1,transactionId:null,controlEvidence:null,candidateEvidence:null,result:null,companion:{contract:'pm-companion/v2',requiredRole:semantics=='local'?'router-local-client':'lan-client',phases:['control','candidate'],methodology:null,metadata:{sessionId:id,actionId:action,pathId:path_id,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,capabilityHash:ctx.capabilityHash,goal:cur_goal}}};
+	ensure_dir(`${state_dir()}/benchmarks`);
+	if (!json_write(benchmark_path(id),session)) {
+		release_benchmark_lock(lock_domain,id);
+		if (frozen_decision) rill_binding_release_reservation(frozen_decision,'benchmark-session-write-failed-before-mutation');
+		return {ok:false,error:'benchmark-session-write-failed'};
+}
+	history('benchmark.started',session);
+	return {ok:true,stage:'control',session:session,companion:session.companion};
+}
+
+function benchmark_start_passive_observe(msg, action, measurement, path_id, ctx, id) {
 	let snap=telemetry_snapshot();
 	let session={schemaVersion:2,sessionId:id,state:'completed',userInitiated:true,actionId:action,executionSource:'manual',rillDecision:null,applyTarget:msg?.target ?? null,evaluationPath:path_id,workloadClass:ctx.workloadClass,capabilityHash:ctx.capabilityHash,topologyGeneration:ctx.topologyGeneration,routeIdentity:ctx.routeIdentity,integrationState:ctx.integrationState,integrationFingerprint:ctx.integrationFingerprint,corePayloadSha256:ctx.corePayloadSha256,nftSnapshot:ctx.nftSnapshot,deviceProfile:cfg('main.profile','recommended'),measurementClass:measurement,variableCount:0,createdEpochMs:epoch_ms(),createdMonotonicMs:monotonic_ms(),before:snap,after:snap,result:{validated:false,changedSystemState:false,note:measurement=='health_only'?'Health snapshot captured; this is not a performance validation.':'Passive observation captured; no A/B intervention occurred.'}};
 	ensure_dir(`${state_dir()}/benchmarks`);
 	if (!json_write(benchmark_path(id),session)) return {ok:false,error:'benchmark-session-write-failed'};
 	history('benchmark.observed',session); return {ok:true,session:session};
 }
+
+function benchmark_start(msg, autonomy_task, endpoint_submission) {
+	if (!bool_cfg('benchmark.require_explicit_start', true)) return { ok:false, error:'invalid-config-explicit-start-disabled' };
+	let phase=msg?.phase ?? 'begin';
+	if (phase != 'begin') {
+		let sid=msg?.sessionId, session=sid ? json_read(benchmark_path(sid),null) : null;
+		if (!session) return {ok:false,error:'benchmark-session-not-found'};
+		if (session.executionSource=='autonomy' && endpoint_submission!==true)
+			return {ok:false,error:'autonomous-endpoint-lease-required'};
+		let checked=benchmark_start_verify_context(session, phase, sid);
+		if (checked.ok !== true) return checked;
+		if (phase == 'control') return benchmark_start_phase_control(msg, session, sid);
+		if (phase == 'candidate') return benchmark_start_phase_candidate(msg, session, sid);
+		return {ok:false,error:'invalid-benchmark-phase'};
+	}
+	let action=msg?.actionId;
+	if (action == null || !length(trimstr(`${action}`)))
+		return { ok:false, error:'benchmark-action-required', missing:[ 'actionId' ], detail:'benchmark_start requires an explicit actionId; the implicit observe default was removed' };
+	let guard=system_guard(); if (!guard.pass) return {ok:false,error:'health-guard-blocked',guard:guard};
+	if (action != 'observe' && index(BENCHMARK_ACTIONS,action) < 0) return {ok:false,error:'unknown-benchmark-action'};
+	let measurement=msg?.measurementClass ?? cfg('benchmark.default_measurement_class','passive_before_after');
+	if (index(['controlled_ab','passive_before_after','health_only'],measurement)<0) return {ok:false,error:'invalid-measurement-class'};
+	let validation=benchmark_start_validate_path(msg, action);
+	if (validation.ok !== true) return validation;
+	let semantics=validation.semantics, path_id=validation.path_id, selected_path=validation.selected_path;
+	let ctx=benchmark_context(path_id, benchmark_masked_keys(action)), id=sprintf('bench-%s-%d',substr(boot_id(),0,8),monotonic_ms());
+	if (measurement == 'controlled_ab') {
+		let checks=benchmark_start_begin_checks(msg, autonomy_task, action, semantics, path_id, selected_path, id);
+		if (checks.ok !== true) return checks;
+		return benchmark_start_create_session(autonomy_task, action, id, semantics, path_id, ctx, checks);
+	}
+	return benchmark_start_passive_observe(msg, action, measurement, path_id, ctx, id);
+}
+
 
 benchmark_start_forward = benchmark_start;
 
