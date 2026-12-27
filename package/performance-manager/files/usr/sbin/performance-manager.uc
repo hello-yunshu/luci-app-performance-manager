@@ -8,6 +8,26 @@ import * as rtnl from 'rtnl';
 const basename = fs.basename;
 import { VERSION, SCHEMA_VERSION, WORKLOAD_CLASSES, SAFE_ACTIONS, BENCHMARK_ACTIONS } from '/usr/share/performance-manager/contracts.uc';
 
+/* ===== Core 分区索引（行号对应本文件，区块起始函数） =====
+ * 01. 工具 / 运行时 (196–568) -> proc_euid
+ * 02. 授权 (569–860) -> authorization_action_allowed
+ * 03. Smart 状态与特征 (861–1190) -> smart_state_path
+ * 04. 拓扑 / TargetRef / 集成 / nft / 能力 / 健康 (1191–2227) -> stable_target
+ * 05. 事务 / 锁 / 恢复 / pending 清理 (2228–2948) -> lock_path
+ * 06. 基准测量会话 (2949–3193) -> goal_measurable
+ * 07. Rill 运行时集成 (3194–3997) -> rill_state_path
+ * 08. 动作目录 / 兼容性 / 遥测快照 / Provider 计划 (3998–4727) -> push_unique
+ * 09. Endpoint 配对与伴生协议 (4728–5567) -> benchmark_endpoint_pair_dir
+ * 10. Loopback worker 管理 (5568–5738) -> loopback_process_pid
+ * 11. 执行：apply_ring / apply_action / replay / benchmark_start (5739–6500) -> benchmark_apply_candidate
+ * 12. Rill observe / 智能选择 / 推荐 (6501–6751) -> authorization_abort_uncommitted
+ * 13. 依赖准备（包安装） (6752–7153) -> installed_fields_invalidate
+ * 14. 自动 tick / 分析 / 状态 / 诊断 / 刷新 (7154–7413) -> clock_hhmm
+ * 15. Verified Plan (7414–7970) -> verified_plans_dir
+ * 16. Autonomy (7971–8916) -> autonomy_task_path
+ * 17. RPC 入口 + 守护进程启动 (8917–9154) -> rill_refresh_advisory
+ * ================================================================ */
+
 let benchmark_start_forward = null;
 
 const UBUS_NAME = 'performance-manager';
@@ -173,6 +193,7 @@ let autonomy_transaction_rollback_sync_hook = null;
  * generic connect/publish failure. */
 const UBUS_SOCKET_CANDIDATES = [ '/var/run/ubus/ubus.sock', '/var/run/ubus.sock' ];
 
+/* ===== 01 工具 / 运行时 (196–568) ===== */
 function proc_euid() {
 	let status = fs.readfile('/proc/self/status') ?? '';
 	for (let line in split(status, '\n')) {
@@ -545,6 +566,7 @@ function json_write(path, obj) {
 	return true;
 }
 
+/* ===== 02 授权 (569–860) ===== */
 const AUTHORIZATION_SCHEMA_VERSION = 1;
 const AUTHORIZATION_MAX_SCOPES = [ 'dependency_install', 'temporary_experiments', 'active_network_tests', 'policy_auto_apply' ];
 
@@ -836,6 +858,7 @@ function authorization_change(msg) {
 		cleanupPending:authorization_abort_pending(aborted), authorization: authorization_status(), abortedExperiments: aborted };
 }
 
+/* ===== 03 Smart 状态与特征 (861–1190) ===== */
 /* Smart Decision v2 is intentionally a small Core-owned policy layer.  The
  * generic Runtime only ranks opaque action vectors; legality, learning stage,
  * confidence, cooldown and drift remain here so the learner never gains an
@@ -1165,6 +1188,7 @@ function history_summary(path, limit) {
 	return map(read_lines(path, limit), history_summary_row);
 }
 
+/* ===== 04 拓扑 / TargetRef / 集成 / nft / 能力 / 健康 (1191–2227) ===== */
 function stable_target(runtime) {
 	let base = `/sys/class/net/${runtime}`;
 	let devlink = fs.realpath(`${base}/device`);
@@ -2201,6 +2225,7 @@ function benchmark_semantics(action_id) {
 	return 'forwarding';
 }
 
+/* ===== 05 事务 / 锁 / 恢复 / pending 清理 (2228–2948) ===== */
 function lock_path(resource) {
 	return `${state_dir()}/locks/${safe_name(resource)}.json`;
 }
@@ -2921,6 +2946,7 @@ function reconcile_orphaned_benchmark_sessions() {
 	}
 }
 
+/* ===== 06 基准测量会话 (2949–3193) ===== */
 /* -- Goal semantics (Blocker 2) -------------------------------------------
  * The configured goal must genuinely partition the model, select benchmark
  * measurement, drive reward and appear in the Rill request and UI.  A goal
@@ -3165,6 +3191,7 @@ function benchmark_stop(session_id) {
 	history('benchmark.stopped',session); return {ok:true,session:session};
 }
 
+/* ===== 07 Rill 运行时集成 (3194–3997) ===== */
 function rill_state_path() {
 	return cfg('runtime.state_file', '/etc/performance-manager/rill/runtime-state-v2.json');
 }
@@ -3968,6 +3995,7 @@ rill_report_outcome = function(binding, measurement, reward, session_id, ctx) {
 	return { ok: false, state: code, retryable: false, response: r.response };
 };
 
+/* ===== 08 动作目录 / 兼容性 / 遥测快照 / Provider 计划 (3998–4727) ===== */
 function push_unique(dst, value) {
 	if (index(dst, value) < 0) push(dst, value);
 }
@@ -4697,6 +4725,7 @@ function benchmark_endpoint_capability(semantics, path_id) {
 	return { ok:false, state:'unavailable', reason:'trusted-benchmark-endpoint-not-installed-or-paired', semantics:semantics, pathId:path_id };
 }
 
+/* ===== 09 Endpoint 配对与伴生协议 (4728–5567) ===== */
 function benchmark_endpoint_pair_dir() {
 	return `${persist_dir()}/endpoint-pairs`;
 }
@@ -5536,6 +5565,7 @@ function benchmark_endpoint_submit(args) {
 	return result;
 }
 
+/* ===== 10 Loopback worker 管理 (5568–5738) ===== */
 /* The uloop.process resource exposes pid() as a method on the ucode build in
  * OpenWrt 25.12 and as a numeric property on older builds.  Reading the
  * property without calling it stored a function; int(function) was invalid,
@@ -5706,6 +5736,7 @@ function loopback_endpoint_worker_start(session_id) {
 	return {ok:true,pending:true};
 }
 
+/* ===== 11 执行：apply_ring / apply_action / replay / benchmark_start (5739–6500) ===== */
 function benchmark_apply_candidate(action_id, path_id, session_id, rill_decision) {
 	let plan=benchmark_provider_plan_with_failure_guard(action_id, path_id);
 	if (!plan.ok) return plan;
@@ -6467,6 +6498,7 @@ function benchmark_start(msg, autonomy_task, endpoint_submission) {
 
 benchmark_start_forward = benchmark_start;
 
+/* ===== 12 Rill observe / 智能选择 / 推荐 (6501–6751) ===== */
 function authorization_abort_uncommitted(grant_id, reason) {
 	let aborted = [];
 	for (let path in fs.glob(`${state_dir()}/benchmarks/*.json`) ?? []) {
@@ -6717,6 +6749,7 @@ function recommendations(allow_observe) {
 	};
 }
 
+/* ===== 13 依赖准备（包安装） (6752–7153) ===== */
 /* `apk list -I` without a filter dumps every installed package (501 entries,
  * 47 KB) in ~10 ms, while a filtered query costs ~15 ms per package because it
  * still walks the whole installed database.  The recommended profile asks
@@ -7118,6 +7151,7 @@ function dependency_prepare(msg) {
 	return {ok:true,accepted:true,idempotent:false,operation:row};
 }
 
+/* ===== 14 自动 tick / 分析 / 状态 / 诊断 / 刷新 (7154–7413) ===== */
 function clock_hhmm() {
 	let r = run([ 'date', '+%H%M' ]);
 	if (r.rc != 0) return null;
@@ -7377,6 +7411,7 @@ function refresh(reason) {
 	return {ok:true,changed:changed,topologyGeneration:topology_generation,replay:replay,rillAdvisoryInvalidated:changed};
 }
 
+/* ===== 15 Verified Plan (7414–7970) ===== */
 const AUTONOMY_TASK_SCHEMA_VERSION = 1;
 const VERIFIED_PLAN_SCHEMA_VERSION = 1;
 const VERIFIED_PLAN_STATES = [ 'awaiting_approval', 'approved', 'rejected', 'applied', 'restored', 'expired', 'invalidated', 'failed' ];
@@ -7933,6 +7968,7 @@ verified_plan_monitor_tick = function() {
 	return {active:active,results:results};
 };
 
+/* ===== 16 Autonomy (7971–8916) ===== */
 /* `no_op` is a stable observation, not a permanent completion. Workload,
  * provider, or capability changes can create a candidate without changing
  * topology or authorization, so the worker must be allowed to re-evaluate it. */
@@ -8878,6 +8914,7 @@ function schedule_autonomy_worker() {
 autonomy_refresh_hook=schedule_autonomy;
 autonomy_authorization_hook=schedule_autonomy;
 
+/* ===== 17 RPC 入口 + 守护进程启动 (8917–9154) ===== */
 function rill_refresh_advisory() {
 	rill_invalidate_runtime_decisions('explicit-refresh');
 	rill_last_observe_ms = null;
