@@ -29,6 +29,7 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install --disable-pip-version-check jsonschema pyyaml
       - run: python3 scripts/check_package_version_rule.py
+      - run: python3 scripts/sync_companion.py --check
       - run: make audit
       - name: LuCI JavaScript syntax and render smoke
         shell: bash
