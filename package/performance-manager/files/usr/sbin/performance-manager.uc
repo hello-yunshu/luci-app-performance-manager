@@ -7473,7 +7473,7 @@ function verified_plan_median(values) {
 	return length(sorted)%2 ? sorted[middle] : (sorted[middle-1]+sorted[middle])/2;
 }
 
-function verified_plan_evidence_group(anchor, expected_session_ids) {
+function verified_plan_evidence_group_sessions(anchor, expected_session_ids) {
 	/* The group is deliberately selected from consecutive attempts for the
 	 * exact same candidate.  Callers cannot omit an unfavorable prior run and
 	 * then ask the aggregator to cherry-pick the remaining sessions. */
@@ -7519,7 +7519,11 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 		for (let row in selected) if (row.sessionId==anchor.sessionId) anchor_included=true;
 		if (!anchor_included) return {ok:false,error:'verified-plan-anchor-not-in-recent-evidence-group'};
 	}
-	let ids=[], attempts=[], rewards=[], throughput_deltas=[], p95_ratios=[], provider_signature=null;
+	return {ok:true,selected:selected,wanted:wanted};
+}
+
+function verified_plan_evidence_group_completeness(anchor, selected, wanted) {
+	let ids=[], attempts=[], provider_signature=null;
 	for (let session in selected) {
 		let sid=session.sessionId;
 		if (index(ids,sid)>=0) return {ok:false,error:'verified-plan-evidence-group-invalid',reason:'duplicate-session'};
@@ -7570,6 +7574,11 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 			controlLatencyP95Ms:l0,candidateLatencyP95Ms:l1,rollbackReadBack:'pass',
 			warmup:length(attempts)<VERIFIED_PLAN_EVIDENCE_WARMUP});
 	}
+	return {ok:true,ids:ids,attempts:attempts};
+}
+
+function verified_plan_evidence_group_aggregate(attempts, ids) {
+	let rewards=[], throughput_deltas=[], p95_ratios=[];
 	let evaluated=slice(attempts,VERIFIED_PLAN_EVIDENCE_WARMUP);
 	for (let row in evaluated) {
 		push(rewards,row.reward);push(throughput_deltas,row.throughputImprovement);push(p95_ratios,row.candidateLatencyP95Ms/row.controlLatencyP95Ms);
@@ -7602,6 +7611,15 @@ function verified_plan_evidence_group(anchor, expected_session_ids) {
 	return {ok:gates.promotion===true,error:gates.promotion?'verified-plan-evidence-group-qualified':'verified-plan-repeated-evidence-gates-failed',
 		evidence:evidence,gates:gates};
 }
+
+function verified_plan_evidence_group(anchor, expected_session_ids) {
+	let selection=verified_plan_evidence_group_sessions(anchor, expected_session_ids);
+	if (selection.ok !== true) return selection;
+	let checked=verified_plan_evidence_group_completeness(anchor, selection.selected, selection.wanted);
+	if (checked.ok !== true) return checked;
+	return verified_plan_evidence_group_aggregate(checked.attempts, checked.ids);
+}
+
 
 function verified_plan_create(msg) {
 	let sid=msg?.sessionId;

@@ -267,7 +267,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         create = CORE[CORE.index("function verified_plan_create("):CORE.index("function verified_plan_status_projection(")]
         apply_start = CORE.index("function verified_plan_apply(")
         apply = CORE[apply_start:CORE.index("function verified_plan_restore(", apply_start)]
-        group = CORE[CORE.index("function verified_plan_evidence_group("):CORE.index("function verified_plan_create(")]
+        group = function_family("verified_plan_evidence_group", CORE)
         for token in ("VERIFIED_PLAN_EVIDENCE_ATTEMPTS = 4", "VERIFIED_PLAN_EVIDENCE_WARMUP = 1",
                       "VERIFIED_PLAN_MAX_REWARD_CV = 0.50"):
             self.assertIn(token, CORE)
