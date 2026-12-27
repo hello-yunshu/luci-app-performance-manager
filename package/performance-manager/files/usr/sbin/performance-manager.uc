@@ -5913,15 +5913,16 @@ function rill_context_key_observe() {
 }
 
 
-function apply_ring(action, options) {
+function apply_ring_preflight(action, options) {
 	options = options ?? {};
 	let ref = resolve_target(action.applyTarget);
 	if (!ref) { if (options.rillDecision) rill_binding_release_reservation(options.rillDecision,'target-unresolved-before-mutation'); return { ok: false, error: 'target-unresolved' }; }
 	let comp = compatibility(action.id, ref, action.evaluationPaths?.[0]);
 	if (!comp.allowed) { if (options.rillDecision) rill_binding_release_reservation(options.rillDecision,'compatibility-blocked-before-mutation'); return { ok: false, error: 'compatibility-blocked', compatibility: comp }; }
-	let guard = system_guard();
-	if (!guard.pass) { if (options.rillDecision) rill_binding_release_reservation(options.rillDecision,'health-guard-blocked-before-mutation'); return { ok: false, error: 'health-guard-blocked', guard: guard }; }
+	return { ok: true, ref: ref };
+}
 
+function apply_ring_begin_transaction(action, options) {
 	let tx = options.transaction ?? tx_new(action, options.executionSource ?? 'manual', options.rillDecision ?? null);
 	if (!tx_save(tx)) {
 		if (tx.rillDecision) rill_binding_release_reservation(tx.rillDecision, 'transaction-journal-write-failed');
@@ -5938,6 +5939,10 @@ function apply_ring(action, options) {
 		if (tx.rillDecision) rill_binding_release_reservation(tx.rillDecision, 'locked-journal-write-failed-before-mutation');
 		return { ok: false, error: 'transaction-journal-write-failed' };
 	}
+	return { ok: true, tx: tx };
+}
+
+function apply_ring_snapshot(tx, ref) {
 	let before_health = baseline_health();
 	let snap = ring_snapshot(ref);
 	if (!snap) {
@@ -5957,11 +5962,10 @@ function apply_ring(action, options) {
 		if (tx.rillDecision) rill_binding_release_reservation(tx.rillDecision, 'pending-marker-write-failed-before-mutation');
 		return { ok: false, transaction: tx };
 	}
-	if (tx.rillDecision && !rill_execution_mark_mutation_started(tx.rillDecision)) {
-		tx.state='failed'; tx.result={error:'rill-mutation-journal-write-failed'}; tx_save(tx); release_locks(tx.requiredLocks,tx.transactionId);
-		rill_binding_release_reservation(tx.rillDecision, 'mutation-journal-write-failed-before-mutation');
-		return {ok:false,error:'rill-mutation-journal-write-failed',transaction:tx};
-	}
+	return { ok: true, snap: snap, before_health: before_health };
+}
+
+function apply_ring_apply(action, tx, ref, snap) {
 	let ap = ring_apply(ref, action.params);
 	if (ap.rc != 0) {
 		let restore = ring_restore(ref, snap), restored = restore.rc == 0 && ring_matches(ref, snap);
@@ -5979,6 +5983,10 @@ function apply_ring(action, options) {
 		tx_save(tx); if (tx.rillDecision) rill_execution_finalize_without_outcome(tx.rillDecision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'safe-direct-post-apply-journal-failed', { rollback: restored ? 'exact' : 'failed' });
 		release_locks(tx.requiredLocks,tx.transactionId); return {ok:false,error:'transaction-journal-write-failed-after-apply',transaction:tx};
 	}
+	return { ok: true };
+}
+
+function apply_ring_verify(action, options, tx, ref, snap, before_health) {
 	let after_ring = ring_snapshot(ref);
 	let after_health = baseline_health();
 	let hcmp = compare_health(before_health, after_health);
@@ -6013,6 +6021,10 @@ function apply_ring(action, options) {
 		tx_save(tx); if (tx.rillDecision) rill_execution_finalize_without_outcome(tx.rillDecision, restored ? 'retired-restored-after-failure' : 'intervention-required', 'safe-direct-verification-journal-failed', { rollback: restored ? 'exact' : 'failed' });
 		release_locks(tx.requiredLocks, tx.transactionId); return { ok: false, transaction: tx };
 	}
+	return { ok: true, after_ring: after_ring };
+}
+
+function apply_ring_commit(action, options, tx, ref, snap, after_ring) {
 	if (action.requiresCommitConfirm) {
 		let armed = arm_commit_confirm(tx, max(5, int_cfg('main.commit_confirm_seconds', 30)) * 1000);
 		if (!armed.ok) { rollback_transaction(tx.transactionId, 'commit-confirm-arm-failed'); return { ok: false, error: armed.error, transaction: tx }; }
@@ -6045,6 +6057,32 @@ function apply_ring(action, options) {
 	(options.runtimeOnly ? runtime_history : history)('transaction.commit', tx);
 	return { ok: true, transaction: tx };
 }
+
+function apply_ring(action, options) {
+	options = options ?? {};
+	let pre = apply_ring_preflight(action, options);
+	if (pre.ok !== true) return pre;
+	let ref = pre.ref;
+	let guard = system_guard();
+	if (!guard.pass) { if (options.rillDecision) rill_binding_release_reservation(options.rillDecision,'health-guard-blocked-before-mutation'); return { ok: false, error: 'health-guard-blocked', guard: guard }; }
+	let begun = apply_ring_begin_transaction(action, options);
+	if (begun.ok !== true) return begun;
+	let tx = begun.tx;
+	let snapshotted = apply_ring_snapshot(tx, ref);
+	if (snapshotted.ok !== true) return snapshotted;
+	let snap = snapshotted.snap, before_health = snapshotted.before_health;
+	if (tx.rillDecision && !rill_execution_mark_mutation_started(tx.rillDecision)) {
+		tx.state='failed'; tx.result={error:'rill-mutation-journal-write-failed'}; tx_save(tx); release_locks(tx.requiredLocks,tx.transactionId);
+		rill_binding_release_reservation(tx.rillDecision, 'mutation-journal-write-failed-before-mutation');
+		return {ok:false,error:'rill-mutation-journal-write-failed',transaction:tx};
+	}
+	let applied = apply_ring_apply(action, tx, ref, snap);
+	if (applied.ok !== true) return applied;
+	let verified = apply_ring_verify(action, options, tx, ref, snap, before_health);
+	if (verified.ok !== true) return verified;
+	return apply_ring_commit(action, options, tx, ref, snap, verified.after_ring);
+}
+
 
 function smart_selector_context_for_mode(mode) {
 	mode = mode == 'assisted' || mode == 'conservative' ? mode : active_selector_mode();
