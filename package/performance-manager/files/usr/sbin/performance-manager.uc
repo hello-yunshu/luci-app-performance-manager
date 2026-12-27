@@ -4286,7 +4286,7 @@ function system_guard() {
 	return { pass: length(reasons) == 0, reasons: reasons, health: h };
 }
 
-function telemetry_snapshot() {
+function telemetry_snapshot_net() {
 	let dev = {};
 	for (let line in split(read('/proc/net/dev') ?? '', '\n')) {
 		let m = match(line, /^\s*([^:]+):\s*(.*)$/);
@@ -4298,11 +4298,10 @@ function telemetry_snapshot() {
 			};
 		}
 	}
-	let now = monotonic_ms(), current_cpu = cpu_stat(), memory = meminfo(), current_softnet = softnet();
-	let current = { monotonicMs: now, bootId: boot_id(), topologyGeneration: topology_generation,
-		softnet: current_softnet, interfaces: dev, cpu: current_cpu, memoryKiB: memory.MemTotal ?? 0,
-		memAvailableKiB: memory.MemAvailable ?? 0 };
-	let previous_path = `${state_dir()}/telemetry/feature-baseline.json`, previous = json_read(previous_path, null);
+	return dev;
+}
+
+function telemetry_snapshot_interval(dev, previous, now, current) {
 	let interval = null, reuse_interval = false;
 	if (previous?.bootId == current.bootId && previous?.topologyGeneration == current.topologyGeneration) {
 		/* ucode integer division truncates sub-second windows to zero.  Keep
@@ -4331,6 +4330,10 @@ function telemetry_snapshot() {
 			interval.drops += row.drops; interval.errors += row.errors;
 		}
 	}
+	return interval;
+}
+
+function telemetry_snapshot_capacity(dev) {
 	let capacity = 0;
 	let capacity_by_interface = {};
 	for (let name in keys(dev)) {
@@ -4343,28 +4346,25 @@ function telemetry_snapshot() {
 	 * 1Gb/s ceiling is an explicit normalization fallback, never a cumulative
 	 * counter masquerading as utilization. */
 	capacity = max(125000000, min(125000000000, capacity));
-	let features = { trafficUtilization: 0, ppsPressure: 0, dropErrorPressure: 0, cpuBusyInterval: null,
-		cpuWindowValid: false, softirqPressure: 0, queuePressure: 0, memoryPressure: 0, intervalSeconds: interval?.seconds ?? null };
-	if (interval) {
-		features.trafficUtilization = smart_clamp((interval.bytes / interval.seconds) / capacity, 0, 1);
-		features.ppsPressure = smart_clamp((interval.packets / interval.seconds) / max(1, capacity / 64), 0, 1);
-		features.dropErrorPressure = smart_clamp((interval.drops + interval.errors) / max(1, interval.packets), 0, 1);
-		let cpu_window = cpu_interval(previous.cpu, current_cpu);
-		if (cpu_window.valid) {
-			features.cpuBusyInterval = cpu_window.busyInterval;
-			features.cpuWindowValid = true;
-		} else {
-			/* Never leave the generic telemetry default at zero: zero is a valid
-			 * measured value, while an invalid/missing A/B window is null. */
-			features.cpuBusyInterval = null;
-			features.cpuWindowValid = false;
-		}
-		let processed = max(0, current_softnet.processed - (previous.softnet?.processed ?? 0));
-		let softnet_pressure = max(0, current_softnet.dropped - (previous.softnet?.dropped ?? 0)) + max(0, current_softnet.timeSqueezed - (previous.softnet?.timeSqueezed ?? 0));
-		features.softirqPressure = smart_clamp(softnet_pressure / max(1, processed), 0, 1);
-	}
+	return { capacity: capacity, byInterface: capacity_by_interface };
+}
+
+function telemetry_snapshot_cpu(previous_cpu, current_cpu) {
+	let cpu_window = cpu_interval(previous_cpu, current_cpu);
+	if (cpu_window.valid)
+		return { cpuBusyInterval: cpu_window.busyInterval, cpuWindowValid: true };
+	/* Never leave the generic telemetry default at zero: zero is a valid
+	 * measured value, while an invalid/missing A/B window is null. */
+	return { cpuBusyInterval: null, cpuWindowValid: false };
+}
+
+function telemetry_snapshot_memory(current) {
 	if (current.memoryKiB > 0 && current.memAvailableKiB >= 0)
-		features.memoryPressure = smart_clamp((current.memoryKiB - min(current.memoryKiB, current.memAvailableKiB)) / current.memoryKiB, 0, 1);
+		return smart_clamp((current.memoryKiB - min(current.memoryKiB, current.memAvailableKiB)) / current.memoryKiB, 0, 1);
+	return 0;
+}
+
+function telemetry_snapshot_paths(interval, capacity_by_interface) {
 	let path_features = {}, logical = {};
 	for (let item in interface_dump().interface ?? []) logical[item.interface] = item;
 	for (let path in topology().paths ?? []) {
@@ -4380,6 +4380,37 @@ function telemetry_snapshot() {
 			dropErrorPressure: smart_clamp((row.drops + row.errors) / max(1, row.packets), 0, 1)
 		};
 	}
+	return path_features;
+}
+
+function telemetry_snapshot() {
+	let dev = telemetry_snapshot_net();
+	let now = monotonic_ms(), current_cpu = cpu_stat(), memory = meminfo(), current_softnet = softnet();
+	let current = { monotonicMs: now, bootId: boot_id(), topologyGeneration: topology_generation,
+		softnet: current_softnet, interfaces: dev, cpu: current_cpu, memoryKiB: memory.MemTotal ?? 0,
+		memAvailableKiB: memory.MemAvailable ?? 0 };
+	let previous_path = `${state_dir()}/telemetry/feature-baseline.json`, previous = json_read(previous_path, null);
+	let interval = telemetry_snapshot_interval(dev, previous, now, current);
+	let capacity_state = telemetry_snapshot_capacity(dev);
+	let capacity = capacity_state.capacity, capacity_by_interface = capacity_state.byInterface;
+	/* Link speed is not available on every virtual/USB interface. The bounded
+	 * 1Gb/s ceiling is an explicit normalization fallback, never a cumulative
+	 * counter masquerading as utilization. */
+	let features = { trafficUtilization: 0, ppsPressure: 0, dropErrorPressure: 0, cpuBusyInterval: null,
+		cpuWindowValid: false, softirqPressure: 0, queuePressure: 0, memoryPressure: 0, intervalSeconds: interval?.seconds ?? null };
+	if (interval) {
+		features.trafficUtilization = smart_clamp((interval.bytes / interval.seconds) / capacity, 0, 1);
+		features.ppsPressure = smart_clamp((interval.packets / interval.seconds) / max(1, capacity / 64), 0, 1);
+		features.dropErrorPressure = smart_clamp((interval.drops + interval.errors) / max(1, interval.packets), 0, 1);
+		let cpu_state = telemetry_snapshot_cpu(previous.cpu, current_cpu);
+		features.cpuBusyInterval = cpu_state.cpuBusyInterval;
+		features.cpuWindowValid = cpu_state.cpuWindowValid;
+		let processed = max(0, current_softnet.processed - (previous.softnet?.processed ?? 0));
+		let softnet_pressure = max(0, current_softnet.dropped - (previous.softnet?.dropped ?? 0)) + max(0, current_softnet.timeSqueezed - (previous.softnet?.timeSqueezed ?? 0));
+		features.softirqPressure = smart_clamp(softnet_pressure / max(1, processed), 0, 1);
+	}
+	features.memoryPressure = telemetry_snapshot_memory(current);
+	let path_features = telemetry_snapshot_paths(interval, capacity_by_interface);
 	current.features = features;
 	current.pathFeatures = path_features;
 	current.interval = interval;
@@ -4396,6 +4427,7 @@ function telemetry_snapshot() {
 		memoryPressure: features.memoryPressure, intervalSeconds: features.intervalSeconds
 	};
 }
+
 
 function compatibility(action_id, target, path_id) {
 	let integ = integration_state();
