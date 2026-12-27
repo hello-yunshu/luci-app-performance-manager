@@ -25,17 +25,13 @@ return view.extend({
 		const recommendationResult = data[3] || {};
 		const authorization = s.authorization || { revision: 0, mode: 'smart_approval', status: 'not-granted', scopes: [], targetRefs: [] };
 		const authStatus = authorization.status || 'not-granted';
-		const authStatusLabel = authStatus == 'active' ? _('Authorization is active') :
-			authStatus == 'paused' ? _('Authorization is paused') :
-			authStatus == 'revoked' ? _('Authorization is revoked') :
-			authStatus == 'expired' ? _('Authorization has expired') : _('Not authorized');
-		const authStatusTone = authStatus == 'active' ? 'success' : authStatus == 'paused' ? 'warning' : 'info';
+		const authStatusView = labels.authStatus(authStatus);
 		const dependencyScope = E('label', { 'class': 'pm-authorization-target' }, [
 			E('input', { 'type': 'checkbox', 'name': 'pm-auth-dependency-install' }),
 			' ', _('Allow PM to install only missing recommended diagnostic tools from configured signed feeds. PM/Rill upgrades and kernel modules are excluded.')
 		]);
 		const authBody = [
-			pu.badge(authStatusLabel, authStatusTone),
+			pu.badge(authStatusView.text, authStatusView.tone),
 			E('p', { 'class': 'cbi-value-description' }, [ authStatus == 'active' || authStatus == 'paused'
 				? _('Authorization applies only to the scopes and targets listed below. You can pause or revoke it at any time.')
 				: _('No authorization has been granted. Passive checks remain available; new side effects stay disabled.') ]),

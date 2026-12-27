@@ -62,59 +62,18 @@ return view.extend({
 
 		const authorization = s.authorization || { revision: 0, mode: 'smart_approval', status: 'not-granted', scopes: [], targetRefs: [] };
 		const authStatus = authorization.status || 'not-granted';
-		const authStatusLabel = authStatus == 'active' ? _('Authorization is active') :
-			authStatus == 'paused' ? _('Authorization is paused') :
-			authStatus == 'revoked' ? _('Authorization is revoked') :
-			authStatus == 'expired' ? _('Authorization has expired') : _('Not authorized');
-		const authStatusTone = authStatus == 'active' ? 'success' : authStatus == 'paused' ? 'warning' : 'info';
-		const taskBlockerLabels = {
-			health_guard_blocked: _('Health checks block further optimization work.'),
-			required_components_missing: _('Required Performance Manager components are missing.'),
-			recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.'),
-			profile_capabilities_missing: _('Some profile capabilities are unavailable.'),
-			conditional_components_missing: _('Conditional components for available capabilities are missing.'),
-			supported_target_unavailable: _('No supported network target is available for a safe optimization test.'),
-			temporary_experiment_permission_required: _('An explicit temporary experiment grant is required before any candidate test.'),
-			dependency_preparation_running: _('Authorized package installation and read-back verification are still running.'),
-			'dependency-install-authorization-required': _('A separate dependency-install permission is required before PM can install recommended tools.'),
-			'package-manager-exit-nonzero': _('The package manager failed. Review its output and the configured software feeds before retrying.'),
-			'dependency-read-back-incomplete': _('The package command finished, but the expected package or command could not be verified. Check status before retrying.'),
-			active_network_test_permission_required: _('Active network testing needs its separate explicit permission.'),
-			trusted_test_endpoint_required: _('A test endpoint is required before experiments can start.'),
-			loopback_endpoint_unavailable: _('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.'),
-			paired_forwarding_endpoint_required: _('Forwarding tests need an explicitly paired LAN measurement endpoint in Settings.'),
-			benchmark_restore_pending: _('Stopping the local test and verifying restoration before completing this request.'),
-			benchmark_rollback_intervention_required: _('The test stopped, but restoration needs attention. The tuning lock remains held.'),
-			'autonomy-experiment-daily-budget-exhausted': _('The device-wide daily autonomous experiment budget is used. No new test starts today.'),
-			'autonomy-experiment-path-daily-budget-exhausted': _('This path reached its separate daily autonomous experiment limit; another path may still be eligible.'),
-			'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
-			'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
-			'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
-			'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
-			'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
-			'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.'),
-			'multiple-lan-client-pairs-require-revocation': _('More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.'),
-			'multiple-wan-server-pairs-require-revocation': _('More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.')
-		};
+		const authStatusView = labels.authStatus(authStatus);
 		const taskHost = E('div', { 'class': 'pm-task-host' });
 		let taskCard = null;
 		let latestTask = task;
 		let taskRequestPending = false;
 		function renderTaskCard(current, loadError) {
-			const currentStatus = loadError ? _('Task status unavailable') : current ? ({
-				queued: _('Queued'), analyzing: _('Analyzing'), waiting_permission: _('Waiting for permission'),
-				preparing_environment: _('Preparing recommended tools'),
-				waiting_endpoint: _('Waiting for a test endpoint'), waiting_budget: _('Waiting for experiment budget or failure cooldown'),
-				waiting_low_traffic: _('Waiting for the maintenance window or low traffic'), waiting_telemetry: _('Waiting for path traffic measurements'),
-				stopping: _('Stopping and restoring'), blocked: _('Blocked'), paused: _('Paused'),
-				cancelled: _('Cancelled'), completed: _('Completed'), no_op: _('No change needed'),
-				intervention_required: _('Intervention required')
-			}[current.status] || _('Unknown')) : _('Starting first system check');
+			const currentStatus = loadError ? _('Task status unavailable') : current ? labels.taskStatus(current.status) : _('Starting first system check');
 			const reason = loadError ? _('Task details are unavailable. Retry to read the current task.') : current && current.blockers && current.blockers.length
 				? current.blockers.filter(function(blocker, index, rows) {
 					return rows.findIndex(function(other) { return other.code == blocker.code && other.reason == blocker.reason; }) == index;
 				}).map(function(blocker) {
-					const label = taskBlockerLabels[blocker.code] || _('An additional task requirement is not met.');
+					const label = labels.taskBlocker(blocker.code);
 					return blocker.pathId ? label + ' (' + labels.path(blocker.pathId) + ')' : label;
 				}).join(' ')
 				: current && current.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.')
@@ -159,7 +118,7 @@ return view.extend({
 			}
 			if (!(data[0] && data[0]._loadError)) {
 				card.appendChild(E('div', { 'class': 'pm-access-link' }, [
-					pu.badge(authStatusLabel, authStatusTone),
+					pu.badge(authStatusView.text, authStatusView.tone),
 					E('a', { 'href': 'access' }, [
 						_('Authorization and endpoints'), E('span', { 'aria-hidden': 'true' }, [ ' →' ])
 					])
@@ -350,7 +309,7 @@ return view.extend({
 					return { state: 'waiting', title: _('Wait for the router to be ready'), text: _('A health check failed right now. PM waits and retries automatically.') };
 				if (code == 'supported_target_unavailable')
 					return { state: 'waiting', title: title, text: _('No safe tuning target was found. PM will not change anything.') };
-				const reason = taskBlockerLabels[code] || _('An additional task requirement is not met.');
+				const reason = labels.taskBlocker(code);
 				return { state: 'waiting', title: title, text: reason + ' ' + _('See the task card below for details.') };
 			}
 			if (task.status == 'intervention_required')

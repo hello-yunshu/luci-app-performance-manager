@@ -766,6 +766,79 @@ function integrationSummary(state) {
 	return on.length ? on.join('、') : _('None');
 }
 
+/* Authorization page state shown on the overview, access and task cards. */
+const AUTH_STATUS = {
+	active: { text: _('Authorization is active'), tone: 'success' },
+	paused: { text: _('Authorization is paused'), tone: 'warning' },
+	revoked: { text: _('Authorization is revoked'), tone: 'info' },
+	expired: { text: _('Authorization has expired'), tone: 'info' }
+};
+
+/* Background task status labels shared by the overview task card and the
+ * optimization page. */
+const TASK_STATUS = {
+	queued: _('Queued'),
+	analyzing: _('Analyzing'),
+	waiting_permission: _('Waiting for permission'),
+	preparing_environment: _('Preparing recommended tools'),
+	waiting_endpoint: _('Waiting for a test endpoint'),
+	waiting_budget: _('Waiting for experiment budget or failure cooldown'),
+	waiting_low_traffic: _('Waiting for the maintenance window or low traffic'),
+	waiting_telemetry: _('Waiting for path traffic measurements'),
+	stopping: _('Stopping and restoring'),
+	blocked: _('Blocked'),
+	paused: _('Paused'),
+	cancelled: _('Cancelled'),
+	completed: _('Completed'),
+	no_op: _('No change needed'),
+	intervention_required: _('Intervention required')
+};
+
+/* Blocker codes returned by task/autonomy status.  Keep one copy here so the
+ * overview guide, overview task card and optimization page cannot drift. */
+const TASK_BLOCKER = {
+	health_guard_blocked: _('Health checks block further optimization work.'),
+	required_components_missing: _('Required Performance Manager components are missing.'),
+	recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.'),
+	profile_capabilities_missing: _('Some profile capabilities are unavailable.'),
+	conditional_components_missing: _('Conditional components for available capabilities are missing.'),
+	supported_target_unavailable: _('No supported network target is available for a safe optimization test.'),
+	temporary_experiment_permission_required: _('An explicit temporary experiment grant is required before any candidate test.'),
+	dependency_preparation_running: _('Authorized package installation and read-back verification are still running.'),
+	'dependency-install-authorization-required': _('A separate dependency-install permission is required before PM can install recommended tools.'),
+	'package-manager-exit-nonzero': _('The package manager failed. Review its output and the configured software feeds before retrying.'),
+	'dependency-read-back-incomplete': _('The package command finished, but the expected package or command could not be verified. Check status before retrying.'),
+	active_network_test_permission_required: _('Active network testing needs its separate explicit permission.'),
+	trusted_test_endpoint_required: _('A test endpoint is required before experiments can start.'),
+	loopback_endpoint_unavailable: _('Local tests need the optional loopback measurement package and iperf3 tools. Install the package in System > Software.'),
+	paired_forwarding_endpoint_required: _('Forwarding tests need an explicitly paired LAN measurement endpoint in Settings.'),
+	benchmark_restore_pending: _('Stopping the local test and verifying restoration before completing this request.'),
+	benchmark_rollback_intervention_required: _('The test stopped, but restoration needs attention. The tuning lock remains held.'),
+	'autonomy-experiment-daily-budget-exhausted': _('The device-wide daily autonomous experiment budget is used. No new test starts today.'),
+	'autonomy-experiment-path-daily-budget-exhausted': _('This path reached its separate daily autonomous experiment limit; another path may still be eligible.'),
+	'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
+	'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
+	'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
+	'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
+	'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
+	'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.'),
+	'multiple-lan-client-pairs-require-revocation': _('More than one LAN client pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.'),
+	'multiple-wan-server-pairs-require-revocation': _('More than one WAN server pairing is active. Revoke obsolete pairings below so exactly one current LAN client and one WAN server remain.')
+};
+
+function authStatus(value) {
+	const status = value || 'not-granted';
+	return has(AUTH_STATUS, status) ? AUTH_STATUS[status] : { text: _('Not authorized'), tone: 'info' };
+}
+
+function taskStatus(value) {
+	return has(TASK_STATUS, String(value)) ? TASK_STATUS[String(value)] : UNKNOWN;
+}
+
+function taskBlocker(code) {
+	return has(TASK_BLOCKER, String(code)) ? TASK_BLOCKER[String(code)] : _('An additional task requirement is not met.');
+}
+
 function map(kind, value) {
 	const tables = {
 		automation: AUTOMATION, goal: GOAL, runtimeStatus: RUNTIME_STATUS,
@@ -832,6 +905,9 @@ return baseclass.extend({
 	clientRole: function(v) { return pick(CLIENT_ROLE, v, UNKNOWN_STATE); },
 	disposition: function(v) { return pick(DISPOSITION, v, UNKNOWN_STATE); },
 	integrationSummary: integrationSummary,
+	authStatus: authStatus,
+	taskStatus: taskStatus,
+	taskBlocker: taskBlocker,
 	errorSummary: errorSummary,
 	errorDetail: errorRaw,
 	managerActionOutcome: managerActionOutcome,
