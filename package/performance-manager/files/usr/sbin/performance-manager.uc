@@ -4756,15 +4756,6 @@ function benchmark_endpoint_core_key_ensure() {
 	return fs.stat(path)?.uid==0;
 }
 
-function benchmark_endpoint_core_public_der() {
-	if (!benchmark_endpoint_core_key_ensure()) return null;
-	let key=benchmark_endpoint_core_key_path(), output=`${key}.public.der`;
-	if (run(['openssl','pkey','-in',key,'-pubout','-outform','DER','-out',output]).rc!=0 || !fs.stat(output)) return null;
-	let result=run(['openssl','base64','-A','-in',output]);
-	run(['rm','-f',output]);
-	return result.rc==0 ? trimstr(result.out ?? '') : null;
-}
-
 function benchmark_endpoint_pair_path(pair_id) {
 	if (type(pair_id)!='string' || !match(pair_id,/^[0-9a-f-]{36}$/)) return null;
 	return `${benchmark_endpoint_pair_dir()}/${pair_id}.json`;
