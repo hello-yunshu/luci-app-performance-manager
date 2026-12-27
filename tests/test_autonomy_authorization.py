@@ -52,7 +52,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         grant = function_body("authorization_grant")
         self.assertIn("grant-${fnv1a32(`${boot_id()}|${granted}|${request_id}`)}-${revision}", grant)
         self.assertNotIn("sprintf('grant-%08x-%d', fnv1a32", grant)
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}", inspect)
         self.assertNotIn("sprintf('task-%08x-%d',fnv1a32", inspect)
         # fnv1a32 already returns exactly eight lowercase hexadecimal chars.
@@ -146,7 +146,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
     def test_dependency_preparation_is_bounded_authorized_and_read_back_verified(self):
         prepare = function_body("dependency_prepare")
         poll = CORE[CORE.index("function dependency_poll_operations()"):CORE.index("let dependency_recovery_done_boot")]
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("DEPENDENCY_PREPARATION_ALLOWLIST", prepare)
         self.assertIn("dependency-package-not-preauthorized-or-not-automatic", prepare)
         self.assertIn("authorization_allows('dependency_install')", prepare)
@@ -296,7 +296,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("explicit-grant-required", function_body("authorization_status"))
 
     def test_direct_safe_candidate_does_not_wait_for_a_benchmark_endpoint(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("candidate.requiresBenchmark === true", inspect)
         self.assertIn("verified_policy_plan_not_ready", inspect)
         self.assertIn("needs_active_network && !authorization_allows('active_network_tests')", inspect)
@@ -307,7 +307,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         # its local loopback endpoint can run. Demanding active_network_tests
         # for those candidates left the task in a permission wait it could
         # never satisfy and hid the ready local experiment.
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         gate = inspect[inspect.index("let needs_active_network = false"):
                        inspect.index("if (!length(experimental))")]
         self.assertIn("benchmark_semantics(candidate.id) != 'forwarding'", gate)
@@ -336,7 +336,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("benchmark_endpoint_capability(b.evaluationSemantics, path_id)", available)
 
     def test_autonomy_plans_service_scope_benchmarks_without_a_physical_nic_target(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("analysis.recommendations?.benchmarkActions", inspect)
         self.assertIn("candidate.requiresExplicitEndpoints === true", inspect)
         self.assertIn("length(candidate.providers ?? []) > 0", inspect)
@@ -392,12 +392,12 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("prior.executionSource == 'autonomy'", scan)
         self.assertIn("index(BENCHMARK_TERMINAL_STATES, prior.state) < 0", scan)
         # The forced user-retry branch uses the same terminal-state definition.
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("index(BENCHMARK_TERMINAL_STATES,linked.state)>=0", inspect)
         self.assertNotIn("index(['completed','cancelled','stopped','failed'],linked.state)", inspect)
 
     def test_autonomy_worker_rechecks_waiting_tasks_without_rewriting_unchanged_state(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertNotIn("previous.status != 'queued' && previous.status != 'analyzing'", inspect)
         self.assertIn("newly available tools, targets, routes, or endpoints", inspect)
         self.assertIn("sha256_json(previous.blockers ?? []) == sha256_json(row.blockers)", inspect)
@@ -468,7 +468,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("authorization_target_allowed(action_id,target_ref)", function_body("authorization_allows"))
 
     def test_live_verified_plan_link_survives_periodic_discovery(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         plan_link = function_body("autonomy_reconcile_plan_link")
         self.assertIn("autonomy_reconcile_plan_link(previous,force && reason=='user-retry')", inspect)
         self.assertIn("if (plan_link.linked) return plan_link.task", inspect)
@@ -522,7 +522,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
             self.assertIn(field, schema["properties"])
 
     def test_no_op_tasks_are_rechecked_and_keep_identity_when_conditions_change(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         terminal = CORE[CORE.index("const AUTONOMY_TERMINAL_STATES"):CORE.index("function autonomy_task_path")]
         self.assertIn("const AUTONOMY_TERMINAL_STATES = [ 'completed', 'cancelled' ]", terminal)
         self.assertNotIn("'no_op'", terminal)
@@ -549,7 +549,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertNotIn("this.set", retry)
 
     def test_transient_rill_observe_failure_schedules_bounded_deferred_retry(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         retry = function_body("schedule_autonomy_deferred_retry")
         self.assertIn("let deferred_retry_ms=null", inspect)
         self.assertIn("observed?.state=='throttled'", inspect)
@@ -564,7 +564,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertNotIn("this.set", retry)
 
     def test_optional_tools_do_not_globally_block_unrelated_autonomy_work(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertNotIn("!analysis.profile?.healthy", inspect)
         self.assertIn("missingRequiredPackages", inspect)
         self.assertIn("missingCapabilities", inspect)
@@ -673,7 +673,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("health-regression", monitor)
 
     def test_profile_blocker_distinguishes_missing_diagnostics_from_required_packages(self):
-        inspect = function_body("autonomy_inspect")
+        inspect = function_family("autonomy_inspect")
         self.assertIn("recommended_tools_missing", inspect)
         self.assertIn("profile_capabilities_missing", inspect)
         self.assertIn("packages:missing_packages", inspect)

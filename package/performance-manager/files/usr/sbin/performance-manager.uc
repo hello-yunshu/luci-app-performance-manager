@@ -8426,14 +8426,8 @@ function autonomy_start_benchmark(task, candidate, decision_id) {
 	return reconciled;
 }
 
-function autonomy_inspect(reason, force) {
-	let previous=autonomy_task_read(), auth=authorization_status(), topo=topology();
-	let deferred_retry_ms=null;
-	let signature=topology_signature(topo), auth_revision=auth.revision ?? 0;
-	let auth_signature=stable_list_hash('authorization-v1',[
-		auth.mode ?? '',auth.status ?? '',join(',',auth.scopes ?? []),join(',',auth.actionIds ?? []),
-		join(',',auth.targetRefs ?? []),auth.expiresMonotonicMs ?? ''
-	]);
+function autonomy_inspect_reconcile_previous(resume, force, reason, signature, auth_revision, auth_signature) {
+	let previous=resume.previous;
 	if (previous && !force && previous.status == 'paused') return previous;
 	if (previous && previous.status == 'stopping') return previous;
 	/* A protection failure requires an explicit retry/recovery action.  Periodic
@@ -8458,7 +8452,11 @@ function autonomy_inspect(reason, force) {
 	}
 	if (previous && !force && previous.topologySignature == signature && previous.authorizationRevision == auth_revision && previous.authorizationSignature == auth_signature &&
 		index(AUTONOMY_TERMINAL_STATES, previous.status) >= 0) return previous;
+	resume.previous=previous;
+	return null;
+}
 
+function autonomy_inspect_dependency_prepare(force, reason, previous, signature) {
 	let dependency_preparation=null;
 	if (authorization_allows('dependency_install')) {
 		let dependency_profile=profile_status(), wanted=[];
@@ -8473,6 +8471,10 @@ function autonomy_inspect(reason, force) {
 			installed_fields_invalidate();
 		}
 	}
+	return dependency_preparation;
+}
+
+function autonomy_inspect_discover() {
 	let analysis=analysis_report(false), targets=target_refs(), candidates=candidate_actions();
 	/* Benchmark providers can be valid at service/path scope without a tunable
 	 * physical NIC target (for example firewall flow offload).  Do not suppress
@@ -8485,6 +8487,113 @@ function autonomy_inspect(reason, force) {
 			length(candidate.evaluationPaths ?? []) > 0 && length(candidate.providers ?? []) > 0 &&
 			length(candidate.blockers ?? []) == 0;
 	});
+	return {analysis:analysis,targets:targets,candidates:candidates,benchmark_candidates:benchmark_candidates};
+}
+
+function autonomy_inspect_evaluate_rill(experimental, blockers) {
+	let status='waiting_endpoint', stage='plan_exploration', summary='A trusted test endpoint is needed before a comparable experiment can run.';
+	let deferred_retry_ms=null, launch_candidate=null, launch_decision_id=null;
+	/* Gate Observe on a path-appropriate endpoint capability so a waiting
+	 * task cannot fill Rill's pending-decision ledger. */
+	let endpoint_candidates=[], endpoint_failures=[];
+	for (let candidate in experimental) {
+		let semantics=benchmark_semantics(candidate.id), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
+		let candidate_path=autonomy_evaluation_path(candidate,wanted);
+		if (!candidate_path) continue;
+		let endpoint=benchmark_endpoint_capability(semantics,candidate_path);
+		if (endpoint?.ok === true && ((semantics == 'local' && endpoint.kind == 'loopback') ||
+			(semantics == 'forwarding' && endpoint.kind == 'paired-forwarding')))
+			push(endpoint_candidates,{candidate:candidate,pathId:candidate_path,semantics:semantics});
+		else push(endpoint_failures,{semantics:semantics,pathId:candidate_path,reason:endpoint?.reason ?? endpoint?.state ?? 'unavailable'});
+	}
+	if (!length(endpoint_candidates)) {
+		let local_missing=false, forwarding_missing=false;
+		for (let failure in endpoint_failures) {
+			if (failure.semantics == 'local') {
+				local_missing=true;
+				push(blockers,{code:'loopback_endpoint_unavailable',pathId:failure.pathId,reason:failure.reason});
+			} else {
+				forwarding_missing=true;
+				push(blockers,{code:'paired_forwarding_endpoint_required',pathId:failure.pathId,reason:failure.reason});
+			}
+		}
+		push(blockers,{code:'trusted_test_endpoint_required'});
+		summary=local_missing && forwarding_missing
+			? 'Local experiments need the optional loopback measurement package and forwarding experiments need a paired LAN endpoint. No experiment has started.'
+			: local_missing
+				? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
+				: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
+	} else {
+	/* Budgets and live-traffic gates are side-effect-free, but they must be
+	 * checked BEFORE Rill Observe: a deferred experiment must not consume
+	 * an advisory/decision or create pending ledger state. */
+	let budget_snapshot=telemetry_snapshot(), budget_history=autonomy_experiment_budget_snapshot(), budget_ready=[], budget_blockers=[];
+	for (let entry in endpoint_candidates) {
+		let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history);
+		if (budget.ok) { push(budget_ready,entry); continue; }
+		push(budget_blockers,{code:budget.reason,pathId:entry.pathId,reason:budget.reason,
+			attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null});
+	}
+	let budget_deferred=length(budget_ready)==0;
+	if (budget_deferred) {
+		let seen_budget={};
+		for (let item in budget_blockers) {
+			let key=`${item.code}|${item.pathId??''}`;
+			if (seen_budget[key]) continue;
+			seen_budget[key]=true; push(blockers,item);
+		}
+		let first_budget=budget_blockers[0];
+		if (first_budget) status=autonomy_budget_wait_state(first_budget);
+		stage='plan_exploration';
+		summary='An autonomous experiment is deferred by its daily budget, failure cooldown, maintenance window or measured traffic. No experiment was started.';
+		let retry=0;
+		for (let item in blockers) if (item.retryAfterSeconds) retry=max(retry,int(item.retryAfterSeconds)*1000);
+		if (retry) deferred_retry_ms=min(21600000,max(30000,retry));
+	} else {
+		/* A busy forwarding path must not block an eligible local path. */
+		endpoint_candidates=budget_ready;
+	}
+	/* Do not launch the first provider that happens to be enumerated. Ask
+	 * the Runtime for an advisory over the complete Assisted set and map its
+	 * exact candidate identity back to the currently compatible provider.
+	 * Cold/unavailable Runtime, NO_OP, throttling, and an incompatible pick
+	 * all remain wait states with no benchmark session or lock. */
+	let observed=budget_deferred?null:rill_observe('assisted'), decision=observed?.recommendation?.actionId;
+	if (!budget_deferred) {
+		if (!observed?.ok) {
+			push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
+			summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
+			/* A throttled/outage Observe is transient.  Without a bounded retry
+			 * the unchanged task was not re-probed until the 30-minute periodic
+			 * tick, so the UI stayed "waiting endpoint" long after the Runtime
+			 * recovered.  Schedule an independent deferred re-check. */
+			deferred_retry_ms=observed?.state=='throttled'
+				? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
+		} else if (decision == 'pm.noop') {
+			status='no_op'; stage='analyze'; blockers=[];
+			summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
+		} else {
+			for (let entry in endpoint_candidates) {
+				let candidate=entry.candidate,candidate_path=entry.pathId;
+				let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
+				if (!plan?.ok) continue;
+				let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
+				let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
+				if (identity == decision && binding?.actionId == identity && binding?.executionAuthority == 'benchmark') {
+					launch_candidate=candidate; launch_decision_id=observed.decisionId; break;
+				}
+			}
+			if (!launch_candidate) {
+				push(blockers,{code:'rill_recommendation_not_compatible',actionId:decision});
+				summary='The Runtime recommendation does not match a currently compatible autonomous benchmark candidate.';
+			}
+		}
+	}
+	}
+	return {status:status,stage:stage,summary:summary,blockers:blockers,deferred_retry_ms:deferred_retry_ms,launch_candidate:launch_candidate,launch_decision_id:launch_decision_id};
+}
+
+function autonomy_inspect_blockers(analysis, targets, candidates, benchmark_candidates, dependency_preparation) {
 	let blockers=[], status='waiting_endpoint', stage='prepare_environment', summary='Read-only environment analysis is ready.', launch_candidate=null, launch_decision_id=null;
 	if (dependency_preparation?.accepted === true && dependency_preparation?.operation?.status=='running') {
 		status='preparing_environment';stage='prepare_environment';
@@ -8558,111 +8667,17 @@ function autonomy_inspect(reason, force) {
 		} else if (needs_active_network && !authorization_allows('active_network_tests')) {
 		status='waiting_permission'; stage='plan_exploration'; summary='Active network testing needs its separate explicit permission.';
 		push(blockers,{code:'active_network_test_permission_required'});
-		} else {
-		status='waiting_endpoint'; stage='plan_exploration'; summary='A trusted test endpoint is needed before a comparable experiment can run.';
-		/* Gate Observe on a path-appropriate endpoint capability so a waiting
-		 * task cannot fill Rill's pending-decision ledger. */
-		let endpoint_candidates=[], endpoint_failures=[];
-		for (let candidate in experimental) {
-			let semantics=benchmark_semantics(candidate.id), wanted=semantics=='local'?'path:local-endpoint':'path:lan-to-wan';
-			let candidate_path=autonomy_evaluation_path(candidate,wanted);
-			if (!candidate_path) continue;
-			let endpoint=benchmark_endpoint_capability(semantics,candidate_path);
-			if (endpoint?.ok === true && ((semantics == 'local' && endpoint.kind == 'loopback') ||
-				(semantics == 'forwarding' && endpoint.kind == 'paired-forwarding')))
-				push(endpoint_candidates,{candidate:candidate,pathId:candidate_path,semantics:semantics});
-			else push(endpoint_failures,{semantics:semantics,pathId:candidate_path,reason:endpoint?.reason ?? endpoint?.state ?? 'unavailable'});
-		}
-		if (!length(endpoint_candidates)) {
-			let local_missing=false, forwarding_missing=false;
-			for (let failure in endpoint_failures) {
-				if (failure.semantics == 'local') {
-					local_missing=true;
-					push(blockers,{code:'loopback_endpoint_unavailable',pathId:failure.pathId,reason:failure.reason});
-				} else {
-					forwarding_missing=true;
-					push(blockers,{code:'paired_forwarding_endpoint_required',pathId:failure.pathId,reason:failure.reason});
-				}
-			}
-			push(blockers,{code:'trusted_test_endpoint_required'});
-			summary=local_missing && forwarding_missing
-				? 'Local experiments need the optional loopback measurement package and forwarding experiments need a paired LAN endpoint. No experiment has started.'
-				: local_missing
-					? 'Install or enable the optional local loopback measurement package and its iperf3 tools before autonomous local experiments can run.'
-					: 'Pair a LAN measurement endpoint before autonomous forwarding experiments can run.';
-		} else {
-		/* Budgets and live-traffic gates are side-effect-free, but they must be
-		 * checked BEFORE Rill Observe: a deferred experiment must not consume
-		 * an advisory/decision or create pending ledger state. */
-		let budget_snapshot=telemetry_snapshot(), budget_history=autonomy_experiment_budget_snapshot(), budget_ready=[], budget_blockers=[];
-		for (let entry in endpoint_candidates) {
-			let budget=autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history);
-			if (budget.ok) { push(budget_ready,entry); continue; }
-			push(budget_blockers,{code:budget.reason,pathId:entry.pathId,reason:budget.reason,
-				attempts:budget.attempts??null,maxPerDay:budget.maxPerDay??null,retryAfterSeconds:budget.retryAfterSeconds??null});
-		}
-		let budget_deferred=length(budget_ready)==0;
-		if (budget_deferred) {
-			let seen_budget={};
-			for (let item in budget_blockers) {
-				let key=`${item.code}|${item.pathId??''}`;
-				if (seen_budget[key]) continue;
-				seen_budget[key]=true; push(blockers,item);
-			}
-			let first_budget=budget_blockers[0];
-			if (first_budget) status=autonomy_budget_wait_state(first_budget);
-			stage='plan_exploration';
-			summary='An autonomous experiment is deferred by its daily budget, failure cooldown, maintenance window or measured traffic. No experiment was started.';
-			let retry=0;
-			for (let item in blockers) if (item.retryAfterSeconds) retry=max(retry,int(item.retryAfterSeconds)*1000);
-			if (retry) deferred_retry_ms=min(21600000,max(30000,retry));
-		} else {
-			/* A busy forwarding path must not block an eligible local path. */
-			endpoint_candidates=budget_ready;
-		}
-		/* Do not launch the first provider that happens to be enumerated. Ask
-		 * the Runtime for an advisory over the complete Assisted set and map its
-		 * exact candidate identity back to the currently compatible provider.
-		 * Cold/unavailable Runtime, NO_OP, throttling, and an incompatible pick
-		 * all remain wait states with no benchmark session or lock. */
-		let observed=budget_deferred?null:rill_observe('assisted'), decision=observed?.recommendation?.actionId;
-		if (!budget_deferred) {
-			if (!observed?.ok) {
-				push(blockers,{code:'rill_decision_unavailable',state:observed?.state ?? observed?.error ?? 'unknown'});
-				summary='A current Runtime decision is required before an autonomous experiment can be reserved.';
-				/* A throttled/outage Observe is transient.  Without a bounded retry
-				 * the unchanged task was not re-probed until the 30-minute periodic
-				 * tick, so the UI stayed "waiting endpoint" long after the Runtime
-				 * recovered.  Schedule an independent deferred re-check. */
-				deferred_retry_ms=observed?.state=='throttled'
-					? max(30000,int(observed.retryAfterMs ?? 30000)) : 60000;
-			} else if (decision == 'pm.noop') {
-				status='no_op'; stage='analyze'; blockers=[];
-				summary='The Runtime selected NO_OP. No experiment was started; passive monitoring continues and changed environment, authorization, goal or evidence context triggers re-evaluation.';
-			} else {
-				for (let entry in endpoint_candidates) {
-					let candidate=entry.candidate,candidate_path=entry.pathId;
-					let plan=benchmark_provider_plan_with_failure_guard(candidate.id,candidate_path);
-					if (!plan?.ok) continue;
-					let contract=benchmark_action_contract(candidate.id,candidate_path,plan);
-					let identity=smart_candidate_identity(contract), binding=rill_binding_peek(observed.decisionId);
-					if (identity == decision && binding?.actionId == identity && binding?.executionAuthority == 'benchmark') {
-						launch_candidate=candidate; launch_decision_id=observed.decisionId; break;
-					}
-				}
-				if (!launch_candidate) {
-					push(blockers,{code:'rill_recommendation_not_compatible',actionId:decision});
-					summary='The Runtime recommendation does not match a currently compatible autonomous benchmark candidate.';
-				}
-			}
-		}
-		}
-		}
+	} else {
+		return autonomy_inspect_evaluate_rill(experimental, blockers);
 	}
+	}
+	return {status:status,stage:stage,summary:summary,blockers:blockers,deferred_retry_ms:null,launch_candidate:null,launch_decision_id:null};
+}
 
-	let now=monotonic_ms(), task_id=previous?.taskId;
-	if (!task_id || index(AUTONOMY_TERMINAL_STATES,previous?.status) >= 0 || previous.topologySignature != signature)
-		task_id=`task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}`;
+function autonomy_inspect_build_row(previous, reason, task_id, now, context) {
+	let status=context.status, stage=context.stage, summary=context.summary, blockers=context.blockers;
+	let targets=context.targets, topo=context.topo, candidates=context.candidates, benchmark_candidates=context.benchmark_candidates;
+	let analysis=context.analysis, signature=context.signature, auth_revision=context.auth_revision, auth_signature=context.auth_signature, auth=context.auth;
 	let row={
 		schemaVersion:AUTONOMY_TASK_SCHEMA_VERSION,taskId:task_id,
 		revision:(previous?.revision ?? 0)+1,status:status,stage:stage,trigger:reason ?? 'periodic',
@@ -8675,6 +8690,34 @@ function autonomy_inspect(reason, force) {
 		discovery:{targetCount:length(targets),pathCount:length(topo.paths ?? []),candidateCount:length(candidates)+length(benchmark_candidates),confidence:analysis.confidence ?? 'unknown'},
 		requestHistory:previous?.requestHistory ?? [],lastRequestId:previous?.lastRequestId ?? null
 	};
+	return row;
+}
+
+function autonomy_inspect(reason, force) {
+	let previous=autonomy_task_read(), auth=authorization_status(), topo=topology();
+	let signature=topology_signature(topo), auth_revision=auth.revision ?? 0;
+	let auth_signature=stable_list_hash('authorization-v1',[
+		auth.mode ?? '',auth.status ?? '',join(',',auth.scopes ?? []),join(',',auth.actionIds ?? []),
+		join(',',auth.targetRefs ?? []),auth.expiresMonotonicMs ?? ''
+	]);
+	let resume={previous:previous};
+	let stopped=autonomy_inspect_reconcile_previous(resume,force,reason,signature,auth_revision,auth_signature);
+	if (stopped) return stopped;
+	previous=resume.previous;
+	let dependency_preparation=autonomy_inspect_dependency_prepare(force,reason,previous,signature);
+	let discovered=autonomy_inspect_discover();
+	let analysis=discovered.analysis, targets=discovered.targets, candidates=discovered.candidates, benchmark_candidates=discovered.benchmark_candidates;
+	let blocked=autonomy_inspect_blockers(analysis,targets,candidates,benchmark_candidates,dependency_preparation);
+	let status=blocked.status, stage=blocked.stage, summary=blocked.summary, blockers=blocked.blockers;
+	let deferred_retry_ms=blocked.deferred_retry_ms, launch_candidate=blocked.launch_candidate, launch_decision_id=blocked.launch_decision_id;
+	let now=monotonic_ms(), task_id=previous?.taskId;
+	if (!task_id || index(AUTONOMY_TERMINAL_STATES,previous?.status) >= 0 || previous.topologySignature != signature)
+		task_id=`task-${fnv1a32(`${boot_id()}|${signature}|${now}`)}-${now}`;
+	let row=autonomy_inspect_build_row(previous,reason,task_id,now,{
+		status:status,stage:stage,summary:summary,blockers:blockers,
+		targets:targets,topo:topo,candidates:candidates,benchmark_candidates:benchmark_candidates,
+		analysis:analysis,signature:signature,auth_revision:auth_revision,auth_signature:auth_signature,auth:auth
+	});
 	/* Waiting/blocked tasks must be re-probed on the bounded worker cadence so
 	 * newly available tools, targets, routes, or endpoints can unblock them.
 	 * Keep the durable revision stable when that re-probe finds no material
@@ -8697,6 +8740,7 @@ function autonomy_inspect(reason, force) {
 	else autonomy_deferred_attempts=0;
 	return row;
 }
+
 
 function autonomy_task_response() {
 	let task=autonomy_task_read();

@@ -293,7 +293,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
                       "autonomy-experiment-path-busy", "traffic-measurement-unavailable",
                       "path:local-endpoint", "updatedEpochMs"):
             self.assertIn(token, budget)
-        inspect = CORE[CORE.index("function autonomy_inspect("):CORE.index("let now=monotonic_ms(), task_id=previous?.taskId;", CORE.index("function autonomy_inspect("))]
+        inspect = function_family("autonomy_inspect", CORE)
         self.assertLess(inspect.index("autonomy_experiment_budget_status(entry.pathId"), inspect.index("rill_observe('assisted')"))
         self.assertIn("budget_history=autonomy_experiment_budget_snapshot()", inspect)
         self.assertIn("autonomy_experiment_budget_status(entry.pathId,budget_snapshot,budget_history)", inspect)
@@ -307,7 +307,7 @@ class CurrentUiRecoveryTests(unittest.TestCase):
         self.assertNotIn("autonomy_experiment_budget_status", manual)
 
     def test_rill_noop_is_a_stable_reevaluable_task_not_an_endpoint_blocker(self):
-        inspect = CORE[CORE.index("function autonomy_inspect("):CORE.index("function autonomy_task_response(")]
+        inspect = function_family("autonomy_inspect", CORE)
         self.assertIn("decision == 'pm.noop'", inspect)
         noop = inspect[inspect.index("decision == 'pm.noop'"):inspect.index("for (let entry in endpoint_candidates)", inspect.index("decision == 'pm.noop'"))]
         self.assertIn("status='no_op'", noop)
