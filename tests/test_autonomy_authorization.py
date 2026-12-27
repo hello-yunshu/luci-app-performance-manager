@@ -1,7 +1,11 @@
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core_regions import function_family as _core_function_family
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,20 +22,7 @@ def function_body(name, source=CORE):
 
 
 def function_family(name, source=CORE):
-    matches = list(re.finditer(r"(?m)^function ([A-Za-z_]\w*)\s*\(", source))
-    index = next((i for i, m in enumerate(matches) if m.group(1) == name), None)
-    if index is None:
-        raise KeyError(f"function {name} not found")
-    def in_family(member):
-        return member == name or member.startswith(name + "_")
-    low = high = index
-    while low > 0 and in_family(matches[low - 1].group(1)):
-        low -= 1
-    while high + 1 < len(matches) and in_family(matches[high + 1].group(1)):
-        high += 1
-    start = matches[low].start()
-    end = matches[high + 1].start() if high + 1 < len(matches) else len(source)
-    return source[start:end]
+    return _core_function_family(name, source)
 
 
 class AutonomyAuthorizationTests(unittest.TestCase):

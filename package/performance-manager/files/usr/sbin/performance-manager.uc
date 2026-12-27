@@ -5317,26 +5317,26 @@ function benchmark_endpoint_pair_agent_payload(lease, evidence) {
 }
 
 function benchmark_endpoint_pair_agent_dispatch_authorize(body) {
-let op=body?.op, pair_id=body?.pairId;
-/* challenge is common to both roles; subsequent operations are named by
- * role.  The role itself is part of the signed challenge message. */
-let role=op=='challenge' ? body?.role :
-	(index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client');
-if (index(['lan-client','wan-server'],role)<0) return {ok:false,error:'invalid-agent-role'};
-let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
-if (!pair) return {ok:false,error:'active-role-pair-required'};
-if (op=='challenge') {
+	let op=body?.op, pair_id=body?.pairId;
+	/* challenge is common to both roles; subsequent operations are named by
+	 * role.  The role itself is part of the signed challenge message. */
+	let role=op=='challenge' ? body?.role :
+		(index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client');
+	if (index(['lan-client','wan-server'],role)<0) return {ok:false,error:'invalid-agent-role'};
+	let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
+	if (!pair) return {ok:false,error:'active-role-pair-required'};
+	if (op=='challenge') {
+		if (!benchmark_endpoint_pair_agent_verify(pair,body))
+			return {ok:false,error:'endpoint-agent-signature-invalid'};
+		return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
+	}
+	let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
+	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
+		return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
+	/* Verify before consuming the one-use challenge. */
 	if (!benchmark_endpoint_pair_agent_verify(pair,body))
 		return {ok:false,error:'endpoint-agent-signature-invalid'};
-	return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
-}
-let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
-if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
-	return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
-/* Verify before consuming the one-use challenge. */
-if (!benchmark_endpoint_pair_agent_verify(pair,body))
-	return {ok:false,error:'endpoint-agent-signature-invalid'};
-delete benchmark_endpoint_pair_challenges[challenge];
+	delete benchmark_endpoint_pair_challenges[challenge];
 	return {ok:true,pair:pair,pairId:pair_id,now:now,op:op};
 }
 
@@ -5393,19 +5393,19 @@ function benchmark_endpoint_pair_agent_dispatch_lan_evidence(pair, body, now) {
 
 function benchmark_endpoint_pair_agent_dispatch_signature_ops(pair, pair_id, body, op, now) {
 	if (op=='lan-signature') {
-let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
-if (lease) lease.lastLanSeenMonotonicMs=now;
-let pending=key?benchmark_endpoint_pair_attestations[key]:null;
-if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
-if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
-	return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
-pending.lanSignature=body.signatureForEvidence;
-pending.lanSignedMonotonicMs=now;
-/* The WAN still has to fetch the canonical payload and return its
- * signature after a potentially slow measurement RPC.  Do not expire
- * the lease at the original 60s rendezvous deadline during this handoff. */
-lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
-return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
+		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+		if (lease) lease.lastLanSeenMonotonicMs=now;
+		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+		if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
+		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+		pending.lanSignature=body.signatureForEvidence;
+		pending.lanSignedMonotonicMs=now;
+		/* The WAN still has to fetch the canonical payload and return its
+		 * signature after a potentially slow measurement RPC.  Do not expire
+		 * the lease at the original 60s rendezvous deadline during this handoff. */
+		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
+		return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
 	}
 	let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
 	let pending=key?benchmark_endpoint_pair_attestations[key]:null;
@@ -8914,7 +8914,7 @@ function schedule_autonomy_worker() {
 autonomy_refresh_hook=schedule_autonomy;
 autonomy_authorization_hook=schedule_autonomy;
 
-/* ===== 17 RPC 入口 + 守护进程启动 (8917–9154) ===== */
+/* ===== 17 RPC 入口 + 守护进程启动 (8917–9153) ===== */
 function rill_refresh_advisory() {
 	rill_invalidate_runtime_decisions('explicit-refresh');
 	rill_last_observe_ms = null;

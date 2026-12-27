@@ -100,8 +100,11 @@ return view.extend({
 			mainNodes.push(pu.note(_('Background task status is temporarily unavailable.'), 'warning'));
 		} else if (task) {
 			const taskTitle = labels.taskStatus(task.status);
-			const taskReason = task.blockers && task.blockers.length ? labels.taskBlocker(task.blockers[0].code) :
-				task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.') :
+			const taskReason = task.blockers && task.blockers.length
+				? (task.blockers[0].code == 'trusted_test_endpoint_required'
+					? _('A trusted test endpoint is needed before a comparable experiment can run.')
+					: labels.taskBlocker(task.blockers[0].code))
+				: task.status == 'waiting_endpoint' ? _('No trusted test endpoint is available. Install the optional local loopback measurement package and iperf3 tools, or pair a trusted LAN endpoint.') :
 				task.status == 'no_op' ? _('No supported candidate currently needs testing.') : _('The Core is checking the system in the background.');
 			mainNodes.push(pu.card(_('Current optimization'), E('div', { 'class': 'pm-current-task' }, [
 				pu.badge(taskTitle, task.status == 'blocked' || task.status == 'intervention_required' ? 'warning' : 'info'),
