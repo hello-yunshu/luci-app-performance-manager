@@ -44,6 +44,7 @@
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 	gap: 1.25rem;
 	align-items: start;
+	container-type: inline-size;
 }
 #maincontent .pm-grid + .pm-grid {
 	margin-top: 1.25rem;
@@ -56,6 +57,35 @@
 	margin: 0;
 }
 .pm-grid > .alert-message { grid-column: 1 / -1; }
+/* Inside a grid the row/column gap already separates items; the theme alert's
+ * own bottom margin would stack with the next block's top margin and leave a
+ * large blank band (e.g. history empty state above the advanced card). */
+#maincontent .pm-grid > .alert-message { margin-bottom: 0; }
+/* Theme nested-section rules draw a divider above stacked siblings; inside the
+ * expert-tool card grid that hits every column after the first (e.g. the right
+ * card in Advanced has a top line while the left one does not). The grid gap
+ * already separates cards, so cancel the sibling divider and its padding. */
+#maincontent .pm-grid > .cbi-section + .cbi-section {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+/* When the grid collapses to one column, its unboxed nested cards need the
+ * divider back so stacked blocks stay distinct on narrow screens. */
+@container (max-width: 41.24rem) {
+	#maincontent .cbi-section .pm-grid > .cbi-section + .cbi-section {
+		padding-top: 1rem;
+		border-top: 1px solid var(--pm-rule);
+	}
+}
+/* Expert-tool panels also stack full-width blocks around a grid (for example
+ * a card, then the grid, then another card). Separate vertically stacked block
+ * siblings with the same rule in every viewport width. */
+#maincontent .pm-tool-content > :is(.cbi-section, .pm-grid) + :is(.cbi-section, .pm-grid) {
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--pm-rule);
+}
 /* LuCI's global heading rule sets a dark text variable on h3 inside alerts,
  * while bootstrap success alerts use white body text.  Keep the theme-owned
  * background and alert color, but let PM notes inherit that contrast. */
@@ -608,7 +638,9 @@ summary:focus-visible {
 
 #maincontent .pm-overview-dependency-status .ys-actions { gap: .75rem; margin: 1rem 0; }
 #maincontent .pm-page > .pm-expert-tools { margin-top: 1rem; scroll-margin-top: 5rem; }
-.pm-observations > div + div { border-top: 1px solid var(--pm-rule); padding-top: 1rem; }
+/* Keep breathing room above and below the rule: without margin-top the
+ * border touches the previous item's disclosure box. */
+.pm-observations > div + div { margin-top: 1rem; border-top: 1px solid var(--pm-rule); padding-top: 1rem; }
 .pm-observations h4 { margin: 0 0 .5rem; }
 .pm-expert-tools .pm-note { margin-bottom: 1rem; }
 
@@ -647,6 +679,9 @@ summary:focus-visible {
 .pm-endpoint-wan-target[hidden] { display: none; }
 .pm-pair-command code { display: block; user-select: all; }
 .pm-pair-record {
+	/* Same breathing room above the rule as the observations list: without
+	 * margin-top the divider runs right into the pairing controls above. */
+	margin-top: 1rem;
 	border-top: 1px solid var(--pm-rule);
 	padding-block: 1rem;
 	display: flex;
