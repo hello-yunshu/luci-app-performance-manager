@@ -118,26 +118,7 @@ return view.extend({
 					});
 				});
 			}
-			const dismissGuideButton = !settingsGuideVisible ? null : E('button', {
-				'class': 'btn cbi-button',
-				'type': 'button',
-				'data-pm-guide-dismiss': '1'
-			}, [ _('Hide guide') ]);
-			if (dismissGuideButton) {
-				if (!canPersistGuide)
-					dismissGuideButton.disabled = true;
-				dismissGuideButton.addEventListener('click', function() {
-					if (!canPersistGuide || dismissGuideButton.disabled)
-						return;
-					const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
-					onboarding.markSeen(onboarding.SETTINGS_GUIDE_ID, seenGuides, { preserveReplay: true, replay: replayGuide }).then(function() {
-						window.location.reload();
-					}).catch(function(error) {
-						restore();
-						ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(error && error.message ? error.message : error) ]), 'error');
-					});
-				});
-			}
+			const dismissGuideButton = onboarding.dismissGuideButton({ visible: settingsGuideVisible, guideId: onboarding.SETTINGS_GUIDE_ID, seen: seenGuides, preserveReplay: true, replay: replayGuide, canPersist: canPersistGuide });
 			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton, _('Show the guide again on Overview, Authorization and endpoints, and Settings.')) : null;
 			const settingsGuide = settingsGuideVisible ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('div', { 'class': 'pm-guide-head' }, [

@@ -355,7 +355,7 @@ const uci = {
   apply: () => { uciState.calls.push(['apply']); return Promise.resolve(0); }
 };
 
-const onboarding = loadModule(path.join(RES, 'performance-manager', 'onboarding.js'), { uci, rpc, baseclass, _ });
+const onboarding = loadModule(path.join(RES, 'performance-manager', 'onboarding.js'), { E, _, ui, pu, labels, uci, rpc, baseclass });
 const baseGlobals = { E, _, view, ui, pu, pm, rpc, form, uci, baseclass, labels, onboarding, L, JSON, Object, Array, String, Number };
 baseGlobals.components = loadModule(path.join(RES, 'performance-manager', 'components.js'), baseGlobals);
 

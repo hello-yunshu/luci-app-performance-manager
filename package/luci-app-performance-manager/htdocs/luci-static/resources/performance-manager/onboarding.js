@@ -2,6 +2,9 @@
 'require uci';
 'require rpc';
 'require baseclass';
+'require ui';
+'require performance-manager.ui as pu';
+'require performance-manager.labels as labels';
 
 var ONBOARDING_CONFIG = 'performance-manager';
 var ONBOARDING_SECTION = 'onboarding';
@@ -125,6 +128,36 @@ function hasDismissedGuide(seen) {
 	return PAGE_GUIDE_IDS.some(function(id) { return ids.indexOf(id) >= 0; });
 }
 
+/* Shared "Hide guide" button for the overview, access and settings guides.
+ * `visible: false` returns null so views can inline the call. */
+function dismissGuideButton(options) {
+	var opts = options || {};
+	if (opts.visible === false)
+		return null;
+	var button = E('button', {
+		'class': 'btn cbi-button',
+		'type': 'button',
+		'data-pm-guide-dismiss': '1'
+	}, [ _('Hide guide') ]);
+	if (!opts.canPersist)
+		button.disabled = true;
+	button.addEventListener('click', function() {
+		if (!opts.canPersist || button.disabled)
+			return;
+		var restore = pu.setBusy(button, _('Saving...'));
+		var args = [ opts.guideId, opts.seen ];
+		if (opts.preserveReplay)
+			args.push({ preserveReplay: true, replay: !!opts.replay });
+		markSeen.apply(null, args).then(function() {
+			window.location.reload();
+		}).catch(function(error) {
+			restore();
+			ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(labels.errorSummary(error)) ]), 'error');
+		});
+	});
+	return button;
+}
+
 return baseclass.extend({
 	BASIC_GUIDE_ID: BASIC_GUIDE_ID,
 	ACCESS_GUIDE_ID: ACCESS_GUIDE_ID,
@@ -134,5 +167,6 @@ return baseclass.extend({
 	readState: readState,
 	markSeen: markSeen,
 	resetSeen: resetSeen,
-	hasDismissedGuide: hasDismissedGuide
+	hasDismissedGuide: hasDismissedGuide,
+	dismissGuideButton: dismissGuideButton
 });

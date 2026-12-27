@@ -390,24 +390,7 @@ return view.extend({
 				E('p', { 'class': 'pm-guide-step-text' }, [ step.text ])
 			]);
 		};
-		const dismissGuideButton = E('button', {
-			'class': 'btn cbi-button',
-			'type': 'button',
-			'data-pm-guide-dismiss': '1'
-		}, [ _('Hide guide') ]);
-		if (!canPersistGuide)
-			dismissGuideButton.disabled = true;
-		dismissGuideButton.addEventListener('click', function() {
-			if (!canPersistGuide || dismissGuideButton.disabled)
-				return;
-			const restore = pu.setBusy(dismissGuideButton, _('Saving...'));
-			onboarding.markSeen(onboarding.BASIC_GUIDE_ID, seenGuides).then(function() {
-				window.location.reload();
-			}).catch(function(error) {
-				restore();
-				ui.addNotification(null, E('p', {}, [ _('Unable to save guide state: %s').format(labels.errorSummary(error)) ]), 'error');
-			});
-		});
+		const dismissGuideButton = onboarding.dismissGuideButton({ guideId: onboarding.BASIC_GUIDE_ID, seen: seenGuides, canPersist: canPersistGuide });
 		const guideCard = !guideVisible ? null : E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'overview' }, [
 			E('div', { 'class': 'pm-guide-head' }, [
 				E('h3', {}, [ _('Start here') ]),
