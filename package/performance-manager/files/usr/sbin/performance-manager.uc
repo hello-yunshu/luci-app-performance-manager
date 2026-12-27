@@ -5296,90 +5296,113 @@ function benchmark_endpoint_pair_agent_payload(lease, evidence) {
 	return {ok:true,payload:payload,normalized:normalized};
 }
 
-function benchmark_endpoint_pair_agent_dispatch(body) {
-	let op=body?.op, pair_id=body?.pairId;
-	/* challenge is common to both roles; subsequent operations are named by
-	 * role.  The role itself is part of the signed challenge message. */
-	let role=op=='challenge' ? body?.role :
-		(index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client');
-	if (index(['lan-client','wan-server'],role)<0) return {ok:false,error:'invalid-agent-role'};
-	let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
-	if (!pair) return {ok:false,error:'active-role-pair-required'};
-	if (op=='challenge') {
-		if (!benchmark_endpoint_pair_agent_verify(pair,body))
-			return {ok:false,error:'endpoint-agent-signature-invalid'};
-		return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
-	}
-	let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
-	if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
-		return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
-	/* Verify before consuming the one-use challenge. */
+function benchmark_endpoint_pair_agent_dispatch_authorize(body) {
+let op=body?.op, pair_id=body?.pairId;
+/* challenge is common to both roles; subsequent operations are named by
+ * role.  The role itself is part of the signed challenge message. */
+let role=op=='challenge' ? body?.role :
+	(index(['wan-poll','wan-ready','wan-signature'],op)>=0?'wan-server':'lan-client');
+if (index(['lan-client','wan-server'],role)<0) return {ok:false,error:'invalid-agent-role'};
+let pair=benchmark_endpoint_pair_agent_pair(pair_id,role);
+if (!pair) return {ok:false,error:'active-role-pair-required'};
+if (op=='challenge') {
 	if (!benchmark_endpoint_pair_agent_verify(pair,body))
 		return {ok:false,error:'endpoint-agent-signature-invalid'};
-	delete benchmark_endpoint_pair_challenges[challenge];
+	return benchmark_endpoint_pair_challenge({pairId:pair_id},true);
+}
+let challenge=body?.challenge, pending=benchmark_endpoint_pair_challenges[challenge], now=monotonic_ms();
+if (!pending || pending.pairId!=pair_id || pending.expiresMonotonicMs<=now)
+	return {ok:false,error:'endpoint-pair-challenge-invalid-or-expired'};
+/* Verify before consuming the one-use challenge. */
+if (!benchmark_endpoint_pair_agent_verify(pair,body))
+	return {ok:false,error:'endpoint-agent-signature-invalid'};
+delete benchmark_endpoint_pair_challenges[challenge];
+	return {ok:true,pair:pair,pairId:pair_id,now:now,op:op};
+}
 
-	if (op=='lan-poll') {
-		let reply=benchmark_endpoint_pair_agent_claim(pair,body);
-		let claimed=reply?.lease;
-		if (claimed) {
-			let key=`${claimed.sessionId}|${claimed.phase}`, live=benchmark_endpoint_pair_leases[key];
-			if (live && live.leaseId==claimed.leaseId) live.lastLanSeenMonotonicMs=now;
-			benchmark_endpoint_pair_schedule_disconnect_monitor();
-		}
-		return reply;
+function benchmark_endpoint_pair_agent_dispatch_lan_poll(pair, body, now) {
+	let reply=benchmark_endpoint_pair_agent_claim(pair,body);
+	let claimed=reply?.lease;
+	if (claimed) {
+		let key=`${claimed.sessionId}|${claimed.phase}`, live=benchmark_endpoint_pair_leases[key];
+		if (live && live.leaseId==claimed.leaseId) live.lastLanSeenMonotonicMs=now;
+		benchmark_endpoint_pair_schedule_disconnect_monitor();
 	}
-	if (op=='lan-server-status' || op=='lan-server-arm') {
-		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
-		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
-		lease.lastLanSeenMonotonicMs=now;
-		let key=`${lease.sessionId}|${lease.phase}`, server=benchmark_endpoint_pair_server_jobs[key];
-		if (op=='lan-server-arm') {
-			/* Consume a ready listener exactly once.  A failed measurement
-			 * must wait for a fresh WAN process instead of reusing a
-			 * one-shot iperf server that has already exited. */
-			if (server?.status!='ready') return {ok:true,armed:false,serverStatus:server?.status ?? 'waiting'};
-			server.status='measuring'; server.armedMonotonicMs=now;
-			return {ok:true,armed:true,serverStatus:'measuring'};
-		}
-		return {ok:true,serverStatus:server?.status ?? 'waiting'};
+	return reply;
+}
+
+function benchmark_endpoint_pair_agent_dispatch_lan_server(pair, body, op, now) {
+	let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+	if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+	lease.lastLanSeenMonotonicMs=now;
+	let key=`${lease.sessionId}|${lease.phase}`, server=benchmark_endpoint_pair_server_jobs[key];
+	if (op=='lan-server-arm') {
+		/* Consume a ready listener exactly once.  A failed measurement
+		 * must wait for a fresh WAN process instead of reusing a
+		 * one-shot iperf server that has already exited. */
+		if (server?.status!='ready') return {ok:true,armed:false,serverStatus:server?.status ?? 'waiting'};
+		server.status='measuring'; server.armedMonotonicMs=now;
+		return {ok:true,armed:true,serverStatus:'measuring'};
 	}
-	if (op=='lan-measurement-failed') {
-		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
-		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
-		lease.lastLanSeenMonotonicMs=now;
-		let key=`${lease.sessionId}|${lease.phase}`;
-		delete benchmark_endpoint_pair_leases[key];
-		delete benchmark_endpoint_pair_attestations[key];
-		if (benchmark_endpoint_pair_server_jobs[key]) benchmark_endpoint_pair_server_jobs[key].status='failed';
-		return {ok:true,accepted:true};
-	}
-	if (op=='lan-evidence') {
-		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
-		if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
-		lease.lastLanSeenMonotonicMs=now;
-		let key=`${lease.sessionId}|${lease.phase}`;
-		if (benchmark_endpoint_pair_attestations[key]) return {ok:false,error:'paired-endpoint-evidence-already-submitted'};
-		let prepared=benchmark_endpoint_pair_agent_payload(lease,body.evidence);
-		if (!prepared.ok) return prepared;
-		benchmark_endpoint_pair_attestations[key]={lease:lease,payload:prepared.payload,evidence:body.evidence,
-			lanSignature:null,wanSignature:null,createdMonotonicMs:now};
-		return {ok:true,payload:prepared.payload};
-	}
+	return {ok:true,serverStatus:server?.status ?? 'waiting'};
+}
+
+function benchmark_endpoint_pair_agent_dispatch_lan_measurement_failed(pair, body, now) {
+	let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+	if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+	lease.lastLanSeenMonotonicMs=now;
+	let key=`${lease.sessionId}|${lease.phase}`;
+	delete benchmark_endpoint_pair_leases[key];
+	delete benchmark_endpoint_pair_attestations[key];
+	if (benchmark_endpoint_pair_server_jobs[key]) benchmark_endpoint_pair_server_jobs[key].status='failed';
+	return {ok:true,accepted:true};
+}
+
+function benchmark_endpoint_pair_agent_dispatch_lan_evidence(pair, body, now) {
+	let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair);
+	if (!lease) return {ok:false,error:'paired-endpoint-lease-invalid-or-expired'};
+	lease.lastLanSeenMonotonicMs=now;
+	let key=`${lease.sessionId}|${lease.phase}`;
+	if (benchmark_endpoint_pair_attestations[key]) return {ok:false,error:'paired-endpoint-evidence-already-submitted'};
+	let prepared=benchmark_endpoint_pair_agent_payload(lease,body.evidence);
+	if (!prepared.ok) return prepared;
+	benchmark_endpoint_pair_attestations[key]={lease:lease,payload:prepared.payload,evidence:body.evidence,
+		lanSignature:null,wanSignature:null,createdMonotonicMs:now};
+	return {ok:true,payload:prepared.payload};
+}
+
+function benchmark_endpoint_pair_agent_dispatch_signature_ops(pair, pair_id, body, op, now) {
 	if (op=='lan-signature') {
-		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
-		if (lease) lease.lastLanSeenMonotonicMs=now;
-		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
-		if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
-		if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
-			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
-		pending.lanSignature=body.signatureForEvidence;
-		pending.lanSignedMonotonicMs=now;
-		/* The WAN still has to fetch the canonical payload and return its
-		 * signature after a potentially slow measurement RPC.  Do not expire
-		 * the lease at the original 60s rendezvous deadline during this handoff. */
-		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
-		return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
+let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+if (lease) lease.lastLanSeenMonotonicMs=now;
+let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+if (!lease || !pending || type(body.signatureForEvidence)!='string') return {ok:false,error:'evidence-intent-not-found'};
+if (!benchmark_endpoint_pair_verify_signature(pair,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+	return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+pending.lanSignature=body.signatureForEvidence;
+pending.lanSignedMonotonicMs=now;
+/* The WAN still has to fetch the canonical payload and return its
+ * signature after a potentially slow measurement RPC.  Do not expire
+ * the lease at the original 60s rendezvous deadline during this handoff. */
+lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+PAIRED_WAN_ATTESTATION_TIMEOUT_MS+30000);
+return {ok:true,accepted:true,waiting:'wan-attestation',expiresMonotonicMs:lease.expiresMonotonicMs};
 	}
+	let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
+	let pending=key?benchmark_endpoint_pair_attestations[key]:null;
+	if (!lease || !pending || !pending.lanSignature || type(body.signatureForEvidence)!='string')
+		return {ok:false,error:'wan-evidence-intent-not-found'};
+	let wan=json_read(benchmark_endpoint_pair_path(pair_id),null);
+	if (!benchmark_endpoint_pair_verify_signature(wan,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
+		return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
+	let result=benchmark_endpoint_pair_submit({pairId:lease.pairId,sessionId:lease.sessionId,phase:lease.phase,
+		leaseId:lease.leaseId,evidence:pending.evidence,signature:pending.lanSignature,
+		wanSignature:body.signatureForEvidence});
+	delete benchmark_endpoint_pair_attestations[key];
+	delete benchmark_endpoint_pair_server_jobs[key];
+	return {ok:result.ok===true,result:result};
+}
+
+function benchmark_endpoint_pair_agent_dispatch_wan_ops(pair, pair_id, body, op, now) {
 	if (op=='wan-poll') {
 		for (let key in keys(benchmark_endpoint_pair_leases)) {
 			let live=benchmark_endpoint_pair_leases[key];
@@ -5434,23 +5457,22 @@ function benchmark_endpoint_pair_agent_dispatch(body) {
 		lease.expiresMonotonicMs=max(lease.expiresMonotonicMs,now+180000);
 		return {ok:true,accepted:true,expiresMonotonicMs:lease.expiresMonotonicMs};
 	}
-	if (op=='wan-signature') {
-		let lease=benchmark_endpoint_pair_agent_lease(body.leaseId,pair), key=lease?`${lease.sessionId}|${lease.phase}`:null;
-		let pending=key?benchmark_endpoint_pair_attestations[key]:null;
-		if (!lease || !pending || !pending.lanSignature || type(body.signatureForEvidence)!='string')
-			return {ok:false,error:'wan-evidence-intent-not-found'};
-		let wan=json_read(benchmark_endpoint_pair_path(pair_id),null);
-		if (!benchmark_endpoint_pair_verify_signature(wan,'pm-paired-evidence/v1',pending.payload,body.signatureForEvidence))
-			return {ok:false,error:'paired-endpoint-evidence-signature-invalid'};
-		let result=benchmark_endpoint_pair_submit({pairId:lease.pairId,sessionId:lease.sessionId,phase:lease.phase,
-			leaseId:lease.leaseId,evidence:pending.evidence,signature:pending.lanSignature,
-			wanSignature:body.signatureForEvidence});
-		delete benchmark_endpoint_pair_attestations[key];
-		delete benchmark_endpoint_pair_server_jobs[key];
-		return {ok:result.ok===true,result:result};
-	}
 	return {ok:false,error:'unknown-paired-agent-operation'};
 }
+
+function benchmark_endpoint_pair_agent_dispatch(body) {
+	let auth=benchmark_endpoint_pair_agent_dispatch_authorize(body);
+	if (auth.ok !== true || !auth.pair) return auth;
+	let pair=auth.pair, pair_id=auth.pairId, op=auth.op, now=auth.now;
+	if (op=='lan-poll') return benchmark_endpoint_pair_agent_dispatch_lan_poll(pair,body,now);
+	if (op=='lan-server-status' || op=='lan-server-arm') return benchmark_endpoint_pair_agent_dispatch_lan_server(pair,body,op,now);
+	if (op=='lan-measurement-failed') return benchmark_endpoint_pair_agent_dispatch_lan_measurement_failed(pair,body,now);
+	if (op=='lan-evidence') return benchmark_endpoint_pair_agent_dispatch_lan_evidence(pair,body,now);
+	if (op=='lan-signature' || op=='wan-signature') return benchmark_endpoint_pair_agent_dispatch_signature_ops(pair,pair_id,body,op,now);
+	if (op=='wan-poll' || op=='wan-ready') return benchmark_endpoint_pair_agent_dispatch_wan_ops(pair,pair_id,body,op,now);
+	return {ok:false,error:'unknown-paired-agent-operation'};
+}
+
 
 function benchmark_endpoint_pair_agent(args) {
 	let raw=args?.body;
