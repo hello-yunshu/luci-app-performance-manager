@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 CORE=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text()
-MAKE=(ROOT/'package/performance-manager/Makefile').read_text()
+MAKE=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
 KEEP=(ROOT/'package/performance-manager/files/lib/upgrade/keep.d/performance-manager').read_text()
 RILL_KEEP=(ROOT/'package/performance-manager-rill/files/lib/upgrade/keep.d/performance-manager-rill').read_text()
 
@@ -50,13 +50,13 @@ class UpgradeOwnershipTests(unittest.TestCase):
         self.assertNotIn('/tmp/performance-manager',KEEP)
 
     def test_package_remove_invokes_root_cleanup(self):
-        self.assertIn('define Package/performance-manager/prerm',MAKE)
+        self.assertIn('define Package/luci-app-performance-manager-all/prerm',MAKE)
         self.assertIn("ubus call performance-manager cleanup",MAKE)
         self.assertIn('$${IPKG_INSTROOT}',MAKE)
         self.assertIn('$${PKG_UPGRADE:-0}',MAKE)
 
     def test_prerm_is_fail_closed_on_remove(self):
-        body=MAKE[MAKE.index('define Package/performance-manager/prerm'):MAKE.index('define Build/Compile')]
+        body=MAKE[MAKE.index('define Package/luci-app-performance-manager-all/prerm'):MAKE.index('define Build/Compile')]
         self.assertIn('[ -x /usr/sbin/performance-manager.uc ] || exit 0',body)
         self.assertIn("grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'",body)
         self.assertIn('exit 1',body)

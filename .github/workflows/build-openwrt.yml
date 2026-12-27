@@ -32,9 +32,10 @@ jobs:
           matrix="$(python3 scripts/openwrt_targets.py --matrix)"
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
 
-  # Build the unified PM package and Core on every target. Only the x86/64
-  # APK composition gate needs the legacy split UI and integration packages.
-  # Real build evidence comes from this remote Action — never a local mock.
+  # Build the single unified PM package on every target. It contains Core,
+  # LuCI, Rill integration and the loopback endpoint; the shared rill-runtime
+  # package remains an independent dependency. Real build evidence comes from
+  # this remote Action — never a local mock.
   openwrt-sdk-build:
     permissions:
       contents: read
@@ -310,16 +311,6 @@ jobs:
               exit 1
             }
           done
-      - name: Build Core
-        run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager/compile
-      - name: Build optional loopback endpoint
-        # The endpoint is opt-in at install time, but it is part of the product
-        # matrix: every supported target must publish an IPK/APK so a local
-        # controlled A/B does not depend on an out-of-band build.
-        # NO_DEPS avoids resolving the virtual performance-manager-core against
-        # the all-in-one provider (which would pull Rill and rebuild it from
-        # source); Core was built by the previous step.
-        run: cd "$SDKDIR" && NO_DEPS=1 bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-loopback-endpoint/compile
       - name: Build LuCI dependencies for unified PM
         shell: bash
         run: |
@@ -327,9 +318,6 @@ jobs:
           cd "$SDKDIR"
           bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/luci-base/host/compile
           bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/luci-base/compile
-      - name: Build legacy split LuCI fixture
-        if: matrix.package_manager == 'apk' && matrix.package_arch == 'x86_64'
-        run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/luci-app-performance-manager/compile
       - name: Download exact qualified shared Stable Runtime package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -380,12 +368,6 @@ jobs:
             echo "RILL_QUALIFIED_PACKAGE=$(jq -r .package "$RUNNER_TEMP/qualified-rill-selection.json")"
             echo "RILL_QUALIFIED_BINARY_SHA256=$(jq -r .qualifiedTarget.binarySha256 "$RUNNER_TEMP/qualified-rill-selection.json")"
           } >> "$GITHUB_ENV"
-      - name: Build legacy split Rill fixture
-        if: matrix.package_manager == 'apk' && matrix.package_arch == 'x86_64'
-        # NO_DEPS keeps the SDK from rebuilding rill-runtime from source; the
-        # dependency closure was completed by the Core/LuCI builds, and the
-        # already-qualified Runtime package is staged after this step.
-        run: cd "$SDKDIR" && NO_DEPS=1 bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/performance-manager-rill/compile
       - name: Build shared Runtime management package
         run: cd "$SDKDIR" && bash "$GITHUB_WORKSPACE/scripts/openwrt-build-diagnostic.sh" package/rill-runtime-manager/compile
       - name: Stage exact qualified Runtime package
@@ -423,15 +405,10 @@ jobs:
           set -euo pipefail
           cd "$SDKDIR"
           find bin -name "*.$PACKAGE_MANAGER" | sort
-          # The optional endpoint is explicitly built by this matrix now, so a
-          # missing artifact is a build failure, not an acceptable "optional".
-          endpoint_count=$(find bin -type f -name "performance-manager-loopback-endpoint*.$PACKAGE_MANAGER" | wc -l | tr -d ' ')
-          test "$endpoint_count" -eq 1
           package_version="$(sed -E 's/-rc\./_rc/' "$GITHUB_WORKSPACE/VERSION")"
           rill_runtime_version="$(jq -er '.upstream.version' "$GITHUB_WORKSPACE/rill-openwrt-packages/metadata/rill-runtime.json")"
           # Exact verification reads package metadata (pkgname/pkgver/arch/deps) instead
-          # of filename prefix, so performance-manager and performance-manager-rill
-          # can never be confused and a stale rc.3 artifact can never pass.
+          # of filename prefix, so a stale artifact can never pass.
           # $SDKDIR is a RELATIVE path, so after `cd "$SDKDIR"` above it would
           # resolve to a nested, non-existing directory and rglob would find
           # nothing. Pass the absolute CWD ($PWD), which is the SDK root.
@@ -448,12 +425,9 @@ jobs:
           import os, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, 'scripts')
-          from verify_apks import apk_pkginfo, expects_legacy_split
+          from verify_apks import apk_pkginfo
           sdk = Path(os.environ['SDKDIR']).resolve()
           wanted = {'full': 'luci-app-performance-manager-all'}
-          if expects_legacy_split(os.environ['PACKAGE_ARCH'], os.environ['PACKAGE_MANAGER']):
-              wanted.update(core='performance-manager', luci='luci-app-performance-manager',
-                            glue='performance-manager-rill')
           found = {role:[] for role in wanted}
           for path in sdk.joinpath('bin').rglob('*.apk'):
               metadata = apk_pkginfo(path)
@@ -515,9 +489,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/pm-packages"
           cd "$SDKDIR"
           find bin -type f \( \
-            -name 'performance-manager[-_]*.*' -o \
-            -name 'performance-manager-loopback-endpoint*.*' -o \
-            -name 'luci-app-performance-manager*.*' -o \
+            -name 'luci-app-performance-manager-all[-_]*.*' -o \
             -name 'rill-runtime[-_]*.*' -o \
             -name 'rill-runtime-manager[-_]*.*' \
           \) ! -name '*.json' ! -name '*.txt' -exec cp -t "$GITHUB_WORKSPACE/pm-packages" {} +

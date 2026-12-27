@@ -17,7 +17,7 @@
 | 注入与缓存键 | `performance-manager/ui.js`：`L.resource('performance-manager/ui.css') + '?ui=pm-overview-live-v11'` —— **改 CSS 必须递增 `-vN`** |
 | i18n | `package/luci-app-performance-manager/po/{zh_Hans,en,templates}`；`make lint` 会校验 JS 里每个 `_()` 字面量都在 zh_Hans 里 |
 | UI 门禁 | `node scripts/luci_render_smoke.js`（渲染）+ `.github/workflows/real-luci-ui.yml`；矩阵参数与复现步骤见 `docs/UI_MATRIX_RUNBOOK.md` |
-| 构建 | `.github/workflows/build-luci-ui.yml`（仅 UI 包）/ `build-openwrt.yml`（多架构 all-in-one） |
+| 构建 | `.github/workflows/build-luci-ui.yml`（单包 x86_64 验证）/ `build-openwrt.yml`（多架构统一包） |
 
 ## 本仓最容易返工的三条
 

@@ -212,8 +212,7 @@ local_pass = (
 )
 
 packages = {}
-for name in ("performance-manager", "luci-app-performance-manager", "performance-manager-rill",
-             "luci-app-performance-manager-all"):
+for name in ("luci-app-performance-manager-all",):
     root = ROOT / "package" / name
     files = [path for path in root.rglob("*") if path.is_file() and "__pycache__" not in path.parts]
     packages[name] = {

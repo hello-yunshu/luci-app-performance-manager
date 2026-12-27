@@ -7,7 +7,7 @@ PKG_RELEASE:=1
 PKG_LICENSE:=GPL-3.0-only
 PKG_MAINTAINER:=OpenWrt Performance Manager contributors
 PKG_BUILD_DEPENDS:=luci-base/host
-PM_ALL_CONFLICTS:=performance-manager luci-app-performance-manager performance-manager-rill rill-runtime-preview luci-i18n-performance-manager-zh-cn
+PM_ALL_CONFLICTS:=performance-manager luci-app-performance-manager performance-manager-rill performance-manager-loopback-endpoint rill-runtime-preview luci-i18n-performance-manager-zh-cn
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -17,17 +17,18 @@ define Package/luci-app-performance-manager-all
   SUBMENU:=3. Applications
   TITLE:=OpenWrt 性能管理器完整单包 / Performance Manager complete package
   PROVIDES:=performance-manager-core
-  DEPENDS:=+luci-base +rpcd +luci-i18n-base-zh-cn +ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout +openssl-util +rill-runtime-manager +rill-runtime
+  DEPENDS:=+luci-base +rpcd +luci-i18n-base-zh-cn +ubus +uci +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-rtnl +ucode-mod-uloop +ucode-mod-socket +ucode-mod-log +coreutils-timeout +openssl-util +rill-runtime-manager +python3-light +python3-ctypes +python3-logging +python3-urllib +iperf3 +iputils-ping +rill-runtime
   CONFLICTS:=$(PM_ALL_CONFLICTS)
   EXTRA_DEPENDS:=$(if $(CONFIG_USE_APK),$(foreach conflict,$(PM_ALL_CONFLICTS),!$(conflict) (>=0)$(comma)))
 endef
 
 define Package/luci-app-performance-manager-all/description
- 一个完整 PM 单包，包含 Core、LuCI、ACL/menu、简体中文、Rill glue 和升级保留规则。
+ 一个完整的 PM 单包，包含 Core、LuCI、ACL/menu、简体中文、Rill glue、可选 loopback 测速端点以及升级保留规则。
  Rill Runtime 由共享的 rill-runtime 包提供；本包不包含 Runtime 二进制。
  / Complete PM package containing Core, LuCI, ACL/menu, Simplified Chinese,
- / Rill glue and upgrade keep rules. The shared rill-runtime package
- / owns /usr/bin/rill-runtime; this package never bundles a Runtime binary.
+ / Rill glue, the loopback measurement endpoint and upgrade keep rules.
+ / The shared rill-runtime package owns /usr/bin/rill-runtime; this package
+ / never bundles a Runtime binary.
 endef
 
 define Package/luci-app-performance-manager-all/conffiles
@@ -52,6 +53,37 @@ endef
 define Package/luci-app-performance-manager-all/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+# Stop any one-shot loopback measurement worker before files are replaced or
+# removed. Core owns rollback and retains the benchmark lock until the worker
+# exits and its uloop callback acknowledges termination.
+out=$$(ubus call performance-manager benchmark_endpoint_cleanup '{}' 2>/dev/null) || {
+	echo "performance-manager: Core cleanup request failed" >&2
+	exit 1
+}
+printf '%s' "$$out" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' || {
+	echo "performance-manager: Core refused session cleanup" >&2
+	exit 1
+}
+attempt=0
+loopback_clean=0
+while [ "$$attempt" -lt 30 ]; do
+	out=$$(ubus call performance-manager benchmark_endpoint_workers '{}' 2>/dev/null) || {
+		echo "performance-manager: Core worker status unavailable" >&2
+		exit 1
+	}
+	if printf '%s' "$$out" | tr -d ' \011\012\015' | grep -Fq '"workers":[]'; then
+		out=$$(ubus call performance-manager benchmark_endpoint_cleanup '{}' 2>/dev/null) || exit 1
+		printf '%s' "$$out" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' || exit 1
+		loopback_clean=1
+		break
+	fi
+	attempt=$$((attempt + 1))
+	sleep 1
+done
+if [ "$$loopback_clean" != "1" ]; then
+	echo "performance-manager: loopback worker did not acknowledge stop within 30 seconds; package removal aborted" >&2
+	exit 1
+fi
 [ "$${PKG_UPGRADE:-0}" = "1" ] && exit 0
 [ -x /usr/sbin/performance-manager.uc ] || exit 0
 cleanup() {
@@ -97,6 +129,10 @@ define Package/luci-app-performance-manager-all/install
 	$(CP) $(CURDIR)/../performance-manager/files/usr/share/performance-manager/schemas/* $(1)/usr/share/performance-manager/schemas/
 	$(INSTALL_DATA) $(CURDIR)/../performance-manager/files/lib/upgrade/keep.d/performance-manager $(1)/lib/upgrade/keep.d/performance-manager
 	$(INSTALL_DATA) $(CURDIR)/../performance-manager-rill/files/lib/upgrade/keep.d/performance-manager-rill $(1)/lib/upgrade/keep.d/performance-manager-rill
+
+	$(INSTALL_DIR) $(1)/usr/libexec/performance-manager-loopback
+	$(INSTALL_BIN) $(CURDIR)/../performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint $(1)/usr/sbin/performance-manager-loopback-endpoint
+	$(INSTALL_BIN) $(CURDIR)/../performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py $(1)/usr/libexec/performance-manager-loopback/pm_companion_agent.py
 
 	$(INSTALL_DIR) $(1)/www $(1)/usr/share/luci $(1)/usr/share/rpcd
 	$(INSTALL_DIR) $(1)/www/cgi-bin

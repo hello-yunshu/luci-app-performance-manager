@@ -8,7 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "package/luci-app-performance-manager-all/Makefile"
-CORE = ROOT / "package/performance-manager/Makefile"
 
 
 class AllInOnePackageTests(unittest.TestCase):
@@ -26,15 +25,19 @@ class AllInOnePackageTests(unittest.TestCase):
         self.assertNotIn("$(INSTALL_BIN) $(RILL_RUNTIME_BINARY)", makefile)
         self.assertNotIn("+rill-runtime ", makefile)
 
-    def test_split_and_full_packages_declare_timeout_dependency(self):
-        self.assertIn("+coreutils-timeout", CORE.read_text())
-        self.assertIn("+coreutils-timeout", BUNDLE.read_text())
+    def test_single_package_declares_timeout_and_loopback_dependencies(self):
+        text = BUNDLE.read_text()
+        for token in ("+coreutils-timeout", "+python3-light", "+python3-ctypes",
+                      "+python3-logging", "+python3-urllib", "+iperf3", "+iputils-ping"):
+            self.assertIn(token, text)
+        self.assertIn("performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint", text)
+        self.assertIn("performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py", text)
 
-    def test_verifier_requires_timeout_for_split_and_full_packages(self):
+    def test_verifier_requires_timeout_for_single_package(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import verify_apks
 
-        for name in ("performance-manager", verify_apks.ALL_IN_ONE):
+        for name in (verify_apks.ALL_IN_ONE,):
             self.assertIn("coreutils-timeout", verify_apks.REQUIRED_DEPENDS[name])
 
     def test_iproute2_is_a_runtime_capability_not_a_hard_dependency(self):
@@ -43,14 +46,13 @@ class AllInOnePackageTests(unittest.TestCase):
         # dependency on either variant would break the other one.  The package
         # therefore probes the capability at runtime and stays fail-closed when
         # it is absent; it must not silently degrade to text parsing.
-        for makefile in (CORE, BUNDLE):
-            text = makefile.read_text()
-            self.assertNotIn("+ip-full", text)
-            self.assertNotIn("+ip-tiny", text)
+        text = BUNDLE.read_text()
+        self.assertNotIn("+ip-full", text)
+        self.assertNotIn("+ip-tiny", text)
         sys.path.insert(0, str(ROOT / "scripts"))
         import verify_apks
 
-        for name in ("performance-manager", verify_apks.ALL_IN_ONE):
+        for name in (verify_apks.ALL_IN_ONE,):
             self.assertNotIn("ip-full", verify_apks.REQUIRED_DEPENDS[name])
             self.assertNotIn("ip-tiny", verify_apks.REQUIRED_DEPENDS[name])
         daemon = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
@@ -62,7 +64,7 @@ class AllInOnePackageTests(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "scripts"))
         import verify_apks
 
-        for name in ("performance-manager", verify_apks.ALL_IN_ONE):
+        for name in (verify_apks.ALL_IN_ONE,):
             dependencies = set(verify_apks.REQUIRED_DEPENDS[name])
             dependencies.remove("coreutils-timeout")
             ok, missing = verify_apks.dependency_check(name, dependencies)
@@ -106,8 +108,8 @@ class AllInOnePackageTests(unittest.TestCase):
                          if line.strip().startswith("PM_ALL_CONFLICTS:=") )
         self.assertEqual(set(conflicts), {
             "performance-manager", "luci-app-performance-manager",
-            "performance-manager-rill", "rill-runtime-preview",
-            "luci-i18n-performance-manager-zh-cn",
+            "performance-manager-rill", "performance-manager-loopback-endpoint",
+            "rill-runtime-preview", "luci-i18n-performance-manager-zh-cn",
         })
         self.assertIn('CONFLICTS:=$(PM_ALL_CONFLICTS)', makefile)
         self.assertIn('EXTRA_DEPENDS:=$(if $(CONFIG_USE_APK),$(foreach conflict,$(PM_ALL_CONFLICTS),!$(conflict) (>=0)$(comma)))', makefile)
@@ -127,17 +129,17 @@ class AllInOnePackageTests(unittest.TestCase):
         sys.path.insert(0, str(ROOT / 'scripts'))
         from verify_apks import dependency_check, REQUIRED_DEPENDS, ALL_IN_ONE
         required = REQUIRED_DEPENDS[ALL_IN_ONE]
-        self.assertEqual(len([item for item in required if item.startswith('!')]), 5)
+        self.assertEqual(len([item for item in required if item.startswith('!')]), 6)
         for conflict in [item for item in required if item.startswith('!')]:
             with self.subTest(conflict=conflict):
                 ok, missing = dependency_check(ALL_IN_ONE, required - {conflict})
                 self.assertFalse(ok)
                 self.assertEqual(missing, [conflict])
 
-    def test_split_rill_still_consumes_external_runtime(self):
-        rill = (ROOT / "package/performance-manager-rill/Makefile").read_text()
-        self.assertIn("DEPENDS:=+performance-manager +rill-runtime", rill)
-        self.assertNotIn("cargo", rill.lower())
+    def test_single_package_still_consumes_external_runtime(self):
+        bundle = BUNDLE.read_text()
+        self.assertIn("+rill-runtime", bundle)
+        self.assertNotIn("cargo", bundle.lower())
 
     def test_full_payload_map_includes_glue_keep_rule(self):
         sys.path.insert(0, str(ROOT / "scripts"))
@@ -146,6 +148,8 @@ class AllInOnePackageTests(unittest.TestCase):
         self.assertIn("/lib/upgrade/keep.d/performance-manager-rill", payloads)
         self.assertIn("/usr/sbin/performance-manager.uc", payloads)
         self.assertIn("/usr/share/rpcd/acl.d/luci-app-performance-manager.json", payloads)
+        self.assertIn("/usr/sbin/performance-manager-loopback-endpoint", payloads)
+        self.assertIn("/usr/libexec/performance-manager-loopback/pm_companion_agent.py", payloads)
 
     def test_public_release_stager_emits_all_supported_ipk_and_apk_targets(self):
         sys.path.insert(0, str(ROOT / "scripts"))
@@ -242,15 +246,12 @@ class AllInOnePackageTests(unittest.TestCase):
             "apk info -e coreutils-timeout",
             "PM_DEPENDENCY_CLOSURE=PASS",
             "PM_FULL_RILL_FAULT_SMOKE=PASS", "PM_FULL_UNINSTALL_SMOKE=PASS",
-            "PM_FULL_RUNTIME_IDENTITY=PASS", "PM_FULL_CONFLICT_SMOKE=PASS",
+            "PM_FULL_RUNTIME_IDENTITY=PASS",
             "apk del luci-app-performance-manager-all", "test -x /usr/bin/rill-runtime",
             "PM_APK_REPOSITORY_TRANSPORT=https", "full_upgrade_gate",
         ):
             self.assertIn(token, gate)
-        self.assertIn('if opkg install ', gate)
-        self.assertIn('echo PM_FULL_CONFLICT_SMOKE=PASS', gate)
-        self.assertIn('echo PM_SPLIT_FULL_CONFLICT_SMOKE=PASS', gate)
-        self.assertIn("grep -Eiq 'conflict|breaks:' /tmp/pm-conflict-install.log", gate)
+        self.assertIn('opkg install ', gate)
         self.assertNotIn("http://downloads.openwrt.org", gate)
 
     def test_prerelease_title_does_not_duplicate_rc_suffix(self):

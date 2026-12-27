@@ -37,19 +37,21 @@ from pathlib import Path
 from source_identity import source_identity
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_SPLIT_PACKAGES = ('luci-app-performance-manager', 'performance-manager-rill')
+LEGACY_SPLIT_PACKAGES = ()
 ALL_IN_ONE = 'luci-app-performance-manager-all'
-VERSIONED_PM_PACKAGES = frozenset((
-    'performance-manager', 'luci-app-performance-manager',
-    'performance-manager-rill', ALL_IN_ONE,
+LEGACY_PM_PACKAGE_NAMES = frozenset((
+    'performance-manager',
+    'luci-app-performance-manager',
+    'performance-manager-rill',
+    'performance-manager-loopback-endpoint',
 ))
+VERSIONED_PM_PACKAGES = frozenset((ALL_IN_ONE,))
 NATIVE_TARGET_POLICY = json.loads(
     (ROOT / 'contracts/openwrt-native-targets.json').read_text()
 ).get('targets', [])
 EXPECTED = (
-    'performance-manager',
-    'rill-runtime',
     ALL_IN_ONE,
+    'rill-runtime',
 )
 
 
@@ -76,17 +78,7 @@ def expected_packages(arch, pkgtype, openwrt_version=None):
 # but are not part of the canonical package set for every target. In
 # particular, the local loopback endpoint is an opt-in package and must not
 # silently become a requirement for unrelated architectures or package feeds.
-OPTIONAL_PM_PACKAGES = {
-    'performance-manager-loopback-endpoint': {
-        'depends': {'performance-manager-core', 'python3-light', 'python3-ctypes', 'python3-logging', 'python3-urllib', 'iperf3', 'iputils-ping'},
-        'architectures': {'noarch', 'all'},
-        'payloads': {
-            '/usr/sbin/performance-manager-loopback-endpoint': ROOT / 'package/performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint',
-            '/usr/libexec/performance-manager-loopback/pm_companion_agent.py': ROOT / 'package/performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py',
-        },
-    },
-}
-
+OPTIONAL_PM_PACKAGES = {}
 
 def expected_optional_pkgver(name, expected_version):
     recipe = ROOT / 'package' / name / 'Makefile'
@@ -182,17 +174,20 @@ def unexpected_prefix_packages(by_name, expected):
     """Return unknown PM-prefix package artifacts; exact optional names pass."""
     expected = set(expected)
     collisions = []
+    prefixes = set(expected) | set(OPTIONAL_PM_PACKAGES) | LEGACY_PM_PACKAGE_NAMES
     for name, entries in by_name.items():
         if name in expected or name in SHARED_DEPENDENCIES or name in OPTIONAL_PM_PACKAGES:
             continue
-        if any(name.startswith(prefix + '-') or name.startswith(prefix + '_') for prefix in expected):
+        if name in LEGACY_PM_PACKAGE_NAMES or any(
+                name.startswith(prefix + '-') or name.startswith(prefix + '_')
+                for prefix in prefixes):
             collisions.extend(package.name for package, _meta in entries)
     return sorted(collisions)
 
 
 def has_pm_artifact_prefix(filename, expected):
     stem = Path(filename).stem
-    prefixes = set(expected) | set(OPTIONAL_PM_PACKAGES)
+    prefixes = set(expected) | set(OPTIONAL_PM_PACKAGES) | LEGACY_PM_PACKAGE_NAMES
     return any(stem.startswith(prefix + '-') or stem.startswith(prefix + '_')
                for prefix in prefixes)
 
@@ -204,32 +199,19 @@ def valid_sha256(value):
 # is not a PM-owned package but the Stable gate installs it from the same build
 # output, so its identity must be recorded here.
 SHARED_DEPENDENCIES = {'rill-runtime-manager'}
-ARCH_INDEPENDENT = {
-    'performance-manager',
-    'luci-app-performance-manager',
-    'performance-manager-rill',
-}
+ARCH_INDEPENDENT = set()
 REQUIRED_DEPENDS = {
-    'performance-manager': {
-        'ubus', 'uci', 'ucode', 'ucode-mod-fs', 'ucode-mod-ubus', 'ucode-mod-uci',
-        'ucode-mod-rtnl', 'ucode-mod-uloop', 'ucode-mod-socket', 'ucode-mod-log',
-        'coreutils-timeout',
-    },
-    'luci-app-performance-manager': {
-        'luci-base', 'rpcd', 'performance-manager', 'luci-i18n-base-zh-cn',
-    },
-    # The glue consumes the shared virtual capability so either the split Core
-    # package or the physical all-in-one package can satisfy the same graph.
-    'performance-manager-rill': {'performance-manager', 'rill-runtime'},
     'rill-runtime': {'libc'},
     ALL_IN_ONE: {
         'luci-base', 'rpcd', 'luci-i18n-base-zh-cn', 'ubus', 'uci', 'ucode',
         'ucode-mod-fs', 'ucode-mod-ubus', 'ucode-mod-uci', 'ucode-mod-rtnl',
         'ucode-mod-uloop', 'ucode-mod-socket', 'ucode-mod-log', 'coreutils-timeout',
         'rill-runtime-manager', 'rill-runtime',
+        'python3-light', 'python3-ctypes', 'python3-logging', 'python3-urllib',
+        'iperf3', 'iputils-ping',
         '!performance-manager>=0', '!luci-app-performance-manager>=0',
-        '!performance-manager-rill>=0', '!rill-runtime-preview>=0',
-        '!luci-i18n-performance-manager-zh-cn>=0',
+        '!performance-manager-rill>=0', '!performance-manager-loopback-endpoint>=0',
+        '!rill-runtime-preview>=0', '!luci-i18n-performance-manager-zh-cn>=0',
     },
 }
 ELF_MACHINES = {
@@ -267,6 +249,7 @@ def bundle_source_payloads():
         (ROOT / 'package/luci-app-performance-manager/htdocs', Path('/www')),
         (ROOT / 'package/luci-app-performance-manager/root', Path('/')),
         (ROOT / 'package/performance-manager-rill/files', Path('/')),
+        (ROOT / 'package/performance-manager-loopback-endpoint/files', Path('/')),
         (ROOT / 'package/luci-app-performance-manager-all/files', Path('/')),
     )
     payloads = {}
@@ -871,14 +854,9 @@ def main(argv):
         # Core, split LuCI UI assets, and the all-in-one package must all match
         # the source exercised by local gates. The split package may contain
         # the exact default LuCI JS/CSS minifier output.
-        if name in ('performance-manager', 'luci-app-performance-manager', ALL_IN_ONE):
+        if name == ALL_IN_ONE:
             installed_payload = {}
-            source_payloads = (
-                {CORE_PATH: CORE_SRC, CONTRACTS_PATH: CONTRACTS_SRC, ENDPOINT_CGI_PATH: ENDPOINT_CGI_SRC}
-                if name == 'performance-manager' else
-                luci_source_payloads() if name == 'luci-app-performance-manager' else
-                bundle_source_payloads()
-            )
+            source_payloads = bundle_source_payloads()
             for payload_path, source_path in source_payloads.items():
                 payload_rec = {'path': payload_path}
                 apk_payload = package_file_content(apk, payload_path)
@@ -893,9 +871,7 @@ def main(argv):
                     failures.append(f'{name}: cannot compare payload (repo source {source_path.name} missing)')
                 else:
                     apk_sha = hashlib.sha256(apk_payload).hexdigest()
-                    variants = ([source_path.read_bytes()]
-                                if name != 'luci-app-performance-manager' else
-                                luci_packaged_source_variants(source_path, sdk_dir))
+                    variants = [source_path.read_bytes()]
                     variant_hashes = {hashlib.sha256(data).hexdigest() for data in variants}
                     matched = apk_sha in variant_hashes
                     payload_rec.update({
@@ -911,7 +887,7 @@ def main(argv):
                     # so package verification can be compared with an installed
                     # resource hash without mistaking the expected postinst edit
                     # for package drift.
-                    if (name in ('luci-app-performance-manager', ALL_IN_ONE)
+                    if (name == ALL_IN_ONE
                             and payload_path == '/www/luci-static/resources/performance-manager/ui.js'):
                         installed_bytes = apk_payload.replace(
                             b'@PKG_FULL_VERSION@', pkgver.encode('utf-8'))

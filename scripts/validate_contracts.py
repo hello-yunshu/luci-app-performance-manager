@@ -69,12 +69,12 @@ for sch in sorted((ROOT/'contracts').glob('*.schema.json')):
 for sch in sorted((ROOT/'schemas').glob('*.schema.json')):
     fail(f'active schema must not live in schemas/: {sch.name}')
 
-core=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text(); contracts=(ROOT/'package/performance-manager/files/usr/share/performance-manager/contracts.uc').read_text(); make=(ROOT/'package/performance-manager/Makefile').read_text()
-for m in ['ucode-mod-fs','ucode-mod-ubus','ucode-mod-uci','ucode-mod-rtnl','ucode-mod-uloop','ucode-mod-socket','ucode-mod-log']:
-    if m not in make: fail(f'core dependency missing {m}')
-core_pkg=re.search(r'define Package/performance-manager\n(.*?)\nendef',make,re.S)
-for forbidden in ['+rpcd','+luci-base','+performance-manager-rill']:
-    if core_pkg and forbidden in core_pkg.group(1): fail(f'Core hard dependency forbidden: {forbidden}')
+core=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text(); contracts=(ROOT/'package/performance-manager/files/usr/share/performance-manager/contracts.uc').read_text(); make=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
+for m in ['ucode-mod-fs','ucode-mod-ubus','ucode-mod-uci','ucode-mod-rtnl','ucode-mod-uloop','ucode-mod-socket','ucode-mod-log','python3-light','python3-ctypes','python3-logging','python3-urllib','iperf3','iputils-ping']:
+    if m not in make: fail(f'package dependency missing {m}')
+depends_line=next((line for line in make.splitlines() if line.startswith('DEPENDS:=')), '')
+for forbidden in ['+performance-manager ', '+luci-app-performance-manager ', '+performance-manager-rill ', '+performance-manager-loopback-endpoint ']:
+    if forbidden in depends_line: fail(f'single package must not depend on legacy split package: {forbidden.strip()}')
 required_ubus=['status','autonomy_task','autonomy_control','authorization_status','authorization_grant','authorization_change','verified_plan_status','verified_plan_create','verified_plan_approve','verified_plan_reject','verified_plan_apply','verified_plan_restore','capabilities','topology','targets','paths','analyze','recommendations','transactions','locks','history','apply','confirm','rollback','benchmark_start','benchmark_status','benchmark_stop','rill_status','rill_refresh','diagnostics']
 assert "cleanup: { args: rpc_args({ reason: 'string' }), call:" in core \
        and "cleanup_owned(req.args?.reason ?? 'package-remove')" in core, \
@@ -155,7 +155,7 @@ for unsafe_refusal in ['exact-qdisc-restore-not-proven','no-generic-third-party-
 
 # Rill boundary, persistence and bounded storage. Rill is an EXTERNAL runtime:
 # this repository has no bundled Rust source, daemon, or private executable.
-rill_mk=(ROOT/'package/performance-manager-rill/Makefile').read_text()
+rill_mk=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
 if (ROOT/'package/performance-manager-rill/src').exists(): fail('bundled Rill source must not exist (external runtime)')
 for token in ['rust/host','rust-package.mk','RUST_PKG_LOCKED:=1','cargo']:
     if token in rill_mk: fail(f'Rill build invariant must NOT be present (external runtime): {token}')
@@ -193,7 +193,9 @@ for msg in missing_msgids(po, js_ids): fail(f'zh_Hans missing msgid: {msg}')
 bundle=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
 for token in ['po2lmo','/usr/sbin/performance-manager.uc','luci-app-performance-manager/htdocs',
               'luci-app-performance-manager/root/usr/share/rpcd',
-              '/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo']:
+              '/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo',
+              'performance-manager-loopback-endpoint/files/usr/sbin/performance-manager-loopback-endpoint',
+              'performance-manager-loopback-endpoint/files/usr/libexec/performance-manager-loopback/pm_companion_agent.py']:
     if token not in bundle: fail(f'all-in-one physical payload mechanism missing: {token}')
 bundle_pkg=re.search(r'define Package/luci-app-performance-manager-all\n(.*?)\nendef',bundle,re.S)
 if not bundle_pkg: fail('all-in-one package definition missing')
@@ -203,8 +205,8 @@ else:
     owner_source=re.search(r'^PM_ALL_CONFLICTS:=(.*)$',bundle,re.M)
     owners=set(owner_source.group(1).split()) if owner_source else set()
     for conflict in ['performance-manager','luci-app-performance-manager',
-                     'performance-manager-rill', 'rill-runtime-preview',
-                     'luci-i18n-performance-manager-zh-cn']:
+                     'performance-manager-rill', 'performance-manager-loopback-endpoint',
+                     'rill-runtime-preview', 'luci-i18n-performance-manager-zh-cn']:
         if conflict not in owners: fail(f'all-in-one split-owner conflict missing: {conflict}')
     if 'CONFLICTS:=$(PM_ALL_CONFLICTS)' not in bundle_pkg.group(1):
         fail('all-in-one IPK conflicts must consume the single owner source')

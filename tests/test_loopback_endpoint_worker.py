@@ -104,11 +104,11 @@ class LoopbackEndpointWorkerTests(unittest.TestCase):
         self.assertNotIn("benchmark_endpoint_submit", allowed)
 
     def test_package_declares_runtime_tools_and_exit_cleanup(self):
-        makefile = (ROOT / "package/performance-manager-loopback-endpoint/Makefile").read_text()
+        makefile = (ROOT / "package/luci-app-performance-manager-all/Makefile").read_text()
         self.assertIn("+python3-logging", makefile)
         self.assertIn("+python3-urllib", makefile)
         self.assertIn("+iputils-ping", makefile)
-        self.assertIn("define Package/performance-manager-loopback-endpoint/prerm", makefile)
+        self.assertIn("define Package/luci-app-performance-manager-all/prerm", makefile)
         self.assertIn("benchmark_endpoint_workers", makefile)
         self.assertIn("tr -d ' \\011\\012\\015' | grep -Fq '\"workers\":[]'", makefile)
 

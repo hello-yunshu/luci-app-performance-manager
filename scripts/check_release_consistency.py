@@ -9,11 +9,7 @@ from pathlib import Path
 
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?\Z")
 PACKAGES = {
-    "performance-manager": "core",
     "luci-app-performance-manager-all": "unified",
-    "luci-app-performance-manager": "split_luci",
-    "performance-manager-rill": "independent",
-    "performance-manager-loopback-endpoint": "independent",
 }
 SCHEMA_CONSTANTS = {
     "AUTHORIZATION_SCHEMA_VERSION": "authorization.schema.json",
@@ -117,18 +113,12 @@ def audit(repo: Path) -> list[str]:
         if version and "PKG_VERSION:=" in makefile:
             errors.append(f"{package}: bypasses the root VERSION resolver")
 
-    if releases.get("performance-manager") != releases.get("luci-app-performance-manager-all"):
-        errors.append("Core and unified package PKG_RELEASE values must match")
-
     expected_unified = f"{version}-r{releases['luci-app-performance-manager-all']}" if version and "luci-app-performance-manager-all" in releases else None
-    expected_split = f"{version}-r{releases['luci-app-performance-manager']}" if version and "luci-app-performance-manager" in releases else None
     readme_specs = (
         ("README.md", r"\| 当前源码候选 \| `([^`]+)` \|", version, "current source candidate"),
-        ("README.md", r"\| 统一 PM 包版本（当前源码构建候选） \| `([^`]+)` \|", expected_unified, "unified PM package version"),
-        ("README.md", r"\| 拆分 LuCI 包版本（当前源码构建候选） \| `([^`]+)` \|", expected_split, "split LuCI package version"),
+        ("README.md", r"\| PM 包版本（当前源码构建候选） \| `([^`]+)` \|", expected_unified, "PM package version"),
         ("README.en.md", r"\| Current source candidate \| `([^`]+)` \|", version, "current source candidate"),
-        ("README.en.md", r"\| Unified PM package version \(current source build candidate\) \| `([^`]+)` \|", expected_unified, "unified PM package version"),
-        ("README.en.md", r"\| Split LuCI package version \(current source build candidate\) \| `([^`]+)` \|", expected_split, "split LuCI package version"),
+        ("README.en.md", r"\| PM package version \(current source build candidate\) \| `([^`]+)` \|", expected_unified, "PM package version"),
     )
     for filename, pattern, expected, label in readme_specs:
         text = _read(repo / filename, errors)
@@ -148,25 +138,23 @@ def audit(repo: Path) -> list[str]:
 
     release_checklist = _read(repo / "docs/RELEASE_CHECKLIST.md", errors)
     candidate_line = _single_match(
-        r"^- Current PM ([^ ]+) source candidate .*?Core and unified package `([^`]+)`, split LuCI `([^`]+)`;",
+        r"^- Current PM ([^ ]+) source candidate .*?Package `([^`]+)`",
         release_checklist, "current release-checklist package metadata", errors)
     if candidate_line:
-        current_version, checklist_unified, checklist_split = candidate_line
+        current_version, checklist_unified = candidate_line
         if current_version != version:
             errors.append(f"release checklist source version {current_version!r} differs from root VERSION {version!r}")
         if checklist_unified != expected_unified:
-            errors.append(f"release checklist unified version {checklist_unified!r} differs from {expected_unified!r}")
-        if checklist_split != expected_split:
-            errors.append(f"release checklist split version {checklist_split!r} differs from {expected_split!r}")
+            errors.append(f"release checklist package version {checklist_unified!r} differs from {expected_unified!r}")
 
     ui_path = repo / "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/ui.js"
     ui = _read(ui_path, errors)
     _single_match(r"^var FOOTER_VERSION = '@PKG_FULL_VERSION@';$", ui,
                   "LuCI footer package-version placeholder", errors)
-    for package in ("luci-app-performance-manager", "luci-app-performance-manager-all"):
-        makefile = _read(repo / "package" / package / "Makefile", errors)
-        if not re.search(r"sed -i .*@PKG_FULL_VERSION@.*\$\(PKG_VERSION\)-r\$\(PKG_RELEASE\).*@PKG_VERSION@.*\$\(PKG_VERSION\)", makefile):
-            errors.append(f"{package}: postinst does not substitute both footer version placeholders")
+    package = "luci-app-performance-manager-all"
+    makefile = _read(repo / "package" / package / "Makefile", errors)
+    if not re.search(r"sed -i .*@PKG_FULL_VERSION@.*\$\(PKG_VERSION\)-r\$\(PKG_RELEASE\).*@PKG_VERSION@.*\$\(PKG_VERSION\)", makefile):
+        errors.append(f"{package}: postinst does not substitute both footer version placeholders")
 
     return errors
 

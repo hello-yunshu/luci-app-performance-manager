@@ -10,7 +10,7 @@ from check_rill_dependency import SHA1, check_data
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "package/performance-manager/files/usr/sbin/performance-manager.uc").read_text()
-RILL_MAKE = (ROOT / "package/performance-manager-rill/Makefile").read_text()
+RILL_MAKE = (ROOT / "package/luci-app-performance-manager-all/Makefile").read_text()
 CONTRACT = ROOT / "contracts/rill-runtime.json"
 
 

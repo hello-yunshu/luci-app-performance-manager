@@ -108,7 +108,7 @@
       "packageArch": "x86_64",
       "packageManagerFormat": "apk",
       "rustTarget": "x86_64-unknown-linux-musl",
-      "legacySplitComposition": "required"
+      "legacySplitComposition": "not-required-by-target-contract"
     }
   ]
 }

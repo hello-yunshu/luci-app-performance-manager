@@ -40,7 +40,7 @@ on:
       - 'docs/**'
       - 'VERSION'
       - 'package-version.mk'
-      - 'package/luci-app-performance-manager/Makefile'
+      - 'package/luci-app-performance-manager-all/Makefile'
   schedule:
     - cron: '41 19 * * *'
   workflow_dispatch:

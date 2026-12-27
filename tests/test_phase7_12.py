@@ -167,8 +167,9 @@ class Phase712Tests(unittest.TestCase):
         self.assertIn('external-runtime-not-provisioned',CORE)
         self.assertIn('runtime-version-mismatch',CORE)
         self.assertIn("state: RILL_STATES.incompatible",CORE)
-        self.assertNotIn('cargo',(ROOT/'package/performance-manager-rill/Makefile').read_text())
-        self.assertNotIn('rust',(ROOT/'package/performance-manager-rill/Makefile').read_text())
+        bundle=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
+        self.assertNotIn('cargo',bundle)
+        self.assertNotIn('rust',bundle)
     def test_legacy_assisted_tick_is_superseded_by_explicit_autopilot_authorization(self):
         self.assertIn("option automation 'smart_approval'",CFG); self.assertIn("option assisted_auto '0'",CFG)
         body=self.function('assisted_auto_tick')

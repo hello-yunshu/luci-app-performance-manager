@@ -2,7 +2,8 @@
 
 - Split overlong Core functions and LuCI render paths into scoped helpers without changing authorization, transaction, benchmark or Verified Plan behavior; share status labels and onboarding dismissal, add Core source-region test helpers, remove a dead benchmark helper and add the Core section index.
 - Guard the embedded loopback Companion copy against drift in CI, restore the optimization page wording, and fix the post-refactor audit findings.
-- Bump `VERSION` to 1.1.8, reset all five package releases to `1.1.8-r1`, and update release metadata, UI cache-busting, schemas, contracts and tests.
+- Consolidate the former five packages into the single `luci-app-performance-manager-all` recipe: Core, LuCI, Rill glue and the loopback endpoint are shipped together, the loopback Python/iperf3/ping dependencies are declared by the main package, and all legacy package names are declared as conflicts (including APK negative dependencies).
+- Bump `VERSION` to 1.1.8, align the unified package release to `1.1.8-r1`, and update release metadata, UI cache-busting, schemas, contracts and tests.
 
 ## 1.1.7-r1
 

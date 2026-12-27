@@ -50,8 +50,8 @@ The `candidate p95 / control p95 <= 1.10` gate is **unchanged**; v2 only reduces
 Evidence with fewer than 30 samples or no warm-up field is invalid, and v1/v2 samples cannot be
 mixed inside one evidence group. `50` requests and `200 ms` are fixed product values (the schema
 uses `const`; the Core ingest returns `loaded-latency-caliber-mismatch` for any other pair). The
-optional loopback endpoint package uses the same caliber and is built by CI for every 24.10.8 /
-25.12.6 target.
+built-in loopback endpoint uses the same caliber and is built with the unified package for every
+24.10.8 / 25.12.6 target.
 
 ## Release scope
 
@@ -65,7 +65,7 @@ The release scope is the **stable base source candidate** only, **non-promotable
 - the `flow_offloading` automatic capability stays disabled;
 - the Rill Runtime keeps the `pm.noop` default and autonomous capabilities are not promoted;
 - tail latency (82–84 ms near the shaping queue ceiling) is a known limitation; the `candidate p95 / control p95 <= 1.10` gate is unchanged;
-- CI builds the endpoint, Rill glue and unified package with `NO_DEPS=1`, which skips rebuilding the dependency closure in the same step: Core and dependencies are built separately earlier, and the artifact payload and dependency declarations remain complete and are verified by `verify_apks.py`.
+- CI builds the unified package with `NO_DEPS=1`, which skips rebuilding the dependency closure in the same step; the package contains Core, LuCI, Rill glue and the loopback endpoint, and the artifact payload and dependency declarations remain complete and are verified by `verify_apks.py`.
 
 ## Installation
 
@@ -79,7 +79,7 @@ opkg install luci-app-performance-manager-all
 apk add luci-app-performance-manager-all
 ```
 
-You can also download the IPK or APK for your release and architecture from [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases). Both methods use the configured feed to resolve `rill-runtime` and `rill-runtime-manager`. The PM package includes Core, LuCI, and Rill integration. Other plugins can use the same Runtime from the feed.
+You can also download the IPK or APK for your release and architecture from [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases). Both methods use the configured feed to resolve `rill-runtime` and `rill-runtime-manager`. The PM package includes Core, LuCI, Rill integration and the loopback endpoint. Other plugins can use the same Runtime from the feed.
 
 <!-- release-download:start -->
 - [Release page](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
@@ -102,7 +102,7 @@ If you already have the package with this name, upgrade it through the feed.
 
 ### Migrating from legacy split packages or Preview
 
-If you have legacy split packages (`performance-manager`, `luci-app-performance-manager`, `performance-manager-rill`, or `luci-i18n-performance-manager-zh-cn`), back up `/etc/config/performance-manager` and `/etc/performance-manager/`. During a maintenance window, remove the installed legacy PM packages and install the unified package.
+If you have legacy split packages (`performance-manager`, `luci-app-performance-manager`, `performance-manager-rill`, `performance-manager-loopback-endpoint`, or `luci-i18n-performance-manager-zh-cn`), back up `/etc/config/performance-manager` and `/etc/performance-manager/`. During a maintenance window, remove the installed legacy PM packages and install the unified package.
 
 If you have `rill-runtime-preview`, first confirm that other plugins have migrated to Stable Runtime. During a maintenance window, back up PM configuration and data, remove the old PM packages and Preview, then install the unified package. If the package manager reports remaining dependencies, migrate those plugins first. The shared Stable package `rill-runtime` can stay installed.
 
@@ -113,9 +113,7 @@ If you have `rill-runtime-preview`, first confirm that other plugins have migrat
 | Recommended package | `luci-app-performance-manager-all` (one PM package) |
 | Target | OpenWrt 24.10.8 IPK / 25.12.7 APK; verify each target against CI and release assets |
 | Current source candidate | `1.1.8` |
-| Unified PM package version (current source build candidate) | `1.1.8-r1` |
-| Split LuCI package version (current source build candidate) | `1.1.8-r1` |
-| Optional loopback endpoint package version (current source build candidate) | `1.1.8-r1` |
+| PM package version (current source build candidate) | `1.1.8-r1` |
 | Service script | `/etc/init.d/performance-manager` |
 | UCI config | `/etc/config/performance-manager` |
 | Core binary | `/usr/sbin/performance-manager.uc` |
@@ -210,8 +208,8 @@ package/luci-app-performance-manager-all/Makefile  # merges PM-owned content and
 └──────────────┘  JSON     └───────────┬────────────┘
                                       │ stdin/stdout subprocess (bounded, v3)
                           ┌───────────▼────────────┐
-                          │ performance-manager-rill │
-                          │   (external glue)        │
+                          │ Rill integration layer   │
+                          │ (inside PM package only) │
                           └───────────┬────────────┘
                                       │ generic Runtime v3
                           ┌───────────▼────────────┐
@@ -297,9 +295,9 @@ This project is built and verified automatically with GitHub Actions, triggered 
 - **openwrt-ucode**: compiles and validates Core ucode inside the official OpenWrt 25.12.6 rootfs
 
 **`build-openwrt.yml` (remote official SDK build)**
-- **openwrt-sdk-build**: builds unified PM and Core packages for OpenWrt 24.10.8/IPK and 25.12.6/APK across six architectures. The legacy LuCI and Rill split packages are built only for the x86_64 APK composition and migration gates.
+- **openwrt-sdk-build**: builds the single unified PM package for OpenWrt 24.10.8/IPK and 25.12.6/APK across six architectures; Core, LuCI, Rill integration and the loopback endpoint are all inside that package, with no legacy split packages built.
 
-Public release staging emits only the 12 target-specific unified PM IPK/APK packages and `SHA256SUMS.txt`; JSON, MD, ZIP, split packages and standalone Runtime artifacts remain private Actions artifacts.
+Public release staging emits only the 12 target-specific unified PM IPK/APK packages and `SHA256SUMS.txt`; JSON, MD, ZIP and standalone Runtime artifacts remain private Actions artifacts.
 
 > The generic Runtime binary is intentionally external and is installed or updated through the shared Runtime manager.
 

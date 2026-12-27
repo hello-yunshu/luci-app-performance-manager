@@ -28,10 +28,6 @@ class ReleaseConsistencyTests(unittest.TestCase):
         paths = [
             "VERSION", "README.md", "README.en.md", "CHANGELOG.md",
             "docs/RELEASE_CHECKLIST.md",
-            "package/performance-manager/Makefile",
-            "package/performance-manager-rill/Makefile",
-            "package/performance-manager-loopback-endpoint/Makefile",
-            "package/luci-app-performance-manager/Makefile",
             "package/luci-app-performance-manager-all/Makefile",
             "package/performance-manager/files/usr/sbin/performance-manager.uc",
             "package/performance-manager/files/usr/share/performance-manager/contracts.uc",
@@ -57,13 +53,13 @@ class ReleaseConsistencyTests(unittest.TestCase):
         path = repo / "README.en.md"
         text = path.read_text()
         current = re.search(
-            r"\| Unified PM package version \(current source build candidate\) \| `([^`]+)` \|",
+            r"\| PM package version \(current source build candidate\) \| `([^`]+)` \|",
             text,
         )
         self.assertIsNotNone(current)
         path.write_text(text.replace(current.group(1), "1.1.2-r30", 1))
         errors = CHECK.audit(repo)
-        self.assertTrue(any("README.en.md unified PM package version" in error for error in errors), errors)
+        self.assertTrue(any("README.en.md PM package version" in error for error in errors), errors)
 
     def test_rejects_core_schema_version_drift(self):
         temp, repo = self.fixture()

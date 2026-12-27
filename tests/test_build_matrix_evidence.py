@@ -34,20 +34,13 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
         self.assertFalse(evidence_matches_source(
             {"pmCommitSha": "a" * 40}, "a" * 40, source))
 
-    def test_split_composition_requirement_comes_from_native_target_contract(self):
-        apk_version = next(row["openwrtVersion"] for row in VERIFY.NATIVE_TARGET_POLICY
-                           if row["packageArch"] == "x86_64"
-                           and row["packageManagerFormat"] == "apk"
-                           and row["legacySplitComposition"] == "required")
-        ipk_version = next(row["openwrtVersion"] for row in VERIFY.NATIVE_TARGET_POLICY
-                           if row["packageArch"] == "x86_64"
-                           and row["packageManagerFormat"] == "ipk")
-        self.assertIn("luci-app-performance-manager",
-                      VERIFY.expected_packages("x86_64", "apk", apk_version))
-        self.assertNotIn("performance-manager-rill",
-                         VERIFY.expected_packages("aarch64_generic", "apk", apk_version))
-        self.assertNotIn("luci-app-performance-manager",
-                         VERIFY.expected_packages("x86_64", "ipk", ipk_version))
+    def test_native_target_contract_expects_only_single_package_and_runtime(self):
+        for row in VERIFY.NATIVE_TARGET_POLICY:
+            self.assertEqual(
+                VERIFY.expected_packages(row["packageArch"], row["packageManagerFormat"],
+                                         row["openwrtVersion"]),
+                (VERIFY.ALL_IN_ONE, "rill-runtime"))
+            self.assertEqual(row["legacySplitComposition"], "not-required-by-target-contract")
         with self.assertRaises(ValueError):
             VERIFY.expected_packages("x86_64", "apk", "24.10.8")
 
@@ -99,13 +92,13 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             self.assertIsNone(verification["workflowRunId"])
             self.assertIsNone(verification["workflowRunAttempt"])
 
-    def test_split_package_absence_is_explicit_contract_na(self):
+    def test_single_package_matrix_rejects_dirty_source_tree(self):
         original_policy = MODULE.PM_TARGETS
         try:
             MODULE.PM_TARGETS = [
                 {"openwrtVersion": "25.12.6", "target": "x86/64", "sdkPrefix": "x86-64",
                  "packageArch": "x86_64", "packageManagerFormat": "apk",
-                 "legacySplitComposition": "required"},
+                 "legacySplitComposition": "not-required-by-target-contract"},
                 {"openwrtVersion": "25.12.6", "target": "armsr/armv8", "sdkPrefix": "armsr-armv8",
                  "packageArch": "aarch64_generic", "packageManagerFormat": "apk",
                  "legacySplitComposition": "not-required-by-target-contract"},
@@ -113,20 +106,17 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 commit = "b" * 40
-                targets = [MODULE.PM_TARGETS[0], MODULE.PM_TARGETS[1]]
+                targets = list(MODULE.PM_TARGETS)
                 for row in targets:
                     arch = row["packageArch"]
                     folder = root / arch
                     folder.mkdir()
                     source_tree = {"head": commit, "worktreeDirty": False,
                                    "worktreeFingerprintSha256": "c" * 64}
-                    packages = {"performance-manager": {"status": "ok", "apkSha256": "1" * 64,
-                                                          "apkFilename": f"core-{arch}.apk"}}
-                    expected = ["performance-manager"]
-                    if row["legacySplitComposition"] == "required":
-                        packages["luci-app-performance-manager"] = {
-                            "status": "ok", "apkSha256": "2" * 64, "apkFilename": f"split-{arch}.apk"}
-                        expected.append("luci-app-performance-manager")
+                    packages = {VERIFY.ALL_IN_ONE: {
+                        "status": "ok", "apkSha256": "1" * 64,
+                        "apkFilename": f"all-{arch}.apk"}}
+                    expected = [VERIFY.ALL_IN_ONE]
                     metadata = {
                         "repositoryCommitSha": commit, "openwrtVersion": row["openwrtVersion"],
                         "target": row["target"], "architecture": arch,
@@ -154,11 +144,9 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                     *sum((["--expected-target", target] for target in target_ids), []),
                 ]), 0)
                 report = json.loads((out / "build-metadata.json").read_text())
-                split_rows = report["packages"]["luci-app-performance-manager"]["targets"]
-                self.assertEqual(len(split_rows), 2)
-                na_row = next(row for row in split_rows if row.get("status") == "not-applicable")
-                self.assertEqual(na_row["reason"],
-                                 "legacy-split-composition-not-required-by-target-contract")
+                rows = report["packages"][VERIFY.ALL_IN_ONE]["targets"]
+                self.assertEqual(len(rows), 2)
+                self.assertTrue(all(row["status"] == "ok" for row in rows))
                 for row in targets:
                     folder = root / row["packageArch"]
                     for filename in ("build-metadata.json", "apk-verification.json"):
@@ -291,18 +279,13 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                   "worktreeFingerprintSha256": "e" * 64}
 
         def pkg_names(spec):
-            names = {"luci-app-performance-manager-all", "performance-manager",
-                     "rill-runtime", "rill-runtime-manager"}
-            if spec["legacySplitComposition"] == "required":
-                names.update({"luci-app-performance-manager", "performance-manager-rill"})
-            return sorted(names)
+            return sorted({"luci-app-performance-manager-all",
+                           "rill-runtime", "rill-runtime-manager"})
 
         def pkg_info(path):
             name = path.name.split("--", 1)[0]
             version = ("1.5.6-r8" if name == "rill-runtime" else
-                       "1.0.0-r4" if name == "rill-runtime-manager" else
-                       "1.1.2-r1" if name == "performance-manager-rill" else
-                       "1.1.2-r31" if name == "luci-app-performance-manager" else "1.1.2-r72")
+                       "1.0.0-r4" if name == "rill-runtime-manager" else "1.1.2-r72")
             return {"pkgname": name, "pkgver": version,
                     "arch": "all" if name != "rill-runtime" else path.name.split("--", 1)[1].rsplit(".", 1)[0]}
 
@@ -357,38 +340,37 @@ class BuildMatrixEvidenceTests(unittest.TestCase):
                 apk_x64 = next(p for p in policies
                                if p["packageArch"] == "x86_64" and p["packageManagerFormat"] == "apk")
                 x64dir = root / f"{apk_x64['openwrtVersion']}-x86_64-apk"
-                core_file = x64dir / "performance-manager--x86_64.apk"
+                core_file = x64dir / "luci-app-performance-manager-all--x86_64.apk"
                 core_file.unlink()
-                # Simulate a coordinated attacker: remove Core from both JSON
-                # reports, expected list and checksum list as well.
+                # Simulate a coordinated attacker: remove the single package
+                # from both JSON reports, expected list and checksum list too.
                 for filename in ("build-metadata.json", "apk-verification.json"):
                     path = x64dir / filename
                     data = json.loads(path.read_text())
-                    data["packages"].pop("performance-manager", None)
+                    data["packages"].pop("luci-app-performance-manager-all", None)
                     if filename == "build-metadata.json":
-                        data["expectedApkPackages"].remove("performance-manager")
+                        data["expectedApkPackages"].remove("luci-app-performance-manager-all")
                     path.write_text(json.dumps(data))
                 sums = x64dir / "SHA256SUMS.txt"
                 sums.write_text("\n".join(line for line in sums.read_text().splitlines()
-                                          if "performance-manager--" not in line) + "\n")
+                                          if "luci-app-performance-manager-all--" not in line) + "\n")
                 with self.assertRaisesRegex(RuntimeError, "required packages missing"):
                     MODULE.main([*argv, "--out", str(root / "out-missing")])
 
             # Restore the file/report for the coordinated wrong-hash probe.
-            core_file.write_bytes(b"performance-manager:x86_64")
-            digest = MODULE.sha256(core_file)
+            core_file.write_bytes(b"luci-app-performance-manager-all:x86_64")
             for filename in ("build-metadata.json", "apk-verification.json"):
                 path = x64dir / filename
                 data = json.loads(path.read_text())
                 if filename == "build-metadata.json":
-                    data["expectedApkPackages"].append("performance-manager")
-                    data["packages"]["performance-manager"] = {
+                    data["expectedApkPackages"].append("luci-app-performance-manager-all")
+                    data["packages"]["luci-app-performance-manager-all"] = {
                         "status": "ok", "apkFilename": core_file.name,
-                        "apkSha256": "0" * 64, "pkgver": "1.1.2-r52"}
+                        "apkSha256": "0" * 64, "pkgver": "1.1.2-r72"}
                 else:
-                    data["packages"]["performance-manager"] = {
+                    data["packages"]["luci-app-performance-manager-all"] = {
                         "status": "ok", "filename": core_file.name,
-                        "sha256": "0" * 64, "pkgver": "1.1.2-r52", "arch": "all"}
+                        "sha256": "0" * 64, "pkgver": "1.1.2-r72", "arch": "all"}
                 path.write_text(json.dumps(data))
             with mock.patch.object(MODULE, "package_pkginfo", side_effect=pkg_info):
                 with self.assertRaisesRegex(RuntimeError, "SHA256SUMS mismatch|report/actual SHA mismatch"):

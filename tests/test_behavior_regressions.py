@@ -191,7 +191,7 @@ class BehavioralRegressions(unittest.TestCase):
         self.assertEqual(dep['qualification']['verdict'], 'PASS')
         self.assertGreater(dep['qualification']['runId'], 0)
         self.assertRegex(dep['qualification']['manifestSha256'], r'^[0-9a-f]{64}$')
-        makefile = (ROOT / 'package/performance-manager-rill/Makefile').read_text()
+        makefile = (ROOT / 'package/luci-app-performance-manager-all/Makefile').read_text()
         self.assertIn('+rill-runtime', makefile)
 
     def test_rill_outcome_requires_context_binding(self):

@@ -5,8 +5,11 @@ on:
     paths:
       - 'VERSION'
       - 'package-version.mk'
+      - 'package/luci-app-performance-manager-all/**'
       - 'package/luci-app-performance-manager/**'
       - 'package/performance-manager/**'
+      - 'package/performance-manager-rill/**'
+      - 'package/performance-manager-loopback-endpoint/**'
       - '.github/workflows/build-luci-ui.yml'
   workflow_dispatch:
 
@@ -74,24 +77,27 @@ jobs:
           cd "$SDK_DIR"
           ./scripts/feeds update base packages luci
           ./scripts/feeds install luci-base rpcd luci-i18n-base-zh-cn
-          mkdir -p package/performance-manager-local
-          cp -a "$GITHUB_WORKSPACE/package/luci-app-performance-manager" package/performance-manager-local/
-          cp -a "$GITHUB_WORKSPACE/package/performance-manager" package/performance-manager-local/
+          for dir in luci-app-performance-manager-all performance-manager \
+              luci-app-performance-manager performance-manager-rill \
+              performance-manager-loopback-endpoint; do
+            rm -rf "package/$dir"
+            cp -a "$GITHUB_WORKSPACE/package/$dir" package/
+          done
           cp "$GITHUB_WORKSPACE/VERSION" package/VERSION
           cp "$GITHUB_WORKSPACE/package-version.mk" package/package-version.mk
           make defconfig
 
-      - name: Build the LuCI UI APK
+      - name: Build the unified PM APK
         shell: bash
         run: |
           set -euo pipefail
           cd "$SDK_DIR"
-          make package/luci-app-performance-manager/compile -j"$(nproc)" V=s
-          find bin -type f -name 'luci-app-performance-manager-*.apk' -print -quit | grep -q .
+          make package/luci-app-performance-manager-all/compile -j"$(nproc)" V=s
+          find bin -type f -name 'luci-app-performance-manager-all-*.apk' -print -quit | grep -q .
 
       - uses: actions/upload-artifact@v7
         with:
-          name: performance-manager-luci-ui-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.SDK_DIR }}/bin/packages/**/luci-app-performance-manager-*.apk
+          name: performance-manager-unified-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.SDK_DIR }}/bin/packages/**/luci-app-performance-manager-all-*.apk
           if-no-files-found: error
           retention-days: 14

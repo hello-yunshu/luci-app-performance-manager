@@ -341,7 +341,7 @@ if r.get("verdict") == "BLOCKED":
     raise SystemExit(0)
 ok = r.get("verdict") == "PASS" and bool(matrices)
 for label, item in matrices.items():
-    required = ["serviceSmoke", "ubusStatusSmoke", "installedPayloadExact", "packageConflictSmoke"]
+    required = ["serviceSmoke", "ubusStatusSmoke", "installedPayloadExact"]
     required += ["fullRuntimeFaultSmoke", "fullUninstallSmoke", "fullRuntimeIdentity"] if label == "all-in-one" else ["rillStatusSmoke", "rillRemovalSmoke"]
     dependency = item.get("dependencyClosure") or {}
     ok = ok and item.get("status") == "PASS" and all(item.get(field) is True for field in required)

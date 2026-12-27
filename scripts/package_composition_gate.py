@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Exercise the published PM APK graph in a real OpenWrt rootfs.
+"""Exercise the published PM APK in a real OpenWrt rootfs.
 
-The package verifier proves each APK's metadata and payload. This gate proves
-both the developer split install and the user-facing one-file full install as
-the package manager sees them. The application is one APK and its shared
-Runtime provider is resolved once for PM and independent consumers.
+The package verifier proves the APK metadata and payload. This gate proves the
+single user-facing install as the package manager sees it: Core, LuCI, Rill
+glue and the loopback endpoint share one APK, while its shared Runtime provider
+is resolved once for PM and independent consumers.
 """
 from __future__ import annotations
 
@@ -23,8 +23,7 @@ from full_upgrade_gate import execute as execute_full_upgrade
 from full_upgrade_gate import retry_shell
 
 
-SPLIT = ("performance-manager", "luci-app-performance-manager",
-         "performance-manager-rill", "rill-runtime")
+SPLIT = ()
 ALL_IN_ONE = ("luci-app-performance-manager-all",)
 RUNTIME_DEPS = ("rill-runtime", "rill-runtime-manager")
 PM_OWNED_PATHS = (
@@ -35,6 +34,8 @@ PM_OWNED_PATHS = (
     "/usr/share/rpcd/acl.d/luci-app-performance-manager.json",
     "/lib/upgrade/keep.d/performance-manager",
     "/lib/upgrade/keep.d/performance-manager-rill",
+    "/usr/sbin/performance-manager-loopback-endpoint",
+    "/usr/libexec/performance-manager-loopback/pm_companion_agent.py",
 )
 
 
@@ -155,18 +156,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 dst = guest / src.name
                 shutil.copy2(src, dst)
                 staged.append(f"/tmp/pm-composition/{src.name}")
-            conflict_staged = []
-            for conflict_name in SPLIT:
-                if conflict_name not in names:
-                    conflict_src = packages[conflict_name]
-                    conflict_dst = guest / conflict_src.name
-                    shutil.copy2(conflict_src, conflict_dst)
-                    conflict_staged.append(f"/tmp/pm-composition/{conflict_src.name}")
-            if names != ALL_IN_ONE:
-                full_src = packages[ALL_IN_ONE[0]]
-                full_dst = guest / full_src.name
-                shutil.copy2(full_src, full_dst)
-                full_staged = f"/tmp/pm-composition/{full_src.name}"
             expected_payload = {}
             for name in names:
                 expected_payload.update(
@@ -222,15 +211,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 "test ! -e /lib/upgrade/keep.d/performance-manager; "
                 "test ! -e /lib/upgrade/keep.d/performance-manager-rill; "
                 "echo PM_FULL_UNINSTALL_SMOKE=PASS; "
-                if names == ALL_IN_ONE else
-                "apk del performance-manager-rill rill-runtime; "
-                "test -x /usr/sbin/performance-manager.uc; "
-                "status_after=$(ubus call performance-manager status '{}'); "
-                "printf '%s' \"$status_after\" | grep -q '\"running\": true'; "
-                "rill_after=$(ubus call performance-manager rill_status '{\"refresh\":1}'); "
-                "printf '%s' \"$rill_after\" | jsonfilter -e '@.mode' | grep -qx advisory; "
-                "printf '%s' \"$rill_after\" | jsonfilter -e '@.state' | grep -qx not-provisioned; "
-                "echo PM_RILL_REMOVAL_SMOKE=PASS; "
             )
             command = (
                 "set -eu; "
@@ -271,14 +251,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 + "printf '%s' \"$rill_status\" | jsonfilter -e '@.state' | grep -q .; "
                 + "echo PM_SERVICE_SMOKE=PASS; echo PM_UBUS_STATUS=PASS; echo PM_RILL_STATUS=PASS; "
                 + snapshot_command
-                + ("if apk add --allow-untrusted " + " ".join(conflict_staged)
-                   + " >/tmp/pm-conflict-install.log 2>&1; then cat /tmp/pm-conflict-install.log; exit 1; fi; "
-                   + "cat /tmp/pm-conflict-install.log >&2; grep -Eiq 'conflict|breaks:' /tmp/pm-conflict-install.log; "
-                   + "echo PM_FULL_CONFLICT_SMOKE=PASS; "
-                   if names == ALL_IN_ONE else
-                   f"if apk add --allow-untrusted {full_staged} >/tmp/pm-conflict-install.log 2>&1; then cat /tmp/pm-conflict-install.log; exit 1; fi; "
-                   + "cat /tmp/pm-conflict-install.log >&2; grep -Eiq 'conflict|breaks:' /tmp/pm-conflict-install.log; "
-                   + "echo PM_SPLIT_FULL_CONFLICT_SMOKE=PASS; ")
                 + post_apk_install + "else "
                 f"test '{suffix}' = '.ipk'; "
                 + retry_shell("opkg install " + " ".join(staged))
@@ -286,14 +258,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 "timeout_after=$(command -v timeout 2>/dev/null || true); test -n \"$timeout_after\"; "
                 "opkg status coreutils-timeout 2>/dev/null | grep -q 'Status: install'; "
                 "echo PM_TIMEOUT_AFTER=present; echo PM_COREUTILS_TIMEOUT_INSTALLED=PASS; echo PM_DEPENDENCY_CLOSURE=PASS; "
-                + ("if opkg install " + " ".join(conflict_staged)
-                   + " >/tmp/pm-conflict-install.log 2>&1; then cat /tmp/pm-conflict-install.log; exit 1; fi; "
-                   + "cat /tmp/pm-conflict-install.log >&2; grep -Eiq 'conflict|breaks:' /tmp/pm-conflict-install.log; "
-                   + "echo PM_FULL_CONFLICT_SMOKE=PASS; "
-                   if names == ALL_IN_ONE else
-                   f"if opkg install {full_staged} >/tmp/pm-conflict-install.log 2>&1; then cat /tmp/pm-conflict-install.log; exit 1; fi; "
-                   + "cat /tmp/pm-conflict-install.log >&2; grep -Eiq 'conflict|breaks:' /tmp/pm-conflict-install.log; "
-                   + "echo PM_SPLIT_FULL_CONFLICT_SMOKE=PASS; ")
                 + "test -x /usr/sbin/performance-manager.uc; "
                 + runtime_identity_check
                 + "fi"
@@ -316,14 +280,10 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
             service_smoke = "PM_SERVICE_SMOKE=PASS" in completed.stdout
             ubus_status_smoke = "PM_UBUS_STATUS=PASS" in completed.stdout
             rill_status_smoke = "PM_RILL_STATUS=PASS" in completed.stdout
-            rill_removal_smoke = "PM_RILL_REMOVAL_SMOKE=PASS" in completed.stdout
             full_runtime_fault_smoke = "PM_FULL_RILL_FAULT_SMOKE=PASS" in completed.stdout
             full_uninstall_smoke = "PM_FULL_UNINSTALL_SMOKE=PASS" in completed.stdout
             full_runtime_identity = "PM_FULL_RUNTIME_IDENTITY=PASS" in completed.stdout
-            package_conflict_smoke = (
-                "PM_FULL_CONFLICT_SMOKE=PASS" in completed.stdout or
-                "PM_SPLIT_FULL_CONFLICT_SMOKE=PASS" in completed.stdout
-            )
+            rill_removal_smoke = full_uninstall_smoke
             dependency_closure = {
                 "timeoutPresentBeforeInstall": "PM_TIMEOUT_BEFORE=present" in completed.stdout,
                 "timeoutPresentAfterInstall": "PM_TIMEOUT_AFTER=present" in completed.stdout,
@@ -332,10 +292,9 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
             }
             runtime_smokes = (
                 full_runtime_fault_smoke and full_uninstall_smoke and full_runtime_identity
-                if names == ALL_IN_ONE else rill_removal_smoke
             )
             required_smokes = (
-                service_smoke and ubus_status_smoke and rill_status_smoke and package_conflict_smoke
+                service_smoke and ubus_status_smoke and rill_status_smoke
                 and not dependency_closure["timeoutPresentBeforeInstall"]
                 and dependency_closure["timeoutPresentAfterInstall"]
                 and dependency_closure["coreutilsTimeoutInstalled"]
@@ -363,7 +322,6 @@ def execute(rootfs: Path, packages: dict[str, Path], names: tuple[str, ...],
                 "fullRuntimeFaultSmoke": full_runtime_fault_smoke,
                 "fullUninstallSmoke": full_uninstall_smoke,
                 "fullRuntimeIdentity": full_runtime_identity,
-                "packageConflictSmoke": package_conflict_smoke,
                 "dependencyClosure": dependency_closure,
                 "upgradeSemantics": "NOT_APPLICABLE",
                 "installedPayload": installed_payload,
@@ -411,7 +369,7 @@ def main(argv=None) -> int:
                 f"build metadata {field} {actual!r} does not match expected {expected!r}"
             )
     packages = locate_packages(args.packages, ("synthetic-prior",))
-    missing = sorted(set(SPLIT + ALL_IN_ONE + RUNTIME_DEPS) - set(packages))
+    missing = sorted(set(ALL_IN_ONE + RUNTIME_DEPS) - set(packages))
     if missing:
         raise SystemExit(f"missing package artifacts: {', '.join(missing)}")
 
@@ -433,7 +391,7 @@ def main(argv=None) -> int:
         return 1
     results = {}
     with tempfile.TemporaryDirectory(prefix="pm-composition-rootfs-") as temp:
-        for label, names in (("split", SPLIT), ("all-in-one", ALL_IN_ONE)):
+        for label, names in (("all-in-one", ALL_IN_ONE),):
             clone = Path(temp) / label
             clone_rootfs(args.rootfs, clone)
             results[label] = execute(clone, packages, names, build, args.openwrt_version,
@@ -481,9 +439,10 @@ def main(argv=None) -> int:
               "repositoryTransport": "https" if transport_verdict == "PASS" else "NOT_EVALUATED",
               "transportVerdict": transport_verdict,
               "dependencyGraph": {
-                  "performance-manager-rill": ["performance-manager", "rill-runtime"],
-                  "performance-manager": ["performance-manager-core"],
-                  "luci-app-performance-manager-all": ["provides:performance-manager-core", "rill-runtime"],
+                  "luci-app-performance-manager-all": [
+                      "provides:performance-manager-core", "rill-runtime",
+                      "loopback-endpoint",
+                  ],
               }}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

@@ -65,36 +65,33 @@ class ReleaseGateSourceTests(unittest.TestCase):
             real = commit({"src.txt": "b"}, "real change")
             self.assertFalse(stable.source_snapshot_commit_allowed(real, source, repo))
 
-    def test_four_packages_include_real_all_in_one(self):
-        for p in ['performance-manager','luci-app-performance-manager','performance-manager-rill',
-                  'luci-app-performance-manager-all']:
-            self.assertTrue((ROOT/'package'/p/'Makefile').exists(),p)
-        bundle=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
-        self.assertIn('po2lmo',bundle)
-        self.assertIn('/usr/sbin/performance-manager.uc',bundle)
-        self.assertIn('/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo',bundle)
-        self.assertIn('luci-app-performance-manager/htdocs',bundle)
-        self.assertIn('performance-manager-rill/files',bundle)
+    def test_single_package_recipe_owns_core_luci_rill_and_loopback(self):
+        self.assertTrue((ROOT / 'package/luci-app-performance-manager-all/Makefile').exists())
+        for legacy in ('performance-manager', 'luci-app-performance-manager',
+                       'performance-manager-rill', 'performance-manager-loopback-endpoint'):
+            self.assertFalse((ROOT / 'package' / legacy / 'Makefile').exists(), legacy)
+        bundle = (ROOT / 'package/luci-app-performance-manager-all/Makefile').read_text()
+        self.assertIn('po2lmo', bundle)
+        self.assertIn('/usr/sbin/performance-manager.uc', bundle)
+        self.assertIn('/usr/lib/lua/luci/i18n/performance-manager.zh-cn.lmo', bundle)
+        self.assertIn('luci-app-performance-manager/htdocs', bundle)
+        self.assertIn('performance-manager-rill/files', bundle)
+        self.assertIn('performance-manager-loopback-endpoint/files', bundle)
         self.assertIn('+rill-runtime', bundle)
         self.assertNotIn('+rill-runtime-preview', bundle)
-        core = (ROOT/'package/performance-manager/Makefile').read_text()
         self.assertRegex(bundle, r'(?m)^PKG_RELEASE:=[1-9][0-9]*$')
-        self.assertEqual(
-            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', bundle).group(1),
-            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', core).group(1),
-        )
-        split_glue = (ROOT/'package/performance-manager-rill/Makefile').read_text()
-        self.assertEqual(
-            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', split_glue).group(1),
-            re.search(r'(?m)^PKG_RELEASE:=(\d+)$', core).group(1),
-        )
         self.assertNotIn('RILL_RUNTIME_BINARY', bundle)
         self.assertNotIn('PKGARCH:=all', bundle)
-        self.assertNotIn('+performance-manager ',bundle)
-        self.assertNotIn('+luci-app-performance-manager',bundle)
-    def test_core_independent(self):
-        m=(ROOT/'package/performance-manager/Makefile').read_text()
-        self.assertNotIn('+rpcd',m); self.assertNotIn('+luci-base',m); self.assertNotIn('+performance-manager-rill',m)
+        self.assertNotIn('+performance-manager ', bundle)
+        self.assertNotIn('+luci-app-performance-manager', bundle)
+
+    def test_single_package_owns_core_without_split_dependencies(self):
+        m = (ROOT / 'package/luci-app-performance-manager-all/Makefile').read_text()
+        self.assertIn('+rpcd', m)
+        self.assertIn('+luci-base', m)
+        self.assertNotIn('+performance-manager-rill', m)
+        self.assertNotIn('+performance-manager-loopback-endpoint', m)
+
     def test_native_packet_steering_respected(self):
         s=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').read_text()
         self.assertIn("policy: 'observe-respect'",s)
@@ -141,7 +138,7 @@ class ReleaseGateSourceTests(unittest.TestCase):
     def test_package_composition_gate_forces_fresh_runtime_status_probes(self):
         gate = (ROOT / "scripts/package_composition_gate.py").read_text()
         self.assertIn(r'''fault_status=$(ubus call performance-manager rill_status '{\"refresh\":1}');''', gate)
-        self.assertIn(r'''rill_after=$(ubus call performance-manager rill_status '{\"refresh\":1}');''', gate)
+        self.assertNotIn("rill_after=", gate)
 
     def test_package_composition_gate_rejects_wrong_openwrt_release_metadata(self):
         import package_composition_gate as composition
@@ -168,7 +165,7 @@ class ReleaseGateSourceTests(unittest.TestCase):
     def test_build_workflow_retries_qualified_runtime_fetch_and_fails_closed(self):
         build = (ROOT / ".github/workflows/build-openwrt.yml").read_text()
         start = build.index("      - name: Download exact qualified shared Stable Runtime package")
-        end = build.index("      - name: Build legacy split Rill fixture", start)
+        end = build.index("      - name: Build shared Runtime management package", start)
         step = build[start:end]
         self.assertIn("local max_attempts=3", step)
         self.assertIn("RILL_RUNTIME_FETCH_ATTEMPT=", step)

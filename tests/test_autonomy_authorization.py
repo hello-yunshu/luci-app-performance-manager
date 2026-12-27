@@ -708,8 +708,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("schedule_autonomy_worker();", CORE)
 
     def test_package_removal_restarts_core_before_giving_up_cleanup(self):
-        for path in ("package/performance-manager/Makefile",
-                     "package/luci-app-performance-manager-all/Makefile"):
+        for path in ("package/luci-app-performance-manager-all/Makefile",):
             script = (ROOT / path).read_text()
             self.assertIn("cleanup && { stop_daemon; exit 0; }", script)
             self.assertIn("grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'", script)

@@ -13,7 +13,7 @@ CORE=(ROOT/'package/performance-manager/files/usr/sbin/performance-manager.uc').
 COMP=(ROOT/'companion/pm_companion_agent.py').read_text()
 CFG=(ROOT/'package/performance-manager/files/etc/config/performance-manager').read_text()
 CONTRACTS=(ROOT/'package/performance-manager/files/usr/share/performance-manager/contracts.uc').read_text()
-RILL_MAKE=(ROOT/'package/performance-manager-rill/Makefile').read_text()
+RILL_MAKE=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
 RILL_SCHEMA=(ROOT/'contracts/rill-ipc.schema.json').read_text()
 BUNDLE_MAKE=(ROOT/'package/luci-app-performance-manager-all/Makefile').read_text()
 
@@ -39,7 +39,7 @@ def forbidden_api_gates():
         repo_files = [ROOT / p for p in out.stdout.split('\0') if p]
     except Exception:
         repo_files = [p for p in ROOT.rglob('*') if p.is_file() and '__pycache__' not in p.parts and '.git' not in p.parts]
-    rill_make = (ROOT/'package/performance-manager-rill/Makefile').read_text()
+    rill_make = RILL_MAKE
     legacy = [p for p in repo_files if p.exists() and 'performance-manager-rill-adapter' in p.as_posix()]
     workflow_files = sorted((ROOT/'.github/workflows').glob('*.yml'))
     mutable_actions = []
@@ -63,7 +63,7 @@ phases['0']=gate('Contract Freeze',[
  ('frozen Action safety fields',all_tokens((ROOT/'contracts/action.schema.json').read_text(),['risk','requiresBenchmark','persistenceClass','requiredLocks','requiresCommitConfirm'])),
  ('full transaction states',all_tokens((ROOT/'contracts/transaction.schema.json').read_text(),['planned','locked','snapshotted','awaiting_confirm','rolled_back']))])
 phases['0'].update({'evidence':'structural: schema files + frozen contract fields present'})
-phases['1']=gate('Bootstrap',[(f'package {x}',(ROOT/'package'/x/'Makefile').exists()) for x in ['performance-manager','luci-app-performance-manager','performance-manager-rill','luci-app-performance-manager-all']]+[
+phases['1']=gate('Bootstrap',[(f'package {x}',(ROOT/'package'/x/'Makefile').exists()) for x in ['luci-app-performance-manager-all']]+[
  ('Core ubus daemon wiring','const UBUS_CALL_TIMEOUT_SECONDS = 2;' in CORE and 'ubusmod.connect(null, UBUS_CALL_TIMEOUT_SECONDS)' in CORE and 'conn.publish(UBUS_NAME' in CORE and 'rpc_args()' in CORE and 'call: function' in CORE),
  ('full package is architecture-specific','PKGARCH:=all' not in BUNDLE_MAKE),
  ('full package depends on shared qualified Stable Runtime','+rill-runtime' in BUNDLE_MAKE and '$(1)/usr/bin/rill-runtime' not in BUNDLE_MAKE),
@@ -85,7 +85,7 @@ phases['4']=gate('Policy / Compatibility',[
  ('integration detectors present',all_tokens(CORE,['openclash','sqm','qosify','mwan3','pbr','wireguard'])),('packet steering respect wiring',all_tokens(CORE,['packet_steering_capability','observe-respect'])),('compatibility function defined','function compatibility(' in CORE)])
 phases['4'].update({'evidence':'structural: detectors + compatibility function present'})
 phases['5']=gate('Transactions / Locks / Commit-confirm',[
- ('durable pending marker wiring',all_tokens(CORE,['pending_marker_path','pendingMarker'])),('deadline armed','deadlineMonotonicMs = monotonic_ms()' in CORE),('commit-confirm timer wiring',all_tokens(CORE,['arm_tx_timer','confirm-timeout'])),('same-boot crash rollback marker','core-crash-recovery' in CORE),('cross-boot no stale replay marker','boot-recovery-runtime-reset-no-stale-replay' in CORE),('stale rollback refusal marker','live-state-drift-refuses-stale-rollback' in CORE),('lock functions defined',all_tokens(CORE,['function acquire_locks','function release_locks'])),('ownership-safe cleanup wiring',all_tokens(CORE,['function cleanup_owned','runtimeLease','live-drift-preserved-intent-removed','runtime-restored-and-intent-removed'])),('fail-closed prerm on remove',all_tokens((ROOT/'package/performance-manager/Makefile').read_text(),['[ -x /usr/sbin/performance-manager.uc ] || exit 0',"grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'",'exit 1','start the service and retry removal'])),('stale benchmark lock recovery wiring',all_tokens(CORE,['function clean_stale_benchmark_locks('])),('benchmark lock release wiring',all_tokens(CORE,['release_benchmark_lock(','benchmark_fail_session(']))])
+ ('durable pending marker wiring',all_tokens(CORE,['pending_marker_path','pendingMarker'])),('deadline armed','deadlineMonotonicMs = monotonic_ms()' in CORE),('commit-confirm timer wiring',all_tokens(CORE,['arm_tx_timer','confirm-timeout'])),('same-boot crash rollback marker','core-crash-recovery' in CORE),('cross-boot no stale replay marker','boot-recovery-runtime-reset-no-stale-replay' in CORE),('stale rollback refusal marker','live-state-drift-refuses-stale-rollback' in CORE),('lock functions defined',all_tokens(CORE,['function acquire_locks','function release_locks'])),('ownership-safe cleanup wiring',all_tokens(CORE,['function cleanup_owned','runtimeLease','live-drift-preserved-intent-removed','runtime-restored-and-intent-removed'])),('fail-closed prerm on remove',all_tokens(BUNDLE_MAKE,['[ -x /usr/sbin/performance-manager.uc ] || exit 0',"grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'",'exit 1','start the service and retry removal'])),('stale benchmark lock recovery wiring',all_tokens(CORE,['function clean_stale_benchmark_locks('])),('benchmark lock release wiring',all_tokens(CORE,['release_benchmark_lock(','benchmark_fail_session(']))])
 phases['5'].update({'evidence':'structural: transaction/lock/cleanup wiring present; real transaction semantics are exercised by the runtime harness and uninstall/migration gates'})
 phases['6']=gate('Conservative',[
  ('safe allowlist ring declared',"SAFE_ACTIONS = [ 'nic.ring.floor' ]" in CONTRACTS),('ring readback/rollback wiring',all_tokens(CORE,['ring_restore','ring_matches','verification-failed'])),('policy replay ownership wiring',all_tokens(CORE,['pm_policy_replay','ownerTransactionId','replay_policies'])),('conservative auto-tick defined','function conservative_auto_tick(' in CORE)])

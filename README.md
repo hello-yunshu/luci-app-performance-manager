@@ -49,7 +49,7 @@
 窗口内有效样本 ≥30；p95 采用最近秩。`候选 p95 / 控制 p95 ≤ 1.10` 门禁**未变**，v2 只降低采样噪声，
 不改判定标准。样本不足 30 或缺少预热字段的证据按无效处理，跨口径（v1/v2）样本不能混入同一证据组。
 `50` 与 `200 ms` 是固定产品口径（schema 用 `const` 约束，Core ingest 对其它取值报
-`loaded-latency-caliber-mismatch`）。可选 loopback endpoint 包使用同一口径，并由 CI 在全部
+`loaded-latency-caliber-mismatch`）。内置 loopback endpoint 使用同一口径，随统一包在全部
 24.10.8 / 25.12.7 目标上构建 IPK/APK。
 
 ## 发布范围（1.1.8 源码候选）
@@ -60,7 +60,7 @@
 - `flow_offloading` 自动能力保持关闭；
 - Rill Runtime 保持 `pm.noop` 默认，不晋升自主能力；
 - 尾延迟（整形队列上沿 82–84 ms）为已知限制，`候选 p95 / 控制 p95 ≤ 1.10` 门限未改；
-- CI 构建 endpoint / Rill glue / 统一包时使用 `NO_DEPS=1` 跳过同一步的依赖闭包重建：Core 与依赖已在前序步骤单独构建，产物 payload 与依赖声明完整并由 `verify_apks.py` 校验。
+- CI 构建统一包时使用 `NO_DEPS=1` 跳过依赖闭包重建；统一包包含 Core、LuCI、Rill glue 与 loopback endpoint，产物 payload 与依赖声明完整并由 `verify_apks.py` 校验。
 
 ## 安装
 
@@ -78,7 +78,7 @@ opkg install luci-app-performance-manager-all
 apk add luci-app-performance-manager-all
 ```
 
-也可以从 [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases) 下载匹配设备版本和架构的 IPK 或 APK。两种安装方式都需要配置统一软件源，以便解析 `rill-runtime` 和 `rill-runtime-manager`。PM 单包包含 Core、LuCI 和 Rill 集成。其他插件可共用软件源提供的 Runtime。
+也可以从 [GitHub Releases](https://github.com/hello-yunshu/luci-app-performance-manager/releases) 下载匹配设备版本和架构的 IPK 或 APK。两种安装方式都需要配置统一软件源，以便解析 `rill-runtime` 和 `rill-runtime-manager`。PM 单包包含 Core、LuCI、Rill 集成和 loopback 端点。其他插件可共用软件源提供的 Runtime。
 
 <!-- release-download:start -->
 - [Release 页面](https://github.com/hello-yunshu/luci-app-performance-manager/releases/tag/v1.1.3)
@@ -101,7 +101,7 @@ apk add luci-app-performance-manager-all
 
 ### 从旧拆分包或 Preview 迁移
 
-如果设备装的是旧拆分包（`performance-manager`、`luci-app-performance-manager`、`performance-manager-rill`、`luci-i18n-performance-manager-zh-cn`），先备份 `/etc/config/performance-manager` 和 `/etc/performance-manager/`，在维护窗口移除已安装的旧 PM 包，再安装统一包。
+如果设备装的是旧拆分包（`performance-manager`、`luci-app-performance-manager`、`performance-manager-rill`、`performance-manager-loopback-endpoint`、`luci-i18n-performance-manager-zh-cn`），先备份 `/etc/config/performance-manager` 和 `/etc/performance-manager/`，在维护窗口移除已安装的旧 PM 包，再安装统一包。
 
 如果设备有 `rill-runtime-preview`，先确认其他插件已迁移到 Stable Runtime。在维护窗口备份 PM 配置和数据，移除旧 PM 包及 Preview 后，再安装统一包。包管理器报告还有依赖时，先处理依赖它的插件。共享 Stable 包 `rill-runtime` 可以留在设备上。
 
@@ -112,9 +112,7 @@ apk add luci-app-performance-manager-all
 | 推荐包名 | `luci-app-performance-manager-all`（单一 PM 包） |
 | 目标 | OpenWrt 24.10.8 IPK / 25.12.7 APK；以 CI 和发布资产逐项验证为准 |
 | 当前源码候选 | `1.1.8` |
-| 统一 PM 包版本（当前源码构建候选） | `1.1.8-r1` |
-| 拆分 LuCI 包版本（当前源码构建候选） | `1.1.8-r1` |
-| 可选 loopback endpoint 包版本（当前源码构建候选） | `1.1.8-r1` |
+| PM 包版本（当前源码构建候选） | `1.1.8-r1` |
 | 服务脚本 | `/etc/init.d/performance-manager` |
 | UCI 配置 | `/etc/config/performance-manager` |
 | 核心程序 | `/usr/sbin/performance-manager.uc` |
@@ -123,10 +121,10 @@ apk add luci-app-performance-manager-all
 ### 依赖
 
 ```text
-ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop ucode-mod-log ucode-mod-socket uci ubus coreutils-timeout rpcd luci-base luci-i18n-base-zh-cn
+ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop ucode-mod-log ucode-mod-socket uci ubus coreutils-timeout rpcd luci-base luci-i18n-base-zh-cn python3-light python3-ctypes python3-logging python3-urllib iperf3 iputils-ping
 ```
 
-统一包会自动解析以上 Core / LuCI 运行依赖，并额外依赖共享的 `rill-runtime-manager` 与 `rill-runtime`。`recommended` 性能 profile 中的 `ethtool`、`ip-full`、`tc-tiny`、`ss`、`nstat` 等属于可选诊断工具，不影响 PM 核心启动；缺失时 profile 会报告不完整。等价变体包（如 `tc-tiny`/`tc-full`、`ip-full`/`ip-tiny`、`tcpdump-mini`/`tcpdump`、`iw-full`/`iw`、`mtr-json`/`mtr-nojson`）通过 profile 的 `packageAlternatives` 视为已满足，避免与发行版选包冲突时误报缺失。
+统一包会自动解析以上 Core / LuCI / loopback 运行依赖，并额外依赖共享的 `rill-runtime-manager` 与 `rill-runtime`。`recommended` 性能 profile 中的 `ethtool`、`ip-full`、`tc-tiny`、`ss`、`nstat` 等属于可选诊断工具，不影响 PM 核心启动；缺失时 profile 会报告不完整。等价变体包（如 `tc-tiny`/`tc-full`、`ip-full`/`ip-tiny`、`tcpdump-mini`/`tcpdump`、`iw-full`/`iw`、`mtr-json`/`mtr-nojson`）通过 profile 的 `packageAlternatives` 视为已满足，避免与发行版选包冲突时误报缺失。
 
 ## 使用指南
 
@@ -209,8 +207,8 @@ package/luci-app-performance-manager-all/Makefile  # 将 PM 自有内容及编�
 └──────────────┘  JSON     └───────────┬────────────┘
                                       │ stdin/stdout subprocess（有界，Runtime v3）
                           ┌───────────▼────────────┐
-                          │ performance-manager-rill │
-                          │ (external Runtime glue) │
+                          │ Rill integration layer   │
+                          │ (inside PM package only) │
                           └───────────┬────────────┘
                                       │ generic Runtime v3 / stdin/stdout
                           ┌───────────▼────────────┐
@@ -299,9 +297,9 @@ Smart Decision 默认使用 8 个已验证样本进入 `ready`，Conservative/As
 - **openwrt-ucode**：官方 OpenWrt 25.12.6 rootfs 中编译校验 Core ucode
 
 **`build-openwrt.yml`（远程官方 SDK 构建）**
-- **openwrt-sdk-build**：为 OpenWrt 24.10.8/IPK 与 25.12.6/APK 的六个架构构建统一 PM 包和 Core。旧 LuCI 和 Rill 拆分包只在 x86_64 APK 目标构建，供迁移和包组合门禁使用。
+- **openwrt-sdk-build**：为 OpenWrt 24.10.8/IPK 与 25.12.6/APK 的六个架构构建唯一统一 PM 包；Core、LuCI、Rill 集成和 loopback endpoint 都在该包内，不再构建旧拆分包。
 
-Public release staging 只输出 12 个目标专属 unified PM IPK/APK 与 `SHA256SUMS.txt`；JSON、MD、ZIP、split packages 和 standalone Runtime 全部留在 Actions artifacts。
+Public release staging 只输出 12 个目标专属 unified PM IPK/APK 与 `SHA256SUMS.txt`；JSON、MD、ZIP 和 standalone Runtime 全部留在 Actions artifacts。
 
 > Runtime v3 的主机子进程 job 证明通用 Runtime 行为；PM Core-to-Runtime 的 OpenWrt 生产 roundtrip 仍是独立门禁，未完成时证据保持 `NOT_EVALUATED`/`BLOCKED`，不会被脚本升级成 PASS。
 

@@ -202,12 +202,9 @@ def main(argv: list[str] | None = None) -> int:
                     raise RuntimeError(f"artifact SHA256SUMS mismatch for {filename} under {artifact_dir}")
             required = {
                 "luci-app-performance-manager-all",
-                "performance-manager",
                 "rill-runtime",
                 "rill-runtime-manager",
             }
-            if target_spec["legacySplitComposition"] == "required":
-                required.update({"luci-app-performance-manager", "performance-manager-rill"})
             artifact_identities = {}
             for artifact in package_files:
                 info = package_pkginfo(artifact)

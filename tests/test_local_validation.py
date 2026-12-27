@@ -270,7 +270,6 @@ class LocalValidationTests(unittest.TestCase):
             "tests/test_contracts.py",
             "tests/test_sync_rill.py",
             "package/luci-app-performance-manager-all/Makefile",
-            "package/performance-manager-rill/Makefile",
             "contracts/rill-runtime.json",
             "docs/rill-integration-status.json",
             "package/luci-app-performance-manager-all/files/usr/share/performance-manager/rill-runtime-compat.json",
@@ -350,6 +349,17 @@ class LocalValidationTests(unittest.TestCase):
             cwd=ROOT,
         ).decode().split("\0")
         changed = [relative for relative in changed if relative]
+        # Files deleted from the working tree or index must also disappear from
+        # the synthetic clone; otherwise files still present at the parent
+        # checkout's HEAD would silently survive into the closure.
+        deleted = subprocess.check_output(
+            ["git", "diff", "--name-only", "--diff-filter=D", "HEAD", "-z"],
+            cwd=ROOT,
+        ).decode().split("\0")
+        for relative in (relative for relative in deleted if relative):
+            destination = repo / relative
+            if destination.exists():
+                destination.unlink()
         # docs/plans/ holds the operator's execution prompt and progress ledger.
         # They are intentionally uncommitted and are not shippable source, so
         # they must not be committed into this synthetic source-closure clone;
@@ -390,7 +400,6 @@ class LocalValidationTests(unittest.TestCase):
             "tests/test_contracts.py",
             "tests/test_sync_rill.py",
             "package/luci-app-performance-manager-all/Makefile",
-            "package/performance-manager-rill/Makefile",
             "contracts/rill-runtime.json",
             "docs/rill-integration-status.json",
             "package/luci-app-performance-manager-all/files/usr/share/performance-manager/rill-runtime-compat.json",
@@ -524,8 +533,7 @@ class LocalValidationTests(unittest.TestCase):
                     "fullRuntimeFaultSmoke": True,
                     "fullUninstallSmoke": True,
                     "fullRuntimeIdentity": True,
-                    "packageConflictSmoke": True,
-                    "installedPayloadExact": True,
+                                        "installedPayloadExact": True,
                     "dependencyClosure": {
                         "timeoutPresentBeforeInstall": False,
                         "timeoutPresentAfterInstall": True,
@@ -533,7 +541,7 @@ class LocalValidationTests(unittest.TestCase):
                         "resolvedByPackageManager": True,
                     },
                 }
-                for label in ("split", "all-in-one")
+                for label in ("all-in-one",)
             },
             "pristineRootfs": {"pristineBeforeInstall": True},
             "repositoryTransport": "https",
@@ -571,7 +579,7 @@ class LocalValidationTests(unittest.TestCase):
             if echo "$args" | grep -q -- 'package_composition_gate.py'; then
               mkdir -p local-evidence/package
               if [ "${{MOCK_PACKAGE_FALSE:-0}}" = 1 ]; then
-                report='{json.dumps({**package_report, "matrices": {"split": {**package_report["matrices"]["split"], "serviceSmoke": False}, "all-in-one": package_report["matrices"]["all-in-one"]}}).replace("PLACEHOLDER", "PLACEHOLDER")}'
+                report='{json.dumps({**package_report, "matrices": {"all-in-one": {**package_report["matrices"]["all-in-one"], "serviceSmoke": False}}}).replace("PLACEHOLDER", "PLACEHOLDER")}'
               else
                 report='{json.dumps(package_report)}'
               fi
