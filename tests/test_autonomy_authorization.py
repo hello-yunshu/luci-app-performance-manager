@@ -659,8 +659,8 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("recommended_tools_missing", inspect)
         self.assertIn("profile_capabilities_missing", inspect)
         self.assertIn("packages:missing_packages", inspect)
-        overview = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js").read_text()
-        self.assertIn("recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.')", overview)
+        labels = (ROOT / "package/luci-app-performance-manager/htdocs/luci-static/resources/performance-manager/labels.js").read_text()
+        self.assertIn("recommended_tools_missing: _('Some recommended testing and diagnostic tools are missing.')", labels)
 
     def test_ci_runs_production_authorization_runtime_harness(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
