@@ -415,7 +415,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("trusted-benchmark-endpoint-required", begin)
         self.assertIn("autonomyTaskId:execution_source == 'autonomy' ? autonomy_task.taskId : null", start)
         self.assertIn("userInitiated:execution_source != 'autonomy'", start)
-        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        reconcile = function_family("autonomy_reconcile_benchmark_task")
         self.assertIn("session.state == 'awaiting_control'", reconcile)
         self.assertIn("session.state == 'candidate_applied'", reconcile)
         self.assertIn("session.state == 'completed'", reconcile)
@@ -426,7 +426,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("autonomy_reconcile_benchmark_task(args.sessionId)", rpc)
 
     def test_positive_evidence_creates_a_plan_and_autopilot_applies_only_with_a_matching_grant(self):
-        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        reconcile = function_family("autonomy_reconcile_benchmark_task")
         self.assertIn("session.result?.validated === true", reconcile)
         self.assertIn("verified_plan_create({sessionId:session.sessionId})", reconcile)
         self.assertIn("task.status='plan_ready'", reconcile)
@@ -441,7 +441,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("policy_auto_apply","".join(function_body("verified_plan_autopilot_authorized")))
         self.assertIn("benchmark_evidence_not_positive", reconcile)
         self.assertNotIn("apply_action(", reconcile)
-        self.assertIn("verified_plan_create({sessionId:session.sessionId})", function_body("autonomy_reconcile_benchmark_task"))
+        self.assertIn("verified_plan_create({sessionId:session.sessionId})", function_family("autonomy_reconcile_benchmark_task"))
 
     def test_autopilot_experiment_authorization_is_bound_at_start_and_every_endpoint_callback(self):
         helper = function_body("authorization_allows_benchmark")
@@ -501,7 +501,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         finalize = function_body("autonomy_task_finalize_pending_endpoint_stop")
         self.assertIn("['pause','cancel','defer']", finalize)
         self.assertIn("operation=='defer'?'waiting_low_traffic'", finalize)
-        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        reconcile = function_family("autonomy_reconcile_benchmark_task")
         self.assertIn("task.benchmarkSessionId != session.sessionId", reconcile)
         self.assertIn("index(BENCHMARK_TERMINAL_STATES,session.state)>=0", reconcile)
         self.assertIn("detached:true", reconcile)
@@ -595,7 +595,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertLess(create.index("benchmarkSessionId == sid"),
                         create.index("verified_plan_environment_ok"))
         self.assertIn("'restored'", create)
-        reconcile = function_body("autonomy_reconcile_benchmark_task")
+        reconcile = function_family("autonomy_reconcile_benchmark_task")
         self.assertIn("created.plan?.status == 'restored'", reconcile)
         self.assertIn("task.status='completed'", reconcile)
         self.assertIn("sha256_json(value)", CORE)

@@ -8132,6 +8132,87 @@ function autonomy_execute_autopilot_plan(plan) {
 	return {ok:false,error:'autopilot-plan-state-not-applicable',state:plan.status,plan:plan};
 }
 
+function autonomy_reconcile_benchmark_task_positive_evidence(task, session) {
+	let created=verified_plan_create({sessionId:session.sessionId});
+	if (!created.ok && created.error=='verified-plan-insufficient-repeated-evidence') {
+		/* Collection is intentionally multi-run.  Retire this session
+		 * from the task link and allow the next scheduled, budgeted
+		 * experiment for the same candidate; this is not a negative
+		 * promotion verdict and must not fabricate a plan. */
+		autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
+		task.benchmarkTransactionId=null; task.stage='plan_exploration';
+		task.status='waiting_endpoint';
+		task.summary='Repeated evidence collection continues: one valid A/B is recorded, and more consecutive same-candidate runs are required before a plan can be reviewed.';
+		task.blockers=[{code:'verified_plan_more_evidence_required',
+			reason:created.error,attempts:created.gates?.availableAttempts??1,
+			maxPerDay:created.gates?.requiredAttempts??VERIFIED_PLAN_EVIDENCE_ATTEMPTS}];
+	} else if (!created.ok) {
+		task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
+		task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
+	} else if (created.plan?.status == 'restored') {
+		/* This evidence already produced a plan that ran its full
+		 * apply/restore lifecycle.  Reconciling it again must not restart
+		 * the experiment or overwrite the final plan record. */
+		task.status='completed'; task.stage='plan_ready';
+		task.verifiedPlanId=created.plan.planId ?? null;
+		task.planContentDigest=created.plan.contentDigest ?? null;
+		task.verifiedPlanStatus='restored'; task.verifiedPlanRevision=created.plan.revision ?? 1;
+		task.summary='The Verified Plan for this evidence already completed its apply and restore lifecycle; no further policy action was taken.';
+		task.blockers=[];
+	} else {
+		task.status='plan_ready'; task.stage='plan_ready'; task.verifiedPlanId=created.plan?.planId ?? null;
+		task.planContentDigest=created.plan?.contentDigest ?? null;
+		task.verifiedPlanStatus=created.plan?.status ?? 'awaiting_approval'; task.verifiedPlanRevision=created.plan?.revision ?? 1;
+		task.summary='Positive evidence was restored and verified. A Verified Plan is ready for explicit review; no policy was applied.';
+		task.blockers=[];
+		let auth=authorization_status();
+		if (auth.mode=='smart_autopilot') {
+			let executed=autonomy_execute_autopilot_plan(created.plan);
+			if (!executed.ok) {
+				let rollback_failed=executed.rollback && executed.rollback.ok===false;
+				task.status=rollback_failed?'intervention_required':(executed.error=='authorization-changed-since-evidence'||executed.error=='authorization-changed-after-approval'?'waiting_permission':'blocked');
+				task.stage=rollback_failed?'restore_and_verify':(executed.plan?.status=='approved'?'apply':'plan_ready');
+				task.verifiedPlanStatus=executed.plan?.status ?? created.plan?.status ?? 'awaiting_approval';
+				task.verifiedPlanRevision=executed.plan?.revision ?? created.plan?.revision ?? 1;
+				task.summary=rollback_failed?'The Autopilot plan could not verify restoration; operator intervention is required.':'The verified plan did not pass the current Autopilot authorization or apply checks.';
+				task.blockers=[{code:rollback_failed?'verified_plan_restore_intervention_required':'autopilot_plan_not_applied',reason:executed.error ?? 'unknown'}];
+			} else {
+				task.verifiedPlanStatus=executed.plan?.status ?? executed.plan?.plan?.status ?? 'applied';
+				task.verifiedPlanRevision=executed.plan?.revision ?? executed.plan?.plan?.revision ?? task.verifiedPlanRevision;
+				task.stage=task.verifiedPlanStatus=='approved'?'apply':'monitor';
+				task.summary='Positive evidence passed the matched Autopilot grant and Verified Plan checks; the bounded policy lease is under health monitoring.';
+			}
+		}
+	}
+}
+
+function autonomy_reconcile_benchmark_task_terminal_update(task, session) {
+	if (session.state == 'awaiting_control') {
+		task.status='waiting_endpoint'; task.stage='baseline'; task.summary='A trusted endpoint must provide comparable control evidence before the candidate can be measured.';
+		task.blockers=[{code:'trusted_test_endpoint_required',sessionId:session.sessionId,phase:'control'}];
+	} else if (session.state == 'candidate_applied') {
+		task.status='waiting_endpoint'; task.stage='candidate_measure'; task.summary='The candidate is applied under a rollback transaction; comparable endpoint evidence is required to finish and restore it.';
+		task.blockers=[{code:'candidate_evidence_required',sessionId:session.sessionId,phase:'candidate'}];
+	} else if (session.state == 'completed') {
+		task.stage='evaluate_evidence'; task.benchmarkTransactionId=session.transactionId ?? null;
+		if (session.result?.validated === true) autonomy_reconcile_benchmark_task_positive_evidence(task, session);
+		else {
+			task.status='blocked'; task.summary='Benchmark evidence did not demonstrate a validated positive result; no Verified Plan was created.';
+			task.blockers=[{code:'benchmark_evidence_not_positive'}];
+		}
+	} else if (session.state == 'intervention_required' || session.result?.rollback == 'failed') {
+		task.status='intervention_required'; task.stage='restore_and_verify'; task.summary='The benchmark rollback requires operator intervention.';
+		task.blockers=[{code:'benchmark_rollback_intervention_required'}];
+	} else if (index(['cancelled','stopped','failed'],session.state)>=0) {
+		autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
+		let auth=authorization_status();
+		task.status=auth.grantId != task.authorizationGrantId || auth.revision != task.authorizationRevision ? 'waiting_permission' : 'blocked';
+		task.stage='plan_exploration'; task.summary=task.status=='waiting_permission' ? 'The experiment authorization changed; a new explicit grant is required before retry.' : 'The controlled benchmark ended without eligible evidence.';
+		task.blockers=[{code:task.status=='waiting_permission'?'temporary_experiment_permission_required':'benchmark_ended_without_positive_evidence'}];
+	} else return false;
+	return true;
+}
+
 function autonomy_reconcile_benchmark_task(session_id) {
 	let session=session_id ? json_read(benchmark_path(session_id),null) : null;
 	if (!session?.autonomyTaskId) return {ok:true,found:false};
@@ -8156,80 +8237,8 @@ function autonomy_reconcile_benchmark_task(session_id) {
 	}
 	task.benchmarkSessionId=session.sessionId; task.benchmarkTransactionId=session.transactionId ?? null;
 	task.candidateActionId=session.actionId; task.candidatePathId=session.evaluationPath;
-	if (session.state == 'awaiting_control') {
-		task.status='waiting_endpoint'; task.stage='baseline'; task.summary='A trusted endpoint must provide comparable control evidence before the candidate can be measured.';
-		task.blockers=[{code:'trusted_test_endpoint_required',sessionId:session.sessionId,phase:'control'}];
-	} else if (session.state == 'candidate_applied') {
-		task.status='waiting_endpoint'; task.stage='candidate_measure'; task.summary='The candidate is applied under a rollback transaction; comparable endpoint evidence is required to finish and restore it.';
-		task.blockers=[{code:'candidate_evidence_required',sessionId:session.sessionId,phase:'candidate'}];
-	} else if (session.state == 'completed') {
-		task.stage='evaluate_evidence'; task.benchmarkTransactionId=session.transactionId ?? null;
-		if (session.result?.validated === true) {
-			let created=verified_plan_create({sessionId:session.sessionId});
-			if (!created.ok && created.error=='verified-plan-insufficient-repeated-evidence') {
-				/* Collection is intentionally multi-run.  Retire this session
-				 * from the task link and allow the next scheduled, budgeted
-				 * experiment for the same candidate; this is not a negative
-				 * promotion verdict and must not fabricate a plan. */
-				autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
-				task.benchmarkTransactionId=null; task.stage='plan_exploration';
-				task.status='waiting_endpoint';
-				task.summary='Repeated evidence collection continues: one valid A/B is recorded, and more consecutive same-candidate runs are required before a plan can be reviewed.';
-				task.blockers=[{code:'verified_plan_more_evidence_required',
-					reason:created.error,attempts:created.gates?.availableAttempts??1,
-					maxPerDay:created.gates?.requiredAttempts??VERIFIED_PLAN_EVIDENCE_ATTEMPTS}];
-			} else if (!created.ok) {
-				task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
-				task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
-			} else if (created.plan?.status == 'restored') {
-				/* This evidence already produced a plan that ran its full
-				 * apply/restore lifecycle.  Reconciling it again must not restart
-				 * the experiment or overwrite the final plan record. */
-				task.status='completed'; task.stage='plan_ready';
-				task.verifiedPlanId=created.plan.planId ?? null;
-				task.planContentDigest=created.plan.contentDigest ?? null;
-				task.verifiedPlanStatus='restored'; task.verifiedPlanRevision=created.plan.revision ?? 1;
-				task.summary='The Verified Plan for this evidence already completed its apply and restore lifecycle; no further policy action was taken.';
-				task.blockers=[];
-			} else {
-				task.status='plan_ready'; task.stage='plan_ready'; task.verifiedPlanId=created.plan?.planId ?? null;
-				task.planContentDigest=created.plan?.contentDigest ?? null;
-				task.verifiedPlanStatus=created.plan?.status ?? 'awaiting_approval'; task.verifiedPlanRevision=created.plan?.revision ?? 1;
-				task.summary='Positive evidence was restored and verified. A Verified Plan is ready for explicit review; no policy was applied.';
-				task.blockers=[];
-				let auth=authorization_status();
-				if (auth.mode=='smart_autopilot') {
-					let executed=autonomy_execute_autopilot_plan(created.plan);
-					if (!executed.ok) {
-						let rollback_failed=executed.rollback && executed.rollback.ok===false;
-						task.status=rollback_failed?'intervention_required':(executed.error=='authorization-changed-since-evidence'||executed.error=='authorization-changed-after-approval'?'waiting_permission':'blocked');
-						task.stage=rollback_failed?'restore_and_verify':(executed.plan?.status=='approved'?'apply':'plan_ready');
-						task.verifiedPlanStatus=executed.plan?.status ?? created.plan?.status ?? 'awaiting_approval';
-						task.verifiedPlanRevision=executed.plan?.revision ?? created.plan?.revision ?? 1;
-						task.summary=rollback_failed?'The Autopilot plan could not verify restoration; operator intervention is required.':'The verified plan did not pass the current Autopilot authorization or apply checks.';
-						task.blockers=[{code:rollback_failed?'verified_plan_restore_intervention_required':'autopilot_plan_not_applied',reason:executed.error ?? 'unknown'}];
-					} else {
-						task.verifiedPlanStatus=executed.plan?.status ?? executed.plan?.plan?.status ?? 'applied';
-						task.verifiedPlanRevision=executed.plan?.revision ?? executed.plan?.plan?.revision ?? task.verifiedPlanRevision;
-						task.stage=task.verifiedPlanStatus=='approved'?'apply':'monitor';
-						task.summary='Positive evidence passed the matched Autopilot grant and Verified Plan checks; the bounded policy lease is under health monitoring.';
-					}
-				}
-			}
-		} else {
-			task.status='blocked'; task.summary='Benchmark evidence did not demonstrate a validated positive result; no Verified Plan was created.';
-			task.blockers=[{code:'benchmark_evidence_not_positive'}];
-		}
-	} else if (session.state == 'intervention_required' || session.result?.rollback == 'failed') {
-		task.status='intervention_required'; task.stage='restore_and_verify'; task.summary='The benchmark rollback requires operator intervention.';
-		task.blockers=[{code:'benchmark_rollback_intervention_required'}];
-	} else if (index(['cancelled','stopped','failed'],session.state)>=0) {
-		autonomy_task_session_history(task,session.sessionId); task.benchmarkSessionId=null;
-		let auth=authorization_status();
-		task.status=auth.grantId != task.authorizationGrantId || auth.revision != task.authorizationRevision ? 'waiting_permission' : 'blocked';
-		task.stage='plan_exploration'; task.summary=task.status=='waiting_permission' ? 'The experiment authorization changed; a new explicit grant is required before retry.' : 'The controlled benchmark ended without eligible evidence.';
-		task.blockers=[{code:task.status=='waiting_permission'?'temporary_experiment_permission_required':'benchmark_ended_without_positive_evidence'}];
-	} else return {ok:true,found:true,unchanged:true,task:task};
+	if (autonomy_reconcile_benchmark_task_terminal_update(task, session) !== true)
+		return {ok:true,found:true,unchanged:true,task:task};
 	if (task.status == autonomy_task_read()?.status && task.stage == autonomy_task_read()?.stage &&
 		task.benchmarkSessionId == autonomy_task_read()?.benchmarkSessionId &&
 		task.verifiedPlanId == autonomy_task_read()?.verifiedPlanId &&
