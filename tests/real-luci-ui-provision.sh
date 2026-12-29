@@ -12,6 +12,7 @@ RILL_MANAGER_PACKAGE="${3:-${PM_RILL_MANAGER_DIR:-}}"
 LANG_CODE="${PM_UI_LANG:-en}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UI="$ROOT/package/luci-app-performance-manager"
+RECIPE="$ROOT/package/luci-app-performance-manager-all"
 CORE="$ROOT/package/performance-manager/files"
 
 command -v docker >/dev/null || { echo 'missing host command: docker' >&2; exit 1; }
@@ -46,7 +47,8 @@ if [ -n "${PM_UI_LMO:-}" ]; then
 fi
 
 PKG_VERSION="$(cat "$ROOT/VERSION")"
-PKG_RELEASE="$(sed -n 's/^PKG_RELEASE:=//p' "$UI/Makefile" | head -n1)"
+PKG_RELEASE="$(sed -n 's/^PKG_RELEASE:=//p' "$RECIPE/Makefile" | head -n1)"
+[ -n "$PKG_RELEASE" ] || { echo 'missing PKG_RELEASE in package/luci-app-performance-manager-all/Makefile' >&2; exit 1; }
 PKG_FULL_VERSION="$PKG_VERSION-r$PKG_RELEASE"
 docker exec "$CONTAINER" sh -c "
 	set -eu

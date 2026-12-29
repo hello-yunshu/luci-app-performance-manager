@@ -266,6 +266,12 @@ class AllInOnePackageTests(unittest.TestCase):
         self.assertNotIn("PM_RILL_APK", script)
         self.assertNotIn("apk add --no-check-certificate ucode ucode-mod-fs ucode-mod-ubus ucode-mod-uci ucode-mod-rtnl ucode-mod-uloop ucode-mod-socket ucode-mod-log coreutils-timeout", script)
 
+    def test_ui_provision_reads_release_from_single_package_recipe(self):
+        provision = (ROOT / "tests/real-luci-ui-provision.sh").read_text()
+        self.assertIn('RECIPE="$ROOT/package/luci-app-performance-manager-all"', provision)
+        self.assertIn('"$RECIPE/Makefile"', provision)
+        self.assertNotIn('"$UI/Makefile"', provision)
+
 
 if __name__ == "__main__":
     unittest.main()
