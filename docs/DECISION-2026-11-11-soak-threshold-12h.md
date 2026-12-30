@@ -21,11 +21,10 @@ not a re-interpretation of the old text, and not an equivalence claim.
   12-hour run must state the measured duration and must not describe the result
   as "24-hour stability", "24h soak passed", or "equivalent to the previous
   gate". The old 24-hour claim is no longer available from this repository.
-- Historical artefacts are frozen. `evidence/openwrt-resource-soak-120s-dev.json`
-  (a 120-second developer sample) and the BLOCKED
-  `/root/pm-soak-12h.json` device record keep their published content. Where the
-  new floor still rejects them, that rejection is the expected outcome and the
-  files must not be edited to make them pass.
+- Historical artefacts are frozen. The old 120-second developer sample and the
+  blocked device record keep their published content. Where the new floor still
+  rejects them, that rejection is the expected outcome; such records must not be
+  edited to make them pass.
 - Log files and changelog entries written before this date keep their original
   wording; they describe what happened under the 24-hour gate.
 
@@ -46,6 +45,5 @@ not a re-interpretation of the old text, and not an equivalence claim.
 - `scripts/openwrt-resource-soak.sh`: the `w * 86400 / elapsed` expression
   converts a write delta into writes-per-day. It is a unit conversion, not a
   duration gate, and stays at 86 400.
-- `CHANGELOG.md`, `docs/plans/2026-11-09-audit-convergence-plan.md`, and the
-  historical `1.0.3` notes in `README.md` / `README.en.md`: historical records
-  under the old gate.
+- `CHANGELOG.md` and the historical `1.0.3` notes in `README.md` /
+  `README.en.md`: historical records under the old gate.

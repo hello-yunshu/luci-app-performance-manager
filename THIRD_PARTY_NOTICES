@@ -17,6 +17,3 @@ identify the redistributed binary.
 The split `performance-manager-rill` package continues to consume the same
 external package independently. In both forms Runtime only ranks/reports;
 Performance Manager Core validates and executes actions.
-
-Historical adapter snapshots, where retained under `contracts/upstream/` or
-`docs/history/`, are audit fixtures only and are not active package payloads.
