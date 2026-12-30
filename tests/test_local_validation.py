@@ -460,7 +460,6 @@ class LocalValidationTests(unittest.TestCase):
         # its final HEAD below and ignored via this clone's private exclude file.
         synthetic_evidence = []
         for relative in (
-            "docs/rill-provenance.json",
             "docs/rill-runtime.json",
             "docs/rill-core-integration.json",
             "docs/apk-verification.json",

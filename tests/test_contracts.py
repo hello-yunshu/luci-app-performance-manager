@@ -347,11 +347,6 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertEqual(pin["qualification"]["runId"], contract["qualification"]["runId"])
         self.assertEqual(pin["resolvedVersion"], contract["resolved"]["version"])
 
-    def test_docs_do_not_claim_sha_pinned_actions(self):
-        status = (ROOT / "docs/IMPLEMENTATION_STATUS.md").read_text()
-        self.assertNotIn("pinned to SHAs", status)
-        self.assertIn("readable major tags", status)
-
     def test_roadmap_job_names_match_workflows(self):
         roadmap = (ROOT / "ROADMAP.md").read_text()
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
@@ -377,10 +372,10 @@ class AuditConvergenceTests(unittest.TestCase):
         self.assertIn("scripts/production_core_rill_integration.py", plan)
         self.assertIn("openwrt-sdk-build", plan)
 
-    def test_historical_rill_evidence_is_labelled(self):
-        provenance = json.loads((ROOT / "docs/rill-provenance.json").read_text())
-        self.assertEqual(provenance.get("evidenceStatus"), "historical-only")
-        self.assertEqual(provenance.get("supersededBy"), "contracts/rill-runtime.json")
+    def test_historical_rill_snapshots_are_removed(self):
+        for name in ("rill-provenance.json", "rill-integration-evidence.json", "rill-wire-harness.json"):
+            with self.subTest(name=name):
+                self.assertFalse((ROOT / "docs" / name).exists())
         contract = json.loads((ROOT / "contracts/rill-runtime.json").read_text())
         self.assertEqual(contract["resolved"]["version"], "1.10.0")
 

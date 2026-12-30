@@ -329,14 +329,12 @@ make package        # 生成发布包
 
 - 目标机门禁：`scripts/openwrt-target-gate.sh`
 - 资源 / 写入 soak：`scripts/openwrt-resource-soak.sh`
-- 外部验证证据：`docs/EXTERNAL_VALIDATION.md`
 
 > 历史公开 `1.0.3` 的 portable-docker profile 不宣称 Hyper-V、真实路由器 A/B、firmware sysupgrade 或 24 小时 soak 覆盖；若要宣称这些覆盖，仍需单独的 `hardware` profile 证据。自 2026-11-22 起，`v1.0.7+` 的 `portable-docker` 档位全部 gate PASS 即可授权 Stable，但必须披露 `hardwareCoverage=NOT_EVALUATED`，且不得宣称硬件 PASS；只有 `hardware` profile 可以报告硬件 PASS。当前 `hardware` profile 的 soak 证据门槛是 12h+，不是 24h；Runtime qualification 仍是独立的发布门禁。
 
 ## 文档
 
-- `docs/ARCHITECTURE.md` · `docs/IMPLEMENTATION_STATUS.md` · `docs/RELEASE_CHECKLIST.md`
-- `docs/EXTERNAL_VALIDATION.md`
+- `docs/ARCHITECTURE.md` · `docs/RELEASE_CHECKLIST.md`
 
 ## 许可证
 

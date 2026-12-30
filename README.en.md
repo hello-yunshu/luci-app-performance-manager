@@ -327,14 +327,12 @@ make package        # build release artifacts
 
 - On-target gate: `scripts/openwrt-target-gate.sh`
 - Resource / write soak: `scripts/openwrt-resource-soak.sh`
-- External validation evidence: `docs/EXTERNAL_VALIDATION.md`
 
 > Historical public `1.0.3` uses the explicit `portable-docker` release profile and does not claim Hyper-V, real-router A/B, firmware sysupgrade, or 24-hour soak coverage; claiming that coverage still requires separate `hardware`-profile evidence. Since 2026-11-22, a `portable-docker` profile with all gates PASS may authorize Stable for `v1.0.7+`, provided it discloses `hardwareCoverage=NOT_EVALUATED` and does not claim hardware PASS. Only the `hardware` profile may report hardware PASS. The current `hardware`-profile soak threshold is 12h+, not 24h; Runtime qualification remains a separate release gate, and the external `rill-runtime` package is qualified and published by its own feed.
 
 ## Documentation
 
-- `docs/ARCHITECTURE.md` · `docs/IMPLEMENTATION_STATUS.md` · `docs/RELEASE_CHECKLIST.md`
-- `docs/EXTERNAL_VALIDATION.md`
+- `docs/ARCHITECTURE.md` · `docs/RELEASE_CHECKLIST.md`
 
 ## License
 
