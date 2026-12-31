@@ -14,8 +14,9 @@ from pathlib import Path
 from source_identity import source_identity
 
 ROOT = Path(__file__).resolve().parents[1]
-PM_RECIPES = ("performance-manager", "luci-app-performance-manager",
-              "performance-manager-rill", "luci-app-performance-manager-all")
+# PM converges into one package recipe; the old per-component directories
+# carry payload files only and no longer have VERSION/package-version.mk.
+PM_RECIPES = ("luci-app-performance-manager-all",)
 
 
 def bind_source_tree(report: dict) -> dict:

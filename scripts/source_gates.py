@@ -131,7 +131,7 @@ phases['13']=gate('Autonomy Controller',[
 phases['13'].update({'evidence':'structural only: durable task/control wiring; runtime behavior needs OpenWrt package acceptance'})
 phases['14']=gate('Pinned Rill SDK staging',[
  ('B02 audit is executed by the official SDK workflow',all_tokens((ROOT/'.github/workflows/build-openwrt.yml').read_text(),['audit_rill_sdk_staging.py','docs/rill-sdk-staging.json'])),
- ('audit stages four PM recipes beside canonical VERSION/helper',all_tokens((ROOT/'scripts/audit_rill_sdk_staging.py').read_text(),['PM_RECIPES','package/VERSION','package/package-version.mk','recipe_version(stage'])),
+ ('audit stages the unified PM recipe beside canonical VERSION/helper',all_tokens((ROOT/'scripts/audit_rill_sdk_staging.py').read_text(),['PM_RECIPES','package/VERSION','package/package-version.mk','recipe_version(stage'])),
  ('pinned Rill recipes preserve independent versions and release',all_tokens((ROOT/'scripts/audit_rill_sdk_staging.py').read_text(),['pinned_recipe(stage, runtime_make)','pinned_recipe(stage, manager_make)','usesPmResolver']))])
 phases['14'].update({'evidence':'structural wiring; current pinned commit staging is exercised by scripts/audit_rill_sdk_staging.py against the external repository'})
 # B06 is a deterministic metadata gate, not runtime evidence. Keep it on the
