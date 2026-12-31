@@ -163,14 +163,20 @@ function renderAuthCard(targetResult, recommendationResult, authorization) {
 	activeNetworkInput.addEventListener('change', updateAutopilotAvailability);
 	updateAutopilotAvailability();
 	if (authStatus == 'active' && authorization.mode == 'smart_autopilot') {
-		authBody.splice(1, 3, E('div', {}, [
+		authBody.splice(1, authBody.length - 1, E('div', {}, [
+			E('p', {}, [ _('Authorization applies only to the scopes and targets listed below. You can pause or revoke it at any time.') ]),
 			E('p', {}, [ _('Authorized action IDs: %s').format((authorization.actionIds || []).map(labels.actionName).join(', ') || _('None')) ]),
 			pu.kv([[_('Authorized targets'), (authorization.targetRefs || []).map(labels.target).join(', ') || _('None')]])
 		]));
 	}
-	else if (authStatus == 'active' && authorization.mode == 'smart_approval') {
-		authBody.splice(1, 3, E('div', {}, [
+	else if (authStatus == 'active') {
+		authBody.splice(1, authBody.length - 1, E('div', {}, [
 			E('p', {}, [ _('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.') ])
+		]));
+	}
+	else if (authStatus == 'paused') {
+		authBody.splice(1, authBody.length - 1, E('div', {}, [
+			E('p', {}, [ _('Authorization is paused. Resume it to let PM continue.') ])
 		]));
 	}
 	if (authStatus == 'active' || authStatus == 'paused') {

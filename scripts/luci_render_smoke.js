@@ -1147,13 +1147,35 @@ await expect('settings guide follows the real authorization state instead of alw
 		throw new Error('paused settings guide does not point to resume authorization: ' + pausedText.slice(0, 300));
 });
 
-await expect('active Smart Approval shows the authorized state instead of the enable form', () => {
+await expect('any existing authorization shows status and lifecycle controls instead of the grant forms', () => {
 	const module = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals);
+	const authActions = (card) => card.querySelectorAll('[data-pm-auth]').map((button) => button.attrs['data-pm-auth']);
+	const grantInputs = (card) => card.querySelectorAll('input').filter((input) => {
+		const name = input.attrs.name || '';
+		return name.indexOf('pm-autopilot-') === 0 || name === 'pm-auth-active-network-tests' || name === 'pm-auth-dependency-install';
+	});
 	const activeStatus = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
 	const card = byClass(module.render([ activeStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]), 'pm-access');
-	if (findByText(card, 'button', _('Enable Smart Approval')) ||
+	if (findByText(card, 'button', _('Enable Smart Approval')) || findByText(card, 'button', _('Enable Smart Autopilot')) ||
+		JSON.stringify(authActions(card)) !== JSON.stringify(['pause', 'revoke']) ||
+		grantInputs(card).length ||
 		!visibleText(card).includes(_('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.')))
-		throw new Error('active Smart Approval still offers the enable form instead of stating the authorization is active');
+		throw new Error('active Smart Approval still offers grant forms instead of the authorized state: ' + JSON.stringify(authActions(card)));
+	const autopilotStatus = { ...mockStatus, authorization: { revision: 7, mode: 'smart_autopilot', status: 'active', scopes: ['temporary_experiments', 'policy_auto_apply'], actionIds: ['network.buffers'], targetRefs: ['sysctl:net.core.rmem_max'] } };
+	const autopilotCard = byClass(module.render([ autopilotStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]), 'pm-access');
+	if (findByText(autopilotCard, 'button', _('Enable Smart Approval')) || findByText(autopilotCard, 'button', _('Enable Smart Autopilot')) ||
+		JSON.stringify(authActions(autopilotCard)) !== JSON.stringify(['pause', 'revoke']) ||
+		grantInputs(autopilotCard).length ||
+		!visibleText(autopilotCard).includes(_('Authorized targets')) ||
+		!visibleText(autopilotCard).includes(_('Authorized action IDs: %s').split('%s')[0].trim()))
+		throw new Error('active Smart Autopilot still offers grant forms instead of the authorized state: ' + JSON.stringify(authActions(autopilotCard)));
+	const pausedStatus = { ...activeStatus, authorization: { ...activeStatus.authorization, status: 'paused' } };
+	const pausedCard = byClass(module.render([ pausedStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]), 'pm-access');
+	if (findByText(pausedCard, 'button', _('Enable Smart Approval')) || findByText(pausedCard, 'button', _('Enable Smart Autopilot')) ||
+		JSON.stringify(authActions(pausedCard)) !== JSON.stringify(['resume', 'revoke']) ||
+		grantInputs(pausedCard).length ||
+		!visibleText(pausedCard).includes(_('Authorization is paused. Resume it to let PM continue.')))
+		throw new Error('paused authorization still offers grant forms instead of resuming or revoking: ' + JSON.stringify(authActions(pausedCard)));
 	const expiredStatus = { ...activeStatus, authorization: { ...activeStatus.authorization, status: 'expired' } };
 	const expired = module.render([ expiredStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]);
 	if (!findByText(byClass(expired, 'pm-access'), 'button', _('Enable Smart Approval')))
