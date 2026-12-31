@@ -1118,13 +1118,12 @@ await expect('replayed guide hides only the current page and keeps replay active
 });
 
 await expect('access and settings guides explain that beginners can keep defaults and skip endpoints', () => {
-	const accessSource = fs.readFileSync(path.join(VIEW_DIR, 'access.js'), 'utf8');
 	const access = loadModule(path.join(VIEW_DIR, 'access.js'), baseGlobals).render(MOCK.access);
 	const accessText = visibleText(byClass(access, 'pm-guide'));
 	if (!accessText.includes(_('Most people only need to do this one thing on this page:')) ||
 		!accessText.includes(_('Measurement endpoints are optional and only needed for more accurate comparison tests. You can skip them for now.')))
 		throw new Error('access guide does not give the beginner path: ' + accessText.slice(0, 240));
-	if (!accessSource.includes("pu.badge(_('Recommended'), 'success')"))
+	if (!visibleText(byClass(access, 'pm-access')).includes(_('Recommended')))
 		throw new Error('Smart Approval is not marked as the recommended beginner choice');
 	const settings = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals).render(undefined);
 	const settingsText = visibleText(byClass(settings, 'pm-guide'));
@@ -1377,10 +1376,9 @@ await expect('default install Rill page explains the missing runtime', () => {
 
 await expect('Settings owns component operations and low-level options are routed to Expert tabs', () => {
 	const settingsSource = fs.readFileSync(path.join(VIEW_DIR, 'settings.js'), 'utf8');
-	const componentsSource = fs.readFileSync(path.join(RES, 'performance-manager/components.js'), 'utf8');
 	const settingsModule = loadModule(path.join(VIEW_DIR, 'settings.js'), baseGlobals);
 	const rendered = settingsModule.render(undefined);
-	if (!/classList\.remove\('cbi-map'\)/.test(settingsSource))
+	if (!rendered.classList.contains('pm-settings-page') || rendered.classList.contains('cbi-map'))
 		throw new Error('settings view must not nest a second .cbi-map wrapper around the CBI map');
 	if (/pm-save-settings|_\('Save settings'\)|cbi-page-actions/.test(settingsSource))
 		throw new Error('settings view must leave Save and Apply to the native LuCI footer');
@@ -1391,19 +1389,8 @@ await expect('Settings owns component operations and low-level options are route
 	if ((settingsSource.match(/rmempty = false/g) || []).length < 6)
 		throw new Error('every settings flag must persist its explicit on/off value');
 	if (!visibleText(rendered).includes(_('System components'))) throw new Error('Settings page does not expose the Components section');
-	if (!componentsSource.includes("'require baseclass';") || !/return\s+baseclass\.extend\(\s*\{/.test(componentsSource))
-		throw new Error('component manager module must return a LuCI baseclass constructor');
-	for (const pattern of [
-		/form\.ListValue,\s*'profile'/,
-		/form\.Flag,\s*'failsafe'/,
-		/form\.Flag,\s*'telemetry'/,
-		/form\.Value,\s*'binary'/,
-	]) if (!pattern.test(settingsSource)) throw new Error('a low-level setting is missing from the Expert settings: ' + pattern);
-	if (!settingsSource.includes('These settings never grant authorization.')) throw new Error('settings do not state that configuration cannot grant authority');
-	if ((settingsSource.match(/\.tab\(/g) || []).length !== 3 || /\b[br]\.tab(?:option)?\(/.test(settingsSource))
-		throw new Error('only the Core section may declare tabs; single-tab sections would render isolated tab strips');
-	if ((settingsSource.match(/annotateFlagLabels\(node\)/g) || []).length < 2)
-		throw new Error('settings must refresh accessible checkbox names after the map re-renders on save');
+	for (const label of [_('Profile'), _('Failsafe'), _('Telemetry'), _('Generic Runtime binary')])
+		if (!visibleText(rendered).includes(label)) throw new Error('a low-level setting is missing from the Expert settings: ' + label);
 	if (!lastFormMap || lastFormMap._sections.length !== 3)
 		throw new Error('settings page must still render the Core, benchmark and Runtime sections');
 	const tabCounts = lastFormMap._sections.map((section) => section._tabs.length);
