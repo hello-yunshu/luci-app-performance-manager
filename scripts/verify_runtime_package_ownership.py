@@ -81,6 +81,7 @@ def verify(args):
     # Build a neutral third-party package whose only relationship to Rill is
     # the public package dependency. This proves APK resolves both consumers to
     # the same installed provider without either consumer owning the binary.
+    stub_names = []
     with tempfile.TemporaryDirectory(prefix='rill-consumer-probe-') as temporary:
         tmp = Path(temporary)
         empty = tmp / 'empty'
@@ -99,6 +100,33 @@ def verify(args):
         packages['consumer'] = feed / filename
         products['consumer'] = {'file': filename, 'sha256': digest(probe), 'pkgver': info['version'],
                                 'arch': info['arch'], 'depends': info.get('depends', info.get('depend', []))}
+
+        # The unified PM package now carries the loopback endpoint's external
+        # runtime dependencies (python3-*, iperf3, iputils-ping, coreutils-timeout,
+        # openssl-util). The SDK job intentionally uses NO_DEPS and does not
+        # compile those unrelated packages. Provide minimal placeholders so APK
+        # can resolve the transaction while every PM/Runtime package under test
+        # remains the real build artifact.
+        present = {pkginfo(tool, path)['name'] for path in feed.glob('*.apk')}
+        missing = set()
+        for entry in products['full']['depends']:
+            if not isinstance(entry, str) or entry.startswith(('!', '~')) or ':' in entry:
+                continue
+            match = re.match(r'[A-Za-z0-9][A-Za-z0-9+_.-]*', entry)
+            if match and match.group(0) not in present:
+                missing.add(match.group(0))
+        missing -= set(expected.values())
+        for name in sorted(missing):
+            stub = tmp / f'stub-{name}.apk'
+            command = [str(tool), 'mkpkg', '--compression', 'none', '--xattrs=no',
+                       '--info', f'name:{name}', '--info', 'version:0-r0',
+                       '--info', 'arch:noarch', '--info', 'license:MIT',
+                       '--info', f'description:Synthetic placeholder for unbuilt external dependency {name}',
+                       '--files', str(empty), '--output', str(stub)]
+            subprocess.run(command, check=True, capture_output=True)
+            stub_info = pkginfo(tool, stub)
+            shutil.copyfile(stub, feed / f"{stub_info['name']}-{stub_info['version']}.apk")
+            stub_names.append(name)
 
     index = feed / 'packages.adb'
     subprocess.run([str(tool), 'mkndx', '--allow-untrusted', '--output', str(index),
@@ -153,7 +181,8 @@ def verify(args):
 
     result = {'scope': 'PM and an independent consumer sharing Stable Runtime',
               'releaseEligible': False, 'deviceQualification': False,
-              'runtimeBinarySha256': args.runtime_sha256, 'products': products, 'cases': cases}
+              'runtimeBinarySha256': args.runtime_sha256, 'products': products,
+              'syntheticDependencyStubs': stub_names, 'cases': cases}
     (output / 'results.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
 
