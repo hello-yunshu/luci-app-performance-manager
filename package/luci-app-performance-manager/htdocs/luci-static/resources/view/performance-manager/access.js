@@ -168,6 +168,11 @@ function renderAuthCard(targetResult, recommendationResult, authorization) {
 			pu.kv([[_('Authorized targets'), (authorization.targetRefs || []).map(labels.target).join(', ') || _('None')]])
 		]));
 	}
+	else if (authStatus == 'active' && authorization.mode == 'smart_approval') {
+		authBody.splice(1, 3, E('div', {}, [
+			E('p', {}, [ _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') ])
+		]));
+	}
 	if (authStatus == 'active' || authStatus == 'paused') {
 		const actionButton = E('button', { 'class': 'btn cbi-button cbi-button-action', 'type': 'button', 'data-pm-auth': authStatus == 'active' ? 'pause' : 'resume' }, [ authStatus == 'active' ? _('Pause authorization') : _('Resume authorization') ]);
 		const revokeButton = E('button', { 'class': 'btn cbi-button cbi-button-negative', 'type': 'button', 'data-pm-auth': 'revoke' }, [ _('Revoke authorization') ]);

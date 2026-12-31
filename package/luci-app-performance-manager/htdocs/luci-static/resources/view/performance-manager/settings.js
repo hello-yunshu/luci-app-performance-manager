@@ -4,12 +4,15 @@
 'require ui';
 'require performance-manager.ui as pu';
 'require performance-manager.components as components';
+'require performance-manager.api as pm';
 'require performance-manager.onboarding as onboarding';
 
 return view.extend({
 	load: function() {
-		return Promise.all([ components.load(), onboarding.readState() ]).then(function(data) {
-			return [ data[0], data[1] ];
+		return Promise.all([ components.load(), onboarding.readState(),
+			Promise.resolve().then(function() { return pm.status(); }).catch(function() { return null; })
+		]).then(function(data) {
+			return [ data[0], data[1], data[2] ];
 		});
 	},
 	render: function(data) {
@@ -120,14 +123,23 @@ return view.extend({
 			}
 			const dismissGuideButton = onboarding.dismissGuideButton({ visible: settingsGuideVisible, guideId: onboarding.SETTINGS_GUIDE_ID, seen: seenGuides, preserveReplay: true, replay: replayGuide, canPersist: canPersistGuide });
 			const resetGuideField = resetGuideButton ? pu.field(_('Beginner guide'), resetGuideButton, _('Show the guide again on Overview, Authorization and endpoints, and Settings.')) : null;
+			const authorization = (data && data[2] && data[2].authorization) || {};
+			const authStatus = authorization.status || 'not-granted';
+			const settingsGuideStatus = authStatus == 'active'
+				? [ E('p', {}, [ _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') ]),
+					E('a', { 'class': 'btn cbi-button', 'href': 'access' }, [ _('Review authorization') ]) ]
+				: authStatus == 'paused'
+				? [ E('p', {}, [ _('Authorization is paused. Resume it to let PM continue.') ]),
+					E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Resume authorization') ]) ]
+				: [ E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
+					E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ]) ];
 			const settingsGuide = settingsGuideVisible ? E('div', { 'class': 'cbi-section pm-guide', 'data-pm-guide': 'settings' }, [
 				E('div', { 'class': 'pm-guide-head' }, [
 					E('h3', {}, [ _('Daily use: keep the defaults') ]),
 					dismissGuideButton
 				]),
 				E('p', {}, [ _('Most people do not need to change anything on this page. Performance Manager already runs with the recommended configuration; the Advanced and Expert tabs are only for troubleshooting or special needs.') ]),
-				E('p', {}, [ _('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.') ]),
-				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'access' }, [ _('Go to authorization') ])
+				...settingsGuideStatus
 			]) : null;
 			/* Saving and applying stay on LuCI's native footer buttons. Keep the
 			 * inner CBI map as the only .cbi-map so the shell binds to it. */
