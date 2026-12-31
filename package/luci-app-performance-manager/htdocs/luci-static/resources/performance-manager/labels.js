@@ -783,7 +783,7 @@ const TASK_STATUS = {
 	preparing_environment: _('Preparing recommended tools'),
 	waiting_endpoint: _('Waiting for a test endpoint'),
 	waiting_budget: _('Waiting for experiment budget or failure cooldown'),
-	waiting_low_traffic: _('Waiting for the maintenance window or low traffic'),
+	waiting_low_traffic: _('Waiting for low traffic or an allowed run time'),
 	waiting_telemetry: _('Waiting for path traffic measurements'),
 	stopping: _('Stopping and restoring'),
 	blocked: _('Blocked'),
@@ -817,8 +817,9 @@ const TASK_BLOCKER = {
 	'autonomy-experiment-daily-budget-exhausted': _('The device-wide daily autonomous experiment budget is used. No new test starts today.'),
 	'autonomy-experiment-path-daily-budget-exhausted': _('This path reached its separate daily autonomous experiment limit; another path may still be eligible.'),
 	'autonomy-experiment-failure-cooldown': _('Recent failed experiments entered a bounded cooldown before another attempt.'),
+	verified_plan_more_evidence_required: _('PM finished one valid comparison test; more consecutive runs are needed before a plan can be reviewed.'),
 	'autonomy-experiment-cooldown-time-unavailable': _('The failure cooldown cannot be timed safely because persistent completion time is unavailable.'),
-	'autonomy-experiment-outside-maintenance-window': _('New autonomous experiments wait for the configured maintenance window.'),
+	'autonomy-experiment-outside-maintenance-window': _('Unattended autonomous experiments wait for the configured maintenance window; an explicit temporary authorization runs immediately.'),
 	'autonomy-experiment-path-busy': _('The measured path is above the configured traffic, packet or drop limit.'),
 	'autonomy-experiment-traffic-unavailable': _('A first real traffic sample is needed before an autonomous experiment can start.'),
 	'autonomy-experiment-traffic-measurement-unavailable': _('Current traffic utilization, packet pressure or drop measurements are unavailable.'),
@@ -831,7 +832,10 @@ function authStatus(value) {
 	return has(AUTH_STATUS, status) ? AUTH_STATUS[status] : { text: _('Not authorized'), tone: 'info' };
 }
 
-function taskStatus(value) {
+function taskStatus(value, blockers) {
+	if (String(value) == 'waiting_endpoint' && Array.isArray(blockers) &&
+		blockers.some(function(blocker) { return blocker && blocker.code == 'verified_plan_more_evidence_required'; }))
+		return _('Collecting more comparison evidence');
 	return has(TASK_STATUS, String(value)) ? TASK_STATUS[String(value)] : UNKNOWN;
 }
 

@@ -2911,12 +2911,8 @@ msgid ""
 msgstr "尚未授予权限。被动检查仍可使用，新的有副作用操作会保持关闭。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:80
-msgid ""
-"Smart Approval expires after 30 minutes. New persistent changes still need "
-"your approval; active network tests need separate permission."
-msgstr ""
-"智能确认授权有效期为 30 分钟。新的持久配置变更仍需你批准；主动网络测试需要单"
-"独授权。"
+msgid "Smart Approval starts controlled tests immediately and expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission."
+msgstr "智能确认会立即开始受控测试，有效期为 30 分钟。新的持久配置变更仍需你批准；主动网络测试需要单独授权。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:83
 msgid "Allow active LAN-to-WAN tests when a verified endpoint is available."
@@ -2927,15 +2923,8 @@ msgid "Enable Smart Approval"
 msgstr "开启 30 分钟临时授权"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:90
-msgid ""
-"Choose an eligible NIC ring-floor action or one exact benchmark action/"
-"provider target. It runs only in the maintenance window under low traffic. "
-"Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days "
-"or on reboot."
-msgstr ""
-"选择符合条件的 NIC 队列下限操作，或一个精确的基准测试操作/提供方目标。它只会"
-"在维护时段、低流量时运行。LAN 到 WAN 主动测试需要单独授权。此授权在 30 天后或"
-"设备重启时失效。"
+msgid "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. Unattended autopilot runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
+msgstr "选择符合条件的 NIC 队列下限操作，或一个精确的基准测试操作/提供方目标。无人值守的智能托管只在维护时段、低流量时运行。LAN 到 WAN 主动测试需要单独授权。此授权在 30 天后或设备重启时失效。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:134
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:150
@@ -3622,16 +3611,16 @@ msgid "Maintenance window start"
 msgstr "维护窗口开始"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
-msgid "Local time when authorized automatic changes may start."
-msgstr "允许自动变更开始的本地时间。"
+msgid "Local time when unattended automatic changes may start. An explicit 30-minute temporary authorization starts controlled tests immediately, even outside this window."
+msgstr "无人值守的自动变更最早可在该本地时间开始。开启 30 分钟临时授权后，PM 会立即开始受控测试，不受此窗口限制。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
 msgid "Maintenance window end"
 msgstr "维护窗口结束"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
-msgid "Local time when authorized automatic changes must stop."
-msgstr "自动变更必须停止的本地时间。"
+msgid "Local time when unattended automatic changes must stop. Explicit temporary authorization is not cut off by this window."
+msgstr "无人值守的自动变更必须在该本地时间停止。显式临时授权不受此窗口截止限制。"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
 msgid "Low-traffic threshold (bytes/s)"
@@ -4309,8 +4298,8 @@ msgstr "等待实验预算或失败冷却结束"
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "Waiting for the maintenance window or low traffic"
-msgstr "等待维护窗口或低流量时段"
+msgid "Waiting for low traffic or an allowed run time"
+msgstr "等待低流量时段或允许的运行时间"
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
@@ -4329,8 +4318,8 @@ msgstr "缺少可靠的持久化完成时间，无法安全计算失败冷却。
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "New autonomous experiments wait for the configured maintenance window."
-msgstr "新的自主实验会等待已配置的维护窗口。"
+msgid "Unattended autonomous experiments wait for the configured maintenance window; an explicit temporary authorization runs immediately."
+msgstr "无人值守的自主实验会等待已配置的维护窗口；显式临时授权会立即运行。"
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
@@ -4505,8 +4494,8 @@ msgstr "临时授权"
 msgid "Waiting for the service status."
 msgstr "正在等待服务状态。"
 
-msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
-msgstr "临时授权已生效。PM 只会在授权范围内测试和调整，到期后自动失效。"
+msgid "Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically."
+msgstr "临时授权已生效。PM 会在授权范围内立即开始受控测试，不受维护窗口限制；到期后自动失效。"
 
 msgid "Authorization is paused. Resume it to let PM continue."
 msgstr "授权已暂停，恢复后 PM 才会继续。"
@@ -4514,8 +4503,8 @@ msgstr "授权已暂停，恢复后 PM 才会继续。"
 msgid "Give PM temporary authorization"
 msgstr "给 PM 临时授权"
 
-msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
-msgstr "授权后 PM 才会开始自动测试。临时授权 30 分钟后自动失效，你也可以随时暂停或撤销。"
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization starts controlled tests immediately, lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgstr "授权后 PM 才会开始自动测试。临时授权会立即开始受控测试，30 分钟后自动失效，你也可以随时暂停或撤销。"
 
 msgid "More authorization options"
 msgstr "更多授权选项"
@@ -4553,8 +4542,11 @@ msgstr "PM 正在后台检查路由器，你可以关闭本页。"
 msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
 msgstr "今天的自动测试次数已用完，或失败测试正在冷却。PM 之后会自动继续。"
 
-msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
-msgstr "PM 会在维护时段且网络空闲时自动测试，无需操作。"
+msgid "PM is waiting for low traffic before starting the next test. No action is needed."
+msgstr "PM 正在等待低流量时段，随后会开始下一次测试。无需操作。"
+
+msgid "Temporary authorization starts controlled tests immediately; unattended tests wait for the maintenance window and low traffic. No action is needed."
+msgstr "开启临时授权后会立即开始受控测试；无人值守的测试会等待维护窗口和低流量时段。无需操作。"
 
 msgid "PM is still collecting traffic measurements. It will continue automatically."
 msgstr "PM 正在收集流量数据，稍后会自动继续。"
@@ -4604,8 +4596,8 @@ msgstr "暂时无需操作"
 msgid "Enable 30-minute temporary authorization"
 msgstr "开启 30 分钟临时授权"
 
-msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
-msgstr "已开启 30 分钟临时授权，PM 会自动继续。"
+msgid "Temporary authorization enabled for 30 minutes. PM starts a controlled test as soon as safety checks pass."
+msgstr "已开启 30 分钟临时授权。安全检查通过后，PM 会立即开始受控测试。"
 
 msgid "All set"
 msgstr "已就绪"
@@ -4622,8 +4614,8 @@ msgstr "从这里开始"
 msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
 msgstr "你不需要懂技术细节。照着高亮的下一步做，剩下的交给 PM 在后台安全处理。"
 
-msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
-msgstr "开启后，PM 可以在 30 分钟内做受控测试。到期自动失效，也可以随时暂停或撤销。"
+msgid "Turn this on to let PM start controlled tests immediately for 30 minutes, even outside the maintenance window. It expires automatically, and you can pause or revoke it at any time."
+msgstr "开启后，PM 会立即开始 30 分钟受控测试，不受维护窗口限制。到期自动失效，也可以随时暂停或撤销。"
 
 msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
 msgstr "已准备好。PM 只会在下方授权范围内工作。授权会自动过期，你也可以随时暂停或撤销。"
@@ -4696,3 +4688,9 @@ msgstr "复制失败"
 
 msgid "Copy technical details"
 msgstr "复制技术详情"
+
+msgid "Collecting more comparison evidence"
+msgstr "正在收集更多对比证据"
+
+msgid "PM finished one valid comparison test; more consecutive runs are needed before a plan can be reviewed."
+msgstr "PM 已完成一次有效对比测试；还需要更多连续测试才能生成可审查的方案。"

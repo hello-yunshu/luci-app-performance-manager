@@ -1136,7 +1136,7 @@ await expect('settings guide follows the real authorization state instead of alw
 	const base = { revision: 2, mode: 'smart_approval', scopes: ['temporary_experiments'], targetRefs: [] };
 	const activeGuide = byClass(module.render([ undefined, { seen: '' }, { authorization: { ...base, status: 'active' } } ]), 'pm-guide');
 	const activeText = visibleText(activeGuide);
-	if (!activeText.includes(_('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.')) ||
+	if (!activeText.includes(_('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.')) ||
 		activeText.includes(_('Go to authorization')) || activeText.includes(_('To let PM start testing and tuning, the only decision is whether to authorize it in Authorization and endpoints.')) ||
 		!findByText(activeGuide, 'a', _('Review authorization')))
 		throw new Error('active settings guide still reads as unauthorized: ' + activeText.slice(0, 300));
@@ -1152,7 +1152,7 @@ await expect('active Smart Approval shows the authorized state instead of the en
 	const activeStatus = { ...mockStatus, authorization: { revision: 5, mode: 'smart_approval', status: 'active', scopes: ['temporary_experiments'], targetRefs: [] } };
 	const card = byClass(module.render([ activeStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]), 'pm-access');
 	if (findByText(card, 'button', _('Enable Smart Approval')) ||
-		!visibleText(card).includes(_('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.')))
+		!visibleText(card).includes(_('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.')))
 		throw new Error('active Smart Approval still offers the enable form instead of stating the authorization is active');
 	const expiredStatus = { ...activeStatus, authorization: { ...activeStatus.authorization, status: 'expired' } };
 	const expired = module.render([ expiredStatus, { targets: [] }, { pairs: [] }, mockRec, { seen: 'basic' } ]);
@@ -1789,7 +1789,7 @@ await expect('overview polling replaces stale permission task after authorizatio
   global.window = { setInterval: (fn) => { timer = fn; return 1; }, location: { reload: () => reloads.push('reload') } };
   global.document = { hidden: false };
   const initialTask = { taskId: 'task-auth-fresh', revision: 30, status: 'waiting_permission', blockers: [{ code: 'temporary_experiment_permission_required' }] };
-  const nextTask = { taskId: 'task-auth-fresh', revision: 31, status: 'waiting_low_traffic', blockers: [{ code: 'autonomy-experiment-outside-maintenance-window', pathId: 'path:local-endpoint' }] };
+  const nextTask = { taskId: 'task-auth-fresh', revision: 31, status: 'waiting_low_traffic', blockers: [{ code: 'autonomy-experiment-path-busy', pathId: 'path:local-endpoint' }] };
   let pollCalls = 0;
   pm.autonomyTask = () => { pollCalls++; return Promise.resolve({ found: true, task: nextTask, authorization: { revision: 37 } }); };
   try {
@@ -1806,8 +1806,8 @@ await expect('overview polling replaces stale permission task after authorizatio
     const after = visibleText(root);
     if (pollCalls !== 1) throw new Error('expected exactly one poll call, got ' + pollCalls);
     if (reloads.length) throw new Error('same authorization revision triggered an unnecessary full reload');
-    if (!after.includes(_('Waiting for the maintenance window or low traffic')) ||
-        !after.includes(_('New autonomous experiments wait for the configured maintenance window.')))
+    if (!after.includes(_('Waiting for low traffic or an allowed run time')) ||
+        !after.includes(_('The measured path is above the configured traffic, packet or drop limit.')))
       throw new Error('polled task revision did not replace the stale permission card: ' + after.slice(-1200));
     if (after.includes(_('An explicit temporary experiment grant is required before any candidate test.')))
       throw new Error('old permission reason remains in the rendered overview');

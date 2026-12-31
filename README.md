@@ -27,6 +27,7 @@
 - **Phase-7 Benchmark 编排**：irqbalance、backlog/budget、buffers、busy poll、tx queue、coalescing、CC、qdisc、SFO/HFO/SFE、CPU governor；只有存在精确可逆契约时才执行 provider
 - **受控 A/B 真值**：持久 control evidence → 单变量事务 candidate → candidate evidence → 验证后回滚 → 结果持久化 → 可选 Rill outcome；缺失 / 无效 evidence 永远不会变成 `validated=true`
 - **Rill Runtime v3 Smart Decision**：源码与 canonical package 由外部 Rill feed 拥有；统一 PM 包依赖共享的 `rill-runtime`，自身不含 Runtime 二进制，Core 统一执行 Conservative/Assisted selector，保留安全 allowlist、NO_OP、置信度、漂移和冷却门禁。
+- **临时授权（Smart Approval）**：默认无活动授权；在「授权与端点」开启 30 分钟显式临时授权后，PM 会立即开始受控实验，不受维护窗口限制；每日预算、失败冷却、低流量、健康检查、端点和回滚门禁仍然生效
 - **智能托管**：默认无活动授权；必须在「授权与端点」显式授予 Smart Autopilot，并通过目标/动作绑定、维护窗口、低流量门禁与安全 allowlist。旧 `assisted_auto` 仅作迁移偏好，不是授权
 - **多平台指导**：Generic x86、Hyper-V、KVM（含 Proxmox VE guest 建议）
 - **Companion Agent**：显式 LAN/WAN iperf3 端点工具，不拥有路由器修改权限
@@ -251,7 +252,7 @@ make portable-macos
 | `enabled` | boolean | 1 | 启用 Core |
 | `automation` | enum | smart_approval | 自动化级别 |
 | `assisted_auto` | boolean | 0 | 旧 Assisted Auto 迁移偏好；不能替代版本化授权，也不会单独启动自动变更 |
-| `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | 维护窗口 |
+| `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | 无人值守自动变更的维护窗口；显式 30 分钟临时授权不受此窗口限制 |
 | `goal` | enum | balanced | 优化目标 |
 | `profile` | string | recommended | 能力 profile |
 | `telemetry` / `history` | boolean | 1 | 采集与持久历史开关 |

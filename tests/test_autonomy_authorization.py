@@ -76,7 +76,7 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("mode == 'smart_approval' && duration > 1800", grant)
         self.assertIn("maxSeconds: 1800", grant)
         self.assertIn("scopes, [], [], 1800, expectedRevision", ACCESS)
-        self.assertIn("Smart Approval expires after 30 minutes.", ACCESS)
+        self.assertIn("Smart Approval starts controlled tests immediately and expires after 30 minutes.", ACCESS)
         self.assertIn("request = pm.authorizationGrant('smart_autopilot', selectedScopes, actionIds, selected, 2592000", ACCESS)
 
     def test_overview_autopilot_candidates_are_exact_core_allowlist_pairs_and_fail_closed(self):
@@ -480,10 +480,10 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("autonomy_session_sync_hook=autonomy_reconcile_benchmark_task", CORE)
         self.assertIn("rollback_transaction(session.transactionId, reason)", abort)
 
-    def test_active_autonomous_experiment_stops_when_maintenance_window_ends(self):
+    def test_active_autonomous_experiment_guard_keeps_window_and_temporary_grant_semantics(self):
         guard = function_body("autonomy_active_experiment_guard_tick")
         self.assertIn("task?.benchmarkSessionId", guard)
-        self.assertIn("if (in_maintenance_window()) return", guard)
+        self.assertIn("if (maintenance_window_allows_autonomous_experiment()) return", guard)
         self.assertIn("session.executionSource != 'autonomy'", guard)
         self.assertIn("benchmark_stop(session.sessionId)", guard)
         self.assertIn("pendingStopOperation='defer'", guard)
@@ -497,6 +497,21 @@ class AutonomyAuthorizationTests(unittest.TestCase):
         self.assertIn("index(BENCHMARK_TERMINAL_STATES,session.state)>=0", reconcile)
         self.assertIn("detached:true", reconcile)
         self.assertIn("schedule_autonomy_experiment_guard();", CORE)
+
+    def test_explicit_smart_approval_starts_outside_maintenance_window_only_for_temporary_experiments(self):
+        helper = function_body("explicit_temporary_experiment_active")
+        self.assertIn("authorization_allows('temporary_experiments', 'smart_approval')", helper)
+        window = function_body("maintenance_window_allows_autonomous_experiment")
+        self.assertIn("in_maintenance_window() || explicit_temporary_experiment_active()", window)
+        budget = function_body("autonomy_experiment_budget_status")
+        self.assertIn("if (!maintenance_window_allows_autonomous_experiment())", budget)
+        self.assertLess(budget.index("maintenance_window_allows_autonomous_experiment()"),
+                        budget.index("autonomy-experiment-path-busy"))
+        autopilot = function_body("conservative_auto_tick")
+        self.assertIn("in_maintenance_window()", autopilot)
+        positive = function_body("autonomy_reconcile_benchmark_task_positive_evidence")
+        self.assertIn("explicit_temporary_experiment_active()", positive)
+        self.assertIn("autonomy_deferred_schedule_hook(30000)", positive)
 
     def test_task_contract_persists_session_and_plan_bindings(self):
         schema = json.loads((ROOT / "contracts/autonomy-task.schema.json").read_text())

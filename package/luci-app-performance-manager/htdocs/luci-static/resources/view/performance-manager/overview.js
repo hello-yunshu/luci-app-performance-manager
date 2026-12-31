@@ -37,7 +37,7 @@ function renderTaskArea(task, taskResult, authorization, authStatusView, statusA
 	let latestTask = task;
 	let taskRequestPending = false;
 	function renderTaskCard(current, loadError) {
-		const currentStatus = loadError ? _('Task status unavailable') : current ? labels.taskStatus(current.status) : _('Starting first system check');
+		const currentStatus = loadError ? _('Task status unavailable') : current ? labels.taskStatus(current.status, current.blockers) : _('Starting first system check');
 		const reason = loadError ? _('Task details are unavailable. Retry to read the current task.') : current && current.blockers && current.blockers.length
 			? current.blockers.filter(function(blocker, index, rows) {
 				return rows.findIndex(function(other) { return other.code == blocker.code && other.reason == blocker.reason; }) == index;
@@ -234,10 +234,10 @@ function renderGuide(data, s, profile, guard, task, authorization, authStatus, r
 		if (statusError)
 			return { state: 'waiting', title: _('Temporary authorization'), text: _('Waiting for the service status.') };
 		if (authStatus == 'active')
-			return { state: 'done', title: _('Temporary authorization'), text: _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') };
+			return { state: 'done', title: _('Temporary authorization'), text: _('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.') };
 		if (authStatus == 'paused')
 			return { state: 'action', title: _('Resume authorization'), text: _('Authorization is paused. Resume it to let PM continue.'), action: { href: 'access', label: _('Resume authorization') } };
-		return { state: 'action', title: _('Give PM temporary authorization'), text: _('PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time.'), grant: true, secondaryHref: 'access', secondaryLabel: _('More authorization options') };
+		return { state: 'action', title: _('Give PM temporary authorization'), text: _('PM will not start automatic tests until you authorize it. A temporary authorization starts controlled tests immediately, lasts 30 minutes, then expires automatically; you can pause or revoke it at any time.'), grant: true, secondaryHref: 'access', secondaryLabel: _('More authorization options') };
 	})();
 	const step3 = (function() {
 		const title = _('Automatic testing and tuning');
@@ -254,6 +254,8 @@ function renderGuide(data, s, profile, guard, task, authorization, authStatus, r
 				return { state: 'waiting', title: title, text: _('After you authorize PM, it will continue automatically.') };
 			return { state: 'action', title: _('Review one more permission'), text: _('PM needs a separate permission for the next step. Open Authorization and endpoints to review it.'), action: { href: 'access', label: _('Review authorization') } };
 		}
+		if (task.status == 'waiting_endpoint' && code == 'verified_plan_more_evidence_required')
+			return { state: 'waiting', title: title, text: labels.taskBlocker(code) };
 		if (task.status == 'waiting_endpoint')
 			return { state: 'waiting', title: title, text: _('PM needs a trusted test endpoint before it can run a comparison test. It will not change settings without one.'), action: { href: 'access', label: _('Set up a test endpoint') } };
 		if (task.status == 'queued' || task.status == 'analyzing' || task.status == 'preparing_environment')
@@ -261,7 +263,9 @@ function renderGuide(data, s, profile, guard, task, authorization, authStatus, r
 		if (task.status == 'waiting_budget')
 			return { state: 'waiting', title: title, text: _("Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later.") };
 		if (task.status == 'waiting_low_traffic')
-			return { state: 'waiting', title: title, text: _('PM runs automatic tests during the maintenance window while the network is idle. No action is needed.') };
+			return { state: 'waiting', title: title, text: authStatus == 'active'
+				? _('PM is waiting for low traffic before starting the next test. No action is needed.')
+				: _('Temporary authorization starts controlled tests immediately; unattended tests wait for the maintenance window and low traffic. No action is needed.') };
 		if (task.status == 'waiting_telemetry')
 			return { state: 'waiting', title: title, text: _('PM is still collecting traffic measurements. It will continue automatically.') };
 		if (task.status == 'stopping')
@@ -316,7 +320,7 @@ function renderGuide(data, s, profile, guard, task, authorization, authStatus, r
 			const requestId = 'pmui-guide-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
 			pm.authorizationGrant('smart_approval', [ 'temporary_experiments' ], [], [], 1800, authorization.revision || 0, requestId).then(function(result) {
 				if (!result || result.ok !== true) throw new Error(result && result.error || _('Authorization update failed.'));
-				ui.addNotification(null, E('p', {}, [ _('Temporary authorization enabled for 30 minutes. PM will continue automatically.') ]));
+				ui.addNotification(null, E('p', {}, [ _('Temporary authorization enabled for 30 minutes. PM starts a controlled test as soon as safety checks pass.') ]));
 				window.location.reload();
 			}).catch(function(error) {
 				ui.addNotification(null, E('p', {}, [ _('Unable to save authorization: %s').format(labels.errorSummary(error)) ]), 'error');

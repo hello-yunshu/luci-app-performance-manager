@@ -2894,10 +2894,8 @@ msgid ""
 msgstr "No authorization has been granted. Passive checks remain available; new side effects stay disabled."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:80
-msgid ""
-"Smart Approval expires after 30 minutes. New persistent changes still need "
-"your approval; active network tests need separate permission."
-msgstr "Smart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission."
+msgid "Smart Approval starts controlled tests immediately and expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission."
+msgstr "Smart Approval starts controlled tests immediately and expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:83
 msgid "Allow active LAN-to-WAN tests when a verified endpoint is available."
@@ -2908,12 +2906,8 @@ msgid "Enable Smart Approval"
 msgstr "Enable Smart Approval"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:90
-msgid ""
-"Choose an eligible NIC ring-floor action or one exact benchmark action/"
-"provider target. It runs only in the maintenance window under low traffic. "
-"Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days "
-"or on reboot."
-msgstr "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. It runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
+msgid "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. Unattended autopilot runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
+msgstr "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. Unattended autopilot runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:134
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:150
@@ -3589,16 +3583,16 @@ msgid "Maintenance window start"
 msgstr "Maintenance window start"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
-msgid "Local time when authorized automatic changes may start."
-msgstr "Local time when authorized automatic changes may start."
+msgid "Local time when unattended automatic changes may start. An explicit 30-minute temporary authorization starts controlled tests immediately, even outside this window."
+msgstr "Local time when unattended automatic changes may start. An explicit 30-minute temporary authorization starts controlled tests immediately, even outside this window."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
 msgid "Maintenance window end"
 msgstr "Maintenance window end"
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
-msgid "Local time when authorized automatic changes must stop."
-msgstr "Local time when authorized automatic changes must stop."
+msgid "Local time when unattended automatic changes must stop. Explicit temporary authorization is not cut off by this window."
+msgstr "Local time when unattended automatic changes must stop. Explicit temporary authorization is not cut off by this window."
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
 msgid "Low-traffic threshold (bytes/s)"
@@ -4304,8 +4298,8 @@ msgstr "Waiting for experiment budget or failure cooldown"
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "Waiting for the maintenance window or low traffic"
-msgstr "Waiting for the maintenance window or low traffic"
+msgid "Waiting for low traffic or an allowed run time"
+msgstr "Waiting for low traffic or an allowed run time"
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
@@ -4324,8 +4318,8 @@ msgstr "The failure cooldown cannot be timed safely because persistent completio
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "New autonomous experiments wait for the configured maintenance window."
-msgstr "New autonomous experiments wait for the configured maintenance window."
+msgid "Unattended autonomous experiments wait for the configured maintenance window; an explicit temporary authorization runs immediately."
+msgstr "Unattended autonomous experiments wait for the configured maintenance window; an explicit temporary authorization runs immediately."
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
@@ -4500,8 +4494,8 @@ msgstr "Temporary authorization"
 msgid "Waiting for the service status."
 msgstr "Waiting for the service status."
 
-msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
-msgstr "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+msgid "Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically."
+msgstr "Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically."
 
 msgid "Authorization is paused. Resume it to let PM continue."
 msgstr "Authorization is paused. Resume it to let PM continue."
@@ -4509,8 +4503,8 @@ msgstr "Authorization is paused. Resume it to let PM continue."
 msgid "Give PM temporary authorization"
 msgstr "Give PM temporary authorization"
 
-msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
-msgstr "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization starts controlled tests immediately, lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgstr "PM will not start automatic tests until you authorize it. A temporary authorization starts controlled tests immediately, lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
 
 msgid "More authorization options"
 msgstr "More authorization options"
@@ -4548,8 +4542,11 @@ msgstr "PM is checking your router in the background. You can close this page."
 msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
 msgstr "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
 
-msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
-msgstr "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+msgid "PM is waiting for low traffic before starting the next test. No action is needed."
+msgstr "PM is waiting for low traffic before starting the next test. No action is needed."
+
+msgid "Temporary authorization starts controlled tests immediately; unattended tests wait for the maintenance window and low traffic. No action is needed."
+msgstr "Temporary authorization starts controlled tests immediately; unattended tests wait for the maintenance window and low traffic. No action is needed."
 
 msgid "PM is still collecting traffic measurements. It will continue automatically."
 msgstr "PM is still collecting traffic measurements. It will continue automatically."
@@ -4599,8 +4596,8 @@ msgstr "Nothing to do right now"
 msgid "Enable 30-minute temporary authorization"
 msgstr "Enable 30-minute temporary authorization"
 
-msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
-msgstr "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+msgid "Temporary authorization enabled for 30 minutes. PM starts a controlled test as soon as safety checks pass."
+msgstr "Temporary authorization enabled for 30 minutes. PM starts a controlled test as soon as safety checks pass."
 
 msgid "All set"
 msgstr "All set"
@@ -4617,8 +4614,8 @@ msgstr "Start here"
 msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
 msgstr "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
 
-msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
-msgstr "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+msgid "Turn this on to let PM start controlled tests immediately for 30 minutes, even outside the maintenance window. It expires automatically, and you can pause or revoke it at any time."
+msgstr "Turn this on to let PM start controlled tests immediately for 30 minutes, even outside the maintenance window. It expires automatically, and you can pause or revoke it at any time."
 
 msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
 msgstr "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
@@ -4691,3 +4688,9 @@ msgstr "Copy failed"
 
 msgid "Copy technical details"
 msgstr "Copy technical details"
+
+msgid "Collecting more comparison evidence"
+msgstr "Collecting more comparison evidence"
+
+msgid "PM finished one valid comparison test; more consecutive runs are needed before a plan can be reviewed."
+msgstr "PM finished one valid comparison test; more consecutive runs are needed before a plan can be reviewed."

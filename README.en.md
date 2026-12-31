@@ -27,6 +27,7 @@
 - **Phase-7 benchmark orchestration**: irqbalance, backlog/budget, buffers, busy poll, tx queue, coalescing, CC, qdisc, SFO/HFO/SFE and CPU governor; providers run only when an exact reversible contract exists
 - **Controlled A/B truthfulness**: persisted control evidence → one-variable transactional candidate → candidate evidence → verified rollback → result persistence → optional Rill outcome; missing/invalid evidence never becomes `validated=true`
 - **Rill Runtime v3 Smart Decision**: an external `rill-runtime` ranks a stable feature vector; Core owns the unified Conservative/Assisted selector, safe allowlist, `pm.noop`, confidence, drift and cooldown gates, and never delegates actuation authority
+- **Smart Approval**: no active grant by default; an explicit 30-minute temporary grant under Authorization and endpoints starts controlled experiments immediately, even outside the maintenance window, while daily budget, failure cooldown, low-traffic, health, endpoint and rollback guards remain in force
 - **Smart Autopilot**: no active grant by default; explicit consent under Authorization and endpoints with exact action/target binding, maintenance window, low-traffic gate and safe allowlist. Legacy `assisted_auto` is migration input, not an authorization grant
 - **Multi-platform guidance**: generic x86, Hyper-V and KVM (including Proxmox VE guest guidance)
 - **Companion Agent**: an explicit LAN/WAN iperf3 endpoint tool with no router-mutation authority
@@ -251,7 +252,7 @@ The entry point reuses the existing source audit, OpenWrt ucode harness, artifac
 | `enabled` | boolean | 1 | Enable Core |
 | `automation` | enum | smart_approval | automation level |
 | `assisted_auto` | boolean | 0 | legacy Assisted Auto migration preference; not a versioned grant and never starts autonomous changes by itself |
-| `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | maintenance window |
+| `maintenance_start` / `maintenance_end` | string | 03:00 / 05:00 | maintenance window for unattended automatic changes; an explicit 30-minute temporary authorization is not restricted by it |
 | `goal` | enum | balanced | optimization goal |
 | `profile` | string | recommended | capability profile |
 | `telemetry` / `history` | boolean | 1 | collection and persistent history toggles |

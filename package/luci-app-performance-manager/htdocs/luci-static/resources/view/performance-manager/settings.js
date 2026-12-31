@@ -33,8 +33,8 @@ return view.extend({
 		o.description = _('Compatibility preference for migration and expert diagnostics. It neither grants nor extends permissions; use Authorization and endpoints to grant, pause or revoke Smart Approval or Smart Autopilot.');
 		o = s.taboption('expert', form.Flag, 'assisted_auto', _('Legacy assisted automation preference')); o.default = o.disabled; o.rmempty = false; o.depends('automation', 'assisted');
 		o.description = _('Preserved legacy configuration only. It does not authorize experiments, active tests or autonomous policy application.');
-		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when authorized automatic changes may start.');
-		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when authorized automatic changes must stop.');
+		o = s.taboption('advanced', form.Value, 'maintenance_start', _('Maintenance window start')); o.default='03:00'; o.description = _('Local time when unattended automatic changes may start. An explicit 30-minute temporary authorization starts controlled tests immediately, even outside this window.');
+		o = s.taboption('advanced', form.Value, 'maintenance_end', _('Maintenance window end')); o.default='05:00'; o.description = _('Local time when unattended automatic changes must stop. Explicit temporary authorization is not cut off by this window.');
 		o = s.taboption('advanced', form.Value, 'assisted_max_bytes_per_second', _('Low-traffic threshold (bytes/s)')); o.datatype='uinteger'; o.default='1048576'; o.description = _('Authorized automatic changes run only while traffic is below this limit. The default is about 1 MiB/s.');
 		/* LuCI tab bars are scoped to a single NamedSection. A section with only
 		 * one tab would render an isolated tab strip, so only Core declares
@@ -126,7 +126,7 @@ return view.extend({
 			const authorization = (data && data[2] && data[2].authorization) || {};
 			const authStatus = authorization.status || 'not-granted';
 			const settingsGuideStatus = authStatus == 'active'
-				? [ E('p', {}, [ _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') ]),
+				? [ E('p', {}, [ _('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.') ]),
 					E('a', { 'class': 'btn cbi-button', 'href': 'access' }, [ _('Review authorization') ]) ]
 				: authStatus == 'paused'
 				? [ E('p', {}, [ _('Authorization is paused. Resume it to let PM continue.') ]),

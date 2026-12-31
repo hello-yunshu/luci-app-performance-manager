@@ -7174,6 +7174,17 @@ function in_maintenance_window() {
 	return start < end ? (now >= start && now < end) : (now >= start || now < end);
 }
 
+function explicit_temporary_experiment_active() {
+	/* Smart Approval is a short-lived, explicit decision by the person at the
+	 * router. It starts a controlled experiment right away and is therefore
+	 * not subject to the unattended maintenance window. */
+	return authorization_allows('temporary_experiments', 'smart_approval');
+}
+
+function maintenance_window_allows_autonomous_experiment() {
+	return in_maintenance_window() || explicit_temporary_experiment_active();
+}
+
 function assisted_low_traffic(current, runtime) {
 	if (!runtime) return { pass: false, reason: 'path-target-unresolved' };
 	/* Baseline is kept per runtime so a target-specific gate never borrows an
@@ -8026,9 +8037,11 @@ autonomy_task_finalize_endpoint_stop_hook=autonomy_task_finalize_pending_endpoin
 /* Launch-time budget checks alone do not bound an experiment that is already
  * running when the configured maintenance window ends.  This guard is only for
  * Core-owned autonomous sessions: an expert's explicit manual benchmark is not
- * silently cancelled by the scheduler.  Live traffic utilisation is deliberately
- * not re-sampled here because the benchmark's own iperf traffic would look like
- * external congestion; the pre-launch gate remains the traffic authority. */
+ * silently cancelled by the scheduler, and an explicit Smart Approval temporary
+ * grant is not bounded by the unattended maintenance window at all.  Live
+ * traffic utilisation is deliberately not re-sampled here because the
+ * benchmark's own iperf traffic would look like external congestion; the
+ * pre-launch gate remains the traffic authority. */
 let autonomy_experiment_guard_timer=null;
 function autonomy_active_experiment_guard_tick() {
 	let result={ok:true,checked:0,stopped:[],pending:[]};
@@ -8040,7 +8053,7 @@ function autonomy_active_experiment_guard_tick() {
 	if (session.autonomyTaskId != task.taskId)
 		return {ok:false,error:'autonomy-session-binding-mismatch',sessionId:session.sessionId,taskId:task.taskId};
 	result.checked=1;
-	if (in_maintenance_window()) return result;
+	if (maintenance_window_allows_autonomous_experiment()) return result;
 	let reason='autonomy-experiment-outside-maintenance-window';
 	let pending=!!loopback_endpoint_workers[session.sessionId];
 	if (pending) {
@@ -8173,6 +8186,11 @@ function autonomy_reconcile_benchmark_task_positive_evidence(task, session) {
 		task.blockers=[{code:'verified_plan_more_evidence_required',
 			reason:created.error,attempts:created.gates?.availableAttempts??1,
 			maxPerDay:created.gates?.requiredAttempts??VERIFIED_PLAN_EVIDENCE_ATTEMPTS}];
+		/* An explicit Smart Approval grant asks PM to collect the evidence
+		 * while the grant is live instead of waiting for the 30-minute
+		 * periodic worker after the grant has already expired. */
+		if (explicit_temporary_experiment_active() && autonomy_deferred_schedule_hook)
+			autonomy_deferred_schedule_hook(30000);
 	} else if (!created.ok) {
 		task.status='blocked'; task.summary='Validated benchmark evidence did not satisfy Verified Plan creation gates.';
 		task.blockers=[{code:'verified_plan_creation_blocked',reason:created.error ?? 'unknown'}];
@@ -8352,7 +8370,7 @@ function autonomy_experiment_budget_status(path_id, current_snapshot, history_sn
 		return {ok:false,reason:'autonomy-experiment-cooldown-time-unavailable',attempts:attempts,consecutiveFailures:consecutive_failures};
 	if (cooldown_until>now)
 		return {ok:false,reason:'autonomy-experiment-failure-cooldown',attempts:attempts,consecutiveFailures:consecutive_failures,retryAfterSeconds:int((cooldown_until-now+999)/1000)};
-	if (!in_maintenance_window())
+	if (!maintenance_window_allows_autonomous_experiment())
 		return {ok:false,reason:'autonomy-experiment-outside-maintenance-window',maintenanceWindow:[cfg('main.maintenance_start','03:00'),cfg('main.maintenance_end','05:00')]};
 	let current=current_snapshot ?? telemetry_snapshot(), target=null;
 	if (path_id=='path:local-endpoint') {

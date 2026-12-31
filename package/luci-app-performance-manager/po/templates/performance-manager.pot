@@ -2893,9 +2893,7 @@ msgid ""
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:80
-msgid ""
-"Smart Approval expires after 30 minutes. New persistent changes still need "
-"your approval; active network tests need separate permission."
+msgid "Smart Approval starts controlled tests immediately and expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:83
@@ -2907,11 +2905,7 @@ msgid "Enable Smart Approval"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:90
-msgid ""
-"Choose an eligible NIC ring-floor action or one exact benchmark action/"
-"provider target. It runs only in the maintenance window under low traffic. "
-"Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days "
-"or on reboot."
+msgid "Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. Unattended autopilot runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/overview.js:134
@@ -3588,7 +3582,7 @@ msgid "Maintenance window start"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:30
-msgid "Local time when authorized automatic changes may start."
+msgid "Local time when unattended automatic changes may start. An explicit 30-minute temporary authorization starts controlled tests immediately, even outside this window."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
@@ -3596,7 +3590,7 @@ msgid "Maintenance window end"
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:31
-msgid "Local time when authorized automatic changes must stop."
+msgid "Local time when unattended automatic changes must stop. Explicit temporary authorization is not cut off by this window."
 msgstr ""
 
 #: package/luci-app-performance-manager/htdocs/luci-static/resources/view/performance-manager/settings.js:32
@@ -3787,7 +3781,7 @@ msgstr ""
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "Waiting for the maintenance window or low traffic"
+msgid "Waiting for low traffic or an allowed run time"
 msgstr ""
 
 #: view/performance-manager/overview.js
@@ -3807,7 +3801,7 @@ msgstr ""
 
 #: view/performance-manager/overview.js
 #: view/performance-manager/optimize.js
-msgid "New autonomous experiments wait for the configured maintenance window."
+msgid "Unattended autonomous experiments wait for the configured maintenance window; an explicit temporary authorization runs immediately."
 msgstr ""
 
 #: view/performance-manager/overview.js
@@ -4005,7 +3999,7 @@ msgstr ""
 msgid "Waiting for the service status."
 msgstr ""
 
-msgid "Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically."
+msgid "Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically."
 msgstr ""
 
 msgid "Authorization is paused. Resume it to let PM continue."
@@ -4014,7 +4008,7 @@ msgstr ""
 msgid "Give PM temporary authorization"
 msgstr ""
 
-msgid "PM will not start automatic tests until you authorize it. A temporary authorization lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
+msgid "PM will not start automatic tests until you authorize it. A temporary authorization starts controlled tests immediately, lasts 30 minutes, then expires automatically; you can pause or revoke it at any time."
 msgstr ""
 
 msgid "More authorization options"
@@ -4053,7 +4047,10 @@ msgstr ""
 msgid "Today's automatic test limit is reached or a failed test is cooling down. PM will continue automatically later."
 msgstr ""
 
-msgid "PM runs automatic tests during the maintenance window while the network is idle. No action is needed."
+msgid "PM is waiting for low traffic before starting the next test. No action is needed."
+msgstr ""
+
+msgid "Temporary authorization starts controlled tests immediately; unattended tests wait for the maintenance window and low traffic. No action is needed."
 msgstr ""
 
 msgid "PM is still collecting traffic measurements. It will continue automatically."
@@ -4104,7 +4101,7 @@ msgstr ""
 msgid "Enable 30-minute temporary authorization"
 msgstr ""
 
-msgid "Temporary authorization enabled for 30 minutes. PM will continue automatically."
+msgid "Temporary authorization enabled for 30 minutes. PM starts a controlled test as soon as safety checks pass."
 msgstr ""
 
 msgid "All set"
@@ -4122,7 +4119,7 @@ msgstr ""
 msgid "You do not need to understand the technical details. Follow the highlighted step, and PM handles the rest safely in the background."
 msgstr ""
 
-msgid "Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time."
+msgid "Turn this on to let PM start controlled tests immediately for 30 minutes, even outside the maintenance window. It expires automatically, and you can pause or revoke it at any time."
 msgstr ""
 
 msgid "You are all set. PM will work only within the authorized scope below. The authorization expires automatically and you can pause or revoke it at any time."
@@ -4183,4 +4180,10 @@ msgid "Needs your attention"
 msgstr ""
 
 msgid "Show the guide again on Overview, Authorization and endpoints, and Settings."
+msgstr ""
+
+msgid "Collecting more comparison evidence"
+msgstr ""
+
+msgid "PM finished one valid comparison test; more consecutive runs are needed before a plan can be reviewed."
 msgstr ""

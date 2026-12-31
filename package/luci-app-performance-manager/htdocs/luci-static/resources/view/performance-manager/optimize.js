@@ -99,7 +99,7 @@ return view.extend({
 		if (taskResult && taskResult._loadError) {
 			mainNodes.push(pu.note(_('Background task status is temporarily unavailable.'), 'warning'));
 		} else if (task) {
-			const taskTitle = labels.taskStatus(task.status);
+			const taskTitle = labels.taskStatus(task.status, task.blockers);
 			const taskReason = task.blockers && task.blockers.length
 				? (task.blockers[0].code == 'trusted_test_endpoint_required'
 					? _('A trusted test endpoint is needed before a comparable experiment can run.')

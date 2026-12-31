@@ -22,8 +22,8 @@ function renderAuthCard(targetResult, recommendationResult, authorization) {
 		dependencyScope,
 		E('div', { 'class': 'pm-authorization-mode' }, [
 			E('h4', {}, [ _('Smart Approval'), ' ', pu.badge(_('Recommended'), 'success') ]),
-			E('p', {}, [ _('Turn this on to let PM run controlled tests for 30 minutes. It expires automatically, and you can pause or revoke it at any time.') ]),
-			E('p', { 'class': 'cbi-value-description' }, [ _('Smart Approval expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.') ]),
+			E('p', {}, [ _('Turn this on to let PM start controlled tests immediately for 30 minutes, even outside the maintenance window. It expires automatically, and you can pause or revoke it at any time.') ]),
+			E('p', { 'class': 'cbi-value-description' }, [ _('Smart Approval starts controlled tests immediately and expires after 30 minutes. New persistent changes still need your approval; active network tests need separate permission.') ]),
 			E('label', { 'class': 'pm-authorization-target' }, [
 				E('input', { 'type': 'checkbox', 'name': 'pm-auth-active-network-tests' }),
 				' ', _('Allow active LAN-to-WAN tests when a verified endpoint is available.')
@@ -33,7 +33,7 @@ function renderAuthCard(targetResult, recommendationResult, authorization) {
 		E('details', { 'class': 'pm-disclosure pm-overview-secondary' }, [
 			E('summary', {}, [ _('Smart Autopilot') ]),
 			E('div', { 'class': 'pm-authorization-mode' }, [
-				E('p', {}, [ _('Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. It runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot.') ])
+				E('p', {}, [ _('Choose an eligible NIC ring-floor action or one exact benchmark action/provider target. Unattended autopilot runs only in the maintenance window under low traffic. Active LAN-to-WAN tests need a separate grant. This grant expires in 30 days or on reboot.') ])
 			])
 		])
 	];
@@ -170,7 +170,7 @@ function renderAuthCard(targetResult, recommendationResult, authorization) {
 	}
 	else if (authStatus == 'active' && authorization.mode == 'smart_approval') {
 		authBody.splice(1, 3, E('div', {}, [
-			E('p', {}, [ _('Temporary authorization is active. PM tests and adjusts only within the granted scope; it expires automatically.') ])
+			E('p', {}, [ _('Temporary authorization is active. PM starts controlled tests immediately within the granted scope, even outside the maintenance window; it expires automatically.') ])
 		]));
 	}
 	if (authStatus == 'active' || authStatus == 'paused') {

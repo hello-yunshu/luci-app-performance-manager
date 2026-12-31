@@ -12,6 +12,8 @@ monotonic_ms = function() { return _aeb_now; };
 benchmark_list = function() { return _aeb_sessions; };
 benchmark_path = function(id) { return id; };
 in_maintenance_window = function() { return _aeb_hour >= 3 && _aeb_hour < 5; };
+let _aeb_temp_auth = false;
+explicit_temporary_experiment_active = function() { return _aeb_temp_auth === true; };
 telemetry_snapshot = function() { return { intervalSeconds: 45, trafficUtilization: _aeb_traffic.trafficUtilization,
 	ppsPressure: _aeb_traffic.ppsPressure, dropErrorPressure: _aeb_traffic.dropErrorPressure,
 	pathFeatures: { 'path:lan-to-wan': _aeb_traffic } }; };
@@ -28,7 +30,17 @@ _aeb_hour = 12;
 let _aeb_window = autonomy_experiment_budget_status('path:local-endpoint');
 aeb_check(!_aeb_window.ok && _aeb_window.reason == 'autonomy-experiment-outside-maintenance-window',
 	'outside maintenance window defers without starting', _aeb_window);
+_aeb_temp_auth = true;
+let _aeb_temp_window = autonomy_experiment_budget_status('path:local-endpoint');
+aeb_check(_aeb_temp_window.ok === true,
+	'explicit Smart Approval temporary grant starts outside the maintenance window', _aeb_temp_window);
+_aeb_traffic = { available: true, trafficUtilization: 0.9, ppsPressure: 0.2, dropErrorPressure: 0 };
+let _aeb_temp_busy = autonomy_experiment_budget_status('path:local-endpoint');
+aeb_check(!_aeb_temp_busy.ok && _aeb_temp_busy.reason == 'autonomy-experiment-path-busy',
+	'explicit Smart Approval temporary grant still enforces the live traffic gate', _aeb_temp_busy);
+_aeb_temp_auth = false;
 _aeb_hour = 4;
+_aeb_traffic = { available: true, trafficUtilization: 0.05, ppsPressure: 0.1, dropErrorPressure: 0 };
 _aeb_traffic = { available: true, trafficUtilization: 0.9, ppsPressure: 0.2, dropErrorPressure: 0 };
 let _aeb_busy = autonomy_experiment_budget_status('path:local-endpoint');
 aeb_check(!_aeb_busy.ok && _aeb_busy.reason == 'autonomy-experiment-path-busy',
