@@ -802,6 +802,10 @@ def main(argv):
     failures = []
 
     split_runtime_sha = None
+    runtime_entries = by_name.get('rill-runtime', [])
+    if len(runtime_entries) == 1:
+        runtime_payload = package_file_content(runtime_entries[0][0], '/usr/bin/rill-runtime')
+        split_runtime_sha = hashlib.sha256(runtime_payload).hexdigest() if runtime_payload else None
     for name in expected:
         found = by_name.get(name, [])
         if not found:
