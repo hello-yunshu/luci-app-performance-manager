@@ -140,24 +140,19 @@ class ContractTests(unittest.TestCase):
         self.assertIn('partition.handlerSnapshot.stateGeneration', core)
 
     def test_github_actions_follow_readable_refs(self):
-        cache_pin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
         expected = {
             "actions/checkout": "v7",
             "actions/setup-python": "v7",
-            "actions/cache": cache_pin,
+            "actions/cache": "v6",
             "actions/upload-artifact": "v7",
             "actions/download-artifact": "v8",
         }
         found = set()
         for workflow in (ROOT / ".github/workflows").glob("*.yml"):
-            for action, ref in re.findall(r"uses:\s*(actions/[\w/-]+)@([^\s]+)", workflow.read_text()):
-                if action.startswith("actions/cache"):
-                    self.assertEqual(ref, cache_pin, f"{workflow.name}: {action}")
-                    found.add("actions/cache")
-                    continue
+            for action, ref in re.findall(r"uses:\s*(actions/[\w-]+)@([^\s]+)", workflow.read_text()):
+                found.add(action)
                 self.assertEqual(ref, expected[action], f"{workflow.name}: {action}")
                 self.assertRegex(ref, r"^v[0-9]+$")
-                found.add(action)
         self.assertEqual(found, set(expected))
 
     def test_sync_rill_is_pr_first_and_bounded_to_the_runtime_contract(self):

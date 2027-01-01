@@ -181,7 +181,7 @@ jobs:
           echo "filename=$sdk" >> "$GITHUB_OUTPUT"
           echo "sha256=$sdk_archive_sha" >> "$GITHUB_OUTPUT"
       - name: Restore verified OpenWrt SDK archive
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: .cache/openwrt-sdk/${{ steps.openwrt-sdk.outputs.filename }}
           key: openwrt-sdk-${{ runner.os }}-${{ runner.arch }}-${{ env.OPENWRT_VERSION }}-${{ steps.openwrt-sdk.outputs.sha256 }}
@@ -218,7 +218,7 @@ jobs:
           echo "sha256=$feeds_sha" >> "$GITHUB_OUTPUT"
       - name: Restore pinned OpenWrt feed repositories
         id: openwrt-feeds-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.SDKDIR }}/feeds
           key: openwrt-feeds-${{ runner.os }}-${{ runner.arch }}-${{ env.OPENWRT_VERSION }}-${{ steps.openwrt-feeds.outputs.sha256 }}
@@ -235,7 +235,7 @@ jobs:
       - name: Save pinned OpenWrt feed repositories
         if: success() && steps.openwrt-feeds-cache.outputs.cache-hit != 'true' && matrix.openwrt_target == 'x86' && matrix.openwrt_subtarget == '64'
         continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.SDKDIR }}/feeds
           key: openwrt-feeds-${{ runner.os }}-${{ runner.arch }}-${{ env.OPENWRT_VERSION }}-${{ steps.openwrt-feeds.outputs.sha256 }}
